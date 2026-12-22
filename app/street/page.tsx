@@ -24,7 +24,7 @@ export default async function StreetPage() {
             ? "Every door is open to look around. Write a row of letters from memory and its house gets its colours, with the sign in your own handwriting."
             : `${openCount} ${openCount === 1 ? "shop" : "shops"} open. The signs are in your own handwriting.`}{" "}
           <span className="walk-key-hint">Arrow keys or A and D walk, up or the space bar jumps, Enter goes in. You can also click where Tama should go.</span>
-          <span className="walk-touch-hint">Hold the arrows to walk, or tap where Tama should go. Tap a house to go in.</span>
+          <span className="walk-touch-hint">Press Play and turn your phone sideways to walk with a joystick. You can also tap where Tama should go.</span>
         </p>
         <Button variant="second" href="/progress">Progress</Button>
       </div>

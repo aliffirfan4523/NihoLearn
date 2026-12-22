@@ -2,7 +2,6 @@ import { expect, test, type Page } from "@playwright/test";
 import { signUp } from "../support/account";
 import { axeFailures } from "../support/axe";
 
-const tamaX = async (page: Page) => (await page.getByTestId("tama").boundingBox())!.x;
 /** The note next to Tama. The list of houses further down has links with similar names. */
 const note = (page: Page) => page.locator("[data-note]");
 
@@ -54,17 +53,76 @@ test("a tap on a house walks there and goes in", async ({ page, isMobile }) => {
   await expect(page).toHaveURL(isMobile ? /house=house/ : /house=persimmon/);
 });
 
-test("the arrows on the screen walk while they are held", async ({ page, isMobile }) => {
-  test.skip(!isMobile, "Shown on touch screens only");
-  await page.goto("/street?house=house");
-  await expect(note(page)).toBeInViewport();
-  const before = await tamaX(page);
-  const right = (await page.getByRole("button", { name: "Walk right" }).boundingBox())!;
-  await page.mouse.move(right.x + 20, right.y + 20);
-  await page.mouse.down();
-  await expect.poll(() => tamaX(page)).toBeGreaterThan(before + 40);
-  await page.mouse.up();
+for (const held of ["upright", "sideways"] as const) {
+  test(`a phone held ${held} plays on the full screen, with a tutorial the first time`, async ({ page, isMobile }) => {
+    test.skip(!isMobile, "Phones only");
+    const size = held === "upright" ? { width: 360, height: 640 } : { width: 640, height: 360 };
+    await page.setViewportSize(size);
+    await page.goto("/street");
+    await page.getByRole("button", { name: "Play", exact: true }).tap();
+    const screen = page.getByRole("dialog", { name: "The street, full screen" });
+    await expect(screen).toBeVisible();
+    await expect.poll(() => screen.boundingBox()).toMatchObject({ x: 0, y: 0, ...size });
+    const tutorial = page.locator("[data-tutorial]");
+    await expect(tutorial).toContainText("Push the stick");
+
+    // Wait for Tama to be put in place, which is when the screen has its size.
+    await expect(note(page)).toBeInViewport({ ratio: 1 });
+    const stick = (await page.getByRole("img", { name: /^Joystick/ }).boundingBox())!;
+    const middle = { x: stick.x + stick.width / 2, y: stick.y + stick.height / 2 };
+    // Along the long side of the phone, whichever way it is held.
+    const push = held === "upright" ? { x: middle.x, y: middle.y + 30 } : { x: middle.x + 30, y: middle.y };
+    await page.mouse.move(middle.x, middle.y);
+    await page.mouse.down();
+    await page.mouse.move(push.x, push.y);
+    await expect(tutorial).toContainText("Press Jump");
+    await expect(note(page)).toContainText("かき");
+    await page.mouse.up();
+    await expect(page.getByTestId("tama")).toHaveAttribute("data-now", "stand");
+
+    await page.getByRole("button", { name: "Jump" }).tap();
+    await expect(tutorial).toContainText("press Go in");
+    for (const button of await screen.getByRole("button").all()) await expect(button).toBeInViewport({ ratio: 1 });
+    await expect(tutorial).toBeInViewport({ ratio: 1 });
+    expect(await axeFailures(page)).toEqual([]);
+
+    await page.getByRole("button", { name: "Go in", exact: true }).tap();
+    await expect(page).toHaveURL(/house=persimmon/);
+    await expect(tutorial).toContainText("The door is on the left");
+    await page.getByRole("button", { name: "Got it" }).tap();
+    await expect(tutorial).toHaveCount(0);
+    await page.getByRole("button", { name: "Leave the full screen" }).tap();
+    await expect(screen).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Play", exact: true })).toBeInViewport();
+    await page.reload();
+    await page.getByRole("button", { name: "Play", exact: true }).tap();
+    await expect(note(page)).toBeInViewport();
+    await expect(tutorial).toHaveCount(0);
+  });
+}
+
+test("the keyboard tutorial follows what the learner does and shows once", async ({ page, isMobile }) => {
+  test.skip(isMobile, "Computers only");
+  await page.goto("/street");
+  const tutorial = page.locator("[data-tutorial]");
+  await expect(tutorial).toContainText("Walk with the arrow keys");
+  await page.keyboard.press("ArrowUp");
+  await expect(tutorial).toContainText("Walk with the arrow keys");
+  await page.keyboard.down("ArrowRight");
+  await expect(tutorial).toContainText("Jump with");
+  await expect(note(page)).toContainText("かき");
+  await page.keyboard.up("ArrowRight");
+  await page.keyboard.press("Space");
+  await expect(tutorial).toContainText("press Enter to go in");
   await expect(page.getByTestId("tama")).toHaveAttribute("data-now", "stand");
+  await page.keyboard.press("Enter");
+  await expect(tutorial).toContainText("The door is on the left");
+  await tutorial.getByRole("button", { name: "Got it" }).click();
+  await page.goto("/street");
+  await expect(note(page)).toBeInViewport();
+  await expect(tutorial).toHaveCount(0);
+  await page.getByRole("button", { name: "How to play" }).click();
+  await expect(tutorial).toContainText("Walk with the arrow keys");
 });
 
 test("every house can be reached from the list", async ({ page }) => {
@@ -84,7 +142,7 @@ test("on a small phone every control is in view without scrolling", async ({ pag
       await page.goto(path);
       await expect(note(page)).toBeInViewport();
       const menu = (await page.getByRole("navigation").filter({ visible: true }).last().boundingBox())!;
-      const buttons = [note(page).getByRole("button"), ...["Walk left", "Walk right", "Jump"].map((name) => page.getByRole("button", { name }))];
+      const buttons = [note(page).getByRole("button"), page.getByRole("button", { name: "Play", exact: true })];
       for (const button of buttons) {
         const box = (await button.boundingBox())!;
         expect(box.y, path).toBeGreaterThanOrEqual(0);

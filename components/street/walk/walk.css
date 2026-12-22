@@ -29,9 +29,10 @@
 .walk-cat[data-now="step"] [data-step="step"],
 .walk-cat[data-now="stride"] [data-step="stride"],
 .walk-cat[data-now="jump"] [data-step="jump"] { visibility: visible; }
-.walk-pads, .walk-touch-hint { display: none; }
+.walk-prompt, .walk-touch-hint { display: none; }
 @media (hover: none), (pointer: coarse) {
-  .walk-pads { display: flex; }
+  .walk-prompt { display: flex; }
+  .walk-help { display: none; }
   .walk-touch-hint { display: inline; }
   .walk-key-hint { display: none; }
 }
@@ -49,3 +50,32 @@
 .dark .room-night { opacity: 0.35; }
 .walk-title { transition: translate 0.35s steps(7); }
 .walk[data-walked] .walk-title { translate: 0 -200px; }
+@media (orientation: landscape) {
+  .walk-upright { display: none; }
+  .walk-prompt { left: auto; right: 16px; translate: none; }
+}
+.walk-turn { animation: walk-turn 3s steps(6) infinite alternate; }
+@keyframes walk-turn { 0%, 30% { rotate: 0deg; } 70%, 100% { rotate: -90deg; } }
+.still .walk-turn { animation: none; rotate: -90deg; }
+
+/* The full screen on a phone. Held upright, it is drawn a quarter turned. */
+.walk-play {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 60;
+  width: 100dvw;
+  height: 100dvh;
+  container-type: inline-size;
+  background: var(--soil, #7a4b3a);
+}
+.walk-play .walk { --h: 100dvh; touch-action: none; }
+@media (orientation: portrait) {
+  .walk-play {
+    width: 100dvh;
+    height: 100dvw;
+    transform-origin: 0 0;
+    transform: translateX(100dvw) rotate(90deg);
+  }
+  .walk-play .walk { --h: 100dvw; }
+}
