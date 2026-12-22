@@ -1,0 +1,70 @@
+import { KanaChart } from "@/components/learn/KanaChart";
+import { LevelTabs } from "@/components/learn/LevelTabs";
+import { StatusKey } from "@/components/learn/StatusKey";
+import { Button } from "@/components/ui/Button";
+import { PageHeading } from "@/components/ui/PageHeading";
+import { SegmentedLinks } from "@/components/ui/Segmented";
+import { requireUser } from "@/lib/auth";
+import { prisma } from "@/lib/db";
+import { BASIC_ROWS, COMBO_ROWS, DAKUTEN_ROWS } from "@/lib/kana-groups";
+import { getStatusLookup } from "@/lib/learn/server";
+import { countStatuses, describeCount } from "@/lib/learn/status";
+
+const TYPES = [
+  { label: "Hiragana", href: "/kana" },
+  { label: "Katakana", href: "/kana/katakana" },
+];
+
+export async function KanaPage({ type }: { type: "hiragana" | "katakana" }) {
+  const user = await requireUser();
+  const [kana, statusOf] = await Promise.all([
+    prisma.kana.findMany({ where: { type } }),
+    getStatusLookup(user.id, "kana"),
+  ]);
+  const letters = kana.map((k) => ({ ...k, status: statusOf(k.id) }));
+  const basic = letters.filter((letter) => BASIC_ROWS.includes(letter.row));
+  const nextRow = BASIC_ROWS.find((row) => basic.some((letter) => letter.row === row && letter.status === "new"));
+
+  return (
+    <div className="flex flex-col gap-7">
+      <LevelTabs current="/kana" />
+      <div className="flex flex-col gap-3.5">
+        <PageHeading>Kana</PageHeading>
+        <SegmentedLinks label="Kana type" items={TYPES} current={type === "hiragana" ? "/kana" : "/kana/katakana"} />
+        <p className="text-lg">{describeCount(countStatuses(basic.map((letter) => letter.status)))}</p>
+      </div>
+      <div className="flex flex-col-reverse gap-6 lg:flex-row lg:gap-12">
+        <div className="flex min-w-0 flex-1 flex-col gap-10 lg:max-w-[560px]">
+          <KanaChart title={`Basic ${type}`} rows={BASIC_ROWS} letters={basic} />
+          <div className="flex flex-col gap-4">
+            <div>
+              <h2 className="text-2xl font-bold">Marked sounds</h2>
+              <p className="text-muted">
+                Two small lines or a circle change the sound:{" "}
+                {type === "hiragana" ? "か ka becomes が ga, は ha becomes ぱ pa." : "カ ka becomes ガ ga, ハ ha becomes パ pa."}
+              </p>
+            </div>
+            <KanaChart title={`Marked ${type}`} rows={DAKUTEN_ROWS} letters={letters} />
+          </div>
+          <div className="flex flex-col gap-4">
+            <div>
+              <h2 className="text-2xl font-bold">Combined sounds</h2>
+              <p className="text-muted">
+                A small second letter joins the first: {type === "hiragana" ? "き ki and small ゃ make きゃ kya." : "キ ki and small ャ make キャ kya."}
+              </p>
+            </div>
+            <KanaChart title={`Combined ${type}`} rows={COMBO_ROWS} letters={letters} glides />
+          </div>
+        </div>
+        <div className="flex flex-col gap-6 lg:w-[300px] lg:shrink-0 lg:pt-8">
+          <StatusKey known="Written from memory on 3 different days" />
+          {nextRow && (
+            <Button href="/lesson" full>
+              Start the next lesson
+            </Button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

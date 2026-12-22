@@ -1,10 +1,7 @@
-import { KanaRowSections } from "@/components/kana/KanaRowSections";
-import { requireUser } from "@/lib/auth";
-import { getUserKana } from "@/lib/kana";
+import { KanaPage } from "@/components/learn/KanaPage";
 
-export default async function KatakanaPage() {
-  const user = await requireUser();
-  const kana = await getUserKana(user.id, "katakana");
+export const metadata = { title: "Katakana | NihoLearn" };
 
-  return <KanaRowSections kana={kana} type="katakana" />;
+export default function KatakanaPage() {
+  return <KanaPage type="katakana" />;
 }
