@@ -1,12 +1,12 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import { Button } from "@/components/ui/Button";
 import { RedCircle } from "@/components/ui/Marks";
 
 /** The end of a round: how many were right, what to look at again. */
-export function RoundSummary({ right, total, toReview, toAdd = [], onAgain }: {
+export function RoundSummary({ right, total, toReview, toAdd = [], onAgain, actions }: {
   right: number;
   total: number;
   /** What was missed, each as one line. */
@@ -15,6 +15,8 @@ export function RoundSummary({ right, total, toReview, toAdd = [], onAgain }: {
   toAdd?: { itemId: string; text: string }[];
   /** Starts again in the page. Without it, a new round is loaded. */
   onAgain?: () => void;
+  /** Replaces the two buttons at the end. */
+  actions?: ReactNode;
 }) {
   const router = useRouter();
   const [loading, startLoading] = useTransition();
@@ -46,14 +48,14 @@ export function RoundSummary({ right, total, toReview, toAdd = [], onAgain }: {
         </div>
       )}
       {toAdd.length > 0 && <AddToLessons words={toAdd} />}
-      <div className="flex flex-wrap gap-3">
+      {actions ?? <div className="flex flex-wrap gap-3">
         <Button disabled={loading} onClick={onAgain ?? (() => startLoading(() => router.refresh()))}>
           {loading ? "Loading" : "Go again"}
         </Button>
         <Button variant="second" href="/practice">
           Back to practice
         </Button>
-      </div>
+      </div>}
     </section>
   );
 }

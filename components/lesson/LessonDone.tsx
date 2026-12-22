@@ -28,7 +28,7 @@ function heading(outcomes: Outcome[]): string {
   return `You remembered ${right} of ${plural(group.length, `${what}${group.every((o) => o.item.kind === "word") ? "word" : "item"}`)}`;
 }
 
-export function LessonDone({ outcomes, tomorrow, waiting, unsaved, onPractise }: {
+export function LessonDone({ outcomes, tomorrow, waiting, unsaved, onPractise, stage }: {
   outcomes: Outcome[];
   /** Items due tomorrow, including the ones from this lesson. */
   tomorrow: number;
@@ -36,6 +36,7 @@ export function LessonDone({ outcomes, tomorrow, waiting, unsaved, onPractise }:
   waiting: number;
   unsaved: Unsaved;
   onPractise: (letter: Letter) => void;
+  stage?: { number: number; title: string };
 }) {
   const fresh = outcomes.filter((o) => o.isNew);
   const reviews = outcomes.filter((o) => !o.isNew);
@@ -83,6 +84,7 @@ export function LessonDone({ outcomes, tomorrow, waiting, unsaved, onPractise }:
         {missedLetter && (
           <Button variant="second" onClick={() => onPractise(missedLetter)}>Practise <span lang="ja">{missedLetter.character}</span> now</Button>
         )}
+        {stage && <Button variant={missedLetter ? "quiet" : "second"} href={`/path/${stage.number}`}>Stage {stage.number}: {stage.title}</Button>}
       </div>
     </div>
   );

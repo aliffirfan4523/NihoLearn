@@ -10,12 +10,14 @@ import { afterStep, startSteps, type LessonPlan, type Letter, type Step } from "
 import type { Day } from "@/lib/reviews/schedule";
 import type { TraceResult } from "@/lib/strokes";
 
-export function Lesson({ userId, plan, today, dueTomorrow }: {
+export function Lesson({ userId, plan, today, dueTomorrow, stage }: {
   userId: string;
   plan: LessonPlan;
   today: Day;
   /** Ids of items already due tomorrow, before this lesson. */
   dueTomorrow: string[];
+  /** The stage on the path this lesson belongs to. */
+  stage?: { number: number; title: string };
 }) {
   const [steps, setSteps] = useState<Step[]>(() => startSteps(plan));
   const [index, setIndex] = useState(0);
@@ -99,6 +101,7 @@ export function Lesson({ userId, plan, today, dueTomorrow }: {
             waiting={plan.waiting}
             unsaved={unsaved}
             onPractise={practise}
+            stage={stage}
           />
         )}
       </main>

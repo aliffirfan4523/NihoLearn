@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { logPractice } from "@/components/practice/log-practice";
 import { OrderQuestion } from "@/components/practice/OrderQuestion";
 import { RoundSummary } from "@/components/practice/RoundSummary";
@@ -18,12 +18,16 @@ import { useStudyTimer } from "@/lib/use-study-timer";
 import { cn } from "@/lib/utils";
 
 /** Asks the steps one at a time, saves the answers and shows how it went. */
-export function Round({ steps, userId, activity, onAgain }: {
+export function Round({ steps, userId, activity, onAgain, onFinish, actions }: {
   steps: Step[];
   userId: string;
   activity: string;
   /** Starts again in the page. Without it, a new round is loaded. */
   onAgain?: () => void;
+  /** Called once, with the number right, when the last question is answered. */
+  onFinish?: (right: number) => void;
+  /** What to do next, in place of "Go again" and "Back to practice". */
+  actions?: ReactNode;
 }) {
   const [index, setIndex] = useState(0);
   const [results, setResults] = useState<boolean[]>([]);
@@ -46,7 +50,11 @@ export function Round({ steps, userId, activity, onAgain }: {
       );
       void outbox?.flush();
     }
-    if (next.length === steps.length) logPractice({ activity, minutes: studiedMinutes(), right: next.filter(Boolean).length, total: steps.length });
+    if (next.length === steps.length) {
+      const right = next.filter(Boolean).length;
+      logPractice({ activity, minutes: studiedMinutes(), right, total: steps.length });
+      onFinish?.(right);
+    }
   }
 
   if (!step) {
@@ -55,6 +63,7 @@ export function Round({ steps, userId, activity, onAgain }: {
         right={results.filter(Boolean).length}
         total={steps.length}
         onAgain={onAgain}
+        actions={actions}
         toAdd={steps.flatMap((s, i) => (!results[i] && s.type === "choice" && s.offer ? [s.offer] : []))}
         toReview={steps.filter((_, i) => !results[i]).map((s) => (s.type === "write" ? `${s.character} is ${s.prompt}.` : s.reveal))}
       />
@@ -91,7 +100,7 @@ function NextButton({ last, onClick }: { last: boolean; onClick: () => void }) {
   );
 }
 
-function WriteQuestion({ step, answered, onDone, next }: { step: WriteStep; answered: boolean; onDone: (result: TraceResult) => void; next: React.ReactNode }) {
+function WriteQuestion({ step, answered, onDone, next }: { step: WriteStep; answered: boolean; onDone: (result: TraceResult) => void; next: ReactNode }) {
   const [passed, setPassed] = useState<boolean | null>(null);
   return (
     <section className="flex flex-col gap-4">
@@ -119,7 +128,7 @@ function WriteQuestion({ step, answered, onDone, next }: { step: WriteStep; answ
   );
 }
 
-function ChoiceQuestion({ step, onDone, next }: { step: ChoiceStep; onDone: (correct: boolean) => void; next: React.ReactNode }) {
+function ChoiceQuestion({ step, onDone, next }: { step: ChoiceStep; onDone: (correct: boolean) => void; next: ReactNode }) {
   const [picked, setPicked] = useState<string | null>(null);
   useEffect(() => {
     if (step.sound) playJapaneseAudio(step.sound);

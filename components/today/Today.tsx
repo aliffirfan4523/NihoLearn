@@ -9,6 +9,7 @@ import { KanaSquare } from "@/components/ui/KanaSquare";
 import { RedCircle } from "@/components/ui/Marks";
 import type { AuthedUser } from "@/lib/auth";
 import { lessonTitle, longDate, missReason, plural, restDay, weekday } from "@/lib/reviews/copy";
+import type { Stage } from "@/lib/path/stages";
 import { estimateMinutes, type LessonPlan, type Letter } from "@/lib/reviews/lesson";
 import { getToday, learnerClock, startingPoint, type TodayData } from "@/lib/reviews/server";
 
@@ -24,7 +25,7 @@ export async function Today({ user }: { user: AuthedUser }) {
     <div className="flex flex-col gap-8 lg:gap-10">
       <SyncAnswers userId={user.id} />
       {hasLesson ? (
-        <LessonHero plan={plan} />
+        <LessonHero plan={plan} stage={data.stage?.stage} />
       ) : (
         <NothingDue headingLevel="h1" nextDue={nextDue} today={today} noun={startingPoint(user) === "all" || upcoming.length === 0 ? "words" : "letters"} />
       )}
@@ -41,7 +42,7 @@ export async function Today({ user }: { user: AuthedUser }) {
 
 const letters = (items: LessonPlan["fresh"]) => items.filter((i): i is Letter => i.kind === "kana");
 
-function LessonHero({ plan }: { plan: LessonPlan }) {
+function LessonHero({ plan, stage }: { plan: LessonPlan; stage?: Stage }) {
   const { reviews, fresh, check } = plan;
   const how =
     letters([...reviews, ...fresh]).length === 0 ? "You will recall each one before you see the answer."
@@ -54,7 +55,14 @@ function LessonHero({ plan }: { plan: LessonPlan }) {
         <p className="text-[17px] leading-relaxed">About {plural(estimateMinutes(plan), "minute")}. {how}</p>
       </div>
       <Tama decorative className="max-w-16 min-w-16 lg:max-w-24 lg:min-w-24" />
-      <Button variant="start" href="/lesson" className="col-span-2 sm:justify-self-start">Start today&apos;s lesson</Button>
+      <div className="col-span-2 flex flex-col gap-x-6 gap-y-2 sm:flex-row sm:items-center">
+        <Button variant="start" href="/lesson">Start today&apos;s lesson</Button>
+        {stage && (
+          <Link href={`/path/${stage.number}`} className="inline-flex min-h-11 items-center self-start font-bold underline underline-offset-4 hover:no-underline focus-visible:outline-start sm:self-center">
+            Stage {stage.number}: {stage.title}
+          </Link>
+        )}
+      </div>
     </section>
   );
 }

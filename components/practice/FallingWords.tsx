@@ -39,8 +39,17 @@ function buildDeck(pool: Pool, kana: QuizKana[], words: QuizWord[]): Card[] {
   }));
 }
 
-export function FallingWords({ kana, words }: { kana: QuizKana[]; words: QuizWord[] }) {
-  const [pool, setPool] = useState<Pool>("hiragana");
+const ALL_POOLS: { label: string; value: Pool }[] = [{ label: "Hiragana", value: "hiragana" }, { label: "Katakana", value: "katakana" }, { label: "N5 words", value: "words" }];
+const STAGE_POOLS: Record<Pool, { label: string; value: Pool }[]> = {
+  hiragana: [{ label: "Letters", value: "hiragana" }, { label: "Words", value: "words" }],
+  katakana: [{ label: "Letters", value: "katakana" }, { label: "Words", value: "words" }],
+  words: [],
+};
+
+/** `stage` is what a stage on the path teaches most. Then only its own letters and words fall. */
+export function FallingWords({ kana, words, stage }: { kana: QuizKana[]; words: QuizWord[]; stage?: Pool }) {
+  const [pool, setPool] = useState<Pool>(stage ?? "hiragana");
+  const pools = stage ? STAGE_POOLS[stage] : ALL_POOLS;
   const [way, setWay] = useState<Way>("pick");
   const [fallTime, setFallTime] = useState(14);
   const [deck, setDeck] = useState<Card[] | null>(null);
@@ -48,12 +57,7 @@ export function FallingWords({ kana, words }: { kana: QuizKana[]; words: QuizWor
   if (deck) return <Play deck={deck} way={way} fallTime={fallTime} onEnd={() => setDeck(null)} />;
   return (
     <div className="flex flex-col items-start gap-4">
-      <Segmented
-        label="What falls"
-        options={[{ label: "Hiragana", value: "hiragana" }, { label: "Katakana", value: "katakana" }, { label: "N5 words", value: "words" }]}
-        value={pool}
-        onChange={setPool}
-      />
+      {pools.length > 0 && <Segmented label="What falls" options={pools} value={pool} onChange={setPool} />}
       <Segmented label="How to answer" options={[{ label: "Pick", value: "pick" }, { label: "Type the sound", value: "type" }]} value={way} onChange={setWay} />
       <Segmented label="Speed" options={[{ label: "Slow", value: 14 }, { label: "Fast", value: 9 }]} value={fallTime} onChange={setFallTime} />
       <Button onClick={() => setDeck(buildDeck(pool, kana, words))}>Start</Button>
