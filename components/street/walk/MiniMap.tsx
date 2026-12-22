@@ -30,11 +30,13 @@ const face = Object.entries(FACE_COLOURS).map(([key, fill]) => ({
 const WALLS = { open: ["#FFF3DC", "#FFB938", "#C97F1E"], next: ["#FFF3DC", "#FF7F5C", "#D9553A"], later: ["#EFE6FF", "#A98BEB", "#A98BEB"] };
 
 /** The whole street, small, always by day: gold roofs are open, the coral one is next. Decorative; the list of houses says the same. */
-export function MiniMap({ houses, inside, tama, walkTo }: {
+export function MiniMap({ houses, inside, tama, goal, walkTo }: {
   houses: WalkHouse[];
   /** Where Tama is while she is in a house. */
   inside: number | null;
   tama: RefObject<SVGGElement | null>;
+  /** Where the job leads next. */
+  goal: number | null;
   walkTo: (x: number) => void;
 }) {
   const next = houses.find((h) => !h.open)?.id;
@@ -72,6 +74,7 @@ export function MiniMap({ houses, inside, tama, walkTo }: {
         })}
         <path fill="#FFFFFF" d={`M${snap(STALL_X) - 20} ${stall - 28}h40v28h-40z`} />
         <path fill="#FF7F5C" d={[-20, -4, 12].map((x) => `M${snap(STALL_X) + x} ${stall - 28}h8v12h-8z`).join("")} />
+        {goal !== null && <path data-goal className="walk-mark" fill="#7657B8" d={`M${snap(goal) - 12} -44h24v12h-4v4h-4v4h-8v-4h-4v-4h-4z`} />}
         <g ref={inside === null ? tama : undefined} transform={inside === null ? undefined : `translate(${snap(inside)} ${groundAt(STREET, inside)})`}>
           {face.map(({ fill, d }) => <path key={fill} fill={fill} d={d} />)}
         </g>

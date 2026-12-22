@@ -7,12 +7,17 @@ import { MiniMap } from "@/components/street/walk/MiniMap";
 import type { Spot } from "@/components/street/walk/spots";
 import { PixelLayers } from "@/components/street/PixelLayers";
 import { tamaStep, WALKER_HEIGHT, WALKER_WIDTH, type TamaStep } from "@/lib/street/room-art";
+import type { Picture } from "@/lib/street/scenery";
 import { cameraX, moveCat, placeCat, within, type Cat, type Ground } from "@/lib/street/walk";
 
 const STEPS: TamaStep[] = ["stand", "step", "stride", "jump"];
 const CAT_SCALE = 0.86;
 const CAT_WIDTH = WALKER_WIDTH * CAT_SCALE;
 const CAT_HEIGHT = WALKER_HEIGHT * CAT_SCALE;
+/** Room for what she carries. */
+const CARRY = 8;
+/** Width of the buttons on the right of a phone, in pixels. */
+const THUMBS = 215;
 /** How fast the woods go by, compared with the street. */
 const DISTANCE = 0.45;
 
@@ -26,7 +31,7 @@ interface Walking { cat: Cat; camera: number; keys: Set<Pad>; jump: boolean; dro
 
 const KEYS: Record<string, Pad> = { ArrowLeft: "left", KeyA: "left", ArrowRight: "right", KeyD: "right", ArrowUp: "jump", KeyW: "jump", Space: "jump", ArrowDown: "drop", KeyS: "drop" };
 
-export function Stage({ ground, view, tallView, depth, startX, spots, act, arrived, label, title, sky, distance, world, play, did, houses, inside, overlay, children }: {
+export function Stage({ ground, view, tallView, depth, startX, spots, act, arrived, label, title, sky, distance, world, play, did, houses, inside, goal, carry, busy, overlay, children }: {
   ground: Ground;
   /** Height of the picture, in scene units. */
   view: number;
@@ -52,6 +57,12 @@ export function Stage({ ground, view, tallView, depth, startX, spots, act, arriv
   houses: WalkHouse[];
   /** Where on the street this place is, when Tama is in a house. */
   inside: number | null;
+  /** Where on the street the job leads next. */
+  goal: number | null;
+  /** What Tama carries on her back. */
+  carry: Picture | null;
+  /** A game is open over the room, so nothing else takes a press. */
+  busy: boolean;
   overlay?: ReactNode;
   /** Buttons beside the map. */
   children?: ReactNode;
@@ -83,8 +94,8 @@ export function Stage({ ground, view, tallView, depth, startX, spots, act, arriv
     const box = stage.current!;
     const now: Walking = { cat: first, camera: NaN, keys: new Set(), jump: false, drop: false, target: null, travelled: 0 };
     walking.current = now;
-    // A room shows some wall beyond its ends, so the door is clear of the joystick.
-    const past = play && !distanceLayer.current ? 36 : 0;
+    // A room shows some earth beyond its ends, so the door and whoever is home are clear of the thumbs.
+    const past = (unit: number) => (play && !distanceLayer.current ? Math.max(36, THUMBS / unit - 8) : 0);
     let frame = 0;
     let before = 0;
     let shown = nearest(first.x)?.id ?? null;
@@ -92,7 +103,7 @@ export function Stage({ ground, view, tallView, depth, startX, spots, act, arriv
 
     function draw(seconds: number) {
       const unit = worldLayer.current!.clientHeight / depth;
-      const goal = cameraX(ground.width, box.clientWidth / unit, now.cat.x, past);
+      const goal = cameraX(ground.width, box.clientWidth / unit, now.cat.x, past(unit));
       const settled = Number.isNaN(now.camera) || Math.abs(goal - now.camera) < 0.05;
       now.camera = settled ? goal : now.camera + (goal - now.camera) * (1 - Math.exp(-9 * seconds));
       const { cat, camera } = now;
@@ -109,14 +120,16 @@ export function Stage({ ground, view, tallView, depth, startX, spots, act, arriv
       const spot = nearest(now.cat.x);
       if (!note.current || !spot) return;
       const { offsetWidth: width, offsetHeight: height } = note.current;
-      const top = Math.max(10, worldLayer.current!.offsetTop + Math.min(spot.top, now.cat.y - CAT_HEIGHT) * unit - height - 10);
-      // On a phone the tutorial or the Play button may hold the left corner.
-      const corner = box.querySelector<HTMLElement>(play ? "[data-tutorial]" : ".walk-prompt");
-      const from = corner && corner.offsetTop < top + height && top < corner.offsetTop + corner.offsetHeight ? corner.offsetLeft + corner.offsetWidth + 14 : 10;
+      const top = Math.max(10, worldLayer.current!.offsetTop + Math.min(spot.top, now.cat.y - CAT_HEIGHT - (catBox.current!.dataset.carries ? CARRY : 0)) * unit - height - 10);
+      // The tutorial, the Play button or the job may hold the left corner.
+      let from = 10;
+      for (const corner of box.querySelectorAll<HTMLElement>(play ? "[data-tutorial], [data-job]" : ".walk-prompt, [data-job]")) {
+        if (corner.offsetWidth && corner.offsetTop < top + height && top < corner.offsetTop + corner.offsetHeight) from = Math.max(from, corner.offsetLeft + corner.offsetWidth + 14);
+      }
       // The map and the buttons beside it hold the right one.
       const held = box.querySelector<HTMLElement>("[data-corner]")!;
       const to = top < held.offsetTop + held.offsetHeight ? held.offsetLeft : box.clientWidth;
-      const left = Math.max(from, Math.min(to - width - 10, (spot.x - now.camera) * unit - width / 2));
+      const left = Math.min(box.clientWidth - width - 10, Math.max(from, Math.min(to - width - 10, (spot.x - now.camera) * unit - width / 2)));
       note.current.style.transform = `translate(${Math.round(left)}px, ${Math.round(top)}px)`;
       // On a small screen the note may need the place where the sign hangs.
       const sign = heading.current?.firstElementChild as HTMLElement | null | undefined;
@@ -163,8 +176,8 @@ export function Stage({ ground, view, tallView, depth, startX, spots, act, arriv
     };
 
     function keyDown(event: KeyboardEvent) {
-      // The list of houses is open.
-      if (document.querySelector("dialog[open]")) return;
+      // The list of houses or a game is open.
+      if (document.querySelector("dialog[open], [data-street-game]")) return;
       if (event.ctrlKey || event.metaKey || event.altKey) return;
       const on = event.target instanceof Element ? event.target : null;
       if (on?.closest("input, textarea, select, [contenteditable]")) return;
@@ -221,6 +234,16 @@ export function Stage({ ground, view, tallView, depth, startX, spots, act, arriv
     if (arrived) stage.current!.focus({ preventScroll: true });
   }, [arrived]);
 
+  const wasBusy = useRef(false);
+  useEffect(() => {
+    if (busy) {
+      // The stick is gone without being let go.
+      walking.current?.keys.clear();
+      if (walking.current) walking.current.target = null;
+    } else if (wasBusy.current) stage.current!.focus({ preventScroll: true });
+    wasBusy.current = busy;
+  }, [busy]);
+
   function press(pad: Pad, down: boolean) {
     const now = walking.current;
     if (!now) return;
@@ -242,7 +265,7 @@ export function Stage({ ground, view, tallView, depth, startX, spots, act, arriv
 
   function tap(event: MouseEvent<HTMLDivElement>) {
     const now = walking.current;
-    if (!now || (event.target as Element).closest("a, button, [data-note], [data-tutorial], [data-controls], [data-corner], dialog")) return;
+    if (!now || (event.target as Element).closest("a, button, [data-note], [data-tutorial], [data-controls], [data-corner], [data-job], [data-street-game], dialog")) return;
     const box = event.currentTarget.getBoundingClientRect();
     const layer = worldLayer.current!;
     const unit = layer.clientHeight / depth;
@@ -271,6 +294,7 @@ export function Stage({ ground, view, tallView, depth, startX, spots, act, arriv
           ref={catBox}
           data-testid="tama"
           data-now="stand"
+          data-carries={carry ? "" : undefined}
           className="walk-cat"
           style={{
             width: `calc(var(--u) * ${CAT_WIDTH})`,
@@ -281,16 +305,21 @@ export function Stage({ ground, view, tallView, depth, startX, spots, act, arriv
           <svg aria-hidden viewBox={`0 0 ${WALKER_WIDTH} ${WALKER_HEIGHT}`} shapeRendering="crispEdges" className="block size-full">
             {STEPS.map((step) => <g key={step} data-step={step}><PixelLayers layers={tamaStep(step).layers} /></g>)}
           </svg>
+          {carry && (
+            <svg aria-hidden data-testid="carried" viewBox={`0 0 ${carry.width} ${carry.height}`} preserveAspectRatio="xMidYMax meet" shapeRendering="crispEdges" className="absolute" style={{ width: `calc(var(--u) * 12)`, height: `calc(var(--u) * ${CARRY})`, left: 0, bottom: "calc(var(--u) * 6.4)" }}>
+              <PixelLayers layers={carry.layers} />
+            </svg>
+          )}
         </div>
       </div>
 
       <div className="walk-title pointer-events-none absolute inset-x-5 top-0 lg:inset-x-16"><div ref={heading} className="mx-auto max-w-[1040px]">{!play && title}</div></div>
 
       <div aria-live="polite">
-        {near && <Note key={near.id} ref={setNote} spot={near} act={play ? undefined : () => act(near)} />}
+        {near && !busy && <Note key={`${near.id} ${near.action} ${near.text}`} ref={setNote} spot={near} act={play ? undefined : () => act(near)} />}
       </div>
 
-      {play && (
+      {play && !busy && (
         <div data-controls className="pointer-events-none absolute inset-x-5 bottom-4 flex items-end justify-between">
           <Joystick press={press} isSideways={isSideways} />
           <div className="pointer-events-auto flex items-end gap-4">
@@ -314,10 +343,10 @@ export function Stage({ ground, view, tallView, depth, startX, spots, act, arriv
           </div>
         </div>
       )}
-      <div data-corner className="absolute top-3 right-3 flex items-start gap-3 lg:top-5 lg:right-5">
+      {!busy && <div data-corner className="absolute top-3 right-3 flex items-start gap-3 lg:top-5 lg:right-5">
         {children}
-        <MiniMap houses={houses} inside={inside} tama={mapTama} walkTo={walkTo} />
-      </div>
+        <MiniMap houses={houses} inside={inside} tama={mapTama} goal={goal} walkTo={walkTo} />
+      </div>}
       {overlay}
     </div>
   );

@@ -7,7 +7,8 @@
   --soil: #7a4b3a; --soil-2: #633a2c; --soil-3: #925d48; --turf: #ffc2cf; --turf-2: #f291a8;
   position: relative;
   height: var(--h);
-  overflow: hidden;
+  /* Not hidden: that could still be scrolled, by moving the focus. */
+  overflow: clip;
   touch-action: pan-y;
   user-select: none;
   -webkit-user-select: none;
@@ -98,3 +99,22 @@
   }
   .walk-play .walk { --h: 100dvw; }
 }
+
+/* The people of the town shift their weight now and then. */
+.walk-person { animation: walk-person 2.4s steps(1) infinite; }
+@keyframes walk-person { 0%, 70%, 100% { translate: 0 0; } 35% { translate: 0 0.7px; } }
+.walk-mark { animation: walk-mark 1.2s steps(2) infinite alternate; }
+@keyframes walk-mark { from { translate: 0 0; } to { translate: 0 -2px; } }
+.still .walk-person, .still .walk-mark { animation: none; }
+
+/* The job in the corner is one low row where the screen is low. */
+.walk-job { max-width: 190px; }
+@media (max-height: 480px) {
+  .walk-job { max-width: 330px; flex-direction: row; align-items: center; gap: 12px; padding-block: 4px 6px; }
+}
+/* On a phone held upright the corner beside it is taken. */
+@media (max-width: 480px) and (orientation: portrait) {
+  .walk:not(.walk-play .walk) .walk-job { top: 68px; }
+}
+/* Panels scroll with a finger although the street does not. */
+.walk-game { touch-action: auto; }

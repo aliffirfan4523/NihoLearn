@@ -1,0 +1,62 @@
+"use client";
+
+import { useEffect, useRef, type ReactNode } from "react";
+import { Pixels } from "@/components/street/Pixels";
+import { Button } from "@/components/ui/Button";
+import { personArt, type LookId } from "@/lib/street/people-art";
+
+/**
+ * A short game inside a house, over the room. It is not a <dialog>: the browser would draw that upright
+ * on a phone whose picture is turned sideways.
+ */
+export function GamePanel({ look, title, turn, turns, close, children }: { look: LookId; title: string; /** From 0. Past the last one there is no count. */ turn: number; turns: number; close: () => void; children: ReactNode }) {
+  const panel = useRef<HTMLDivElement>(null);
+  useEffect(() => panel.current?.focus({ preventScroll: true }), []);
+  return (
+    <div
+      data-street-game
+      className="walk-game @container absolute inset-0 z-10 flex items-center justify-center bg-black/35 p-2 select-text"
+      onKeyDown={(event) => {
+        // Escape closes the game, not the full screen around it.
+        if (event.key !== "Escape") return;
+        event.stopPropagation();
+        close();
+      }}
+    >
+      <div ref={panel} tabIndex={-1} role="group" aria-label={title} className="px flex max-h-full w-full max-w-[820px] flex-col gap-2 overflow-y-auto bg-paper px-3 pt-2 pb-3 outline-none @[900px]:gap-4 @[900px]:p-6">
+        <div className="flex items-center gap-3">
+          <Pixels picture={personArt(look)} className="-my-1 h-11 w-auto shrink-0 @[900px]:h-20" />
+          <h2 className="min-w-0 flex-1 text-[17px] leading-tight font-black first-letter:uppercase @[900px]:text-[22px]">{title}</h2>
+          {turn < turns && <p className="text-[15px] font-bold whitespace-nowrap">{turn + 1} of {turns}</p>}
+          <button type="button" aria-label="Close" onClick={close} className="px-key flex size-10 shrink-0 items-center justify-center bg-sheet pb-1 text-[22px] leading-none font-black">{"\u00d7"}</button>
+        </div>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+/** Side by side where there is room, as on a phone held sideways. */
+export const PANEL_SIDES = "grid gap-3 @[560px]:grid-cols-[4fr_5fr] @[560px]:gap-5";
+
+export function GameResult({ right, turns, missed, href, again, close }: { right: number; turns: number; /** Japanese, then English. */ missed: [string, string][]; /** The long version of the game. */ href: string; again: () => void; close: () => void }) {
+  const back = useRef<HTMLButtonElement>(null);
+  useEffect(() => back.current?.focus(), []);
+  return (
+    <div className={PANEL_SIDES}>
+      <div role="status">
+        <p className="font-sign text-[24px] leading-tight">{right} of {turns} right</p>
+        {missed.length === 0 ? <p className="text-[17px]"><span lang="ja" className="font-kana font-semibold">ありがとう！</span> Come again.</p> : (
+          <ul className="mt-1 text-[16px] leading-snug">
+            {missed.map(([japanese, english]) => <li key={japanese}><span lang="ja" className="font-kana font-semibold">{japanese}</span> {english}</li>)}
+          </ul>
+        )}
+      </div>
+      <div className="flex flex-wrap items-center gap-3">
+        <Button ref={back} className="px-4" onClick={close}>Back to the room</Button>
+        <Button variant="second" className="px-4" onClick={again}>Again</Button>
+        <Button variant="quiet" className="px-1" href={href}>The long game</Button>
+      </div>
+    </div>
+  );
+}
