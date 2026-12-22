@@ -23,7 +23,7 @@ const RED = "#D63A4F";
 export interface Picture { width: number; height: number; layers: PixelLayer[] }
 
 const cache = new Map<string, Picture>();
-function picture(id: string, width: number, height: number, draw: (g: PixelGrid) => void): Picture {
+export function picture(id: string, width: number, height: number, draw: (g: PixelGrid) => void): Picture {
   const found = cache.get(id);
   if (found) return found;
   const grid = new PixelGrid(width, height);

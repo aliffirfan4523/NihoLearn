@@ -1,0 +1,47 @@
+/* The walking street. --u is one scene unit; the drawing code works in the same units. */
+.walk {
+  --h: min(520px, 68svh);
+  --u: calc(var(--h) / var(--view));
+  --soil: #7a4b3a; --soil-2: #633a2c; --soil-3: #925d48; --turf: #ffc2cf; --turf-2: #f291a8;
+  position: relative;
+  height: var(--h);
+  overflow: hidden;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+@media (min-width: 1024px) {
+  .walk { --h: min(600px, 72svh); }
+}
+.dark .walk { --soil: #150c33; --soil-2: #0f0826; --soil-3: #241850; --turf: #7a3b5e; --turf-2: #54294a; }
+.walk-layer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+  will-change: transform;
+}
+.walk-cat { position: absolute; top: 0; left: 0; will-change: transform; }
+.walk-cat [data-step] { visibility: hidden; }
+.walk-cat[data-now="stand"] [data-step="stand"],
+.walk-cat[data-now="step"] [data-step="step"],
+.walk-cat[data-now="stride"] [data-step="stride"],
+.walk-cat[data-now="jump"] [data-step="jump"] { visibility: visible; }
+.walk-pads, .walk-touch-hint { display: none; }
+@media (hover: none), (pointer: coarse) {
+  .walk-pads { display: flex; }
+  .walk-touch-hint { display: inline; }
+  .walk-key-hint { display: none; }
+}
+/* Walking in through a door: the new place opens from the middle. */
+.walk-open { animation: walk-open 0.45s steps(9) both; }
+@keyframes walk-open {
+  from { clip-path: inset(50% 50%); }
+  to { clip-path: inset(0); }
+}
+.still .walk-open { animation: none; }
+.room-night { opacity: 0; }
+.dark .room-night { opacity: 0.35; }
+.walk-title { transition: translate 0.35s steps(7); }
+.walk[data-walked] .walk-title { translate: 0 -200px; }

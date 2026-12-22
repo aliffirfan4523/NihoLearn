@@ -1,0 +1,77 @@
+import { describe, expect, it } from "vitest";
+import { cameraX, groundAt, moveCat, placeCat, within, type Cat, type Ground, type Keys } from "./walk";
+import { STREET, houseX } from "./street-map";
+import { HIRAGANA_SHOPS } from "./shops";
+
+const flat: Ground = { width: 200, steps: [{ from: 0, y: 50 }, { from: 100, y: 46 }, { from: 150, y: 30 }], ledges: [{ x: 40, width: 10, y: 38 }] };
+
+function run(ground: Ground, cat: Cat, keys: Keys, seconds: number) {
+  let now = cat;
+  for (let t = 0; t < seconds; t += 1 / 60) now = moveCat(ground, now, keys, 1 / 60);
+  return now;
+}
+
+describe("moving the cat", () => {
+  it("walks up a small step and stops at a wall", () => {
+    const cat = run(flat, placeCat(flat, 80), { way: 1, jump: false }, 5);
+    expect(cat.y).toBe(46);
+    expect(cat.x).toBeGreaterThan(140);
+    expect(cat.x).toBeLessThan(150);
+    expect(cat.moving).toBe(false);
+  });
+
+  it("walks back down and never leaves the map", () => {
+    const cat = run(flat, placeCat(flat, 120), { way: -1, jump: false }, 10);
+    expect(cat).toMatchObject({ x: 5, y: 50, standing: true, facing: -1 });
+  });
+
+  it("jumps through a ledge, stands on it and drops off its end", () => {
+    const up = run(flat, moveCat(flat, placeCat(flat, 45), { way: 0, jump: true }, 1 / 60), { way: 0, jump: false }, 2);
+    expect(up).toMatchObject({ y: 38, standing: true });
+    expect(run(flat, up, { way: 1, jump: false }, 0.7)).toMatchObject({ y: 50, standing: true });
+  });
+
+  it("moves the same distance however often the screen is drawn", () => {
+    const smooth = run(flat, placeCat(flat, 20), { way: 1, jump: false }, 0.5);
+    const slow = Array.from({ length: 5 }).reduce<Cat>((cat) => moveCat(flat, cat, { way: 1, jump: false }, 0.1), placeCat(flat, 20));
+    expect(Math.abs(smooth.x - slow.x)).toBeLessThan(1);
+  });
+});
+
+describe("the street", () => {
+  it("can be walked from one end to the other without jumping", () => {
+    const end = run(STREET, placeCat(STREET, 6), { way: 1, jump: false }, STREET.width / 40);
+    expect(end.x).toBe(STREET.width - 5);
+  });
+
+  it("puts every house on level ground", () => {
+    for (const shop of HIRAGANA_SHOPS) {
+      const x = houseX(shop.id);
+      expect(groundAt(STREET, x - 12)).toBe(groundAt(STREET, x + 12));
+    }
+  });
+
+  it("lets the cat reach the roofs from the crates", () => {
+    const crate = STREET.ledges.find((l) => l.kind === "crate")!;
+    const roof = STREET.ledges.find((l) => l.kind === "roof" && l.x > crate.x)!;
+    let cat = run(STREET, placeCat(STREET, crate.x + crate.width / 2), { way: 0, jump: true }, 0.02);
+    cat = run(STREET, cat, { way: 0, jump: false }, 1.5);
+    expect(cat.y).toBe(crate.y);
+    cat = run(STREET, cat, { way: 1, jump: true }, 0.02);
+    cat = run(STREET, cat, { way: 1, jump: false }, 0.6);
+    expect(cat.y).toBe(roof.y);
+  });
+});
+
+it("keeps the camera inside the map and centres a small room", () => {
+  expect(cameraX(500, 200, 20)).toBe(0);
+  expect(cameraX(500, 200, 490)).toBe(300);
+  expect(cameraX(100, 200, 20)).toBe(-50);
+});
+
+it("finds the nearest thing within reach", () => {
+  const spots = [{ id: "a", x: 10, reach: 8 }, { id: "b", x: 20, reach: 8 }];
+  expect(within(spots, 14)?.id).toBe("a");
+  expect(within(spots, 16)?.id).toBe("b");
+  expect(within(spots, 40)).toBeNull();
+});

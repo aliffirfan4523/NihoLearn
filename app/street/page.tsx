@@ -7,7 +7,7 @@ import { getWrittenRows } from "@/lib/reviews/server";
 
 export const metadata = {
   title: "Your street | NihoLearn",
-  description: "Ten shops, one for each row of hiragana you can write from memory.",
+  description: "Walk Tama down a street of ten houses, one for each row of hiragana you can write from memory.",
 };
 
 export default async function StreetPage() {
@@ -21,8 +21,10 @@ export default async function StreetPage() {
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
         <p className="max-w-[40em] text-[17px] leading-relaxed">
           {openCount === 0
-            ? "No shops open yet. Write your first five letters from memory and a house goes up, with its sign in your own handwriting."
-            : `${openCount} ${openCount === 1 ? "shop" : "shops"} open. The signs are in your own handwriting.`}
+            ? "Every door is open to look around. Write a row of letters from memory and its house gets its colours, with the sign in your own handwriting."
+            : `${openCount} ${openCount === 1 ? "shop" : "shops"} open. The signs are in your own handwriting.`}{" "}
+          <span className="walk-key-hint">Arrow keys or A and D walk, up or the space bar jumps, Enter goes in. You can also click where Tama should go.</span>
+          <span className="walk-touch-hint">Hold the arrows to walk, or tap where Tama should go. Tap a house to go in.</span>
         </p>
         <Button variant="second" href="/progress">Progress</Button>
       </div>
