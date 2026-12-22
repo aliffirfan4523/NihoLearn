@@ -15,3 +15,25 @@
 :global(.still) .showMe {
   animation: none;
 }
+
+/* Over the street: one column where there is height, side by side where the screen is low. */
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  --side: min(100%, var(--h) - 270px, 380px);
+}
+.square { width: var(--side); margin-inline: auto; flex-shrink: 0; }
+@container (min-width: 520px) {
+  .panel {
+    --side: min(var(--h) - 40px, 400px, 50cqw);
+    display: grid;
+    grid-template-columns: var(--side) minmax(0, 1fr);
+    grid-template-rows: auto auto 1fr;
+    column-gap: 18px;
+  }
+  .square { grid-column: 1; grid-row: 1 / -1; align-self: start; }
+  .top { grid-column: 2; }
+  /* Room for the buttons under it on a phone held sideways. */
+  .panel .text > div { min-height: 64px; padding-block: 8px; }
+}
