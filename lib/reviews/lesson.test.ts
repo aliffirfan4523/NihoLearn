@@ -1,0 +1,151 @@
+import { describe, expect, it } from "vitest";
+import { MAX_REVIEWS, NEW_LETTERS, CHECK_LETTERS, estimateMinutes, letterOrder, planLesson, startSteps, afterStep, type Letter, type PlanInput, type WordCard } from "./lesson";
+
+const letter = (i: number, extra: Partial<Letter> = {}): Letter => ({
+  kind: "kana", itemId: `hira_${i}`, character: `c${i}`, romaji: `r${i}`, lastDay: null, ...extra,
+});
+const word = (i: number): WordCard => ({
+  kind: "word", itemId: `w${i}`, text: `t${i}`, reading: `y${i}`, meaning: `m${i}`, lastDay: "2026-12-20",
+});
+const letters = (n: number, from = 0) => Array.from({ length: n }, (_, i) => letter(from + i));
+const input = (over: Partial<PlanInput> = {}): PlanInput => ({
+  due: [], newLetters: letters(46), newWords: [], startedToday: 0, start: "nothing", ...over,
+});
+
+describe("planning a lesson", () => {
+  it("gives a beginner five letters", () => {
+    const plan = planLesson(input());
+    expect(plan.reviews).toEqual([]);
+    expect(plan.fresh.map((f) => f.itemId)).toEqual(letters(5).map((l) => l.itemId));
+    expect(plan.check).toBe(false);
+  });
+
+  it("puts what is due before what is new", () => {
+    const due = [letter(90), word(1)];
+    const plan = planLesson(input({ due }));
+    expect(plan.reviews).toEqual(due);
+    expect(plan.fresh).toHaveLength(NEW_LETTERS);
+  });
+
+  it("caps a big backlog and adds nothing new on top of it", () => {
+    const plan = planLesson(input({ due: letters(60, 100) }));
+    expect(plan.reviews).toHaveLength(MAX_REVIEWS);
+    expect(plan.waiting).toBe(60 - MAX_REVIEWS);
+    expect(plan.fresh).toEqual([]);
+  });
+
+  it("does not hand out a second set of new letters on the same day", () => {
+    expect(planLesson(input({ startedToday: 5 })).fresh).toEqual([]);
+    expect(planLesson(input({ startedToday: 2 })).fresh).toHaveLength(3);
+  });
+
+  it("gives another set when the learner asks for more", () => {
+    expect(planLesson(input({ startedToday: 5, more: true })).fresh).toHaveLength(NEW_LETTERS);
+  });
+
+  it("checks more letters, without teaching first, for someone who knows some", () => {
+    const plan = planLesson(input({ start: "some" }));
+    expect(plan.check).toBe(true);
+    expect(plan.fresh).toHaveLength(CHECK_LETTERS);
+  });
+
+  it("moves to words when there are no letters left", () => {
+    const plan = planLesson(input({ newLetters: [], newWords: [word(1), word(2)] }));
+    expect(plan.fresh.map((f) => f.kind)).toEqual(["word", "word"]);
+  });
+
+  it("goes straight to words for someone who knows all kana", () => {
+    const plan = planLesson(input({ start: "all", newWords: [word(1)] }));
+    expect(plan.fresh.map((f) => f.itemId)).toEqual(["w1"]);
+  });
+});
+
+describe("the order of a lesson", () => {
+  it("shows a hint, then tracing, then writing from memory for every new letter", () => {
+    const steps = startSteps(planLesson(input()));
+    for (const l of letters(5)) {
+      expect(steps.filter((s) => s.item.itemId === l.itemId).map((s) => s.type)).toEqual(["meet", "trace", "write"]);
+    }
+  });
+
+  it("leaves other letters between tracing one and writing it from memory", () => {
+    const steps = startSteps(planLesson(input()));
+    for (const l of letters(5)) {
+      const at = (type: string) => steps.findIndex((s) => s.type === type && s.item.itemId === l.itemId);
+      expect(at("write") - at("trace")).toBeGreaterThan(1);
+    }
+  });
+
+  it("still separates the two when only one new letter is left", () => {
+    const steps = startSteps(planLesson(input({ newLetters: letters(1) })));
+    expect(steps.map((s) => s.type)).toEqual(["meet", "trace", "write"]);
+  });
+
+  it("asks for due letters from memory and due words on cards", () => {
+    const steps = startSteps(planLesson(input({ due: [letter(90), word(1)], newLetters: [] })));
+    expect(steps.map((s) => s.type)).toEqual(["write", "card"]);
+  });
+
+  it("shows a new word before asking for it", () => {
+    const steps = startSteps(planLesson(input({ start: "all", newWords: [word(1), word(2)] })));
+    expect(steps.map((s) => s.type)).toEqual(["learn", "learn", "card", "card"]);
+  });
+});
+
+describe("after an answer", () => {
+  it("goes on when a letter was right", () => {
+    const steps = startSteps(planLesson(input({ due: [letter(90), letter(91)], newLetters: [] })));
+    expect(afterStep(steps, 0, true)).toBe(steps);
+  });
+
+  it("shows the right form straight after a missed review", () => {
+    const steps = startSteps(planLesson(input({ due: [letter(90), letter(91)], newLetters: [] })));
+    expect(afterStep(steps, 0, false).map((s) => [s.type, s.item.itemId])).toEqual([
+      ["write", "hira_90"], ["trace", "hira_90"], ["write", "hira_91"],
+    ]);
+  });
+
+  it("teaches a letter missed in the check, and asks again later", () => {
+    const steps = startSteps(planLesson(input({ start: "some", newLetters: letters(2) })));
+    expect(steps.map((s) => s.type)).toEqual(["check", "check"]);
+    expect(afterStep(steps, 0, false).map((s) => [s.type, s.item.itemId])).toEqual([
+      ["check", "hira_0"], ["meet", "hira_0"], ["trace", "hira_0"], ["check", "hira_1"], ["write", "hira_0"],
+    ]);
+  });
+
+  it("stops checking after three misses in total, so nobody faces ten blanks", () => {
+    let steps = startSteps(planLesson(input({ start: "some" })));
+    for (let miss = 0; miss < 3; miss++) {
+      const at = steps.map((s) => s.type).indexOf("check", miss === 0 ? 0 : steps.findIndex((s, i) => s.type === "check" && s.item.itemId === `hira_${miss}` && i > 0));
+      steps = afterStep(steps, at, false, miss);
+    }
+    expect(steps.filter((s) => s.type === "check")).toHaveLength(3);
+    expect(steps.filter((s) => s.type === "write")).toHaveLength(3);
+  });
+});
+
+it("teaches hiragana before katakana, in the order of the kana chart", () => {
+  const rows = [
+    { id: "kata_a", type: "katakana", row: "a", romaji: "a" },
+    { id: "hira_ki", type: "hiragana", row: "ka", romaji: "ki" },
+    { id: "hira_o", type: "hiragana", row: "a", romaji: "o" },
+    { id: "hira_ka", type: "hiragana", row: "ka", romaji: "ka" },
+    { id: "hira_i", type: "hiragana", row: "a", romaji: "i" },
+    { id: "hira_shi", type: "hiragana", row: "sa", romaji: "shi" },
+    { id: "hira_sa", type: "hiragana", row: "sa", romaji: "sa" },
+    { id: "hira_ga", type: "hiragana", row: "ga", romaji: "ga" },
+    { id: "hira_n", type: "hiragana", row: "wa", romaji: "n" },
+    { id: "hira_wo", type: "hiragana", row: "wa", romaji: "wo" },
+    { id: "hira_wa", type: "hiragana", row: "wa", romaji: "wa" },
+  ];
+  expect(letterOrder(rows).map((r) => r.id)).toEqual([
+    "hira_i", "hira_o", "hira_ka", "hira_ki", "hira_sa", "hira_shi", "hira_wa", "hira_wo", "hira_n", "kata_a",
+  ]);
+});
+
+it("gives an estimate that grows with the lesson and never says zero", () => {
+  const five = estimateMinutes(planLesson(input()));
+  const full = estimateMinutes(planLesson(input({ due: letters(12, 100) })));
+  expect(five).toBeGreaterThanOrEqual(1);
+  expect(full).toBeGreaterThan(five);
+});
