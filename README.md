@@ -4,10 +4,17 @@ NihoLearn helps you learn Japanese: hiragana and katakana, then the words, kanji
 
 ## What is inside
 
-- Hiragana and katakana charts with stroke order, sound and quizzes
-- 7,972 words and 2,136 kanji from N5 to N1, and 15 N5 grammar lessons
-- Practice drills for listening, reading, verb forms, particles and more
-- Progress that comes only from your own answers. When there is nothing to show yet, the page says so.
+- **Write kana by hand.** Every stroke is checked for order, direction and shape, and mistakes are explained. Visitors can try it on the front page without an account.
+- **A short daily lesson.** Reviews first, then a few new letters or words. What you miss comes back sooner.
+- **A street that grows.** Each row of kana you can write from memory opens a pixel shop, with its sign in your own handwriting.
+- **Stories you tap to understand.** Tap a word for its reading and meaning, and save it for review.
+- **Learn and practise.** 7,972 words and 2,136 kanji from N5 to N1, 15 N5 grammar points, and seven practice modes.
+- **Honest progress.** Numbers come only from your own answers. When there is nothing to show yet, the page says so.
+
+## Not checked yet
+
+- The stories say on the page that no fluent speaker has checked them. To sign one off, set `checkedBy` in `lib/stories/stories.ts`.
+- The stroke checker was tuned on simulated handwriting. `tests/handwriting/` holds a page for measuring real people.
 
 ## How it is built
 
@@ -50,3 +57,8 @@ The browser tests use a stand-in for Supabase Auth and refuse to run against a d
 - Every query for personal data is filtered by that account.
 - Row level security is on for every table, so the public Supabase key cannot read or change rows directly.
 - Shared content, such as kana, cannot be changed through the app.
+- Settings lets you download everything stored about you, or delete it.
+
+## Thanks
+
+Stroke data comes from [KanjiVG](https://kanjivg.tagaini.net). The app's Sources page lists every source and its licence.
