@@ -15,6 +15,7 @@ export interface Letter {
   kind: "kana";
   itemId: string;
   character: string;
+  script: "hiragana" | "katakana";
   romaji: string;
   lastDay: Day | null;
   /** Ask from memory before teaching: the learner may already know it. */

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { MAX_REVIEWS, NEW_LETTERS, CHECK_LETTERS, estimateMinutes, letterOrder, planLesson, startSteps, afterStep, type Letter, type PlanInput, type WordCard } from "./lesson";
 
 const letter = (i: number, extra: Partial<Letter> = {}): Letter => ({
-  kind: "kana", itemId: `hira_${i}`, character: `c${i}`, romaji: `r${i}`, lastDay: null, ...extra,
+  kind: "kana", itemId: `hira_${i}`, character: `c${i}`, script: "hiragana", romaji: `r${i}`, lastDay: null, ...extra,
 });
 const word = (i: number): WordCard => ({
   kind: "word", itemId: `w${i}`, text: `t${i}`, reading: `y${i}`, meaning: `m${i}`, lastDay: "2026-12-20",
