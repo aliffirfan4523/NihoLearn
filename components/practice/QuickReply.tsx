@@ -6,6 +6,7 @@ import type { Back } from "@/components/practice/PracticeFrame";
 import { RoundSummary } from "@/components/practice/RoundSummary";
 import { StartPanel } from "@/components/practice/StartPanel";
 import { TamaAsks, Verdict } from "@/components/street/TamaAsks";
+import { ActionBar } from "@/components/ui/ActionBar";
 import { Button } from "@/components/ui/Button";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { SoundButton } from "@/components/ui/SoundButton";
@@ -73,7 +74,7 @@ function Play({ back, round, best, onResult, onEnd }: { back: Back; round: Turn[
   }
 
   return (
-    <div className="flex max-w-[560px] flex-col gap-4">
+    <div data-play className="flex max-w-[560px] flex-col gap-4 playing:gap-3">
       <ProgressBar ride label="Message" value={index + 1} total={round.length} />
       <section aria-label={`Chat with ${message.from}`} className="flex flex-col gap-3">
         <TamaAsks right={sent?.kind === "natural" ? true : sent?.kind === "wrong" ? false : null}>
@@ -96,7 +97,7 @@ function Play({ back, round, best, onResult, onEnd }: { back: Back; round: Turn[
 
       {!sent && (
         <section aria-label="Your reply">
-          <ul className="flex flex-col gap-4">
+          <ul className="flex flex-col gap-4 playing:gap-3">
             {choices.map((choice) => (
               <li key={choice.kind}>
                 <button type="button" lang="ja" onClick={() => send(choice)} className="px-key w-full bg-sheet px-4 pt-2.5 pb-3.5 text-left">
@@ -126,7 +127,7 @@ function Play({ back, round, best, onResult, onEnd }: { back: Back; round: Turn[
           <p>{message.natural.english}</p>
         </div>
       )}
-      {sent && <Button full ref={next} onClick={goOn}>{index + 1 === round.length ? "Finish" : "Next message"}</Button>}
+      {sent && <ActionBar><Button full ref={next} onClick={goOn}>{index + 1 === round.length ? "Finish" : "Next message"}</Button></ActionBar>}
     </div>
   );
 }

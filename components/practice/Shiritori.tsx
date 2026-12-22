@@ -123,7 +123,7 @@ function Play({ back, words, first, best, onResult, onEnd }: { back: Back; words
 
   const tama = chain[chain.length - 1];
   return (
-    <div className="flex max-w-[560px] flex-col gap-4">
+    <div data-play="game" className="flex max-w-[560px] flex-col gap-4 playing:gap-2">
       <div className="flex items-center justify-between gap-4 text-lg font-bold">
         <button type="button" onClick={() => finish("stopped", chain)} className="min-h-11 text-base text-main underline underline-offset-4">Stop</button>
         <span>{mine.length} of {WORDS_TO_WIN} words</span>

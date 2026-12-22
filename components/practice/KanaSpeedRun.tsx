@@ -83,13 +83,13 @@ function Run({ letters, onEnd }: { letters: SpeedKana[]; onEnd: () => void }) {
   }
 
   return (
-    <form onSubmit={submit} className="flex max-w-[400px] flex-col gap-4">
+    <form onSubmit={submit} data-play className="flex max-w-[400px] flex-col gap-4 playing:gap-2">
       <p className="flex justify-between text-lg font-black">
         <span>{left} seconds left</span>
         <span>{right} right</span>
       </p>
       <div aria-hidden className="relative h-9"><Rails percent={((SECONDS - left) / SECONDS) * 100} /></div>
-      <p key={index} lang="ja" className="card-flip flex aspect-[4/3] items-center justify-center px bg-sheet font-kana text-[110px] leading-none font-semibold">
+      <p key={index} lang="ja" className="card-flip flex aspect-[4/3] items-center justify-center px bg-sheet font-kana text-[110px] playing:aspect-auto playing:h-32 playing:text-[84px] leading-none font-semibold">
         {current.character}
       </p>
       <label className="flex flex-col gap-1.5 font-bold">

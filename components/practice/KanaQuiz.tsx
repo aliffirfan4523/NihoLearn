@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Round } from "@/components/practice/Round";
+import { ActionBar } from "@/components/ui/ActionBar";
 import { Button } from "@/components/ui/Button";
 import { Segmented } from "@/components/ui/Segmented";
 import { BASIC_ROWS, COMBO_ROWS, DAKUTEN_ROWS } from "@/lib/kana-groups";
@@ -77,14 +78,14 @@ export function KanaQuiz({ kana, userId }: { kana: QuizKana[]; userId: string })
           </section>
         );
       })}
-      <div className="flex flex-col items-start gap-2">
-        <Button variant="start" className="min-h-16 px-8 text-xl" disabled={picked.length === 0} onClick={() => setSteps(kanaRound(picked, kana, ask, COUNT))}>
+      <ActionBar className="items-start gap-2 max-md:flex-row max-md:items-center max-md:gap-4">
+        <Button variant="start" className="min-h-16 px-8 text-xl max-md:min-h-13" disabled={picked.length === 0} onClick={() => setSteps(kanaRound(picked, kana, ask, COUNT))}>
           Start
         </Button>
         <p role="status" className="text-muted">
           {picked.length === 0 ? "Pick at least one row." : `${Math.min(picked.length, COUNT)} questions from ${picked.length} letters.`}
         </p>
-      </div>
+      </ActionBar>
     </div>
   );
 }

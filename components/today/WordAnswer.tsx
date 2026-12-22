@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useOutbox } from "@/components/lesson/useOutbox";
+import { ActionBar } from "@/components/ui/ActionBar";
 import { Button } from "@/components/ui/Button";
 
 export function WordAnswer({ userId, itemId, answered }: { userId: string; itemId: string; answered: boolean | null }) {
@@ -25,12 +26,12 @@ export function WordAnswer({ userId, itemId, answered }: { userId: string; itemI
     setKnew(correct);
   }
   return (
-    <div className="flex flex-col gap-4">
+    <ActionBar className="max-md:gap-2">
       <div className="grid grid-cols-2 gap-3">
         <Button variant="second" onClick={() => answer(false)}>Forgot</Button>
         <Button onClick={() => answer(true)}>Knew it</Button>
       </div>
       <p className="text-[15px] text-muted">Forgot brings it back tomorrow. Knew it waits longer.</p>
-    </div>
+    </ActionBar>
   );
 }

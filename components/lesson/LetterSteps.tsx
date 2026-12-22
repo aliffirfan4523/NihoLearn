@@ -4,19 +4,26 @@ import "./lesson.css";
 import { useState, type ReactNode } from "react";
 import { SoundButton } from "@/components/lesson/SoundButton";
 import { TraceSquare } from "@/components/trace/TraceSquare";
+import { ActionBar } from "@/components/ui/ActionBar";
 import { Button } from "@/components/ui/Button";
 import { KanaSquare } from "@/components/ui/KanaSquare";
 import { ago, dayPhrase } from "@/lib/reviews/copy";
 import type { Letter } from "@/lib/reviews/lesson";
 import { STAGE_DAYS, addDays, type Day } from "@/lib/reviews/schedule";
 import { kanaPaths, type TraceResult } from "@/lib/strokes";
+import { cn } from "@/lib/utils";
 
-/** Two columns on a wide screen, one on a phone, with the square first. */
-function SplitStep({ square, children }: { square: ReactNode; children: ReactNode }) {
+/**
+ * Two columns on a wide screen, with the square on the left. On a phone: what to do, then the square, then the rest.
+ * The square shrinks on a short phone (--square), so its buttons and the next step stay in view.
+ */
+function SplitStep({ prompt, square, children }: { prompt: ReactNode; square: ReactNode; children: ReactNode }) {
   return (
-    <div className="grid gap-6 md:grid-cols-[minmax(0,420px)_minmax(0,1fr)] md:gap-14">
-      <div className="mx-auto w-full max-w-[420px]">{square}</div>
-      <div className="flex min-w-0 flex-col gap-6">{children}</div>
+    <div className="flex flex-col gap-3 md:grid max-md:[--square:max(200px,calc(100svh-374px))] md:grid-cols-[minmax(0,420px)_minmax(0,1fr)] md:grid-rows-[auto_1fr] md:gap-x-14 md:gap-y-6">
+      <div className="min-w-0 md:col-start-2 md:row-start-1">{prompt}</div>
+      <div className="mx-auto w-full max-w-[420px] md:col-start-1 md:row-span-2 md:row-start-1">{square}</div>
+      {/* No box on a phone, so the bar at the end can stay on screen from the start. */}
+      <div className="min-w-0 max-md:contents md:col-start-2 md:row-start-2 md:flex md:flex-col md:gap-6">{children}</div>
     </div>
   );
 }
@@ -29,9 +36,15 @@ export function MeetLetter({ letter, onNext }: { letter: Letter; onNext: () => v
 
   return (
     <SplitStep
+      prompt={
+        <div className="flex items-center gap-5">
+          <h1 className="font-sign text-[40px] leading-tight md:text-[72px]">{romaji}</h1>
+          <SoundButton text={character} />
+        </div>
+      }
       square={
-        <div className="mx-auto flex max-w-[280px] flex-col gap-2.5 md:max-w-none">
-          <svg role="img" aria-label={`${character}, drawn stroke by stroke`} viewBox="0 0 109 109" className="px block aspect-square w-full bg-sheet">
+        <div className="grid grid-cols-[minmax(0,1fr)_104px] items-center gap-3.5 md:flex md:flex-col md:items-stretch md:gap-2.5">
+          <svg role="img" aria-label={`${character}, drawn stroke by stroke`} viewBox="0 0 109 109" className="px block aspect-square w-full bg-sheet max-md:row-span-2">
             <path d="M54.5 0V109M0 54.5H109" stroke="var(--line)" strokeWidth={0.7} strokeDasharray="3 3" />
             <g fill="none" strokeWidth={6} strokeLinecap="round" strokeLinejoin="round">
               {paths.map((d) => <path key={d} d={d} stroke="var(--guide)" />)}
@@ -43,18 +56,14 @@ export function MeetLetter({ letter, onNext }: { letter: Letter; onNext: () => v
             </g>
           </svg>
           {paths.length > 1 && (
-            <div className="grid grid-cols-4 gap-2.5" aria-hidden="true">
+            <div className="grid grid-cols-2 gap-2.5 self-end md:grid-cols-4 md:self-auto" aria-hidden="true">
               {paths.map((d, i) => <KanaSquare key={d} character={character} upTo={i + 1} weight={7} label="" />)}
             </div>
           )}
-          <Button variant="quiet" onClick={() => setRound(round + 1)}>Watch again</Button>
+          <Button variant="quiet" className="max-md:col-start-2 max-md:self-start max-md:px-1" onClick={() => setRound(round + 1)}>Watch again</Button>
         </div>
       }
     >
-      <div className="flex items-center gap-5">
-        <h1 className="font-sign text-[52px] leading-tight md:text-[72px]">{romaji}</h1>
-        <SoundButton text={character} />
-      </div>
       {hint && (
         <section className="flex flex-col gap-1.5">
           <h2 className="font-sign text-xl leading-tight">Remember it</h2>
@@ -70,7 +79,7 @@ export function MeetLetter({ letter, onNext }: { letter: Letter; onNext: () => v
           </p>
         </section>
       )}
-      <Button full onClick={onNext}>Trace <span lang="ja">{character}</span></Button>
+      <ActionBar><Button full onClick={onNext}><span>Trace <span lang="ja">{character}</span></span></Button></ActionBar>
     </SplitStep>
   );
 }
@@ -85,6 +94,13 @@ export function TraceLetter({ letter, again, onResult, onNext }: {
   const [done, setDone] = useState(false);
   return (
     <SplitStep
+      prompt={
+        <div className="flex items-center gap-5">
+          <h1 className="font-sign text-[32px] leading-tight md:text-[56px]">Trace <span lang="ja">{letter.character}</span></h1>
+          <SoundButton text={letter.character} />
+          {again && <p className="min-w-0 text-[15px] leading-snug md:hidden">Once more. It comes back tomorrow.</p>}
+        </div>
+      }
       square={
         <TraceSquare
           character={letter.character}
@@ -94,16 +110,13 @@ export function TraceLetter({ letter, again, onResult, onNext }: {
         />
       }
     >
-      <div className="flex items-center gap-5">
-        <h1 className="font-sign text-[40px] leading-tight md:text-[56px]">Trace <span lang="ja">{letter.character}</span></h1>
-        <SoundButton text={letter.character} />
-      </div>
-      <p className="text-[17px] leading-relaxed">
+      {/* On a phone the square says where to start, and the line above it the rest. */}
+      <p className="text-[17px] leading-relaxed max-md:hidden">
         {again
           ? "Follow the guide once more. It comes back tomorrow, so there is nothing to catch up on now."
           : <>This is <strong>{letter.romaji}</strong>. Start at the coral dot. You will write it without the guide in a moment.</>}
       </p>
-      <Button full variant={done ? "primary" : "quiet"} onClick={onNext}>{done ? "Next" : "Skip tracing"}</Button>
+      <ActionBar><Button full variant={done ? "primary" : "quiet"} onClick={onNext}>{done ? "Next" : "Skip tracing"}</Button></ActionBar>
     </SplitStep>
   );
 }
@@ -131,22 +144,24 @@ export function WriteLetter({ letter, today, isCheck, onResult, onNext }: {
 
   return (
     <SplitStep
+      prompt={
+        <div className="flex items-center gap-x-4 gap-y-2 md:grid md:grid-cols-[auto_1fr] md:gap-x-5">
+          <h1 className="font-sign text-[40px] leading-tight md:row-start-2 md:text-[72px]">{letter.romaji}</h1>
+          <SoundButton text={letter.character} />
+          <div className="min-w-0 leading-snug md:contents">
+            <p className="text-base md:col-span-2 md:row-start-1 md:text-[17px]">Write from memory, in {letter.script}</p>
+            <p className={cn("text-[15px] text-muted md:col-span-2 md:row-start-3 md:text-base", !letter.lastDay && !isCheck && "max-md:hidden")}>
+              {letter.lastDay ? `Last seen ${ago(letter.lastDay, today)}` : isCheck ? "Try it first. It is fine not to know." : "You traced this a moment ago."}
+            </p>
+          </div>
+        </div>
+      }
       square={<TraceSquare character={letter.character} romaji={letter.romaji} mode="memory" onComplete={(result) => finish(result.passed, result)} />}
     >
-      <div className="flex flex-col gap-2">
-        <p className="text-[17px]">Write from memory, in {letter.script}</p>
-        <div className="flex items-center gap-5">
-          <h1 className="font-sign text-[52px] leading-tight md:text-[72px]">{letter.romaji}</h1>
-          <SoundButton text={letter.character} />
-        </div>
-        <p className="text-base text-muted">
-          {letter.lastDay ? `Last seen ${ago(letter.lastDay, today)}` : isCheck ? "Try it first. It is fine not to know." : "You traced this a moment ago."}
-        </p>
-      </div>
       {passed === null ? (
-        <Button full variant="quiet" onClick={giveUp}>I don&apos;t remember</Button>
+        <ActionBar><Button full variant="quiet" onClick={giveUp}>I don&apos;t remember</Button></ActionBar>
       ) : (
-        <>
+        <ActionBar className="max-md:gap-2 md:gap-6">
           <p role="status" className="text-[17px] leading-relaxed">
             {passed
               ? isCheck
@@ -155,7 +170,7 @@ export function WriteLetter({ letter, today, isCheck, onResult, onNext }: {
               : "Not from memory yet. Trace it once more, and it comes back tomorrow."}
           </p>
           <Button full onClick={onNext}>Next</Button>
-        </>
+        </ActionBar>
       )}
     </SplitStep>
   );

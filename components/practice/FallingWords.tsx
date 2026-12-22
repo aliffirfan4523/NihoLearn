@@ -145,7 +145,7 @@ function Play({ back, deck, way, fallTime, onEnd }: { back: Back; deck: Card[]; 
   }
 
   return (
-    <div ref={top} className="flex max-w-[560px] scroll-mt-3 flex-col gap-3.5">
+    <div ref={top} data-play className="flex max-w-[560px] scroll-mt-3 flex-col gap-3.5 playing:scroll-mt-20 playing:gap-2.5">
       <div className="flex items-center justify-between gap-4 text-lg font-bold">
         <span>{game.caught} caught, wave {wave(game)}</span>
         <span role="img" aria-label={`${game.hearts} of ${HEARTS} hearts left`} className="flex gap-1">

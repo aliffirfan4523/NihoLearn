@@ -1,13 +1,14 @@
 import { Pixels } from "@/components/street/Pixels";
 import { train } from "@/lib/street/scenery";
+import { cn } from "@/lib/utils";
 
 /** A squared bar with "6 of 80" beside its name. */
 export function ProgressBar({ label, value, total, ride = false }: { label: string; value: number; total: number; /** Tama's train rides along, for a round of questions. */ ride?: boolean }) {
   const percent = total > 0 ? Math.min(100, (value / total) * 100) : 0;
   return (
-    <div className="flex flex-col gap-1.5">
+    <div className={cn("flex flex-col gap-1.5", ride && "playing:flex-row-reverse playing:items-center playing:gap-4")}>
       <div className="flex justify-between text-base font-bold">
-        <span>{label}</span>
+        <span className={ride ? "playing:sr-only" : undefined}>{label}</span>
         <span>{total > 0 ? `${value} of ${total}` : "None yet"}</span>
       </div>
       <div
@@ -16,7 +17,7 @@ export function ProgressBar({ label, value, total, ride = false }: { label: stri
         aria-valuenow={value}
         aria-valuemin={0}
         aria-valuemax={total}
-        className={ride ? "relative h-9" : "px h-4 bg-tint"}
+        className={ride ? "relative h-9 playing:flex-1" : "px h-4 bg-tint"}
       >
         {ride ? <Rails percent={percent} /> : <div className="bar-fill h-full bg-gold" style={{ width: `${percent}%` }} />}
       </div>

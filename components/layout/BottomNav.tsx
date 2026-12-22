@@ -8,7 +8,7 @@ export function BottomNav({ active }: { active?: NavName }) {
   return (
     <nav
       aria-label="Main"
-      className="fixed inset-x-0 bottom-0 z-40 flex gap-1 border-t-[3px] border-edge bg-nav px-2 pb-[env(safe-area-inset-bottom)] lg:hidden"
+      className="phone-menu fixed inset-x-0 bottom-0 z-40 flex gap-1 border-t-[3px] border-edge bg-nav px-2 pb-[env(safe-area-inset-bottom)] playing:hidden lg:hidden"
     >
       {mainNav.map((item) => (
         <Link

@@ -6,6 +6,7 @@ import { DRILLS, type Back } from "@/components/practice/PracticeFrame";
 import { BigTama } from "@/components/street/BigTama";
 import { Fireworks } from "@/components/street/Fireworks";
 import { Rays } from "@/components/practice/Stall";
+import { ActionBar } from "@/components/ui/ActionBar";
 import { Button } from "@/components/ui/Button";
 import { RedCircle } from "@/components/ui/Marks";
 
@@ -71,14 +72,14 @@ export function RoundSummary({ right, total, toReview, toAdd = [], onAgain, back
         </div>
       )}
       {toAdd.length > 0 && <AddToLessons words={toAdd} />}
-      {actions ?? <div className="flex flex-wrap gap-3">
+      <ActionBar>{actions ?? <div className="flex flex-wrap gap-3 max-sm:[&>*]:flex-1 max-sm:[&>*]:px-3">
         <Button disabled={loading} onClick={onAgain ?? (() => startLoading(() => router.refresh()))}>
           {loading ? "Loading" : "Go again"}
         </Button>
         <Button variant="second" href={back.href}>
           {back.label}
         </Button>
-      </div>}
+      </div>}</ActionBar>
     </section>
   );
 }

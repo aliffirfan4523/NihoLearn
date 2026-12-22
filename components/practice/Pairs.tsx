@@ -62,13 +62,13 @@ export function Pairs({ letters, words, startWith, best, back }: { letters: Pair
 
   const [first, second] = game.open.map((place) => game.cards[place].pair);
   return (
-    <div className="flex max-w-[560px] flex-col gap-3.5">
+    <div data-play="game" className="flex max-w-[560px] flex-col gap-3.5">
       <div className="flex items-center justify-between gap-4 text-lg font-bold">
         <button type="button" onClick={() => setGame(null)} className="min-h-11 text-base text-main underline underline-offset-4">Stop</button>
         <span>{game.found.length} of {all} pairs</span>
         <span>{game.turns} {game.turns === 1 ? "turn" : "turns"}</span>
       </div>
-      <ul className="grid grid-cols-3 gap-3.5 sm:grid-cols-4">
+      <ul className="grid grid-cols-3 gap-3.5 playing:mx-auto playing:w-full playing:max-w-[max(240px,calc((100svh-130px)*0.75))] sm:grid-cols-4">
         {game.cards.map(({ pair, side }, place) => {
           const found = game.found.includes(pair.id);
           const up = found || game.open.includes(place);

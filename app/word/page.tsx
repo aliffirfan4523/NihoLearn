@@ -16,10 +16,10 @@ export default async function WordPage() {
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="bleed relative -mt-6 h-32 overflow-hidden border-b-[3px] border-edge lg:-mt-11 lg:h-44"><TownBand place="market" className="absolute inset-0 size-full" /></div>
+      <div className="bleed relative -mt-6 h-24 overflow-hidden border-b-[3px] border-edge lg:-mt-11 lg:h-44"><TownBand place="market" className="absolute inset-0 size-full" /></div>
       <p className="text-base text-muted">Word of the day, {longDate(localDay(clock.now, clock.offset))}</p>
       <div className="grid gap-6 md:grid-cols-[minmax(0,380px)_minmax(0,1fr)] md:gap-14">
-        <div className="mx-auto flex w-full max-w-[380px] flex-col gap-3.5">
+        <div className="mx-auto flex w-full max-w-[380px] max-md:max-w-[min(100%,30svh)] flex-col gap-3.5">
           <KanaSquare character={word.word} />
           <div className="hidden px md:block"><StreetPicture signs={["いえ", "はな"]} cat /></div>
         </div>
