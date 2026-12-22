@@ -147,7 +147,7 @@ function Play({ back, deck, way, fallTime, onEnd }: { back: Back; deck: Card[]; 
   return (
     <div ref={top} className="flex max-w-[560px] scroll-mt-3 flex-col gap-3.5">
       <div className="flex items-center justify-between gap-4 text-lg font-bold">
-        <span>{game.caught} caught</span>
+        <span>{game.caught} caught, wave {wave(game)}</span>
         <span role="img" aria-label={`${game.hearts} of ${HEARTS} hearts left`} className="flex gap-1">
           {Array.from({ length: HEARTS }, (_, i) => (
             <Heart key={i} full={i < game.hearts} />
@@ -188,7 +188,6 @@ function Play({ back, deck, way, fallTime, onEnd }: { back: Back; deck: Card[]; 
             <BigTama pose={!game.last ? "look" : game.last.right ? "happy" : "sad"} />
           </div>
         </div>
-        <span className="px absolute bottom-2.5 left-2.5 bg-sheet px-2 text-sm font-black">Wave {wave(game)}</span>
       </div>
 
       {way === "pick" ? (
