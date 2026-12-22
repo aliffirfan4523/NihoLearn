@@ -1,13 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
-import { requireUser } from "@/lib/auth";
+import { unauthorized } from "@/lib/api";
+import { getCurrentUser } from "@/lib/auth";
 import type { ProgressStatus } from "@/types";
 
 const statuses: ProgressStatus[] = ["unlearned", "reviewing", "mastered"];
 
 export async function GET(request: NextRequest) {
   try {
-    const user = await requireUser();
+    const user = await getCurrentUser();
+    if (!user) return unauthorized();
     const type = request.nextUrl.searchParams.get("type");
 
     // Read the shared Kana reference joined with the user's progress.
@@ -40,7 +42,8 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   try {
-    const user = await requireUser();
+    const user = await getCurrentUser();
+    if (!user) return unauthorized();
     const body = (await request.json()) as {
       kanaId?: string;
       status?: ProgressStatus;

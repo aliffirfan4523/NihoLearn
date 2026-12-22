@@ -1,13 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
-import { requireUser } from "@/lib/auth";
+import { unauthorized } from "@/lib/api";
+import { getCurrentUser } from "@/lib/auth";
 import type { ProgressStatus } from "@/types";
 
 const statuses: ProgressStatus[] = ["unlearned", "reviewing", "mastered"];
 
 export async function GET(request: NextRequest) {
   try {
-    const user = await requireUser();
+    const user = await getCurrentUser();
+    if (!user) return unauthorized();
     const level = request.nextUrl.searchParams.get("level");
     const status = request.nextUrl.searchParams.get("status");
 
@@ -28,7 +30,8 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   try {
-    const user = await requireUser();
+    const user = await getCurrentUser();
+    if (!user) return unauthorized();
     const body = (await request.json()) as {
       grammarId?: string;
       level?: string;

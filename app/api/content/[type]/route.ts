@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
-import { requireUser } from "@/lib/auth";
+import { unauthorized } from "@/lib/api";
+import { getCurrentUser } from "@/lib/auth";
 import { CONTENT_REGISTRY } from "@/lib/content-registry";
 
 // GET /api/content/<type>?level=N5&category=kanji
@@ -10,7 +11,7 @@ export async function GET(
   { params }: { params: Promise<{ type: string }> }
 ) {
   try {
-    await requireUser();
+    if (!(await getCurrentUser())) return unauthorized();
     const { type } = await params;
     const entry = CONTENT_REGISTRY[type];
     if (!entry) {
