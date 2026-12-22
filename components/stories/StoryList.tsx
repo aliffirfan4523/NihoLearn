@@ -24,19 +24,19 @@ export function StoryList({ stories, progress }: { stories: Story[]; progress: S
               <h2 id={`shelf-${level}`} className="font-sign text-[24px] leading-tight">{title}</h2>
               <p className="text-[17px] text-muted">{about}</p>
             </div>
-            <ul className="grid gap-x-7 gap-y-9 sm:grid-cols-2 lg:grid-cols-3">
+            <ul className="grid gap-x-7 gap-y-4 sm:gap-y-9 sm:grid-cols-2 lg:grid-cols-3">
               {shelf.map((story, at) => {
                 const fresh = newWords(story, met).length;
                 return (
                   <li key={story.id}>
-                    <Link href={`/stories/${story.id}`} className="px-key hop relative flex h-full flex-col bg-sheet pb-4">
+                    <Link href={`/stories/${story.id}`} className="px-key hop relative flex h-full bg-sheet pb-1 sm:flex-col sm:pb-4">
                       {/* The spine of the book, and its picture for a cover. */}
                       <span aria-hidden className={`absolute inset-y-0 left-0 w-3 border-r-[3px] border-edge ${SPINES[at % SPINES.length]}`} />
-                      <span className="hop-up ml-3 block border-b-[3px] border-edge">
+                      <span className="hop-up ml-3 flex w-[36%] shrink-0 flex-col justify-end border-r-[3px] border-edge bg-[var(--scene-sky-2)] sm:block sm:w-auto sm:border-r-0 sm:border-b-[3px]">
                         <StoryPicture storyId={story.id} alone />
                       </span>
-                      <span className="ml-3 flex min-w-0 flex-col gap-1 px-4 pt-3.5">
-                      <span lang="ja" className="font-kana text-[24px] font-semibold leading-snug">
+                      <span className="flex min-w-0 flex-col gap-0.5 px-3 py-2.5 sm:ml-3 sm:gap-1 sm:px-4 sm:pt-3.5 sm:pb-0">
+                      <span lang="ja" className="font-kana text-[21px] font-semibold leading-snug sm:text-[24px]">
                         {tokensText(story.title)}
                       </span>
                       <span className="text-[17px] font-black">{story.titleEnglish}</span>
