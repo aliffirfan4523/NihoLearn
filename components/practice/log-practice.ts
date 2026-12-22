@@ -1,11 +1,11 @@
 /** Notes a finished practice round, so the day shows on the Progress calendar. */
-export function logPractice({ activity, startedAt, right, total }: { activity: string; startedAt: number; right: number; total: number }) {
+export function logPractice({ activity, minutes, right, total }: { activity: string; minutes: number; right?: number; total: number }) {
   void fetch("/api/sessions", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     keepalive: true,
     body: JSON.stringify({
-      durationMinutes: Math.max(1, Math.round((Date.now() - startedAt) / 60_000)),
+      durationMinutes: minutes,
       level: "mixed",
       activities: [activity],
       notes: JSON.stringify({ mode: activity, score: right, total }),

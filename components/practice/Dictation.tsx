@@ -8,6 +8,7 @@ import { RedCircle } from "@/components/ui/Marks";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { playJapaneseAudio } from "@/lib/audio";
 import { matchesSentence } from "@/lib/practice/typing";
+import { useStudyTimer } from "@/lib/use-study-timer";
 
 export interface DictationSentence {
   id: string;
@@ -17,7 +18,7 @@ export interface DictationSentence {
 }
 
 export function Dictation({ sentences }: { sentences: DictationSentence[] }) {
-  const [startedAt] = useState(() => Date.now());
+  const studiedMinutes = useStudyTimer();
   const [index, setIndex] = useState(0);
   const [results, setResults] = useState<boolean[]>([]);
   const sentence = sentences[index];
@@ -46,7 +47,7 @@ export function Dictation({ sentences }: { sentences: DictationSentence[] }) {
           const next = [...results, correct];
           setResults(next);
           if (next.length === sentences.length) {
-            logPractice({ activity: "dictation", startedAt, right: next.filter(Boolean).length, total: next.length });
+            logPractice({ activity: "dictation", minutes: studiedMinutes(), right: next.filter(Boolean).length, total: next.length });
           }
         }}
         onNext={() => setIndex(index + 1)}

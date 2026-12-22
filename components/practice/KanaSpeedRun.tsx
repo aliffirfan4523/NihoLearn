@@ -58,7 +58,7 @@ function Run({ letters, onEnd }: { letters: SpeedKana[]; onEnd: () => void }) {
   }, [startedAt]);
 
   useEffect(() => {
-    if (over && index > 0) logPractice({ activity: "kana-speed", startedAt, right, total: index });
+    if (over && index > 0) logPractice({ activity: "kana-speed", minutes: SECONDS / 60, right, total: index });
     // Only when the time runs out.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [over]);

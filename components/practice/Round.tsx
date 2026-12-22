@@ -13,13 +13,14 @@ import { toAnswer } from "@/lib/practice/answers";
 import type { ChoiceStep, Step, WriteStep } from "@/lib/practice/steps";
 import { createOutbox } from "@/lib/reviews/outbox";
 import type { TraceResult } from "@/lib/strokes";
+import { useStudyTimer } from "@/lib/use-study-timer";
 import { cn } from "@/lib/utils";
 
 /** Asks the steps one at a time, saves the answers and shows how it went. */
 export function Round({ steps, userId, activity }: { steps: Step[]; userId: string; activity: string }) {
   const [index, setIndex] = useState(0);
   const [results, setResults] = useState<boolean[]>([]);
-  const [startedAt] = useState(() => Date.now());
+  const studiedMinutes = useStudyTimer();
   const outbox = useMemo(() => (typeof window === "undefined" ? null : createOutbox(userId, window.localStorage)), [userId]);
   useEffect(() => void outbox?.flush(), [outbox]);
 
@@ -38,7 +39,7 @@ export function Round({ steps, userId, activity }: { steps: Step[]; userId: stri
       );
       void outbox?.flush();
     }
-    if (next.length === steps.length) logPractice({ activity, startedAt, right: next.filter(Boolean).length, total: steps.length });
+    if (next.length === steps.length) logPractice({ activity, minutes: studiedMinutes(), right: next.filter(Boolean).length, total: steps.length });
   }
 
   if (!step) {
