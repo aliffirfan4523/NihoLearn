@@ -27,6 +27,8 @@
   --right: #5F4B8B;           /* a correct answer, where a red circle does not fit */
   --right-soft: #EDE7F8;
   --nav: #4B2A20;
+  --cocoa: #4B2A20;           /* the same day and night: text on white, inside the menu */
+  --on-cocoa: #FFFFFF;
   --focus: #C2502C;           /* 3:1 on paper and on cocoa */
 }
 
@@ -77,6 +79,8 @@
   --color-right: var(--right);
   --color-right-soft: var(--right-soft);
   --color-nav: var(--nav);
+  --color-cocoa: var(--cocoa);
+  --color-on-cocoa: var(--on-cocoa);
   --font-sans: "Zen Kaku Gothic New", "Hiragino Sans", "Noto Sans JP", Meiryo, system-ui, sans-serif;
   --font-kana: "Klee One", "Zen Kaku Gothic New", cursive;
 }
