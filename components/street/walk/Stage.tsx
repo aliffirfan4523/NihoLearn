@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useEffectEvent, useRef, useState, type MouseEvent, type ReactNode } from "react";
+import { Ja } from "@/components/path/Ja";
 import { Joystick } from "@/components/street/walk/Joystick";
 import type { WalkHouse } from "@/components/street/walk/houses";
 import { MiniMap } from "@/components/street/walk/MiniMap";
@@ -411,7 +412,7 @@ function Note({ spot, act, more, ref }: { spot: Spot; more: () => void; /** Left
           {spot.text}
           {spot.level !== undefined && <span className="ml-2 inline-block align-middle"><Hearts level={spot.level} /></span>}
         </p>
-        {spot.detail && <p className="text-[15px] leading-snug text-muted">{spot.detail}</p>}
+        {spot.detail && <p className="text-[15px] leading-snug text-muted"><Ja>{spot.detail}</Ja></p>}
       </div>
       {(act || spot.more || spot.move) && <div className="flex gap-2.5">
         {act && <button type="button" onClick={act} className="px-key inline-flex min-h-11 items-center gap-2 bg-start px-4 pt-1.5 pb-2.5 text-[16px] font-black text-on-start">

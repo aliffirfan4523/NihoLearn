@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { BackLink } from "@/components/learn/BackLink";
 import { SavedKanaWriter } from "@/components/learn/SavedKanaWriter";
 import { StrokeOrder } from "@/components/learn/StrokeOrder";
+import { Ja } from "@/components/path/Ja";
 import { KanaSquare } from "@/components/ui/KanaSquare";
 import { RedCircle } from "@/components/ui/Marks";
 import { SoundButton } from "@/components/ui/SoundButton";
@@ -67,7 +68,7 @@ export default async function LetterPage({ params }: Props) {
             <>
               <section className="flex flex-col gap-1.5">
                 <h2 className="font-sign text-xl leading-tight">Remember it</h2>
-                <p className="text-[17px] leading-relaxed">{tidyHint(example.mnemonic)}</p>
+                <p className="text-[17px] leading-relaxed"><Ja>{tidyHint(example.mnemonic)}</Ja></p>
               </section>
               <section className="flex flex-col gap-1.5">
                 <h2 className="font-sign text-xl leading-tight">You will see it in</h2>

@@ -62,7 +62,7 @@ export async function KanaPage({ type }: { type: "hiragana" | "katakana" }) {
           <StatusKey known="Written from memory on 3 different days" />
           {nextRow && (
             <Button variant="start" href={`/lesson?row=${nextRow}&script=${type}`} full>
-              Learn {letterOrder(letters.filter((letter) => letter.row === nextRow)).map((letter) => letter.character).join("")}
+              <span>Learn <span lang="ja">{letterOrder(letters.filter((letter) => letter.row === nextRow)).map((letter) => letter.character).join("")}</span></span>
             </Button>
           )}
         </div>

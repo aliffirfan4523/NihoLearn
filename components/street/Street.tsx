@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { Ja } from "@/components/path/Ja";
 import { BuildNewShops } from "@/components/street/BuildNewShops";
 import { lessonOf, toHouses } from "@/components/street/walk/houses";
 import { FarStreetWorld, StreetDistance, StreetSky, StreetWorld } from "@/components/street/walk/StreetWorld";
@@ -102,7 +103,7 @@ function ShopCaption({ progress }: { progress: ShopProgress }) {
         {shop.romaji !== shop.meaning && <span data-romaji>{shop.romaji}, </span>}
         {shop.meaning}
       </div>
-      <div className="text-[15px] leading-snug text-muted">{shopStatus(progress)}</div>
+      <div className="text-[15px] leading-snug text-muted"><Ja>{shopStatus(progress)}</Ja></div>
       <Link
         href={`/street?house=${shop.id}`}
         className="mt-auto inline-flex min-h-11 items-center text-[15px] font-bold text-main underline underline-offset-4"

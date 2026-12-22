@@ -108,3 +108,15 @@ test("a link to one grammar point opens at that point", async ({ page }) => {
     await expect(page.locator(`#${id}`).getByRole("heading"), id).toBeInViewport({ ratio: 1 });
   }
 });
+
+test("the name of a street stays clear of the buttons on a small laptop", async ({ page }, { project }) => {
+  test.skip(project.name === "phone", "Phones have no sign here.");
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await signUp(page.request);
+  for (const path of ["/street", "/street?at=katakana", "/street?at=kanji", "/street?at=town", "/street?home=tama"]) {
+    await page.goto(path);
+    const sign = (await page.locator(".walk-title h1").boundingBox())!;
+    const buttons = (await page.locator("[data-corner]").boundingBox())!;
+    expect(sign.x + sign.width, path).toBeLessThan(buttons.x);
+  }
+});

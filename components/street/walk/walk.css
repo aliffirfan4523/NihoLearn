@@ -57,6 +57,10 @@
 .room-night { opacity: 0; }
 .dark .room-night { opacity: 0.35; }
 .walk-title { transition: translate 0.35s steps(7); }
+/* Beside the menu, the buttons and the map leave less room for the sign. */
+@media (64rem <= width < 80rem) {
+  .walk-title h1 { max-width: calc(100vw - 740px); padding: 10px 16px; font-size: 26px; text-wrap: balance; }
+}
 .walk[data-walked] .walk-title { translate: 0 -200px; }
 @media (orientation: landscape) {
   .walk-upright { display: none; }
