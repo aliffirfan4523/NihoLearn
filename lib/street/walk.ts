@@ -91,18 +91,21 @@ function tick(ground: Ground, cat: Cat, { way, jump, drop }: Keys, dt: number): 
 const holds = (ledge: Ledge, x: number) => x >= ledge.x - 2 && x <= ledge.x + ledge.width + 2;
 const ledgeAt = (ground: Ground, x: number, y: number) => ground.ledges.find((l) => holds(l, x) && Math.abs(l.y - y) < 0.01);
 
-/** The left edge of what is in view. A place narrower than the view sits in the middle. `past` is how far it may look beyond both ends. */
-export function cameraX(width: number, view: number, x: number, past = 0): number {
-  if (width + past * 2 <= view) return (width - view) / 2;
-  return Math.min(width - view + past, Math.max(0 - past, x - view / 2));
+/** The left edge of what is in view. A place narrower than the view sits in the middle. `past` is how far it may look beyond both ends, `pastStart` beyond the left one. */
+export function cameraX(width: number, view: number, x: number, past = 0, pastStart = past): number {
+  if (width + past + pastStart <= view) return (width - view) / 2;
+  return Math.min(width - view + past, Math.max(0 - pastStart, x - view / 2));
 }
 
-/** The nearest thing within reach. */
-export function within<T extends { x: number; reach: number }>(spots: T[], x: number): T | null {
+/** The nearest thing within reach. What can only be reached from up here, such as on this roof, comes before what stands below. */
+export function within<T extends { x: number; reach: number; stand?: number }>(spots: T[], x: number, y?: number): T | null {
   let best: T | null = null;
   for (const spot of spots) {
     const away = Math.abs(spot.x - x);
-    if (away <= spot.reach && (!best || away < Math.abs(best.x - x))) best = spot;
+    if (away > spot.reach || (spot.stand !== undefined && (y === undefined || Math.abs(spot.stand - y) > 0.5))) continue;
+    const up = spot.stand !== undefined;
+    const bestUp = best?.stand !== undefined;
+    if (!best || (up !== bestUp ? up : away < Math.abs(best.x - x))) best = spot;
   }
   return best;
 }

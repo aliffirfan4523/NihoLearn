@@ -2,130 +2,16 @@
  * Pixel art for the street, drawn on a 24 x 28 grid of squares.
  * Everything here is plain data and maths, so it runs on the server and ships no images.
  */
+import { kanjiShops } from "@/lib/street/kanji-art";
+import { katakanaShops } from "@/lib/street/katakana-art";
+import { PixelGrid, type PixelLayer } from "@/lib/street/pixel-grid";
+import { awning, TILE, TILE_DARK, WOOD, DARK_WOOD, CREAM, GOLD, DARK_GOLD, WISTERIA, ORANGE, CORAL, GLASS, STONE, INK, OUTLINE, WHITE, door, roof, SHOP_HEIGHT, SHOP_WIDTH, shopWindow, walls } from "@/lib/street/shop-parts";
 
-export const SHOP_WIDTH = 24;
-export const SHOP_HEIGHT = 28;
-
-const TILE = "#9B5A3C";
-const TILE_DARK = "#5A2F20";
-const WOOD = "#C08A5A";
-const DARK_WOOD = "#7A4B3A";
-const CREAM = "#FFF3DC";
-const GOLD = "#F5B85A";
-const DARK_GOLD = "#A9702C";
-const WISTERIA = "#AE98DC";
-const ORANGE = "#EF8B4E";
-const CORAL = "#FF9A7B";
-const GLASS = "#E6DDF8";
-const STONE = "#B8ADB0";
-const INK = "#2A1C18";
-const OUTLINE = "#43332D";
-const WHITE = "#FFFFFF";
-
-type Cell = string | null;
-
-/** One coloured path covering every square of that colour. */
-export type PixelLayer = { fill: string; d: string };
-
-export class PixelGrid {
-  readonly cells: Cell[][];
-
-  constructor(readonly width: number, readonly height: number) {
-    this.cells = Array.from({ length: height }, () => Array<Cell>(width).fill(null));
-  }
-
-  rect(x: number, y: number, w: number, h: number, colour: string) {
-    for (let j = Math.max(0, y); j < Math.min(this.height, y + h); j++) {
-      for (let i = Math.max(0, x); i < Math.min(this.width, x + w); i++) this.cells[j][i] = colour;
-    }
-    return this;
-  }
-
-  ellipse(cx: number, cy: number, rx: number, ry: number, colour: string) {
-    for (let j = 0; j < this.height; j++) {
-      for (let i = 0; i < this.width; i++) {
-        if (((i + 0.5 - cx) / rx) ** 2 + ((j + 0.5 - cy) / ry) ** 2 <= 1) this.cells[j][i] = colour;
-      }
-    }
-    return this;
-  }
-
-  /** Rows of letters, each letter a colour from `key`. Anything else is left as it was. */
-  art(x: number, y: number, rows: string[], key: Record<string, string>) {
-    rows.forEach((row, j) => [...row].forEach((c, i) => key[c] && this.rect(x + i, y + j, 1, 1, key[c])));
-    return this;
-  }
-
-  /** Draws a line of `colour` around everything drawn so far. */
-  outline(colour: string) {
-    const drawn = this.cells.map((row) => row.map(Boolean));
-    for (let y = 0; y < this.height; y++) {
-      for (let x = 0; x < this.width; x++) {
-        if (!drawn[y][x] && (drawn[y][x - 1] || drawn[y][x + 1] || drawn[y - 1]?.[x] || drawn[y + 1]?.[x])) this.cells[y][x] = colour;
-      }
-    }
-    return this;
-  }
-
-  isEmpty(x: number, y: number) {
-    return this.cells[y]?.[x] == null;
-  }
-
-  touchesEmpty(x: number, y: number) {
-    return this.isEmpty(x + 1, y) || this.isEmpty(x - 1, y) || this.isEmpty(x, y + 1) || this.isEmpty(x, y - 1);
-  }
-
-  /** Merges neighbouring squares of one colour into rectangles, to keep the SVG small. */
-  layers(recolour: (colour: string, x: number, y: number) => string = (c) => c): PixelLayer[] {
-    const colours = this.cells.map((row, y) => row.map((c, x) => (c ? recolour(c, x, y) : null)));
-    const byColour = new Map<string, string>();
-    for (let y = 0; y < this.height; y++) {
-      for (let x = 0; x < this.width; x++) {
-        const colour = colours[y][x];
-        if (!colour) continue;
-        let w = 1;
-        while (colours[y][x + w] === colour) w++;
-        let h = 1;
-        const rowMatches = (row: Cell[] | undefined) => row?.slice(x, x + w).every((c) => c === colour) ?? false;
-        while (rowMatches(colours[y + h])) h++;
-        for (let j = y; j < y + h; j++) colours[j].fill(null, x, x + w);
-        byColour.set(colour, `${byColour.get(colour) ?? ""}M${x} ${y}h${w}v${h}h-${w}z`);
-      }
-    }
-    return Array.from(byColour, ([fill, d]) => ({ fill, d }));
-  }
-}
-
-function walls(wall: string, posts: string) {
-  return new PixelGrid(SHOP_WIDTH, SHOP_HEIGHT).rect(3, 10, 18, 17, wall).rect(3, 10, 1, 17, posts).rect(20, 10, 1, 17, posts);
-}
-
-function roof(g: PixelGrid, y: number, h: number, x: number, w: number, tile: string, shade: string, slope = 1) {
-  for (let j = 0; j < h; j++) {
-    const inset = (h - 1 - j) * slope;
-    g.rect(x + inset, y + j, w - 2 * inset, 1, tile);
-    if (j % 2 === 0) continue;
-    for (let i = x + inset; i < x + w - inset; i++) {
-      if ((i + Math.floor(j / 2) * 2) % 4 === 0) g.rect(i, y + j, 1, 1, shade);
-    }
-  }
-  g.rect(x - 1, y + h, w + 2, 1, shade);
-}
-
-function awning(g: PixelGrid, a: string, b: string) {
-  for (let i = 2; i < 22; i++) g.rect(i, 18, 1, 2, Math.floor((i - 2) / 2) % 2 === 0 ? a : b);
-  for (let i = 2; i < 22; i += 4) g.rect(i, 20, 2, 1, a);
-}
-
-function door(g: PixelGrid, x = 14, h = 7) {
-  g.rect(x, 27 - h, 5, h, DARK_WOOD).rect(x + 1, 28 - h, 3, 3, GLASS).rect(x + 4, 23, 1, 1, CORAL);
-}
-
-function shopWindow(g: PixelGrid, x = 5, w = 7) {
-  g.rect(x, 21, w, 4, DARK_WOOD).rect(x + 1, 22, w - 2, 2, GLASS);
-}
+export { PixelGrid, type PixelLayer, SHOP_HEIGHT, SHOP_WIDTH };
 
 const builders = {
+  ...katakanaShops,
+  ...kanjiShops,
   house() {
     const g = walls(CREAM, WOOD);
     roof(g, 3, 7, 2, 20, TILE, TILE_DARK);

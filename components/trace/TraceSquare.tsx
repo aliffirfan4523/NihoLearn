@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { BOX, usePen } from "@/components/trace/usePen";
 import { useStore } from "@/lib/store";
 import { cn } from "@/lib/utils";
@@ -19,6 +19,13 @@ type Props = {
   strictness?: Strictness;
   /** Called once each time the letter is finished. */
   onComplete?: (result: TraceResult) => void;
+  /** For a panel over the street: the text and buttons stand beside the square where the screen is low. */
+  panel?: {
+    /** Above the text. */
+    top: ReactNode;
+    /** Takes the place of the buttons, once there is something else to do. */
+    end?: ReactNode;
+  };
 };
 
 /**
@@ -32,7 +39,7 @@ export function TraceSquare(props: Props) {
   return <Square key={strictness} {...props} strictness={strictness} />;
 }
 
-function Square({ character, mode = "trace", romaji, strokes, strictness, onComplete }: Props) {
+function Square({ character, mode = "trace", romaji, strokes, strictness, onComplete, panel }: Props) {
   const [session, setSession] = useState(() => startSession(character, mode, romaji, strokes, strictness));
   const [showing, setShowing] = useState(0);
 
@@ -68,80 +75,98 @@ function Square({ character, mode = "trace", romaji, strokes, strictness, onComp
   const names = mode === "memory" && !done ? [romaji] : [character, romaji];
   const name = names.filter(Boolean).join(", ");
   const label = name ? `Writing square for ${name}` : "Writing square";
+  const square = (
+    <svg
+      viewBox={`0 0 ${BOX} ${BOX}`}
+      role="img"
+      aria-label={label}
+      {...pen.handlers}
+      className={cn("block aspect-square w-full touch-none select-none bg-sheet", !done && "cursor-crosshair")}
+      fill="none"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M54.5 0V109M0 54.5H109" className="stroke-line" strokeWidth={0.6} strokeDasharray="3 3" />
+
+      {mode === "trace" &&
+        !done &&
+        paths.map((d, i) => i > index && <path key={i} d={d} className="stroke-guide" strokeWidth={6.5} />)}
+      {guided && (
+        <path
+          data-testid="guide"
+          d={paths[index]}
+          className={cn("stroke-stroke-right", !mistake && "opacity-50")}
+          strokeWidth={6.5}
+        />
+      )}
+
+      {ink.map((stroke, i) => (
+        <path key={i} data-testid="ink" d={inkToPath(stroke)} className="stroke-ink" strokeWidth={6} />
+      ))}
+
+      {showing > 0 && !done && (
+        <path
+          key={showing}
+          d={paths[index]}
+          pathLength={1}
+          className={cn("stroke-stroke-right", styles.showMe)}
+          strokeWidth={6.5}
+        />
+      )}
+
+      {guided && start && (
+        <circle cx={start[0]} cy={start[1]} r={3.8} className="fill-start stroke-on-start" strokeWidth={0.9} />
+      )}
+      {wrongWay && <DirectionArrow stroke={references[index]} />}
+
+      {pen.live.length > 0 && (
+        <path
+          d={inkToPath(pen.live)}
+          className={pen.drawing ? "stroke-ink" : "stroke-mark"}
+          strokeWidth={pen.drawing ? 6 : 3.5}
+          strokeDasharray={pen.drawing ? undefined : "1 6"}
+        />
+      )}
+    </svg>
+  );
+  const text = (
+    <div
+      role="status"
+      className={cn(
+        "flex min-h-[92px] max-md:min-h-[64px] max-md:py-2 flex-col justify-center gap-1 px-4 py-3 text-[17px] leading-snug",
+        mistake ? "border-t-2 border-mark bg-sheet text-ink" : "bg-start font-bold text-on-start"
+      )}
+    >
+      {message.title && <strong className="text-[19px] text-mark-text">{message.title}</strong>}
+      <span>{message.text}</span>
+    </div>
+  );
+  const buttons = (
+    <div className="grid grid-cols-2 gap-3">
+      <SquareButton onClick={showMe} disabled={done}>
+        Show me
+      </SquareButton>
+      <SquareButton onClick={startAgain}>Start again</SquareButton>
+    </div>
+  );
+
+  if (panel) {
+    return (
+      <div className={styles.panel}>
+        <div className={styles.top}>{panel.top}</div>
+        <div className={cn("px", styles.square)}>{square}</div>
+        <div className={cn("px", styles.text)}>{text}</div>
+        <div>{panel.end ?? buttons}</div>
+      </div>
+    );
+  }
   return (
     <div className="mx-auto w-full max-md:max-w-[var(--square,100%)]">
       <div className="px">
-        <svg
-          viewBox={`0 0 ${BOX} ${BOX}`}
-          role="img"
-          aria-label={label}
-          {...pen.handlers}
-          className={cn("block aspect-square w-full touch-none select-none bg-sheet", !done && "cursor-crosshair")}
-          fill="none"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <path d="M54.5 0V109M0 54.5H109" className="stroke-line" strokeWidth={0.6} strokeDasharray="3 3" />
-
-          {mode === "trace" &&
-            !done &&
-            paths.map((d, i) => i > index && <path key={i} d={d} className="stroke-guide" strokeWidth={6.5} />)}
-          {guided && (
-            <path
-              data-testid="guide"
-              d={paths[index]}
-              className={cn("stroke-stroke-right", !mistake && "opacity-50")}
-              strokeWidth={6.5}
-            />
-          )}
-
-          {ink.map((stroke, i) => (
-            <path key={i} data-testid="ink" d={inkToPath(stroke)} className="stroke-ink" strokeWidth={6} />
-          ))}
-
-          {showing > 0 && !done && (
-            <path
-              key={showing}
-              d={paths[index]}
-              pathLength={1}
-              className={cn("stroke-stroke-right", styles.showMe)}
-              strokeWidth={6.5}
-            />
-          )}
-
-          {guided && start && (
-            <circle cx={start[0]} cy={start[1]} r={3.8} className="fill-start stroke-on-start" strokeWidth={0.9} />
-          )}
-          {wrongWay && <DirectionArrow stroke={references[index]} />}
-
-          {pen.live.length > 0 && (
-            <path
-              d={inkToPath(pen.live)}
-              className={pen.drawing ? "stroke-ink" : "stroke-mark"}
-              strokeWidth={pen.drawing ? 6 : 3.5}
-              strokeDasharray={pen.drawing ? undefined : "1 6"}
-            />
-          )}
-        </svg>
-
-        <div
-          role="status"
-          className={cn(
-            "flex min-h-[92px] max-md:min-h-[64px] max-md:py-2 flex-col justify-center gap-1 px-4 py-3 text-[17px] leading-snug",
-            mistake ? "border-t-2 border-mark bg-sheet text-ink" : "bg-start font-bold text-on-start"
-          )}
-        >
-          {message.title && <strong className="text-[19px] text-mark-text">{message.title}</strong>}
-          <span>{message.text}</span>
-        </div>
+        {square}
+        {text}
       </div>
-
-      <div className="mt-3 grid grid-cols-2 gap-3">
-        <SquareButton onClick={showMe} disabled={done}>
-          Show me
-        </SquareButton>
-        <SquareButton onClick={startAgain}>Start again</SquareButton>
-      </div>
+      <div className="mt-3">{buttons}</div>
     </div>
   );
 }

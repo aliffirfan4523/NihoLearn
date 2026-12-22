@@ -1,3 +1,5 @@
+import { kanjiThings } from "@/lib/street/kanji-art";
+import { katakanaThings } from "@/lib/street/katakana-art";
 import { PixelGrid } from "@/lib/street/pixels";
 import { picture, type Picture } from "@/lib/street/scenery";
 
@@ -50,6 +52,8 @@ const fruit = (g: PixelGrid, x: number, y: number) =>
   g.ellipse(x + 3, y + 3.5, 3, 2.6, CORAL).rect(x + 1, y + 2, 1, 1, LIGHT_CORAL).rect(x + 2, y, 2, 1, DARK_WOOD);
 
 const THINGS = {
+  ...katakanaThings,
+  ...kanjiThings,
   picture: [18, 15, (g) => {
     frame(g, 18, 15, LILAC).ellipse(12, 5, 2, 2, CORAL);
     for (let j = 0; j < 6; j++) g.rect(7 - j, 7 + j, 2 + j * 2, 1, DARK_WISTERIA);
@@ -197,4 +201,11 @@ export const gamesStall = () =>
     for (let i = 0; i < 28; i++) g.rect(1 + i, 2, 1, 7 + (i % 4 < 2 ? 1 : 0), Math.floor(i / 4) % 2 ? WHITE : CORAL);
     g.outline(INK).rect(5, 10, 20, 9, COCOA).rect(5, 21, 20, 1, DARK_WOOD).rect(5, 25, 20, 1, DARK_WOOD);
     g.rect(7, 13, 5, 6, WISTERIA).rect(8, 14, 3, 3, WHITE).ellipse(16, 16, 2.6, 2.6, GOLD).rect(20, 14, 4, 5, DEEP_PINK).rect(21, 15, 2, 2, WHITE);
+  });
+
+/** Every letter of the street, on a board by the station. */
+export const letterBoard = () =>
+  picture("letter-board", 30, 27, (g) => {
+    g.rect(4, 8, 2, 18, DARK_WOOD).rect(24, 8, 2, 18, DARK_WOOD).rect(2, 4, 26, 15, WOOD).rect(1, 2, 28, 3, CORAL).outline(INK).rect(4, 6, 22, 11, CREAM);
+    for (let i = 0; i < 18; i++) g.rect(5 + (i % 6) * 4 - Math.floor((i % 6) / 2), 7 + Math.floor(i / 6) * 3, 2, 2, [WISTERIA, CORAL, DARK_WISTERIA, GOLD, DEEP_PINK][(i * 3) % 5]);
   });

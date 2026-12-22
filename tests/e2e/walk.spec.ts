@@ -91,9 +91,10 @@ for (const [held, size] of Object.entries(HELD)) {
     await page.mouse.move(middle.x, middle.y);
     await page.mouse.down();
     await page.mouse.move(push.x, push.y);
-    await expect(tutorial).toContainText("Press Jump");
-    await expect(note(page)).toContainText("かき");
+    // Let go in time: Tama passes the house in half a second.
+    await page.waitForFunction(() => document.querySelector("[data-note]")?.textContent?.includes("かき"));
     await page.mouse.up();
+    await expect(tutorial).toContainText("Press Jump");
     await expect(page.getByTestId("tama")).toHaveAttribute("data-now", "stand");
 
     await page.getByRole("button", { name: "Jump" }).tap();
@@ -146,6 +147,7 @@ test("the keyboard tutorial follows what the learner does and shows once", async
 
 test("every house can be reached from the list", async ({ page }) => {
   await page.goto("/street");
+  await expect(note(page)).toBeInViewport();
   await page.getByRole("button", { name: "Houses", exact: true }).click();
   const panel = page.getByRole("dialog", { name: "All the houses" });
   await expect(panel.getByRole("link", { name: "Write あ" })).toBeVisible();

@@ -2,6 +2,7 @@
 import type { Prisma } from "@prisma/client";
 import { cookies } from "next/headers";
 import { prisma } from "@/lib/db";
+import { findKanjiStrokes } from "@/lib/learn/kanji";
 import { BASIC_ROWS } from "@/lib/kana-groups";
 import { currentStage, newItems, wordGroups, type StageProgress } from "@/lib/path/progress";
 import { getPathWordIds, getSingleKana, loadPath } from "@/lib/path/server";
@@ -467,6 +468,16 @@ export async function getWrittenRows(userId: string): Promise<WrittenRow[]> {
       return { type, row, total: letters.length, written: count, open: letters.length > 0 && count === letters.length, letters };
     })
   );
+}
+
+/** Which of these kanji have been written from memory, with their model strokes. */
+export async function getWrittenKanji(userId: string, characters: string[]) {
+  const [learned, strokes] = await Promise.all([
+    prisma.reviewItem.findMany({ where: { userId, kind: "kanji", itemId: { in: characters }, learnedAt: { not: null } }, select: { itemId: true } }),
+    findKanjiStrokes(characters),
+  ]);
+  const written = new Set(learned.map((l) => l.itemId));
+  return characters.map((character) => ({ character, written: written.has(character), strokes: null, model: strokes[character] ?? [] }));
 }
 
 // ─── Today ───────────────────────────────────────────────────────────────────

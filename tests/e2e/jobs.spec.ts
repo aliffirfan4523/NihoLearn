@@ -131,7 +131,7 @@ for (const [how, size] of Object.entries(SIZES)) {
     const chat = page.getByRole("group", { name: "a neighbour" });
     const { polite: talk } = HOSTS.bath as Extract<(typeof HOSTS)["bath"], { game: "chat" }>;
     for (const [i, { text, right, wrong }] of talk.entries()) {
-      await expect(chat).toContainText(text.japanese);
+      await expect(chat.locator("[data-balloon]")).toContainText(text.japanese);
       await allInView();
       if (i === 0) expect(await axeFailures(page)).toEqual([]);
       const reply = i === 1 ? wrong[0] : right;
