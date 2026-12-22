@@ -48,11 +48,11 @@ test("the train goes to the town and back, and shops open their doors", async ({
   expect(await axeFailures(page)).toEqual([]);
   await page.keyboard.press("Enter");
   await expect(panel(page).getByRole("button", { name: /You are here/ })).toBeDisabled();
-  await panel(page).getByRole("button", { name: /Hiragana/ }).click();
+  await panel(page).getByRole("button", { name: "Your street" }).click();
   await expect(page).toHaveURL(/\/street$/);
   await expect(note(page)).toContainText("The train stops at four places.");
   await page.keyboard.press("Enter");
-  await panel(page).getByRole("button", { name: /town square|The town/i }).click();
+  await panel(page).getByRole("button", { name: "The town" }).click();
   await expect(page).toHaveURL(/at=town/);
   await walkOnMap(page, 192, "convenience store");
   await page.keyboard.press("Enter");

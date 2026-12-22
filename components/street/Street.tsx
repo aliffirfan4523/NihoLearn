@@ -82,7 +82,7 @@ function HouseList({ id, street: { next, openCount, shops } }: { id: StreetId; s
       </div>
       <nav aria-label="Other streets" className="flex flex-wrap gap-x-6">
         {STREET_IDS.filter((other) => other !== id).map((other) => (
-          <Link key={other} href={addressOf(other)} className="inline-flex min-h-11 items-center font-bold text-main underline underline-offset-4">Go to {other === "street" ? "your street" : `the ${stopOf(other).name.toLowerCase()}`}</Link>
+          <Link key={other} href={addressOf(other)} className="inline-flex min-h-11 items-center font-bold text-main underline underline-offset-4">Go to {stopOf(other).name.replace(/^Your|^The/, (word) => word.toLowerCase())}</Link>
         ))}
       </nav>
     </>
