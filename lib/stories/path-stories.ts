@@ -152,17 +152,17 @@ export const pathStories: Story[] = [
     ],
   },
   {
-    id: "story_garbage_day",
+    id: "story_rubbish_day",
     level: "N5",
     title: [g.gomi, g.no, " ", g.hi],
-    titleEnglish: "Garbage Day",
-    description: "A late start, and a race with the garbage truck.",
+    titleEnglish: "Rubbish Day",
+    description: "A late start, and a race with the rubbish truck.",
     checkedBy: null,
     lines: [
       line(
         [g.kono, " ", g.machi, g.dewa, "、", g.moeru, " ", g.gomi, g.no, " ", g.hi, g.wa, " ", g.getsuyoubi, g.to, " ", g.mokuyoubi, g.desu, "。"],
-        "In this town, burnable garbage days are Monday and Thursday.",
-        ["What is 燃える ごみ?", "Homes in Japan sort their rubbish. “Garbage that burns” is mostly food waste and paper, and each kind has its own day."]
+        "In this town, burnable rubbish days are Monday and Thursday.",
+        ["What is 燃える ごみ?", "Homes in Japan sort their rubbish. “Rubbish that burns” is mostly food waste and paper, and each kind has its own day."]
       ),
       line(
         [g.asaKanji, " ", g.hachiji, g.madeni, " ", g.dashimasu, "。"],
@@ -171,10 +171,10 @@ export const pathStories: Story[] = [
       ),
       line([g.kyou, g.wa, " ", g.mokuyoubi, g.desu, "。"], "Today is Thursday."),
       line([g.demo, "、", g.watashi, g.wa, " ", g.shichijiGojuppun, g.niTime, " ", g.okimashita, "。"], "But I got up at 7:50."),
-      line([g.isoide, " ", g.gomi, g.wo, " ", g.motte, "、", g.soto, g.niGoal, " ", g.demashita, "。"], "I grabbed the garbage in a hurry and went outside."),
+      line([g.isoide, " ", g.gomi, g.wo, " ", g.motte, "、", g.soto, g.niGoal, " ", g.demashita, "。"], "I grabbed the rubbish in a hurry and went outside."),
       line(
         [g.gomi, g.no, " ", g.kuruma, g.wa, " ", g.mou, " ", g.kiteimashita, "。"],
-        "The garbage truck was already there.",
+        "The rubbish truck was already there.",
         ["Why 来ていました?", "With くる, ています means “has come and is here”. It does not mean “is coming”."]
       ),
       line(["「", g.sumimasen, "、", g.kore, g.mo, " ", g.onegaishimasu, "！」"], "“Excuse me, this one too, please!”"),
@@ -182,11 +182,11 @@ export const pathStories: Story[] = [
       line([g.tsugi, g.no, " ", g.getsuyoubi, g.wa, "、", g.shichiji, g.niTime, " ", g.okimasuKanji, "。"], "Next Monday, I will get up at 7:00."),
     ],
     questions: [
-      ask("Which days are for burnable garbage?", ["Monday and Tuesday", "Monday and Thursday", "Tuesday and Friday", "Every day"], 1, "Line 1 says 月曜日と 木曜日です."),
+      ask("Which days are for burnable rubbish?", ["Monday and Tuesday", "Monday and Thursday", "Tuesday and Friday", "Every day"], 1, "Line 1 says 月曜日と 木曜日です."),
       ask("What time did the writer get up?", ["7:00", "7:15", "7:50", "8:00"], 2, "Line 4 says 七時五十分に 起きました."),
       ask(
         "What happened in the end?",
-        ["The truck had gone", "The truck took the garbage", "It was the wrong day", "The writer went back to bed"],
+        ["The truck had gone", "The truck took the rubbish", "It was the wrong day", "The writer went back to bed"],
         1,
         "In line 8 the man says だいじょうぶですよ, no problem."
       ),

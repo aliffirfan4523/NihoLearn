@@ -301,7 +301,7 @@ export const g = {
   yakisoba: spelled("焼[や]きそば", "fried noodles"),
 
   // Things
-  gomi: word("ごみ", "rubbish, garbage", ["塵", "ごみ"], "Usually written in kana."),
+  gomi: word("ごみ", "rubbish, household waste", ["塵", "ごみ"], "Usually written in kana."),
   moeru: spelled("燃[も]える", "that burns", ["燃える", "もえる"]),
   kuruma: spelled("車[くるま]", "car, truck", ["車", "くるま"]),
   densha: spelled("電[でん]車[しゃ]", "train", ["電車", "でんしゃ"]),

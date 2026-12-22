@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { signUp } from "../support/account";
+import { stories } from "../../lib/stories/stories";
 
 // A short silent recording, so tests never call the outside voice services.
 const silence = Buffer.concat([
@@ -36,9 +37,9 @@ test("a learner taps a word, saves it, and finds it saved next time", async ({ p
   await expect(card.getByText("In your reviews")).toBeVisible();
 });
 
-for (const id of ["story_tama_me", "story_my_house", "story_morning_routine", "story_ramen_shop"]) {
+for (const { id } of stories) {
   test(`every word in ${id} can be read, understood and added to reviews`, async ({ page }) => {
-    test.slow(); // about 25 taps and as many saves
+    test.slow(); // up to 80 taps, and a save for each new word
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto(`/stories/${id}`);
     const words = page.locator("[data-story-word]");
@@ -124,7 +125,7 @@ test("the old reading page leads to stories, and unknown stories are not found",
 });
 
 test("nothing scrolls sideways", async ({ page }) => {
-  for (const path of ["/stories", "/stories/story_ramen_shop"]) {
+  for (const path of ["/stories", ...stories.map(({ id }) => `/stories/${id}`)]) {
     await page.goto(path);
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)

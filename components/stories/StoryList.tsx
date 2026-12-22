@@ -6,37 +6,53 @@ import type { StoryProgress } from "@/lib/stories/progress";
 
 const SPINES = ["bg-start", "bg-[#A98BEB]", "bg-gold", "bg-[#D63A4F]"];
 
+const SHELVES = [
+  { level: "N5", title: "First stories", about: "Polite Japanese in short lines, with spaces between the words." },
+  { level: "N4", title: "Everyday stories", about: "Mostly casual Japanese, the way friends talk and text. No spaces." },
+] as const;
+
 export function StoryList({ stories, progress }: { stories: Story[]; progress: StoryProgress }) {
   const met = new Set([...progress.inReviews, ...progress.learned]);
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col gap-10">
       <PageHeading place="bookshop" intro="Short stories where you can tap any word. Keep the ones you want to remember.">Stories</PageHeading>
-      <ul className="grid gap-x-7 gap-y-9 sm:grid-cols-2 lg:grid-cols-3">
-        {stories.map((story, at) => {
-          const fresh = newWords(story, met).length;
-          return (
-            <li key={story.id}>
-              <Link href={`/stories/${story.id}`} className="px-key hop relative flex h-full flex-col bg-sheet pb-4">
-                {/* The spine of the book, and its picture for a cover. */}
-                <span aria-hidden className={`absolute inset-y-0 left-0 w-3 border-r-[3px] border-edge ${SPINES[at % SPINES.length]}`} />
-                <span className="hop-up ml-3 block border-b-[3px] border-edge">
-                  <StoryPicture storyId={story.id} alone />
-                </span>
-                <span className="ml-3 flex min-w-0 flex-col gap-1 px-4 pt-3.5">
-                <span lang="ja" className="font-kana text-[24px] font-semibold leading-snug">
-                  {tokensText(story.title)}
-                </span>
-                <span className="text-[17px] font-black">{story.titleEnglish}</span>
-                <span className="text-[16px] text-muted">{story.description}</span>
-                <span className="text-[15px] text-muted">
-                  {story.level}, {story.lines.length} lines, {fresh === 0 ? "no new words" : `${fresh} new ${fresh === 1 ? "word" : "words"}`}
-                </span>
-                </span>
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
+      {SHELVES.map(({ level, title, about }) => {
+        const shelf = stories.filter((story) => story.level === level);
+        return (
+          <section key={level} aria-labelledby={`shelf-${level}`} className="flex flex-col gap-5">
+            <div className="flex flex-col gap-1">
+              <h2 id={`shelf-${level}`} className="font-sign text-[24px] leading-tight">{title}</h2>
+              <p className="text-[17px] text-muted">{about}</p>
+            </div>
+            <ul className="grid gap-x-7 gap-y-9 sm:grid-cols-2 lg:grid-cols-3">
+              {shelf.map((story, at) => {
+                const fresh = newWords(story, met).length;
+                return (
+                  <li key={story.id}>
+                    <Link href={`/stories/${story.id}`} className="px-key hop relative flex h-full flex-col bg-sheet pb-4">
+                      {/* The spine of the book, and its picture for a cover. */}
+                      <span aria-hidden className={`absolute inset-y-0 left-0 w-3 border-r-[3px] border-edge ${SPINES[at % SPINES.length]}`} />
+                      <span className="hop-up ml-3 block border-b-[3px] border-edge">
+                        <StoryPicture storyId={story.id} alone />
+                      </span>
+                      <span className="ml-3 flex min-w-0 flex-col gap-1 px-4 pt-3.5">
+                      <span lang="ja" className="font-kana text-[24px] font-semibold leading-snug">
+                        {tokensText(story.title)}
+                      </span>
+                      <span className="text-[17px] font-black">{story.titleEnglish}</span>
+                      <span className="text-[16px] text-muted">{story.description}</span>
+                      <span className="text-[15px] text-muted">
+                        {story.level}, {story.lines.length} lines, {fresh === 0 ? "no new words" : `${fresh} new ${fresh === 1 ? "word" : "words"}`}
+                      </span>
+                      </span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        );
+      })}
     </div>
   );
 }

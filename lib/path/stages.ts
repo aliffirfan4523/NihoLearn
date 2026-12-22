@@ -143,7 +143,7 @@ export const STAGES: Stage[] = [
     words: words("今/いま 今日/きょう 明日/あした 昨日/きのう 時間/じかん 午前/ごぜん 午後/ごご 半/はん 月曜日/げつようび 火曜日/かようび 水曜日/すいようび 木曜日/もくようび 金曜日/きんようび 土曜日/どようび 日曜日/にちようび いつ/いつ 朝/あさ 昼/ひる 夜/よる 毎日/まいにち 来週/らいしゅう"),
     patterns: ["start_ji", "n5_g005"],
     talk: "path_when",
-    story: "story_garbage_day",
+    story: "story_rubbish_day",
   },
   {
     number: 13,

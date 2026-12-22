@@ -8,8 +8,12 @@ import {
   rubyFor,
   storyWords,
   textOf,
+  tokensText,
   usageKey,
 } from "./model";
+import { STAGES } from "@/lib/path/stages";
+import { HIRAGANA_SHOPS } from "@/lib/street/shops";
+import { STORY_COVERS } from "./covers";
 import { getStory, stories } from "./stories";
 
 const KANJI = /[\u4e00-\u9fff]/;
@@ -19,14 +23,47 @@ const line = (storyId: string, i: number) => getStory(storyId)!.lines[i];
 const word = (storyId: string, text: string) =>
   storyWords(getStory(storyId)!).find((w) => textOf(w) === text)!;
 
-describe("the four stories", () => {
+describe("the stories", () => {
   it("keeps the ids learners' past sessions refer to", () => {
-    expect(stories.map((s) => s.id)).toEqual([
-      "story_tama_me",
-      "story_my_house",
-      "story_morning_routine",
-      "story_ramen_shop",
-    ]);
+    const ids = stories.map((s) => s.id);
+    expect(ids).toEqual(
+      expect.arrayContaining(["story_tama_me", "story_my_house", "story_morning_routine", "story_ramen_shop"])
+    );
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it("puts the easiest stories first", () => {
+    const levels = stories.map((s) => s.level);
+    expect(levels).toEqual([...levels].sort((a, b) => b.localeCompare(a)));
+  });
+
+  it("gives every story a picture, and a level that has a shelf", () => {
+    for (const { id, level } of stories) {
+      expect(HIRAGANA_SHOPS.some((shop) => shop.storyId === id) || id in STORY_COVERS, id).toBe(true);
+      expect(["N5", "N4"], id).toContain(level);
+    }
+  });
+
+  it("points every shop, and every stage from 9 on, at a story that exists", () => {
+    for (const shop of HIRAGANA_SHOPS) expect(getStory(shop.storyId ?? ""), shop.sign).toBeDefined();
+    for (const stage of STAGES.slice(8)) expect(getStory(stage.story ?? ""), stage.title).toBeDefined();
+  });
+
+  it("quotes only words that are in the story", () => {
+    for (const story of stories) {
+      const text = [story.title, ...story.lines.map((l) => l.tokens)].map(tokensText).join("|").replace(/\s/g, "");
+      for (const q of story.questions) {
+        for (const quote of q.explanation.match(/[\u3040-\u30ff\u4e00-\u9fff、 ]*[\u3040-\u30ff\u4e00-\u9fff]/g) ?? []) {
+          expect(text, `${story.id}: ${quote}`).toContain(quote.replace(/\s/g, ""));
+        }
+      }
+    }
+  });
+
+  it("says what each kanji means", () => {
+    for (const w of stories.flatMap(storyWords)) {
+      for (const p of w.parts) if (typeof p !== "string") expect(p.meaning, textOf(w)).toBeTruthy();
+    }
   });
 
   it("gives every word a kana reading and a meaning", () => {
@@ -86,6 +123,10 @@ describe("reading a word", () => {
     expect(romajiOf(word("story_tama_me", "へ"))).toBe("e");
     expect(romajiOf(word("story_my_house", "を"))).toBe("o");
     expect(romajiOf(word("story_my_house", "には"))).toBe("niwa");
+  });
+
+  it("writes では the way it sounds", () => {
+    expect(romajiOf(word("story_rubbish_day", "では"))).toBe("dewa");
   });
 
   it("writes long vowels and ん before a vowel readably", () => {
