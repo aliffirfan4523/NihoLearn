@@ -10,7 +10,6 @@ import { jlptLevels, formatLevel } from "@/lib/routes";
 // No glassmorphism, no shadow, no active pill.
 const navGlyphs: Record<string, string> = {
   Dashboard: "家",
-  Roadmap: "道",
   Practice: "練",
   Progress: "績",
   More: "…",
@@ -21,7 +20,6 @@ export function BottomNavbar() {
   const [moreOpen, setMoreOpen] = useState(false);
 
   const isDashboard = pathname === "/";
-  const isRoadmap = pathname.startsWith("/roadmap");
   const isPractice = pathname.startsWith("/practice");
   const isProgress = pathname.startsWith("/progress") || pathname.startsWith("/stats");
   const isMore =
@@ -33,11 +31,6 @@ export function BottomNavbar() {
       label: "Dashboard",
       href: "/",
       active: isDashboard,
-    },
-    {
-      label: "Roadmap",
-      href: "/roadmap",
-      active: isRoadmap,
     },
     {
       label: "Practice",
@@ -212,7 +205,7 @@ export function BottomNavbar() {
                 </div>
               </div>
 
-              {/* JLPT Levels Quick Roadmap */}
+              {/* JLPT Levels */}
               <div className="rounded-2xl border border-black/5 bg-[#FAFAF8] p-4 dark:border-white/10 dark:bg-[#1E232B]">
                 <div className="text-xs font-semibold uppercase tracking-wider text-[#6B6B6B] dark:text-[#A0A0A0]">
                   JLPT Levels

@@ -28,7 +28,7 @@ interface ProfileSettingsViewProps {
 }
 
 export function ProfileSettingsView({ user }: ProfileSettingsViewProps) {
-  const [username, setUsername] = useState(user.name ?? "Aekou");
+  const [username, setUsername] = useState(user.name ?? "");
   const [vocabGoal, setVocabGoal] = useState(5);
   const [grammarGoal, setGrammarGoal] = useState(2);
   const [reviewLevels, setReviewLevels] = useState<string[]>(["N5"]);
@@ -82,7 +82,7 @@ export function ProfileSettingsView({ user }: ProfileSettingsViewProps) {
               </div>
               <div className="min-w-0 flex-1">
                 <div className="font-bold text-[#1A1A1A] dark:text-[#FAFAFA] truncate">
-                  {username}
+                  {username || user.email}
                 </div>
                 <div className="text-xs text-[#6B6B6B] dark:text-[#A0A0A0] truncate">
                   {user.email}

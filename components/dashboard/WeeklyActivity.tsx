@@ -37,7 +37,7 @@ export function WeeklyActivity({ data }: { data: { day: string; minutes: number 
           {data.map((d) => {
             const pct = (d.minutes / maxMinutes) * 100;
             return (
-              <div key={d.day} className="flex flex-1 flex-col items-center gap-1">
+              <div key={d.day} className="flex h-full flex-1 flex-col items-center gap-1">
                 <div className="relative w-full flex-1 flex items-end">
                   <div
                     className="w-full rounded-t-lg bg-[#C84B31] dark:bg-[#E85C40] transition-all duration-500"

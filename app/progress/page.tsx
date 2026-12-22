@@ -9,10 +9,9 @@ export const metadata = {
 const progressLinks = [
   {
     title: "Kana Progress",
-    description: "Hiragana and Katakana row breakdown, accuracy overview, and struggle items.",
+    description: "Hiragana and katakana, row by row, and the letters to practise again.",
     href: "/progress/kana",
     icon: BookA,
-    badge: "100% Basic",
     color: "text-[#C84B31] dark:text-[#E85C40]",
     bg: "bg-[#C84B31]/10 dark:bg-[#E85C40]/15",
   },
@@ -21,7 +20,6 @@ const progressLinks = [
     description: "Browse N5–N1 kanji list, readings, stroke counts, and radicals table.",
     href: "/progress/kanji",
     icon: BookOpenCheck,
-    badge: "79 Kanji",
     color: "text-[#2D5F8A] dark:text-[#60A5FA]",
     bg: "bg-[#2D5F8A]/10 dark:bg-[#2D5F8A]/20",
   },
@@ -30,25 +28,22 @@ const progressLinks = [
     description: "Sentence patterns, particles, formality levels, and structure rules.",
     href: "/progress/grammar",
     icon: BookOpen,
-    badge: "N5 Points",
     color: "text-emerald-600 dark:text-emerald-400",
     bg: "bg-emerald-500/10 dark:bg-emerald-500/20",
   },
   {
     title: "Conjugation Progress",
-    description: "15 verb forms progress, Godan/Ichidan groups, and drill statistics.",
+    description: "The 15 verb forms, how verb groups work, and your drill results.",
     href: "/progress/conjugation",
     icon: GitFork,
-    badge: "15 Forms",
     color: "text-purple-600 dark:text-purple-400",
     bg: "bg-purple-500/10 dark:bg-purple-500/20",
   },
   {
     title: "Vocabulary Progress",
-    description: "7,972 core vocabulary words across N5 to N1, audio pronunciation, and JLPT study tracker.",
+    description: "Words from N5 to N1, with audio and your progress in each level.",
     href: "/progress/vocabulary",
     icon: BookMarked,
-    badge: "7,972 Words",
     color: "text-amber-600 dark:text-amber-400",
     bg: "bg-amber-500/10 dark:bg-amber-500/20",
   },
@@ -80,9 +75,6 @@ export default function ProgressHubPage() {
                   <div className={`flex h-12 w-12 items-center justify-center rounded-2xl ${item.bg} ${item.color}`}>
                     <Icon size={24} />
                   </div>
-                  <span className="rounded-full bg-black/5 px-2.5 py-0.5 text-xs font-bold text-[#6B6B6B] dark:bg-white/10 dark:text-[#A0A0A0]">
-                    {item.badge}
-                  </span>
                 </div>
 
                 <h3 className="mt-4 text-lg font-bold text-[#1A1A1A] transition group-hover:text-[#C84B31] dark:text-[#FAFAFA] dark:group-hover:text-[#E85C40]">

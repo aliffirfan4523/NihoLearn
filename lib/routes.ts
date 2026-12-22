@@ -9,7 +9,6 @@ export type JlptLevelSlug = (typeof jlptLevels)[number];
 
 export const mainNav: NavItem[] = [
   { label: "Dashboard", href: "/" },
-  { label: "Roadmap", href: "/roadmap" },
   { label: "Progress Hub", href: "/progress" },
   { label: "Practice", href: "/practice" },
   { label: "Sessions", href: "/sessions" },

@@ -77,39 +77,17 @@ export const getCachedKanjiDictionary = (level: string = "N5") =>
     }
   )();
 
-/**
- * Caches user's kanji progress map for fast merging.
- */
-export const getCachedUserKanjiProgress = (userId: string) =>
-  unstable_cache(
-    async (): Promise<Record<string, { status: ProgressStatus; notes?: string | null }>> => {
-      try {
-        const rows = await prisma.kanjiProgress.findMany({
-          where: { userId },
-          select: { kanjiId: true, status: true, notes: true },
-        });
-
-        const map: Record<string, { status: ProgressStatus; notes?: string | null }> = {};
-        for (const r of rows) {
-          map[r.kanjiId] = {
-            status: r.status as ProgressStatus,
-            notes: r.notes,
-          };
-        }
-        return map;
-      } catch {
-        return {};
-      }
-    },
-    [`kanji-user-progress-${userId}`],
-    {
-      revalidate: 30, // 30-second cache
-      tags: [`user-data-${userId}`],
-    }
-  )();
+/** A learner's own progress, read fresh so that new answers show at once. */
+async function getUserKanjiProgress(userId: string) {
+  const rows = await prisma.kanjiProgress.findMany({
+    where: { userId },
+    select: { kanjiId: true, status: true, notes: true },
+  });
+  return new Map(rows.map((row) => [row.kanjiId, row]));
+}
 
 /**
- * Returns merged Kanji list with user progress in < 5ms.
+ * Returns the kanji of a level with the learner's progress.
  */
 export async function getKanjiWithProgress(
   userId?: string | null,
@@ -117,13 +95,11 @@ export async function getKanjiWithProgress(
 ): Promise<DbKanjiItem[]> {
   const [dict, userMap] = await Promise.all([
     getCachedKanjiDictionary(level),
-    userId
-      ? getCachedUserKanjiProgress(userId)
-      : Promise.resolve({} as Record<string, { status: ProgressStatus; notes?: string | null }>),
+    userId ? getUserKanjiProgress(userId) : new Map(),
   ]);
 
   return dict.map((k) => {
-    const prog = userMap[k.character] || userMap[k.id];
+    const prog = userMap.get(k.character) ?? userMap.get(k.id);
     return {
       ...k,
       status: (prog?.status ?? "unlearned") as ProgressStatus,
