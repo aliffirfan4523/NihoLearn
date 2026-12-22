@@ -39,7 +39,7 @@ describe("buildCloze", () => {
 
   it("blanks a real word and never offers another word from the same sentence", () => {
     for (const step of buildCloze(sentences, 10)) {
-      expect(step.text).toContain("＿＿＿");
+      expect(step.text).toMatch(/＿.＿.＿/u);
       expect(step.text).not.toContain(step.answer);
       expect(step.options).toContain(step.answer);
       expect(step.options.filter((o) => o !== step.answer && step.text!.includes(o))).toEqual([]);

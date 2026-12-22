@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/db";
 import { learnerClock } from "@/lib/reviews/server";
+import { withWordIds } from "@/lib/services/word-ids";
 import { learnStatus, type LearnStatus, type Marked } from "@/lib/learn/status";
 
 export type LearnKind = "kana" | "kanji" | "word";
@@ -11,13 +12,26 @@ export type LearnKind = "kana" | "kanji" | "word";
  * picking an answer out of a list, so they are kept in the database but not shown.
  */
 export async function getStatusLookup(userId: string, kind: LearnKind): Promise<(id: string) => LearnStatus> {
+  return (await loadStatuses(userId, kind)).statusOf;
+}
+
+/** The ids of everything the learner knows. */
+export async function getKnownIds(userId: string, kind: LearnKind): Promise<string[]> {
+  const { started, statusOf } = await loadStatuses(userId, kind);
+  return started.filter((id) => statusOf(id) === "known");
+}
+
+async function loadStatuses(userId: string, kind: LearnKind) {
   const [recalled, reviews, marks] = await Promise.all([
     getDaysRecalled(userId, kind),
     prisma.reviewItem.findMany({ where: { userId, kind }, select: { itemId: true } }),
     getMarks(userId, kind),
   ]);
   const inReview = new Set(reviews.map((item) => item.itemId));
-  return (id) => learnStatus({ daysRecalled: recalled.get(id), inReview: inReview.has(id), marked: marks.get(id) });
+  return {
+    started: [...new Set([...recalled.keys(), ...inReview, ...marks.keys()])],
+    statusOf: (id: string) => learnStatus({ daysRecalled: recalled.get(id), inReview: inReview.has(id), marked: marks.get(id) }),
+  };
 }
 
 /** On how many different days, in the learner's time zone, each item was recalled correctly. */
@@ -34,7 +48,10 @@ async function getDaysRecalled(userId: string, kind: LearnKind): Promise<Map<str
 
 async function getMarks(userId: string, kind: LearnKind): Promise<Map<string, Marked>> {
   if (kind === "word") {
-    const rows = await prisma.vocabProgress.findMany({ where: { userId }, select: { wordId: true, status: true } });
+    // Older quizzes saved the word itself instead of its id.
+    const rows = await withWordIds(
+      await prisma.vocabProgress.findMany({ where: { userId }, orderBy: { updatedAt: "asc" }, select: { wordId: true, level: true, status: true } }),
+    );
     return new Map(rows.map((row) => [row.wordId, row.status as Marked]));
   }
   if (kind === "kanji") {

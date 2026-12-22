@@ -6,7 +6,8 @@ export interface StorySentence {
   tokens: { text: string; furigana?: string; meaning?: string; grammarHint?: string }[];
 }
 
-const BLANK = "＿＿＿";
+/** Word joiners keep the blank on one line. */
+const BLANK = "＿\u2060＿\u2060＿";
 const TOO_EASY = new Set(["です", "ます", "は"]);
 
 /** Turns story sentences into "which word fits?" questions, at most one for each sentence. */
