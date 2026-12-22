@@ -1,10 +1,6 @@
-import { ReadingPracticeView } from "@/components/practice/ReadingPracticeView";
+import { redirect } from "next/navigation";
 
-export const metadata = {
-  title: "Reading Practice | NihoLearn",
-  description: "Read Japanese stories with interactive furigana, English tooltips, and comprehension quizzes.",
-};
-
+// Stories have their own page now. Old links and bookmarks still work.
 export default function ReadingPracticePage() {
-  return <ReadingPracticeView />;
+  redirect("/stories");
 }
