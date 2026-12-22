@@ -1,12 +1,11 @@
+import { localDay } from "@/lib/activity";
+
 export interface StudySessionItem {
-  id?: string;
-  userId?: string;
   date: Date | string;
-  durationMinutes?: number | null;
+  durationMinutes: number;
   level?: string | null;
-  activities?: string | string[] | null;
+  activities?: string | null;
   wordsReviewed?: number | null;
-  kanjiReviewed?: number | null;
   notes?: string | null;
 }
 
@@ -14,155 +13,62 @@ export interface CalculatedUserStats {
   streak: number;
   totalStudiedMinutes: number;
   totalSessions: number;
-  kanaReviews: number;
   kanaAttempts: number;
   kanaAnswers: number;
-  kanaAccuracy: number;
-  favoriteKana: { char: string; emoji: string };
+  /** Percent correct, or null when no saved answers say. */
+  kanaAccuracy: number | null;
 }
 
+function previousDay(day: string) {
+  const date = new Date(`${day}T00:00:00Z`);
+  date.setUTCDate(date.getUTCDate() - 1);
+  return date.toISOString().slice(0, 10);
+}
+
+/** Days studied in a row, up to today, or up to yesterday if today has not started yet. */
+function countStreak(days: Set<string>, today: string) {
+  let day = days.has(today) ? today : previousDay(today);
+  let streak = 0;
+  while (days.has(day)) {
+    streak += 1;
+    day = previousDay(day);
+  }
+  return streak;
+}
+
+/** Reads `{ score, total }` from a session's notes. Notes can also be free text. */
+export function readScore(notes: string | null | undefined): { score: number; total: number } | null {
+  try {
+    const parsed = JSON.parse(notes ?? "");
+    const score = Number(parsed?.score);
+    const total = Number(parsed?.total);
+    return total > 0 && score >= 0 && score <= total ? { score, total } : null;
+  } catch {
+    return null;
+  }
+}
+
+function isKanaSession(session: StudySessionItem) {
+  return session.level?.toLowerCase() === "kana" || Boolean(session.activities?.toLowerCase().includes("kana"));
+}
+
+/** `tzOffset` is Date.getTimezoneOffset() from the learner's device. */
 export function calculateUserStreakAndStats(
   sessions: StudySessionItem[],
-  kanaProgressCount: number = 0,
-  tzOffset: number = 0
+  tzOffset = 0,
+  now = new Date(),
 ): CalculatedUserStats {
-  if (!sessions || sessions.length === 0) {
-    return {
-      streak: 0,
-      totalStudiedMinutes: 0,
-      totalSessions: 0,
-      kanaReviews: kanaProgressCount,
-      kanaAttempts: 0,
-      kanaAnswers: 0,
-      kanaAccuracy: 0,
-      favoriteKana: { char: "あ", emoji: "🌸" },
-    };
-  }
-
-  // 1. Calculate Streak using user's local timezone adjusted date strings
-  const uniqueDates = Array.from(
-    new Set(
-      sessions
-        .filter((s) => s && s.date)
-        .map((s) => {
-          // Adjust UTC to user's local time (tzOffset is in minutes, e.g. -480 for GMT+8)
-          const d = new Date(new Date(s.date).getTime() - tzOffset * 60 * 1000);
-          if (isNaN(d.getTime())) return "";
-          return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}-${String(
-            d.getUTCDate()
-          ).padStart(2, "0")}`;
-        })
-        .filter(Boolean)
-    )
-  ).sort((a, b) => (a > b ? -1 : 1)); // newest first
-
-  const clientNow = new Date(Date.now() - tzOffset * 60 * 1000);
-  const todayStr = `${clientNow.getUTCFullYear()}-${String(clientNow.getUTCMonth() + 1).padStart(2, "0")}-${String(
-    clientNow.getUTCDate()
-  ).padStart(2, "0")}`;
-
-  const clientYesterday = new Date(Date.now() - tzOffset * 60 * 1000 - 24 * 60 * 60 * 1000);
-  const yesterdayStr = `${clientYesterday.getUTCFullYear()}-${String(clientYesterday.getUTCMonth() + 1).padStart(
-    2,
-    "0"
-  )}-${String(clientYesterday.getUTCDate()).padStart(2, "0")}`;
-
-  let streak = 0;
-  let expectedDate: Date | null = null;
-
-  // Check if user practiced today or yesterday in their local timezone
-  if (uniqueDates.includes(todayStr)) {
-    expectedDate = new Date(clientNow);
-  } else if (uniqueDates.includes(yesterdayStr)) {
-    expectedDate = new Date(clientYesterday);
-  } else {
-    // Streak broken
-    expectedDate = null;
-  }
-
-  if (expectedDate) {
-    let checkDate = new Date(expectedDate);
-    while (true) {
-      const checkStr = `${checkDate.getUTCFullYear()}-${String(checkDate.getUTCMonth() + 1).padStart(
-        2,
-        "0"
-      )}-${String(checkDate.getUTCDate()).padStart(2, "0")}`;
-
-      if (uniqueDates.includes(checkStr)) {
-        streak++;
-        // Go back 24 hours
-        checkDate.setTime(checkDate.getTime() - 24 * 60 * 60 * 1000);
-      } else {
-        break;
-      }
-    }
-  }
-
-  // 2. Aggregate Kana Practice stats
-  let totalStudiedMinutes = 0;
-  let kanaReviews = kanaProgressCount;
-  let kanaAttempts = 0;
-  let kanaAnswers = 0;
-  let kanaCorrect = 0;
-
-  for (const s of sessions) {
-    if (!s) continue;
-    totalStudiedMinutes += Number(s.durationMinutes || 0);
-
-    const actStr = Array.isArray(s.activities)
-      ? s.activities.join(" ").toLowerCase()
-      : typeof s.activities === "string"
-      ? s.activities.toLowerCase()
-      : "";
-
-    const levelStr = typeof s.level === "string" ? s.level.toLowerCase() : "";
-
-    const isKanaSession =
-      levelStr === "kana" ||
-      actStr.includes("kana") ||
-      actStr.includes("kana-practice");
-
-    if (isKanaSession) {
-      kanaAttempts += 1;
-      const count = Number(s.wordsReviewed || 0);
-      kanaAnswers += count;
-      kanaReviews += count;
-
-      // Try parsing notes if it contains accuracy
-      if (s.notes) {
-        try {
-          const parsed = JSON.parse(s.notes);
-          if (parsed.score !== undefined) {
-            kanaCorrect += Number(parsed.score);
-          } else if (parsed.accuracy !== undefined) {
-            kanaCorrect += Math.round((Number(parsed.accuracy) / 100) * count);
-          } else {
-            kanaCorrect += Math.round(count * 0.85); // fallback estimate
-          }
-        } catch {
-          kanaCorrect += Math.round(count * 0.85);
-        }
-      } else {
-        kanaCorrect += Math.round(count * 0.85);
-      }
-    }
-  }
-
-  const kanaAccuracy =
-    kanaAnswers > 0
-      ? Number(((kanaCorrect / kanaAnswers) * 100).toFixed(1))
-      : kanaAttempts > 0
-      ? 100.0
-      : 0;
+  const kanaSessions = sessions.filter(isKanaSession);
+  const scores = kanaSessions.flatMap((session) => readScore(session.notes) ?? []);
+  const answered = scores.reduce((sum, { total }) => sum + total, 0);
+  const correct = scores.reduce((sum, { score }) => sum + score, 0);
 
   return {
-    streak,
-    totalStudiedMinutes,
+    streak: countStreak(new Set(sessions.map((session) => localDay(session.date, tzOffset))), localDay(now, tzOffset)),
+    totalStudiedMinutes: sessions.reduce((sum, session) => sum + session.durationMinutes, 0),
     totalSessions: sessions.length,
-    kanaReviews,
-    kanaAttempts,
-    kanaAnswers,
-    kanaAccuracy,
-    favoriteKana: { char: "あ", emoji: "🌸" },
+    kanaAttempts: kanaSessions.length,
+    kanaAnswers: kanaSessions.reduce((sum, session) => sum + (session.wordsReviewed ?? 0), 0),
+    kanaAccuracy: answered > 0 ? Math.round((correct / answered) * 1000) / 10 : null,
   };
 }

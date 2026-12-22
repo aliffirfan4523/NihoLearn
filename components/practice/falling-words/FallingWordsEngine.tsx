@@ -20,6 +20,7 @@ import {
 import { playJapaneseAudio } from "@/lib/audio";
 import { sfx, romajiToHiragana, normalizeJapanese } from "@/lib/japanese-utils";
 import { HowToPlay } from "@/components/practice/HowToPlay";
+import { useStudyTimer } from "@/lib/use-study-timer";
 
 export interface FallingWord {
   id: string;
@@ -46,6 +47,7 @@ interface WordPoolItem {
 }
 
 export function FallingWordsEngine() {
+  const studyMinutes = useStudyTimer();
   const [gameMode, setGameMode] = useState<"n5" | "kana" | "mixed">("n5");
   const [gameState, setGameState] = useState<"idle" | "playing" | "gameover">("idle");
   const [displayHintMode, setDisplayHintMode] = useState<DisplayHintMode>("no_romaji");
@@ -166,7 +168,7 @@ export function FallingWordsEngine() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          durationMinutes: Math.max(1, Math.round(destroyedCount / 10)),
+          durationMinutes: studyMinutes(),
           level: gameMode === "kana" ? "Kana" : "N5",
           activities: ["falling-words", "arcade", "typing-recall"],
           wordsReviewed: destroyedCount,
@@ -180,7 +182,7 @@ export function FallingWordsEngine() {
         }),
       }).catch(() => {});
     }
-  }, [gameState, score, highScore, destroyedCount, level, maxCombo, gameMode, scoreMultiplier]);
+  }, [gameState, score, highScore, destroyedCount, level, maxCombo, gameMode, scoreMultiplier, studyMinutes]);
 
   // Generate word pool from the fetched pools
   const getWordPool = useCallback((): WordPoolItem[] => {

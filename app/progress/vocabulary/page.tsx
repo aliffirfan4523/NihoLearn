@@ -1,17 +1,29 @@
 import { VocabProgressView } from "@/components/vocabulary/VocabProgressView";
-import { getCurrentUser } from "@/lib/auth";
+import { requireUser } from "@/lib/auth";
+import { getLevelProgress } from "@/lib/services/level-progress";
 import { getVocabWithProgress } from "@/lib/services/vocab-data";
 
 export const metadata = {
   title: "Vocabulary Progress | NihoLearn",
-  description: "Track your JLPT vocabulary knowledge, SRS intervals, and audio comprehension.",
+  description: "Track your JLPT vocabulary from N5 to N1.",
 };
 
 export default async function VocabularyProgressPage() {
-  const user = await getCurrentUser();
+  const user = await requireUser();
+  const [words, levels] = await Promise.all([
+    getVocabWithProgress(user.id, "N5", 100),
+    getLevelProgress(user.id),
+  ]);
 
-  // ── High-speed cached vocabulary resolution (< 5ms on warm cache, ~50ms on first load) ──
-  const initialWords = await getVocabWithProgress(user?.id, "N5", 100);
-
-  return <VocabProgressView initialWords={initialWords} initialLevel="n5" />;
+  return (
+    <VocabProgressView
+      initialWords={words}
+      initialLevel="n5"
+      levelTotals={levels.map(({ level, vocabMastered, vocabTotal }) => ({
+        level,
+        mastered: vocabMastered,
+        total: vocabTotal,
+      }))}
+    />
+  );
 }

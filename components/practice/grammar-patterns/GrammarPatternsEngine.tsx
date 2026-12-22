@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { playJapaneseAudio } from "@/lib/audio";
 import { HowToPlay } from "@/components/practice/HowToPlay";
+import { useStudyTimer } from "@/lib/use-study-timer";
 
 type LevelFilter = "ALL" | "N5" | "N4" | "N3";
 
@@ -55,7 +56,7 @@ export function GrammarPatternsEngine() {
   const [maxStreak, setMaxStreak] = useState(0);
   const [isFinished, setIsFinished] = useState(false);
   const [sessionResults, setSessionResults] = useState<SessionResultItem[]>([]);
-  const [startTime, setStartTime] = useState<number>(Date.now());
+  const studyMinutes = useStudyTimer();
 
   // Initialize quiz pool based on level filter
   const startQuiz = useCallback(
@@ -76,7 +77,6 @@ export function GrammarPatternsEngine() {
       setMaxStreak(0);
       setIsFinished(false);
       setSessionResults([]);
-      setStartTime(Date.now());
     },
     [allExercises]
   );
@@ -191,32 +191,16 @@ export function GrammarPatternsEngine() {
   useEffect(() => {
     if (isFinished && quizPool.length > 0 && !loggedRef.current) {
       loggedRef.current = true;
-      const durationMin = Math.max(1, Math.round((Date.now() - startTime) / 60000));
       const accuracy = Math.round((score / quizPool.length) * 100);
 
-      // 1. Batch grammar log
-      const grammarBatch = quizPool.map((q) => ({
-        grammarId: `pattern_${q.id}`,
-        level: q.level,
-        status: (score / quizPool.length >= 0.7 ? "mastered" : "reviewing") as "mastered" | "reviewing",
-        notes: `Grammar pattern: ${q.correctPattern}`,
-      }));
-
-      fetch("/api/grammar", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ batch: grammarBatch }),
-      }).catch(() => {});
-
-      // 2. Study session log
       fetch("/api/sessions", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          durationMinutes: durationMin,
+          durationMinutes: studyMinutes(),
           level: levelFilter === "ALL" ? "N5" : levelFilter,
           activities: ["grammar-patterns", "grammar"],
-          wordsReviewed: quizPool.length * 3,
+          wordsReviewed: quizPool.length,
           notes: JSON.stringify({
             mode: "grammar-patterns",
             level: levelFilter,
@@ -232,7 +216,7 @@ export function GrammarPatternsEngine() {
     if (!isFinished) {
       loggedRef.current = false;
     }
-  }, [isFinished, quizPool, score, levelFilter, maxStreak, startTime]);
+  }, [isFinished, quizPool, score, levelFilter, maxStreak, studyMinutes]);
 
   // While the exercise pool is being fetched
   if (loading) {

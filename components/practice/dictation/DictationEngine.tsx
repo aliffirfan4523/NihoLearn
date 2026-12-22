@@ -23,6 +23,7 @@ import {
 import { playJapaneseAudio } from "@/lib/audio";
 import { verifyDictationInput, romajiToHiragana, sfx, type DiffChar } from "@/lib/japanese-utils";
 import { HowToPlay } from "@/components/practice/HowToPlay";
+import { useStudyTimer } from "@/lib/use-study-timer";
 
 interface DictationExercise {
   id: string;
@@ -36,6 +37,7 @@ interface DictationExercise {
 }
 
 export function DictationEngine() {
+  const studyMinutes = useStudyTimer();
   const [allExercises, setAllExercises] = useState<DictationExercise[]>([]);
   const [selectedLevel, setSelectedLevel] = useState<"ALL" | "N5" | "N4" | "N3">("ALL");
   const [exercises, setExercises] = useState<DictationExercise[]>([]);
@@ -196,7 +198,7 @@ export function DictationEngine() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          durationMinutes: Math.max(1, Math.round((exercises.length * 15) / 60)),
+          durationMinutes: studyMinutes(),
           level: selectedLevel === "ALL" ? "N5" : selectedLevel,
           activities: ["dictation", "listening", "transcription"],
           wordsReviewed: exercises.length,
@@ -210,7 +212,7 @@ export function DictationEngine() {
         }),
       }).catch(() => {});
     }
-  }, [isFinished, score, exercises.length, selectedLevel, maxStreak]);
+  }, [isFinished, score, exercises.length, selectedLevel, maxStreak, studyMinutes]);
 
   // Romaji-to-Hiragana live typing helper
   const handleInputChange = (val: string) => {

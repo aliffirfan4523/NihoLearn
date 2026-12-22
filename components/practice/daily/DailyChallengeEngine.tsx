@@ -22,8 +22,10 @@ import { generateDailyChallenge, type DailyDatasets, type DailyQuestion } from "
 import { playJapaneseAudio } from "@/lib/audio";
 import { sfx } from "@/lib/japanese-utils";
 import { HowToPlay } from "@/components/practice/HowToPlay";
+import { useStudyTimer } from "@/lib/use-study-timer";
 
 export function DailyChallengeEngine() {
+  const studyMinutes = useStudyTimer();
   const [todayStr, setTodayStr] = useState<string>("");
   const [questions, setQuestions] = useState<DailyQuestion[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -34,7 +36,7 @@ export function DailyChallengeEngine() {
   const [score, setScore] = useState(0);
   const [userAnswers, setUserAnswers] = useState<Record<string, { selected: string; correct: boolean }>>({});
   const [isFinished, setIsFinished] = useState(false);
-  const [streak, setStreak] = useState(1);
+  const [streak, setStreak] = useState(0);
   const [hasCompletedToday, setHasCompletedToday] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
 
@@ -86,8 +88,10 @@ export function DailyChallengeEngine() {
       const savedDate = localStorage.getItem("niholearn-daily-last-completed");
       const savedStreak = localStorage.getItem("niholearn-daily-streak");
 
-      if (savedStreak) {
-        setStreak(parseInt(savedStreak, 10));
+      // A streak only stands if it reaches today or yesterday.
+      const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
+      if (savedStreak && savedDate && new Date(`${savedDate}T00:00:00`) >= yesterday) {
+        setStreak(parseInt(savedStreak, 10) || 0);
       }
 
       if (savedDate === dateFormatted) {
@@ -190,7 +194,7 @@ export function DailyChallengeEngine() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          durationMinutes: 4,
+          durationMinutes: studyMinutes(),
           level: "Mixed",
           activities: ["daily-challenge", "kanji", "vocabulary", "grammar", "listening"],
           wordsReviewed: 10,
@@ -374,7 +378,7 @@ export function DailyChallengeEngine() {
           "Your score and accuracy are shown at the end, and completing a challenge extends your daily streak.",
           "A new challenge unlocks at midnight — the countdown shows how long until the next one drops.",
         ]}
-        note="Tip: complete the challenge every day to keep your streak alive — missing a day is fine, but completing daily builds it up."
+        note="Tip: a missed day starts the streak again at 1."
       />
 
       {/* Progress Dots Bar (1 to 10) */}
