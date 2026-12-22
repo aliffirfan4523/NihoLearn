@@ -44,6 +44,7 @@ test("a quiz can be done with the keyboard alone", async ({ page }) => {
     await page.keyboard.press("Enter");
     // Focus moves to Next by itself.
     await expect(page.getByRole("button", { name: "Next" })).toBeFocused();
+    expect(await axeFailures(page)).toEqual([]);
     await page.keyboard.press("Enter");
   }
 });

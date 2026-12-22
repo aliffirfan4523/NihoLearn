@@ -7,6 +7,7 @@ import { SegmentedLinks } from "@/components/ui/Segmented";
 import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { BASIC_ROWS, COMBO_ROWS, DAKUTEN_ROWS } from "@/lib/kana-groups";
+import { letterOrder } from "@/lib/reviews/lesson";
 import { getStatusLookup } from "@/lib/learn/server";
 import { countStatuses, describeCount } from "@/lib/learn/status";
 
@@ -60,7 +61,7 @@ export async function KanaPage({ type }: { type: "hiragana" | "katakana" }) {
           <StatusKey known="Written from memory on 3 different days" />
           {nextRow && (
             <Button href={`/lesson?row=${nextRow}&script=${type}`} full>
-              Learn {letters.filter((letter) => letter.row === nextRow).map((letter) => letter.character).join("")}
+              Learn {letterOrder(letters.filter((letter) => letter.row === nextRow)).map((letter) => letter.character).join("")}
             </Button>
           )}
         </div>
