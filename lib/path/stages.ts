@@ -10,12 +10,14 @@ export interface Stage {
   letters?: { script: "hiragana" | "katakana"; rows: string[]; combined?: boolean };
   /** N5 words as "word/reading". */
   words: string[];
-  /** Ids from lib/data/n5-grammar and lib/everyday/points. */
+  /** Ids from lib/data/n5-grammar, ./beginner and lib/everyday/points. */
   patterns: string[];
-  /** Id of a conversation in ShadowingExercise. */
+  /** Id of a conversation in ./talks or ShadowingExercise. */
   talk?: string;
   /** Id of a story in lib/stories. */
   story?: string;
+  /** A game made for this stage, besides the ones every stage has. */
+  game?: "shop-till";
 }
 
 export const PARTS = [
@@ -117,7 +119,7 @@ export const STAGES: Stage[] = [
     character: "食",
     goal: "Order, and ask for one or two of something.",
     words: words("水/みず 紅茶/こうちゃ 御飯/ごはん 卵/たまご 野菜/やさい 果物/くだもの 食べる/たべる 食べ物/たべもの 飲み物/のみもの 喫茶店/きっさてん どうぞ/どうぞ 一つ/ひとつ 二つ/ふたつ 三つ/みっつ 四つ/よっつ 五つ/いつつ 牛肉/ぎゅうにく 豚肉/ぶたにく 鶏肉/とりにく 塩/しお 砂糖/さとう 醤油/しょうゆ"),
-    patterns: ["n5_g004", "n5_g007", "n5_g008"],
+    patterns: ["n5_g004", "start_kudasai", "n5_g007", "n5_g008", "start_de"],
     talk: "sh-2",
     story: "story_ramen_shop",
   },
@@ -127,7 +129,9 @@ export const STAGES: Stage[] = [
     character: "円",
     goal: "Understand a price, and choose this one or that one.",
     words: words("いくら/いくら 百/ひゃく 千/せん 万/まん 店/みせ 買う/かう 買い物/かいもの 高い/たかい 安い/やすい 大きい/おおきい 小さい/ちいさい 服/ふく かばん/かばん これ/これ それ/それ あれ/あれ どれ/どれ 新しい/あたらしい"),
-    patterns: [],
+    patterns: ["start_kore", "start_ikura"],
+    talk: "path_shop",
+    game: "shop-till",
   },
   {
     number: 12,
@@ -135,7 +139,8 @@ export const STAGES: Stage[] = [
     character: "時",
     goal: "Say when something happens.",
     words: words("今/いま 今日/きょう 明日/あした 昨日/きのう 時間/じかん 午前/ごぜん 午後/ごご 半/はん 月曜日/げつようび 火曜日/かようび 水曜日/すいようび 木曜日/もくようび 金曜日/きんようび 土曜日/どようび 日曜日/にちようび いつ/いつ 朝/あさ 昼/ひる 夜/よる 毎日/まいにち 来週/らいしゅう"),
-    patterns: ["n5_g005"],
+    patterns: ["start_ji", "n5_g005"],
+    talk: "path_when",
   },
   {
     number: 13,
@@ -143,7 +148,7 @@ export const STAGES: Stage[] = [
     character: "駅",
     goal: "Ask where something is, and follow the answer.",
     words: words("道/みち どこ/どこ そこ/そこ あそこ/あそこ 右/みぎ 左/ひだり まっすぐ/まっすぐ 前/まえ 後ろ/うしろ 近い/ちかい 遠い/とおい 地図/ちず 切符/きっぷ 銀行/ぎんこう 病院/びょういん 行く/いく 乗る/のる"),
-    patterns: ["n5_g006", "talk_rise"],
+    patterns: ["start_aru", "n5_g006", "talk_rise"],
     talk: "sh-3",
     story: "story_my_house",
   },
@@ -151,9 +156,10 @@ export const STAGES: Stage[] = [
     number: 14,
     title: "Your day",
     character: "家",
-    goal: "Say what you do each day, and what you don't.",
+    goal: "Say what you did today, and what you will do.",
     words: words("起きる/おきる 寝る/ねる 来る/くる 帰る/かえる 見る/みる 聞く/きく 読む/よむ 書く/かく 話す/はなす する/する 勉強/べんきょう 働く/はたらく お風呂/おふろ 朝御飯/あさごはん 晩御飯/ばんごはん 休む/やすむ 入る/はいる 出る/でる"),
-    patterns: ["n5_g012", "talk_drop"],
+    patterns: ["start_past", "n5_g012", "talk_drop"],
+    talk: "path_day",
     story: "story_morning_routine",
   },
   {
@@ -163,6 +169,7 @@ export const STAGES: Stage[] = [
     goal: "Talk about hobbies, and compare two things.",
     words: words("好き/すき 嫌い/きらい 上手/じょうず 下手/へた 音楽/おんがく 映画/えいが 歌/うた 料理/りょうり 旅行/りょこう スポーツ/スポーツ 楽しい/たのしい つまらない/つまらない 可愛い/かわいい 綺麗/きれい 難しい/むずかしい 易しい/やさしい"),
     patterns: ["n5_g003", "n5_g015", "talk_yone"],
+    talk: "path_like",
     story: "story_tama_me",
   },
   {

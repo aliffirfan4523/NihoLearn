@@ -1,13 +1,14 @@
-// One shape for textbook and everyday grammar, each with questions.
+// One shape for textbook, beginner and everyday grammar, each with questions.
 import { n5Grammar } from "@/lib/data/n5-grammar";
 import { everydayParticles } from "@/lib/everyday/particles";
 import { everydayPoints } from "@/lib/everyday/points";
+import { beginnerPoints } from "./beginner";
 import type { GapQuestion } from "@/lib/practice/grammar";
 
 export interface PathPoint {
   id: string;
   /** The level its progress is saved under. */
-  level: "N5" | "Everyday";
+  level: "N5" | "Everyday" | "Path";
   title: string;
   meaning: string;
   /** How to build it, or when to say it. */
@@ -75,6 +76,7 @@ const points: PathPoint[] = [
     examples: point.examples,
     questions: [...(WRITTEN[point.id] ?? []), ...everydayParticles.filter((q) => q.answer === PARTICLE_OF[point.id])],
   })),
+  ...beginnerPoints.map((point): PathPoint => ({ ...point, level: "Path" })),
   ...everydayPoints.map((point): PathPoint => ({
     id: point.id,
     level: "Everyday",

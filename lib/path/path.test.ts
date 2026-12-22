@@ -3,6 +3,7 @@ import { BASIC_ROWS, DAKUTEN_ROWS } from "@/lib/kana-groups";
 import { n5Grammar } from "@/lib/data/n5-grammar";
 import { everydayPoints } from "@/lib/everyday/points";
 import type { Marked } from "@/lib/learn/status";
+import { beginnerPoints } from "./beginner";
 import { getPoint } from "./points";
 import { buildPath, combinedMark, currentStage, newItems, stageMark, wordGroups, type PathInput } from "./progress";
 import { STAGES } from "./stages";
@@ -29,7 +30,7 @@ describe("the stages", () => {
     const words = STAGES.flatMap((s) => s.words);
     expect(new Set(words).size).toBe(words.length);
     const patterns = STAGES.flatMap((s) => s.patterns);
-    expect(patterns.toSorted()).toEqual([...n5Grammar, ...everydayPoints].map((p) => p.id).toSorted());
+    expect(patterns.toSorted()).toEqual([...n5Grammar, ...beginnerPoints, ...everydayPoints].map((p) => p.id).toSorted());
   });
 
   it("only use letters already taught, in the words of stages 1 to 5", () => {

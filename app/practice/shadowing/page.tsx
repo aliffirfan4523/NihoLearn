@@ -3,6 +3,7 @@ import { PracticeFrame } from "@/components/practice/PracticeFrame";
 import { RepeatAfterMe, type SpokenLine } from "@/components/practice/RepeatAfterMe";
 import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
+import { talks as ownTalks } from "@/lib/path/talks";
 import type { StorySentence } from "@/lib/practice/cloze";
 import { storyLines } from "@/lib/practice/spoken";
 
@@ -17,7 +18,7 @@ export default async function RepeatAfterMePage({ searchParams }: { searchParams
   ]);
   const groups = [
     { title: "Stories", items: stories.map((s) => ({ id: s.id, title: s.titleEnglish, level: s.level, lines: storyLines(JSON.parse(s.sentences) as StorySentence[]) })) },
-    { title: "Conversations", items: talks.map((t) => ({ id: t.id, title: t.title, level: t.level, lines: JSON.parse(t.lines) as SpokenLine[] })) },
+    { title: "Conversations", items: [...ownTalks, ...talks.map((t) => ({ id: t.id, title: t.title, level: t.level, lines: JSON.parse(t.lines) as SpokenLine[] }))] },
   ].filter((group) => group.items.length > 0);
 
   const picked = groups.flatMap((g) => g.items).find((item) => item.id === asked);

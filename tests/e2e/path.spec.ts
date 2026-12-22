@@ -1,6 +1,7 @@
 import { PrismaClient } from "@prisma/client";
 import { expect, test, type Page } from "@playwright/test";
 import { getPoint } from "@/lib/path/points";
+import { talks as ownTalks } from "@/lib/path/talks";
 import { STAGES } from "@/lib/path/stages";
 import { signUp } from "../support/account";
 import { axeFailures } from "../support/axe";
@@ -47,7 +48,7 @@ test("every word on the path is in the word list", async () => {
   const rows = await prisma.vocabulary.findMany({ where: { level: "N5" }, select: { word: true, reading: true } });
   const known = new Set(rows.flatMap((r) => r.word.split(/;\s*/).flatMap((w) => r.reading.split(/;\s*/).map((reading) => `${w}/${reading.replace(/\s*\(.*\)$/, "")}`))));
   expect(STAGES.flatMap((s) => s.words).filter((word) => !known.has(word))).toEqual([]);
-  const talks = STAGES.flatMap((s) => s.talk ?? []);
+  const talks = STAGES.flatMap((s) => s.talk ?? []).filter((id) => !ownTalks.some((t) => t.id === id));
   expect(await prisma.shadowingExercise.count({ where: { id: { in: talks } } })).toBe(talks.length);
 });
 

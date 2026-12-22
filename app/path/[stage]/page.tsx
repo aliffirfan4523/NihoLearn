@@ -10,6 +10,7 @@ import { EVERYDAY_CHECKED_BY } from "@/lib/everyday/points";
 import { readStage } from "@/lib/path/address";
 import { CHECK_PASS, CHECK_QUESTIONS } from "@/lib/path/progress";
 import { loadPath } from "@/lib/path/server";
+import { talks } from "@/lib/path/talks";
 import { stories } from "@/lib/stories/stories";
 import { tokensText } from "@/lib/stories/model";
 
@@ -24,7 +25,7 @@ export default async function StagePage({ params }: Props) {
   const stage = readStage((await params).stage);
   const [path, talk] = await Promise.all([
     loadPath(user),
-    stage.talk ? prisma.shadowingExercise.findUnique({ where: { id: stage.talk }, select: { id: true, title: true } }) : null,
+    stage.talk ? talks.find((t) => t.id === stage.talk) ?? prisma.shadowingExercise.findUnique({ where: { id: stage.talk }, select: { id: true, title: true } }) : null,
   ]);
   const { state, lessons } = path[stage.number - 1];
   const next = state === "current" ? lessons.find((lesson) => !lesson.done) : undefined;
