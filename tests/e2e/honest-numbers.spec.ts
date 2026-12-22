@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { grammarByLevel } from "../../lib/data/grammar";
 import { signUp } from "../support/account";
 
 const bar = (name: string) => ({ name, exact: true });
@@ -14,7 +15,7 @@ test("a new learner sees empty progress, not made-up numbers", async ({ page }) 
   for (const item of await bars.all()) await expect(item).toHaveAttribute("aria-valuenow", "0");
 
   await page.goto("/n5");
-  await expect(page.getByRole("progressbar", bar("Grammar known"))).toHaveAttribute("aria-valuemax", "15");
+  await expect(page.getByRole("progressbar", bar("Grammar known"))).toHaveAttribute("aria-valuemax", String(grammarByLevel.n5.length));
   await expect(page.getByRole("progressbar", bar("Grammar known"))).toHaveAttribute("aria-valuenow", "0");
 });
 
