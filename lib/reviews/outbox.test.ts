@@ -25,7 +25,7 @@ describe("answers waiting to be saved", () => {
   it("keeps answers while offline, also after a reload, and sends them later", async () => {
     const offline = createOutbox("u1", storage, () => Promise.reject(new TypeError("offline")));
     offline.add(answer("1"));
-    expect(await offline.flush()).toBe("waiting");
+    expect(await offline.flush()).toBe("offline");
 
     const send = vi.fn(() => reply(200));
     const later = createOutbox("u1", storage, send);
@@ -36,7 +36,7 @@ describe("answers waiting to be saved", () => {
   it.each([401, 500, 503])("keeps answers when the server says %i", async (status) => {
     const box = createOutbox("u1", storage, () => reply(status));
     box.add(answer("1"));
-    expect(await box.flush()).toBe("waiting");
+    expect(await box.flush()).toBe("server");
     expect(box.waiting()).toBe(1);
   });
 

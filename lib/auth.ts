@@ -118,8 +118,8 @@ export async function requireUser(): Promise<AuthedUser> {
   if (!user) redirect("/login");
 
   const pathname = (await headers()).get("x-pathname") ?? "";
-  if (!user.profileCompleted && pathname !== "/profile/customize" && !pathname.startsWith("/api/")) {
-    redirect("/profile/customize");
+  if (!user.profileCompleted && pathname !== "/start" && !pathname.startsWith("/api/")) {
+    redirect("/start");
   }
   return user;
 }

@@ -19,7 +19,7 @@ export interface NavItem {
 
 export const mainNav: NavItem[] = [
   { label: "Today", href: "/", match: ["/word"] },
-  { label: "Learn", href: "/kana", match: ["/kana", ...jlptLevels.map((level) => `/${level}`), "/roadmap"] },
+  { label: "Learn", href: "/kana", match: ["/kana", ...jlptLevels.map((level) => `/${level}`)] },
   { label: "Stories", href: "/stories", match: ["/stories", "/practice/reading"] },
   { label: "Practice", href: "/practice", match: ["/practice"] },
   { label: "Street", href: "/street", match: ["/street"] },
@@ -39,7 +39,7 @@ export function activeNav(pathname: string): NavName | undefined {
 }
 
 /** Pages that fill the screen without the menu: a lesson should have no way to wander off but Stop. */
-const FULL_SCREEN = ["/login", "/signup", "/lesson", "/review", "/profile/customize", "/maintenance"];
+const FULL_SCREEN = ["/login", "/signup", "/start", "/lesson", "/review", "/profile/customize", "/maintenance"];
 
 export function isFullScreen(pathname: string) {
   return FULL_SCREEN.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));

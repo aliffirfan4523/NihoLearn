@@ -29,8 +29,8 @@ export async function POST(request: NextRequest) {
     if (!email || !password) {
       return NextResponse.json({ error: "Email and password are required." }, { status: 400 });
     }
-    if (password.length < 6) {
-      return NextResponse.json({ error: "Password must be at least 6 characters." }, { status: 400 });
+    if (password.length < 8) {
+      return NextResponse.json({ error: "Password must be at least 8 characters." }, { status: 400 });
     }
 
     const response = NextResponse.json({ ok: true });
@@ -64,7 +64,11 @@ export async function POST(request: NextRequest) {
     });
 
     if (error) {
-      return NextResponse.json({ error: error.message }, { status: 400 });
+      const taken = error.code === "user_already_exists" || error.code === "email_exists";
+      return NextResponse.json(
+        { error: taken ? "There is already an account with this email. Log in instead." : error.message },
+        { status: 400 }
+      );
     }
 
     // If no session returned, email confirmation is enabled.

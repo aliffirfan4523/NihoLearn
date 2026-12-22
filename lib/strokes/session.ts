@@ -137,6 +137,6 @@ function nextMessage({ character, mode, romaji, references, index, status, mista
     return { text: mistakes.length === 0 ? `${written} Every stroke in order.` : written };
   }
   const step = `Stroke ${index + 1} of ${total}.`;
-  if (mode === "memory") return { text: index === 0 ? `Write ${character} from memory. ${step}` : `Good. ${step}` };
+  if (mode === "memory") return { text: index === 0 ? `Write ${romaji ?? "it"} from memory. ${step}` : `Good. ${step}` };
   return { text: index === 0 ? `Start at the coral dot. ${step}` : `Good. Now stroke ${index + 1} of ${total}.` };
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MAX_REVIEWS, NEW_LETTERS, CHECK_LETTERS, estimateMinutes, letterOrder, planLesson, startSteps, afterStep, type Letter, type PlanInput, type WordCard } from "./lesson";
+import { MAX_REVIEWS, NEW_LETTERS, CHECK_LETTERS, estimateMinutes, letterOrder, newPerDay, planLesson, startSteps, afterStep, type Letter, type PlanInput, type WordCard } from "./lesson";
 
 const letter = (i: number, extra: Partial<Letter> = {}): Letter => ({
   kind: "kana", itemId: `hira_${i}`, character: `c${i}`, script: "hiragana", romaji: `r${i}`, lastDay: null, ...extra,
@@ -37,6 +37,16 @@ describe("planning a lesson", () => {
   it("does not hand out a second set of new letters on the same day", () => {
     expect(planLesson(input({ startedToday: 5 })).fresh).toEqual([]);
     expect(planLesson(input({ startedToday: 2 })).fresh).toHaveLength(3);
+  });
+
+  it("follows the learner's own number of new letters a day", () => {
+    expect(planLesson(input({ perDay: 10 })).fresh).toHaveLength(10);
+    expect(planLesson(input({ perDay: 10, startedToday: 5 })).fresh).toHaveLength(5);
+    expect(planLesson(input({ perDay: 10, start: "some" })).fresh).toHaveLength(20);
+  });
+
+  it.each([[5, 5], [10, 10], [15, 15], [50, 15], [1, 5], [0, 5]])("turns a goal of %i into %i a day", (goal, perDay) => {
+    expect(newPerDay(goal)).toBe(perDay);
   });
 
   it("gives another set when the learner asks for more", () => {

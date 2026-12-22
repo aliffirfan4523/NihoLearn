@@ -46,6 +46,11 @@ describe("tracing", () => {
 });
 
 describe("writing from memory", () => {
+  test("does not show the letter it is asking for", () => {
+    expect(startSession("あ", "memory", "a").message.text).toBe("Write a from memory. Stroke 1 of 3.");
+    expect(startSession("あ", "memory").message.text).toBe("Write it from memory. Stroke 1 of 3.");
+  });
+
   test("one slip still passes", () => {
     expect(toResult(draw(startSession("い", "memory"), backwards, い[0], い[1])).passed).toBe(true);
   });

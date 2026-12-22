@@ -95,13 +95,17 @@ export function TraceSquare({ character, mode = "trace", romaji, strokes, strict
   }
 
   const mistake = status === "mistake";
+  // From memory, the letter itself is the answer, so only its sound is named.
+  const names = mode === "memory" && !done ? [romaji] : [character, romaji];
+  const name = names.filter(Boolean).join(", ");
+  const label = name ? `Writing square for ${name}` : "Writing square";
   return (
     <div className="w-full">
       <div className="border-[1.5px] border-line">
         <svg
           viewBox={`0 0 ${BOX} ${BOX}`}
           role="img"
-          aria-label={`Writing square for ${character}${romaji ? `, ${romaji}` : ""}`}
+          aria-label={label}
           onPointerDown={penDown}
           onPointerMove={penMove}
           onPointerUp={penUp}

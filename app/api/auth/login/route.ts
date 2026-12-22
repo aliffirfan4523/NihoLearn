@@ -31,7 +31,11 @@ export async function POST(request: NextRequest) {
     const { error } = await supabase.auth.signInWithPassword({ email, password });
 
     if (error) {
-      return NextResponse.json({ error: error.message }, { status: 401 });
+      const wrong = error.code === "invalid_credentials";
+      return NextResponse.json(
+        { error: wrong ? "That password does not match this email. Check both and try again." : error.message },
+        { status: 401 }
+      );
     }
 
     return response;
