@@ -89,8 +89,10 @@ createServer(async (request, response) => {
   }
   if (pathname.endsWith("/user")) {
     const user = userFromToken(request.headers.authorization);
+    if (user && request.method === "PUT") user.password = body.password ?? user.password;
     return user ? send(200, publicUser(user)) : send(403, { code: "bad_jwt", msg: "invalid JWT" });
   }
+  if (pathname.endsWith("/recover")) return send(200, {});
   if (pathname.endsWith("/logout")) return send(204, {});
   return send(404, { msg: "Not found" });
 }).listen(Number(process.env.PORT ?? 9999));
