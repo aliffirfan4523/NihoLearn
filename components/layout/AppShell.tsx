@@ -1,46 +1,68 @@
 "use client";
 
+import { useEffect, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
-import { Header } from "@/components/layout/Header";
-import { BottomNavbar } from "@/components/layout/BottomNavbar";
-import { UserMenuWithDarkToggle } from "@/components/layout/UserMenuWithDarkToggle";
+import { ConnectionNotice } from "@/components/layout/ConnectionNotice";
+import { BottomNav } from "@/components/layout/BottomNav";
+import { SideNav } from "@/components/layout/SideNav";
+import { activeNav, isFullScreen } from "@/lib/routes";
+import { useStore } from "@/lib/store";
 
-import { useEffect } from "react";
-
-export function AppShell({
-  children,
-  userMenu,
-}: {
-  children: React.ReactNode;
-  userMenu?: React.ReactNode;
-}) {
+export function AppShell({ children, signedIn }: { children: ReactNode; signedIn: boolean }) {
   const pathname = usePathname();
-  const isAuthPage = pathname.startsWith("/login") || pathname.startsWith("/signup");
+  useTimezoneCookie();
+  useNightMode();
+  useRomajiSetting();
 
-  useEffect(() => {
-    const offset = new Date().getTimezoneOffset();
-    document.cookie = `x-timezone-offset=${offset}; path=/; max-age=31536000; SameSite=Lax`;
-  }, []);
-
-  if (isAuthPage) {
-    return (
-      <div className="min-h-screen bg-[#FAFAF8] text-[#1A1A1A] dark:bg-[#0E1117] dark:text-[#F0F4F8]">
-        {children}
-      </div>
-    );
-  }
-
-  return (
-    <div className="min-h-screen bg-[#FAFAF8] text-[#1A1A1A] dark:bg-[#0E1117] dark:text-[#F0F4F8]">
-      <Header userMenu={<UserMenuWithDarkToggle userMenu={userMenu} />} />
-      <main className="mx-auto max-w-6xl px-4 py-6 pb-28 sm:px-6 lg:px-8">
-        {children}
-      </main>
-      <footer className="border-t border-black/10 px-4 py-3 text-center text-xs text-[#6B6B6B] dark:border-white/10 dark:text-[#A0A0A0]">
-        This app is still in early development. Any issues? Email{" "}
-        <a href="mailto:aliffirfan4523@gmail.com" className="font-medium text-[#2D5F8A] underline underline-offset-2 hover:opacity-80 dark:text-[#60A5FA]">aliffirfan4523@gmail.com</a>
-      </footer>
-      <BottomNavbar />
+  if (!signedIn || isFullScreen(pathname)) return (
+    <div className="min-h-dvh">
+      {children}
+      {/* Lessons say it themselves when the learner is offline. */}
+      {signedIn && <ConnectionNotice soundOnly />}
     </div>
   );
+
+  const active = activeNav(pathname);
+  return (
+    <div className="flex min-h-dvh">
+      <a
+        href="#content"
+        className="fixed top-2 left-2 z-50 -translate-y-20 rounded-md bg-main px-4 py-3 font-bold text-on-main focus:translate-y-0"
+      >
+        Skip to content
+      </a>
+      <SideNav active={active} />
+      <main id="content" tabIndex={-1} className="min-w-0 flex-1 px-5 pt-6 pb-28 outline-none lg:px-16 lg:pt-11 lg:pb-14">
+        <div className="max-w-[940px]">{children}</div>
+      </main>
+      <BottomNav active={active} />
+      <ConnectionNotice />
+    </div>
+  );
+}
+
+/** The server counts study days in the learner's own time zone. */
+function useTimezoneCookie() {
+  useEffect(() => {
+    document.cookie = `x-timezone-offset=${new Date().getTimezoneOffset()}; path=/; max-age=31536000; SameSite=Lax`;
+  }, []);
+}
+
+function useNightMode() {
+  const appearance = useStore((state) => state.appearance);
+  useEffect(() => {
+    const device = matchMedia("(prefers-color-scheme: dark)");
+    const apply = () =>
+      document.documentElement.classList.toggle("dark", appearance === "night" || (appearance === "auto" && device.matches));
+    apply();
+    device.addEventListener("change", apply);
+    return () => device.removeEventListener("change", apply);
+  }, [appearance]);
+}
+
+function useRomajiSetting() {
+  const showRomaji = useStore((state) => state.showRomaji);
+  useEffect(() => {
+    document.documentElement.toggleAttribute("data-hide-romaji", !showRomaji);
+  }, [showRomaji]);
 }

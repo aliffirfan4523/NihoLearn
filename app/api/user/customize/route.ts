@@ -10,21 +10,17 @@ export async function POST(request: NextRequest) {
       return unauthorized();
     }
 
-    const { knowsKana, dailyVocabGoal, dailyGrammarGoal, japaneseLevel } =
-      (await request.json()) as {
-        knowsKana?: boolean;
-        dailyVocabGoal?: number;
-        dailyGrammarGoal?: number;
-        japaneseLevel?: string;
-      };
+    const body = (await request.json()) as Record<string, unknown>;
+    const count = (value: unknown) => (Number.isInteger(value) && (value as number) > 0 ? (value as number) : undefined);
 
     const updatedUser = await prisma.user.update({
       where: { id: user.id },
       data: {
-        knowsKana: knowsKana ?? false,
-        dailyVocabGoal: dailyVocabGoal ?? 5,
-        dailyGrammarGoal: dailyGrammarGoal ?? 2,
-        japaneseLevel: japaneseLevel ?? "Complete Beginner",
+        // Anything left out keeps its value.
+        knowsKana: typeof body.knowsKana === "boolean" ? body.knowsKana : undefined,
+        dailyVocabGoal: count(body.dailyVocabGoal),
+        dailyGrammarGoal: count(body.dailyGrammarGoal),
+        japaneseLevel: typeof body.japaneseLevel === "string" ? body.japaneseLevel.slice(0, 40) : undefined,
         profileCompleted: true, // mark completed
       },
     });

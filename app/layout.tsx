@@ -1,46 +1,34 @@
 import type { Metadata } from "next";
-import { Inter, Noto_Sans_JP } from "next/font/google";
 import { AppShell } from "@/components/layout/AppShell";
-import { UserMenu } from "@/components/auth/UserMenu";
+import { getCurrentUser } from "@/lib/auth";
 import { SpeedInsights } from "@vercel/speed-insights/next";
+import "@fontsource/zen-kaku-gothic-new/500.css";
+import "@fontsource/zen-kaku-gothic-new/700.css";
+import "@fontsource/zen-kaku-gothic-new/900.css";
+import "@fontsource/klee-one/600.css";
 import "./globals.css";
-
-const inter = Inter({
-  variable: "--font-inter",
-  subsets: ["latin"],
-});
-
-const notoSansJp = Noto_Sans_JP({
-  variable: "--font-noto-sans-jp",
-  subsets: ["latin"],
-  weight: ["400", "700"],
-});
 
 export const metadata: Metadata = {
   title: "NihoLearn | 日本語トラッカー",
   description: "Japanese learning progress tracker for kana and JLPT study.",
 };
 
-export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  const signedIn = Boolean(await getCurrentUser());
+
   return (
-    <html lang="en" className={`${inter.variable} ${notoSansJp.variable}`} suppressHydrationWarning>
+    <html lang="en" suppressHydrationWarning>
       <head>
         <script
           dangerouslySetInnerHTML={{
             __html: `
               (function() {
                 try {
-                  var storage = localStorage.getItem('niholearn-storage');
-                  if (storage) {
-                    var parsed = JSON.parse(storage);
-                    if (parsed && parsed.state && parsed.state.darkMode) {
-                      document.documentElement.classList.add('dark');
-                    }
-                  }
-                  var themeColor = localStorage.getItem('niholearn-theme-color');
-                  if (themeColor) {
-                    document.documentElement.setAttribute('data-theme-color', themeColor);
-                  }
+                  var saved = JSON.parse(localStorage.getItem('niholearn-storage') || '{}').state || {};
+                  var night = saved.appearance === 'night' ||
+                    (saved.appearance !== 'day' && matchMedia('(prefers-color-scheme: dark)').matches);
+                  document.documentElement.classList.toggle('dark', night);
+                  document.documentElement.toggleAttribute('data-hide-romaji', saved.showRomaji === false);
                 } catch (e) {}
               })();
             `,
@@ -48,7 +36,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         />
       </head>
       <body>
-        <AppShell userMenu={<UserMenu />}>{children}</AppShell>
+        <AppShell signedIn={signedIn}>{children}</AppShell>
         <SpeedInsights />
       </body>
     </html>

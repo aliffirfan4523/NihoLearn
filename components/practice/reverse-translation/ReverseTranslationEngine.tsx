@@ -25,6 +25,7 @@ import { JapaneseLoader } from "@/components/ui/JapaneseLoader";
 import { VOCAB_THEMES, type VocabTheme } from "@/lib/vocab-themes";
 import type { ProgressStatus } from "@/types";
 import { HowToPlay } from "@/components/practice/HowToPlay";
+import { useStudyTimer } from "@/lib/use-study-timer";
 
 export type ReverseMode = "multiple_choice" | "typing";
 
@@ -40,6 +41,7 @@ interface VocabItem {
 }
 
 export function ReverseTranslationEngine() {
+  const studyMinutes = useStudyTimer();
   // Config
   const [level, setLevel] = useState<string>("N5");
   const [theme, setTheme] = useState<string>("all");
@@ -269,7 +271,7 @@ export function ReverseTranslationEngine() {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        durationMinutes: Math.max(1, Math.round(vocabPool.length * 0.35)),
+        durationMinutes: studyMinutes(),
         level,
         activities: JSON.stringify(["vocabulary"]),
         wordsReviewed: vocabPool.length,

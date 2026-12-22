@@ -1,0 +1,104 @@
+"use client";
+
+import { useState } from "react";
+import { Button } from "@/components/ui/Button";
+import { Segmented } from "@/components/ui/Segmented";
+import { Switch } from "@/components/ui/Switch";
+import { SettingRow } from "@/components/settings/SettingRow";
+import { DAILY_AMOUNTS, type DailyAmount } from "@/lib/settings";
+import { useStore } from "@/lib/store";
+
+/** Saved with the account, so it is the same on every device. */
+export function DailyAmountSetting({ initial }: { initial: number }) {
+  const [amount, setAmount] = useState(initial);
+  const [message, setMessage] = useState("");
+
+  async function save(next: DailyAmount) {
+    const before = amount;
+    setAmount(next);
+    setMessage("");
+    const response = await fetch("/api/user/settings", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ dailyVocabGoal: next }),
+    }).catch(() => null);
+    if (response?.ok) return setMessage("Saved.");
+    setAmount(before);
+    setMessage("That did not save. Check your connection and try again.");
+  }
+
+  return (
+    <SettingRow
+      title="Daily lesson"
+      detail={
+        <>
+          New letters or words a day. <span role="status">{message}</span>
+        </>
+      }
+    >
+      <Segmented<number>
+        label="New letters or words a day"
+        options={DAILY_AMOUNTS.map((value) => ({ label: String(value), value }))}
+        value={amount}
+        onChange={(value) => save(value as DailyAmount)}
+      />
+    </SettingRow>
+  );
+}
+
+/** Kept on this device. */
+export function DeviceSettings() {
+  const { strokeChecking, showRomaji, appearance, setPreference } = useStore();
+  return (
+    <>
+      <SettingRow title="Stroke checking" detail="Relaxed forgives shaky lines. Order and direction always count.">
+        <Segmented
+          label="Stroke checking"
+          options={[
+            { label: "Relaxed", value: "relaxed" },
+            { label: "Standard", value: "standard" },
+            { label: "Strict", value: "strict" },
+          ]}
+          value={strokeChecking}
+          onChange={(value) => setPreference({ strokeChecking: value })}
+        />
+      </SettingRow>
+      <SettingRow title="Show romaji" detail="Turn off once you can read kana.">
+        <Switch label="Show romaji" checked={showRomaji} onChange={(value) => setPreference({ showRomaji: value })} />
+      </SettingRow>
+      <SettingRow title="Appearance" detail="Auto follows your device.">
+        <Segmented
+          label="Appearance"
+          options={[
+            { label: "Auto", value: "auto" },
+            { label: "Day", value: "day" },
+            { label: "Night", value: "night" },
+          ]}
+          value={appearance}
+          onChange={(value) => setPreference({ appearance: value })}
+        />
+      </SettingRow>
+    </>
+  );
+}
+
+export function LogOut() {
+  const [state, setState] = useState<"idle" | "working" | "failed">("idle");
+  async function logOut() {
+    setState("working");
+    const response = await fetch("/api/auth/logout", { method: "POST" }).catch(() => null);
+    if (!response?.ok) return setState("failed");
+    // A full load, so nothing of this account stays in memory.
+    window.location.assign("/login");
+  }
+  return (
+    <div className="flex flex-col items-end gap-1">
+      <Button variant="second" disabled={state === "working"} onClick={logOut}>
+        Log out
+      </Button>
+      <p role="status" className="text-mark-text">
+        {state === "failed" && "That did not work. Try again."}
+      </p>
+    </div>
+  );
+}

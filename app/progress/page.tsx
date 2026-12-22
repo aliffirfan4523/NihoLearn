@@ -1,106 +1,113 @@
 import Link from "next/link";
-import { BookA, BookOpen, BookOpenCheck, GitFork, BookMarked, ArrowRight } from "lucide-react";
+import { RedCircle } from "@/components/ui/Marks";
+import { KanaSquare } from "@/components/ui/KanaSquare";
+import { PageHeading } from "@/components/ui/PageHeading";
+import { ProgressBar } from "@/components/ui/ProgressBar";
+import { requireUser } from "@/lib/auth";
+import { monthAfter, monthBefore, monthGrid, monthName, monthOf, readMonth, type Month } from "@/lib/progress/calendar";
+import { getKnownCounts, getStudyDays, getTroubleSpots } from "@/lib/progress/server";
+import { missReason, plural } from "@/lib/reviews/copy";
+import { localDay, type Day } from "@/lib/reviews/schedule";
+import { learnerClock } from "@/lib/reviews/server";
+import { cn } from "@/lib/utils";
 
-export const metadata = {
-  title: "Learning Progress | NihoLearn",
-  description: "Track your overall Japanese learning progress across Kana, Kanji, Grammar, and Conjugation.",
-};
+export const metadata = { title: "Progress | NihoLearn" };
 
-const progressLinks = [
-  {
-    title: "Kana Progress",
-    description: "Hiragana and Katakana row breakdown, accuracy overview, and struggle items.",
-    href: "/progress/kana",
-    icon: BookA,
-    badge: "100% Basic",
-    color: "text-[#C84B31] dark:text-[#E85C40]",
-    bg: "bg-[#C84B31]/10 dark:bg-[#E85C40]/15",
-  },
-  {
-    title: "JLPT Kanji Requirements",
-    description: "Browse N5–N1 kanji list, readings, stroke counts, and radicals table.",
-    href: "/progress/kanji",
-    icon: BookOpenCheck,
-    badge: "79 Kanji",
-    color: "text-[#2D5F8A] dark:text-[#60A5FA]",
-    bg: "bg-[#2D5F8A]/10 dark:bg-[#2D5F8A]/20",
-  },
-  {
-    title: "Japanese Grammar Progress",
-    description: "Sentence patterns, particles, formality levels, and structure rules.",
-    href: "/progress/grammar",
-    icon: BookOpen,
-    badge: "N5 Points",
-    color: "text-emerald-600 dark:text-emerald-400",
-    bg: "bg-emerald-500/10 dark:bg-emerald-500/20",
-  },
-  {
-    title: "Conjugation Progress",
-    description: "15 verb forms progress, Godan/Ichidan groups, and drill statistics.",
-    href: "/progress/conjugation",
-    icon: GitFork,
-    badge: "15 Forms",
-    color: "text-purple-600 dark:text-purple-400",
-    bg: "bg-purple-500/10 dark:bg-purple-500/20",
-  },
-  {
-    title: "Vocabulary Progress",
-    description: "7,972 core vocabulary words across N5 to N1, audio pronunciation, and JLPT study tracker.",
-    href: "/progress/vocabulary",
-    icon: BookMarked,
-    badge: "7,972 Words",
-    color: "text-amber-600 dark:text-amber-400",
-    bg: "bg-amber-500/10 dark:bg-amber-500/20",
-  },
-];
+export default async function ProgressPage({ searchParams }: { searchParams: Promise<{ month?: string | string[] }> }) {
+  const user = await requireUser();
+  const clock = await learnerClock();
+  const today = localDay(clock.now, clock.offset);
+  const month = readMonth((await searchParams).month, today);
+  const [studied, known, trouble] = await Promise.all([
+    getStudyDays(user.id, month, clock),
+    getKnownCounts(user.id),
+    getTroubleSpots(user.id, clock),
+  ]);
 
-export default function ProgressHubPage() {
   return (
-    <div className="space-y-8">
-      <div>
-        <h1 className="text-3xl font-bold tracking-tight text-[#1A1A1A] dark:text-[#FAFAFA]">
-          Learning Progress
-        </h1>
-        <p className="mt-1 text-sm text-[#6B6B6B] dark:text-[#A0A0A0]">
-          Select a category below to inspect your detailed mastery, struggle items, and test stats.
-        </p>
-      </div>
-
-      <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-        {progressLinks.map((item) => {
-          const Icon = item.icon;
-          return (
-            <Link
-              key={item.title}
-              href={item.href}
-              className="group relative flex flex-col justify-between rounded-3xl border border-black/10 bg-white p-6 shadow-xs transition hover:-translate-y-1 hover:border-[#C84B31] hover:shadow-md dark:border-white/15 dark:bg-[#1A1A1A] dark:hover:border-[#E85C40]"
-            >
-              <div>
-                <div className="flex items-center justify-between">
-                  <div className={`flex h-12 w-12 items-center justify-center rounded-2xl ${item.bg} ${item.color}`}>
-                    <Icon size={24} />
-                  </div>
-                  <span className="rounded-full bg-black/5 px-2.5 py-0.5 text-xs font-bold text-[#6B6B6B] dark:bg-white/10 dark:text-[#A0A0A0]">
-                    {item.badge}
-                  </span>
-                </div>
-
-                <h3 className="mt-4 text-lg font-bold text-[#1A1A1A] transition group-hover:text-[#C84B31] dark:text-[#FAFAFA] dark:group-hover:text-[#E85C40]">
-                  {item.title}
-                </h3>
-                <p className="mt-1 text-xs text-[#6B6B6B] dark:text-[#A0A0A0]">
-                  {item.description}
-                </p>
-              </div>
-
-              <div className="mt-6 flex items-center justify-between border-t border-black/5 pt-4 text-xs font-bold text-[#C84B31] dark:border-white/10 dark:text-[#E85C40]">
-                <span>View Progress</span>
-                <ArrowRight size={14} className="transition group-hover:translate-x-1" />
-              </div>
-            </Link>
-          );
-        })}
+    <div className="flex flex-col gap-7">
+      <PageHeading phoneLink={{ label: "Settings", href: "/settings" }}>Progress</PageHeading>
+      <div className="grid gap-9 lg:grid-cols-2 lg:gap-14">
+        <Calendar month={month} today={today} studied={studied} />
+        <div className="flex min-w-0 flex-col gap-9">
+          <section className="flex flex-col gap-3">
+            <h2 className="text-2xl font-bold">What you know</h2>
+            {known.map(({ label, known: value, total }) => (
+              <ProgressBar key={label} label={label} value={value} total={total} />
+            ))}
+            <p className="text-[15px] text-muted">Known means right from memory on three different days, or marked as known by you.</p>
+          </section>
+          <section className="flex flex-col gap-3.5">
+            <h2 className="text-2xl font-bold">What keeps going wrong</h2>
+            {trouble.length === 0 && <p>Nothing right now. Letters you miss twice from memory show here.</p>}
+            <ul className="flex flex-col gap-3.5">
+              {trouble.map(({ character, level, misses, tries, mistake }) => (
+                <li key={character}>
+                  <Link href={level ? `/${level.toLowerCase()}/kanji/${character}` : `/kana/${character}`} className="flex items-center gap-4 hover:bg-tint">
+                    <KanaSquare character={character} label="" className="w-[76px] shrink-0" />
+                    <span>
+                      <strong lang="ja" className="font-kana text-lg">
+                        {character}
+                      </strong>{" "}
+                      {missReason(mistake)} Missed {misses} of {tries} tries.
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        </div>
       </div>
     </div>
+  );
+}
+
+const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+
+function Calendar({ month, today, studied }: { month: Month; today: Day; studied: Set<Day> }) {
+  const { days, skip } = monthGrid(month);
+  const isNow = month === monthOf(today);
+  const link = "inline-flex min-h-11 items-center font-bold text-main underline underline-offset-4";
+  return (
+    <section className="flex min-w-0 flex-col gap-3">
+      <div className="flex items-center justify-between gap-4">
+        <h2 className="text-2xl font-bold">{monthName(month, today)}</h2>
+        <nav aria-label="Months" className="-my-2 flex gap-5">
+          <Link href={`/progress?month=${monthBefore(month)}`} className={link}>
+            Earlier
+          </Link>
+          {!isNow && (
+            <Link href={`/progress?month=${monthAfter(month)}`} className={link}>
+              Later
+            </Link>
+          )}
+        </nav>
+      </div>
+      <div className="grid grid-cols-7 pr-[1.5px]">
+        {WEEKDAYS.map((name) => (
+          <span key={name} aria-hidden className="pb-1.5 text-center text-sm font-bold">
+            {name}
+          </span>
+        ))}
+        {days.map((day, i) => (
+          <div
+            key={day}
+            style={i === 0 ? { gridColumnStart: skip + 1 } : undefined}
+            aria-current={day === today ? "date" : undefined}
+            className={cn(
+              "-mr-[1.5px] -mb-[1.5px] flex aspect-square flex-col items-center justify-between border-[1.5px] border-line p-1 text-[13px] leading-none lg:text-sm",
+              day === today ? "bg-tint" : "bg-sheet",
+              day > today && "text-muted",
+            )}
+          >
+            {i + 1}
+            {studied.has(day) && <RedCircle label="Studied" className="size-5 lg:size-[30px]" />}
+          </div>
+        ))}
+      </div>
+      <p>
+        {studied.size === 0 ? "Days you study get a red circle." : `${plural(studied.size, "day")} studied${isNow ? " this month" : ""}.`} A missed day costs nothing.
+      </p>
+    </section>
   );
 }

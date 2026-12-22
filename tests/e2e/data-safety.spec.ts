@@ -37,10 +37,8 @@ test("a forged header cannot act as another account", async ({ request, playwrig
   expect(skipped.status()).toBe(401);
   await stranger.get("/login");
 
-  const settings = await request.get("/profile");
-  const html = await settings.text();
-  expect(html).toContain("Real Owner");
-  expect(html).not.toContain("Attacker");
+  const saved = await (await request.get("/api/user/data")).json();
+  expect(saved.name).toBe("Real Owner");
 });
 
 test("a made-up session cookie is refused", async ({ playwright, baseURL }) => {
