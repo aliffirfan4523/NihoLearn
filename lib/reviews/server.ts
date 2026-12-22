@@ -86,11 +86,11 @@ async function getBasicKana() {
 type KanaRow = Awaited<ReturnType<typeof getBasicKana>>[number];
 
 // The stored hints end in shouted sounds and emoji, which read badly aloud.
-function tidyHint(hint: string): string {
+export function tidyHint(hint: string): string {
   return hint.split(" Also ")[0].replace(/\p{Extended_Pictographic}/gu, "").trim();
 }
 
-function tidyMeaning(meaning: string): string {
+export function tidyMeaning(meaning: string): string {
   return meaning.split(" / ")[0].replace(/\s*\(.*\)/, "").trim();
 }
 
@@ -239,7 +239,7 @@ export function isAnswer(value: unknown): value is IncomingAnswer {
     typeof a.itemId === "string" && a.itemId.length > 0 && a.itemId.length <= 100 &&
     typeof a.correct === "boolean" &&
     typeof a.answeredAt === "string" && !Number.isNaN(Date.parse(a.answeredAt)) &&
-    ((a.kind === "kana" && (a.mode === "trace" || a.mode === "write")) || (a.kind === "word" && a.mode === "read")) &&
+    ((a.kind === "kana" && (a.mode === "trace" || a.mode === "write")) || (a.kind === "word" && a.mode === "read") || (a.kind === "kanji" && a.mode === "write")) &&
     (a.mistake === undefined || MISTAKES.includes(a.mistake as string))
   );
 }
@@ -258,13 +258,18 @@ const roundInk = (ink: Point[][]) => ink.map((s) => s.map(([x, y]) => [Math.roun
 
 export async function recordAnswers(userId: string, answers: IncomingAnswer[], clock: Clock) {
   const idsOf = (kind: ReviewKind) => [...new Set(answers.filter((a) => a.kind === kind).map((a) => a.itemId))];
-  const [kana, words] = await Promise.all([
+  const [kana, words, kanji] = await Promise.all([
     prisma.kana.findMany({ where: { id: { in: idsOf("kana") } }, select: { id: true } }),
     findWords(idsOf("word")),
+    prisma.kanji.findMany({ where: { character: { in: idsOf("kanji") } }, select: { character: true } }),
   ]);
-  const exists = new Set([...kana.map((k) => k.id), ...words.keys()]);
-  const known = answers.filter((a) => exists.has(a.itemId));
-  const unknown = answers.filter((a) => !exists.has(a.itemId)).map((a) => a.itemId);
+  const exists: Record<ReviewKind, Set<string>> = {
+    kana: new Set(kana.map((k) => k.id)),
+    word: new Set(words.keys()),
+    kanji: new Set(kanji.map((k) => k.character)),
+  };
+  const known = answers.filter((a) => exists[a.kind].has(a.itemId));
+  const unknown = answers.filter((a) => !exists[a.kind].has(a.itemId)).map((a) => a.itemId);
 
   let saved = 0;
   for (const answer of [...known].sort((a, b) => Date.parse(a.answeredAt) - Date.parse(b.answeredAt))) {
@@ -340,8 +345,9 @@ async function raiseKanaProgress(tx: Prisma.TransactionClient, userId: string, k
 
 /** Saves an item for review, due straight away. Null when there is no such item. */
 export async function addToReviews(userId: string, { kind, itemId }: { kind: ReviewKind; itemId: string }): Promise<{ added: boolean } | null> {
-  const exists = kind === "kana"
-    ? (await prisma.kana.count({ where: { id: itemId } })) > 0
+  const exists =
+    kind === "kana" ? (await prisma.kana.count({ where: { id: itemId } })) > 0
+    : kind === "kanji" ? (await prisma.kanji.count({ where: { character: itemId } })) > 0
     : (await findWords([itemId])).has(itemId);
   if (!exists) return null;
   const { count } = await prisma.reviewItem.createMany({ data: [{ userId, kind, itemId }], skipDuplicates: true });
