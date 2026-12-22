@@ -1,44 +1,48 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { Button } from "@/components/ui/Button";
 import { BuildNewShops } from "@/components/street/BuildNewShops";
-import { StreetTerrace } from "@/components/street/StreetTerrace";
-import { TownScene } from "@/components/street/TownScene";
+import { toHouses } from "@/components/street/walk/houses";
+import { StreetDistance, StreetSky, StreetWorld } from "@/components/street/walk/StreetWorld";
+import { Walk } from "@/components/street/walk/Walk";
+import { Button } from "@/components/ui/Button";
 import { listLetters, shopStatus, type ShopProgress, type StreetProgress } from "@/lib/street/progress";
 
-const GROUNDS = ["var(--ground-1)", "var(--ground-2)", "var(--paper)"];
-
-/** The whole street, down the hill: pairs of shops on a phone, two rows of five on wider screens. */
+/** The whole street: a town to walk through, with the same houses as a list behind a button. */
 export function Street({ street, title }: { street: StreetProgress; title: ReactNode }) {
   return (
     <>
       <BuildNewShops open={street.shops.filter((s) => s.open).map((s) => s.shop.id)} />
-      <div className="bleed relative -mt-6 border-b-[3px] border-edge lg:-mt-11">
-        <div className="absolute inset-x-5 top-0 z-10 lg:inset-x-16"><div className="mx-auto max-w-[1040px]">{title}</div></div>
-        <StreetRows className="sm:hidden" street={street} perRow={2} width={76} />
-        <StreetRows className="hidden sm:block" street={street} perRow={5} width={180} />
+      <div className="bleed relative -mt-6 border-b-[3px] border-edge lg:-mt-11 lg:border-b-0">
+        <Walk
+          houses={toHouses(street)}
+          start={street.next?.shop.id ?? null}
+          title={title}
+          sky={<StreetSky />}
+          distance={<StreetDistance />}
+          street={<StreetWorld shops={street.shops} />}
+          list={<HouseList street={street} />}
+        />
       </div>
     </>
   );
 }
 
-function StreetRows({ street, perRow, width, className }: { street: StreetProgress; perRow: number; width: number; className: string }) {
-  const rows: ShopProgress[][] = [];
-  for (let i = 0; i < street.shops.length; i += perRow) rows.push(street.shops.slice(i, i + perRow));
-  const buildingRow = street.next ? Math.floor(street.shops.indexOf(street.next) / perRow) : rows.length - 1;
-
+function HouseList({ street: { next, openCount, shops } }: { street: StreetProgress }) {
   return (
-    <div className={className}>
-      {rows.map((shops, i) => (
-        <div key={shops[0].shop.id} className="border-edge not-first:border-t-[3px]" style={{ background: GROUNDS[i % GROUNDS.length] }}>
-          {i === 0 ? <TownScene shops={shops} width={width} /> : <StreetTerrace shops={shops} width={width} at={i} cat={i === buildingRow} />}
-          <ul className="mx-auto grid gap-4 px-4 pt-4 pb-6" style={{ gridTemplateColumns: `repeat(${perRow}, minmax(0, 1fr))`, maxWidth: `${(perRow * 27 * 100) / width + 8}%` }}>
-            {shops.map((s) => <ShopCaption key={s.shop.id} progress={s} />)}
-          </ul>
-          {i === buildingRow && street.next && <div className="mx-auto max-w-[1040px] px-5 pb-8"><NextLesson next={street.next} /></div>}
-        </div>
-      ))}
-    </div>
+    <>
+      {next ? <NextLesson next={next} /> : <p className="text-[17px]">Every hiragana shop is open. You have written all 46 basic hiragana from memory.</p>}
+      <ul className="grid grid-cols-2 gap-4 sm:grid-cols-5">
+        {shops.map((s) => <ShopCaption key={s.shop.id} progress={s} />)}
+      </ul>
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+        <p className="max-w-[34em] text-[17px] leading-relaxed">
+          {openCount === 0
+            ? "You can look around in every house. Write a row of letters from memory and its house gets its colours, with the sign in your own handwriting."
+            : `${openCount} ${openCount === 1 ? "shop" : "shops"} open. The signs are in your own handwriting.`}
+        </p>
+        <Button variant="second" href="/progress">Progress</Button>
+      </div>
+    </>
   );
 }
 
@@ -47,10 +51,17 @@ function ShopCaption({ progress }: { progress: ShopProgress }) {
   return (
     <li className={`px flex min-w-0 flex-col items-center px-2 py-2.5 text-center ${open ? "bg-sheet" : "bg-tint"}`}>
       <div className="text-[17px] leading-snug font-black">
+        <span lang="ja" className="block font-kana text-[24px] leading-tight font-semibold">{shop.sign}</span>
         {shop.romaji !== shop.meaning && <span data-romaji>{shop.romaji}, </span>}
         {shop.meaning}
       </div>
       <div className="text-[15px] leading-snug text-muted">{shopStatus(progress)}</div>
+      <Link
+        href={`/street?house=${shop.id}`}
+        className="mt-auto inline-flex min-h-11 items-center text-[15px] font-bold text-main underline underline-offset-4"
+      >
+        Go in<span className="sr-only"> to {shop.place}</span>
+      </Link>
       {open && shop.storyId && (
         <Link
           href={`/stories/${shop.storyId}`}
@@ -63,16 +74,15 @@ function ShopCaption({ progress }: { progress: ShopProgress }) {
     </li>
   );
 }
-
 function NextLesson({ next }: { next: ShopProgress }) {
   const { shop, missing } = next;
   const letters = listLetters(missing);
   return (
     <section className="px flex flex-col gap-4 bg-sheet p-5 sm:flex-row sm:items-center sm:justify-between sm:px-7 sm:py-6">
       <div className="flex flex-col gap-1">
-        <h2 className="font-sign text-[24px] leading-tight">
+        <h3 className="font-sign text-[24px] leading-tight">
           <span lang="ja" className="font-kana font-semibold">{shop.sign}</span> opens in {missing.length} {missing.length === 1 ? "letter" : "letters"}
-        </h2>
+        </h3>
         <p className="text-[17px] leading-relaxed">
           Write <span lang="ja">{letters}</span> from memory. Every sign spells a word you can read by then.
         </p>

@@ -8,6 +8,7 @@ test("writing a row from memory opens its shop, signed in the learner's own hand
   test.slow();
   await signUp(page.request);
   await page.goto("/street");
+  await page.getByRole("button", { name: "Houses", exact: true }).click();
   await expect(page.getByText("Open", { exact: true }).filter({ visible: true })).toHaveCount(0);
 
   const square = page.getByRole("img", { name: /^Writing square/ });
@@ -21,6 +22,7 @@ test("writing a row from memory opens its shop, signed in the learner's own hand
   }
 
   await page.goto("/street");
+  await page.getByRole("button", { name: "Houses", exact: true }).click();
   await expect(page.getByText("Open", { exact: true }).filter({ visible: true })).toHaveCount(1);
   const { kanaWritings } = (await (await page.request.get("/api/user/data")).json()) as { kanaWritings: { kanaId: string; strokes: Point[][] }[] };
   const い = kanaWritings.find((writing) => writing.kanaId === "hira_i")!;

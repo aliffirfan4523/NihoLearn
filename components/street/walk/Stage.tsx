@@ -1,0 +1,343 @@
+"use client";
+
+import { useCallback, useEffect, useEffectEvent, useRef, useState, type MouseEvent, type ReactNode } from "react";
+import { Joystick } from "@/components/street/walk/Joystick";
+import type { WalkHouse } from "@/components/street/walk/houses";
+import { MiniMap } from "@/components/street/walk/MiniMap";
+import type { Spot } from "@/components/street/walk/spots";
+import { PixelLayers } from "@/components/street/PixelLayers";
+import { tamaStep, WALKER_HEIGHT, WALKER_WIDTH, type TamaStep } from "@/lib/street/room-art";
+import { cameraX, moveCat, placeCat, within, type Cat, type Ground } from "@/lib/street/walk";
+
+const STEPS: TamaStep[] = ["stand", "step", "stride", "jump"];
+const CAT_SCALE = 0.86;
+const CAT_WIDTH = WALKER_WIDTH * CAT_SCALE;
+const CAT_HEIGHT = WALKER_HEIGHT * CAT_SCALE;
+/** How fast the woods go by, compared with the street. */
+const DISTANCE = 0.45;
+
+/** Where a layer starts, worked out by the browser, so the first picture is right before any code runs. */
+const startLayer = (width: number, x: number, part = 1) =>
+  `translateX(calc(${part} * (max(100cqw - var(--u) * ${width}, 0px) / 2 + min(0px, max(50cqw - var(--u) * ${x}, 100cqw - var(--u) * ${width})))))`;
+
+export type Pad = "left" | "right" | "jump" | "drop";
+export type Did = "walk" | "jump";
+interface Walking { cat: Cat; camera: number; keys: Set<Pad>; jump: boolean; drop: boolean; target: { x: number; spot: Spot | null } | null; travelled: number }
+
+const KEYS: Record<string, Pad> = { ArrowLeft: "left", KeyA: "left", ArrowRight: "right", KeyD: "right", ArrowUp: "jump", KeyW: "jump", Space: "jump", ArrowDown: "drop", KeyS: "drop" };
+
+export function Stage({ ground, view, tallView, depth, startX, spots, act, arrived, label, title, sky, distance, world, play, did, houses, inside, overlay, children }: {
+  ground: Ground;
+  /** Height of the picture, in scene units. */
+  view: number;
+  /** The same on a tall screen, which shows more sky and earth instead of a bigger cat. */
+  tallView: number;
+  /** Height of the drawing, in scene units: it goes on below what is in view. */
+  depth: number;
+  startX: number;
+  spots: Spot[];
+  act: (spot: Spot) => void;
+  /** The learner walked here from another place, so the keys should work at once. */
+  arrived: boolean;
+  label: string;
+  title: ReactNode;
+  sky?: ReactNode;
+  distance?: ReactNode;
+  world: ReactNode;
+  /** Filling the screen of a phone held sideways, with a joystick and buttons. */
+  play: boolean;
+  /** Tells the tutorial what the learner has just managed to do. */
+  did: (what: Did) => void;
+  /** For the little map in the corner. */
+  houses: WalkHouse[];
+  /** Where on the street this place is, when Tama is in a house. */
+  inside: number | null;
+  overlay?: ReactNode;
+  /** Buttons beside the map. */
+  children?: ReactNode;
+}) {
+  const stage = useRef<HTMLDivElement>(null);
+  const worldLayer = useRef<HTMLDivElement>(null);
+  const distanceLayer = useRef<HTMLDivElement>(null);
+  const catBox = useRef<HTMLDivElement>(null);
+  const note = useRef<HTMLDivElement>(null);
+  const heading = useRef<HTMLDivElement>(null);
+  const mapTama = useRef<SVGGElement>(null);
+  const walking = useRef<Walking | null>(null);
+  const wake = useRef<() => void>(() => {});
+  const [first] = useState(() => placeCat(ground, startX));
+  const [nearId, setNearId] = useState(() => within(spots, startX)?.id ?? null);
+  const near = spots.find((s) => s.id === nearId) ?? null;
+
+  const reached = useEffectEvent((spot: Spot) => {
+    // A tap on a house goes in. Leaving the street for another page takes a press on the button.
+    if (spot.go !== undefined || spot.say) act(spot);
+  });
+  const nearest = useEffectEvent((x: number) => within(spots, x));
+  const tell = useEffectEvent(did);
+  const pressEnter = useEffectEvent(() => {
+    if (near) act(near);
+  });
+
+  useEffect(() => {
+    const box = stage.current!;
+    const now: Walking = { cat: first, camera: NaN, keys: new Set(), jump: false, drop: false, target: null, travelled: 0 };
+    walking.current = now;
+    // A room shows some wall beyond its ends, so the door is clear of the joystick.
+    const past = play && !distanceLayer.current ? 36 : 0;
+    let frame = 0;
+    let before = 0;
+    let shown = nearest(first.x)?.id ?? null;
+    let hasWalked = false;
+
+    function draw(seconds: number) {
+      const unit = worldLayer.current!.clientHeight / depth;
+      const goal = cameraX(ground.width, box.clientWidth / unit, now.cat.x, past);
+      const settled = Number.isNaN(now.camera) || Math.abs(goal - now.camera) < 0.05;
+      now.camera = settled ? goal : now.camera + (goal - now.camera) * (1 - Math.exp(-9 * seconds));
+      const { cat, camera } = now;
+      worldLayer.current!.style.transform = `translate3d(${-camera * unit}px, 0, 0)`;
+      if (distanceLayer.current) distanceLayer.current.style.transform = `translate3d(${-camera * unit * DISTANCE}px, 0, 0)`;
+      catBox.current!.style.transform = `translate3d(${(cat.x - CAT_WIDTH / 2) * unit}px, ${(cat.y - CAT_HEIGHT + 0.6) * unit}px, 0) scaleX(${cat.facing})`;
+      catBox.current!.dataset.now = !cat.standing ? "jump" : cat.moving ? (Math.floor(now.travelled / 4) % 2 ? "step" : "stride") : "stand";
+      mapTama.current?.setAttribute("transform", `translate(${Math.round(cat.x / 4) * 4} ${Math.round(cat.y / 4) * 4})`);
+      placeNote(unit);
+      return settled;
+    }
+
+    function placeNote(unit: number) {
+      const spot = nearest(now.cat.x);
+      if (!note.current || !spot) return;
+      const { offsetWidth: width, offsetHeight: height } = note.current;
+      // On a phone the tutorial holds the left corner.
+      const corner = play ? box.querySelector<HTMLElement>("[data-tutorial]") : null;
+      const from = corner ? corner.offsetLeft + corner.offsetWidth + 14 : 10;
+      const top = Math.max(10, worldLayer.current!.offsetTop + Math.min(spot.top, now.cat.y - CAT_HEIGHT) * unit - height - 10);
+      // The map and the buttons beside it hold the right one.
+      const held = box.querySelector<HTMLElement>("[data-corner]")!;
+      const to = top < held.offsetTop + held.offsetHeight ? held.offsetLeft : box.clientWidth;
+      const left = Math.max(from, Math.min(to - width - 10, (spot.x - now.camera) * unit - width / 2));
+      note.current.style.transform = `translate(${Math.round(left)}px, ${Math.round(top)}px)`;
+      // On a small screen the note may need the place where the sign hangs.
+      const sign = heading.current?.firstElementChild as HTMLElement | null | undefined;
+      if (sign && left < (sign.offsetParent as HTMLElement).offsetLeft + sign.offsetLeft + sign.offsetWidth && top < heading.current!.offsetHeight) box.dataset.walked = "";
+    }
+
+    function step(time: number) {
+      const seconds = before ? Math.min((time - before) / 1000, 0.1) : 1 / 60;
+      before = time;
+      const { keys, target, cat } = now;
+      let way: -1 | 0 | 1 = keys.has("left") === keys.has("right") ? 0 : keys.has("left") ? -1 : 1;
+      let done: Spot | null = null;
+      if (way) now.target = null;
+      else if (target) {
+        if (Math.abs(target.x - cat.x) < 1) {
+          now.target = null;
+          done = target.spot;
+        } else way = target.x > cat.x ? 1 : -1;
+      }
+      now.cat = moveCat(ground, cat, { way, jump: now.jump || keys.has("jump"), drop: now.drop }, seconds);
+      if (cat.standing && now.cat.fall < 0) tell("jump");
+      now.jump = false;
+      now.drop = false;
+      now.travelled += Math.abs(now.cat.x - cat.x);
+      // The sign makes room once Tama is on her way.
+      if (now.travelled > 12 && !hasWalked) {
+        hasWalked = true;
+        box.dataset.walked = "";
+        tell("walk");
+      }
+
+      const spot = nearest(now.cat.x)?.id ?? null;
+      if (spot !== shown) setNearId((shown = spot));
+      const settled = draw(seconds);
+      frame = 0;
+      // Nothing left to move: stop until the next key or tap.
+      if (now.keys.size || now.target || now.cat.moving || !now.cat.standing || !settled) frame = requestAnimationFrame(step);
+      else before = 0;
+      if (done) reached(done);
+    }
+
+    wake.current = () => {
+      if (!frame) frame = requestAnimationFrame(step);
+    };
+
+    function keyDown(event: KeyboardEvent) {
+      // The list of houses is open.
+      if (document.querySelector("dialog[open]")) return;
+      if (event.ctrlKey || event.metaKey || event.altKey) return;
+      const on = event.target instanceof Element ? event.target : null;
+      if (on?.closest("input, textarea, select, [contenteditable]")) return;
+      const dialog = on?.closest("[role=dialog]");
+      if (dialog && !dialog.contains(box)) return;
+      const control = on?.closest("a, button, summary");
+      const seen = box.getBoundingClientRect();
+      // Further down the page the arrows and the space bar scroll, as anywhere else.
+      if (seen.bottom < box.clientHeight / 2) return;
+      if (event.code === "Enter" || event.code === "KeyE") {
+        if (control || event.repeat) return;
+        event.preventDefault();
+        pressEnter();
+        return;
+      }
+      const pad = KEYS[event.code];
+      if (!pad || (event.code === "Space" && control)) return;
+      event.preventDefault();
+      if (pad === "jump" || pad === "drop") {
+        if (!event.repeat) now[pad] = true;
+      } else now.keys.add(pad);
+      wake.current();
+    }
+    function keyUp(event: KeyboardEvent) {
+      const pad = KEYS[event.code];
+      if (pad) now.keys.delete(pad);
+    }
+    const letGo = () => now.keys.clear();
+
+    const size = new ResizeObserver(() => {
+      now.camera = NaN;
+      draw(0);
+    });
+    size.observe(box);
+    window.addEventListener("keydown", keyDown);
+    window.addEventListener("keyup", keyUp);
+    window.addEventListener("blur", letGo);
+    return () => {
+      cancelAnimationFrame(frame);
+      size.disconnect();
+      window.removeEventListener("keydown", keyDown);
+      window.removeEventListener("keyup", keyUp);
+      window.removeEventListener("blur", letGo);
+    };
+  }, [first, ground, depth, play]);
+
+  // A new note has a new size, so it is placed again.
+  const setNote = useCallback((element: HTMLDivElement | null) => {
+    note.current = element;
+    if (element) wake.current();
+  }, []);
+
+  useEffect(() => {
+    if (arrived) stage.current!.focus({ preventScroll: true });
+  }, [arrived]);
+
+  function press(pad: Pad, down: boolean) {
+    const now = walking.current;
+    if (!now) return;
+    if (pad === "jump") now.jump = down;
+    else if (down) now.keys.add(pad);
+    else now.keys.delete(pad);
+    if (down) now.target = null;
+    wake.current();
+  }
+
+  /** The page is drawn turned a quarter when a phone will not turn it by itself. */
+  const isSideways = () => play && matchMedia("(orientation: portrait)").matches;
+
+  function walkTo(x: number, spot: Spot | null = null) {
+    if (!walking.current) return;
+    walking.current.target = { x: Math.min(ground.width - 6, Math.max(6, x)), spot };
+    wake.current();
+  }
+
+  function tap(event: MouseEvent<HTMLDivElement>) {
+    const now = walking.current;
+    if (!now || (event.target as Element).closest("a, button, [data-note], [data-tutorial], [data-controls], [data-corner], dialog")) return;
+    const box = event.currentTarget.getBoundingClientRect();
+    const layer = worldLayer.current!;
+    const unit = layer.clientHeight / depth;
+    const turned = isSideways();
+    const x = (turned ? event.clientY - box.top : event.clientX - box.left) / unit + now.camera;
+    const y = ((turned ? box.right - event.clientX : event.clientY - box.top) - layer.offsetTop) / unit;
+    const spot = spots.find((s) => Math.abs(s.x - x) <= s.reach && y >= s.top - 2 && y <= s.foot + 2) ?? null;
+    walkTo(spot ? spot.x : x, spot);
+  }
+
+  return (
+    <div
+      ref={stage}
+      tabIndex={0}
+      role="group"
+      aria-label={`${label}. Use the arrow keys or W, A, S and D to walk, jump and drop down, and Enter to go in.`}
+      className={arrived ? "walk walk-open" : "walk"}
+      style={{ "--short": view, "--tall": tallView, "--depth": depth, background: sky ? undefined : "var(--soil)" } as React.CSSProperties}
+      onClick={tap}
+    >
+      {sky && <div className="absolute inset-0">{sky}</div>}
+      {distance && <div ref={distanceLayer} className="walk-layer" style={{ transform: startLayer(ground.width, first.x, DISTANCE) }}>{distance}</div>}
+      <div ref={worldLayer} className="walk-layer" style={{ transform: startLayer(ground.width, first.x) }}>
+        {world}
+        <div
+          ref={catBox}
+          data-testid="tama"
+          data-now="stand"
+          className="walk-cat"
+          style={{
+            width: `calc(var(--u) * ${CAT_WIDTH})`,
+            height: `calc(var(--u) * ${CAT_HEIGHT})`,
+            transform: `translate(calc(var(--u) * ${first.x - CAT_WIDTH / 2}), calc(var(--u) * ${first.y - CAT_HEIGHT + 0.6}))`,
+          }}
+        >
+          <svg aria-hidden viewBox={`0 0 ${WALKER_WIDTH} ${WALKER_HEIGHT}`} shapeRendering="crispEdges" className="block size-full">
+            {STEPS.map((step) => <g key={step} data-step={step}><PixelLayers layers={tamaStep(step).layers} /></g>)}
+          </svg>
+        </div>
+      </div>
+
+      <div className="walk-title pointer-events-none absolute inset-x-5 top-0 lg:inset-x-16"><div ref={heading} className="mx-auto max-w-[1040px]">{!play && title}</div></div>
+
+      <div aria-live="polite">
+        {near && <Note key={near.id} ref={setNote} spot={near} act={play ? undefined : () => act(near)} />}
+      </div>
+
+      {play && (
+        <div data-controls className="pointer-events-none absolute inset-x-5 bottom-4 flex items-end justify-between">
+          <Joystick press={press} isSideways={isSideways} />
+          <div className="pointer-events-auto flex items-end gap-4">
+            <button
+              type="button"
+              disabled={!near}
+              onClick={() => near && act(near)}
+              className="px-key flex h-16 max-w-32 min-w-16 touch-manipulation items-center justify-center bg-start px-3 pb-1.5 text-[16px] leading-tight font-black text-on-start disabled:bg-tint disabled:text-muted"
+            >
+              {near?.action ?? "Go in"}
+            </button>
+            <button
+              type="button"
+              onPointerDown={() => press("jump", true)}
+              onClick={(event) => event.detail === 0 && press("jump", true)}
+              onContextMenu={(event) => event.preventDefault()}
+              className="px-key flex h-20 min-w-20 touch-none items-center justify-center bg-gold px-3 pb-1.5 text-[17px] font-black text-cocoa"
+            >
+              Jump
+            </button>
+          </div>
+        </div>
+      )}
+      <div data-corner className="absolute top-3 right-3 flex items-start gap-3 lg:top-5 lg:right-5">
+        {children}
+        <MiniMap houses={houses} inside={inside} tama={mapTama} walkTo={walkTo} />
+      </div>
+      {overlay}
+    </div>
+  );
+}
+
+function Note({ spot, act, ref }: { spot: Spot; /** Left out when there is a button for it on the screen already. */ act?: () => void; ref: React.Ref<HTMLDivElement> }) {
+  return (
+    <div ref={ref} data-note className="walk-note px absolute top-0 left-0 flex w-max max-w-[min(300px,calc(100%-20px))] flex-col items-center gap-2 bg-sheet px-4 pt-2.5 pb-3 text-center select-text" style={{ transform: "translate(-200vw, 0)" }}>
+      <div>
+        <p className="text-[17px] leading-snug font-black">
+          {spot.japanese && <span lang="ja" className="block font-kana text-[28px] leading-tight font-semibold">{spot.japanese}</span>}
+          {spot.romaji && <span data-romaji>{spot.romaji}, </span>}
+          {spot.text}
+        </p>
+        {spot.detail && <p className="text-[15px] leading-snug text-muted">{spot.detail}</p>}
+      </div>
+      {act && <button type="button" onClick={act} className="px-key inline-flex min-h-11 items-center gap-2 bg-start px-4 pt-1.5 pb-2.5 text-[16px] font-black text-on-start">
+        {spot.action}
+        <span aria-hidden className="walk-key-hint border-2 border-current px-1 text-[12px] leading-tight">Enter</span>
+      </button>}
+    </div>
+  );
+}

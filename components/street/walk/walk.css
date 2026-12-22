@@ -1,0 +1,86 @@
+/* The walking street. --u is one scene unit; the drawing code works in the same units. */
+.walk {
+  /* On a phone the street, its buttons and the menu under it fit one screen. */
+  --h: max(250px, 100svh - 69px - env(safe-area-inset-bottom, 0px));
+  --view: var(--short);
+  --u: calc(var(--h) / var(--view));
+  --soil: #7a4b3a; --soil-2: #633a2c; --soil-3: #925d48; --turf: #ffc2cf; --turf-2: #f291a8;
+  position: relative;
+  height: var(--h);
+  overflow: hidden;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+@media (min-width: 1024px) {
+  .walk { --h: max(420px, 100svh); }
+}
+/* A tall screen shows more sky and earth, a little more of it above. */
+@media (min-height: 600px) {
+  .walk { --view: var(--tall); }
+}
+.dark .walk { --soil: #150c33; --soil-2: #0f0826; --soil-3: #241850; --turf: #7a3b5e; --turf-2: #54294a; }
+.walk-layer {
+  position: absolute;
+  top: calc(var(--u) * (var(--view) - var(--short)) * 0.55);
+  left: 0;
+  height: calc(var(--u) * var(--depth));
+  transform-origin: 0 0;
+  will-change: transform;
+}
+.walk-cat { position: absolute; top: 0; left: 0; will-change: transform; }
+.walk-cat [data-step] { visibility: hidden; }
+.walk-cat[data-now="stand"] [data-step="stand"],
+.walk-cat[data-now="step"] [data-step="step"],
+.walk-cat[data-now="stride"] [data-step="stride"],
+.walk-cat[data-now="jump"] [data-step="jump"] { visibility: visible; }
+.walk-prompt { display: none; }
+@media (hover: none), (pointer: coarse) {
+  .walk-prompt { display: flex; }
+  .walk-help { display: none; }
+  .walk-key-hint { display: none; }
+}
+@media (max-height: 480px) {
+  .walk-note { flex-direction: row; gap: 14px; padding-block: 6px 8px; }
+}
+/* Walking in through a door: the new place opens from the middle. */
+.walk-open { animation: walk-open 0.45s steps(9) both; }
+@keyframes walk-open {
+  from { clip-path: inset(50% 50%); }
+  to { clip-path: inset(0); }
+}
+.still .walk-open { animation: none; }
+.room-night { opacity: 0; }
+.dark .room-night { opacity: 0.35; }
+.walk-title { transition: translate 0.35s steps(7); }
+.walk[data-walked] .walk-title { translate: 0 -200px; }
+@media (orientation: landscape) {
+  .walk-upright { display: none; }
+  .walk-prompt { left: auto; right: 16px; translate: none; }
+}
+.walk-turn { animation: walk-turn 3s steps(6) infinite alternate; }
+@keyframes walk-turn { 0%, 30% { rotate: 0deg; } 70%, 100% { rotate: -90deg; } }
+.still .walk-turn { animation: none; rotate: -90deg; }
+
+/* The full screen on a phone. Held upright, it is drawn a quarter turned. */
+.walk-play {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 60;
+  width: 100dvw;
+  height: 100dvh;
+  container-type: inline-size;
+  background: var(--soil, #7a4b3a);
+}
+.walk-play .walk { --h: 100dvh; --view: var(--short); touch-action: none; }
+@media (orientation: portrait) {
+  .walk-play {
+    width: 100dvh;
+    height: 100dvw;
+    transform-origin: 0 0;
+    transform: translateX(100dvw) rotate(90deg);
+  }
+  .walk-play .walk { --h: 100dvw; }
+}
