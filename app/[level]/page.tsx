@@ -55,6 +55,7 @@ export default async function LevelPage({ params }: Props) {
       >
         {kanjiLeft[0] && <Button variant="second" href={`/${slug}/kanji/${kanjiLeft[0]}`}>Learn {kanjiLeft[0]}</Button>}
         <Button variant="quiet" href={`/${slug}/kanji`}>All {label} kanji</Button>
+        <Button variant="quiet" href={`/practice/kanji-quiz?level=${slug}`}>Quiz</Button>
       </Section>
       <Section
         title="Words"
@@ -64,6 +65,7 @@ export default async function LevelPage({ params }: Props) {
         total={words.length}
       >
         <Button variant="second" href={`/${slug}/vocabulary`}>See {label} words</Button>
+        <Button variant="quiet" href={`/practice/vocabulary?level=${slug}`}>Practise {label} words</Button>
       </Section>
       {grammar.length > 0 ? (
         <Section
@@ -78,7 +80,10 @@ export default async function LevelPage({ params }: Props) {
           </Button>
         </Section>
       ) : (
-        <p className="border-t-[1.5px] border-line pt-5 text-muted">{label} grammar is not written yet. It will appear here when it is done.</p>
+        <div className="flex flex-col items-start gap-3 border-t-[1.5px] border-line pt-5">
+          <p className="text-muted">{label} grammar is not written yet. Everyday Japanese covers what people say when they talk, at any level.</p>
+          <Button variant="second" href="/everyday">Go to Everyday Japanese</Button>
+        </div>
       )}
     </div>
   );
