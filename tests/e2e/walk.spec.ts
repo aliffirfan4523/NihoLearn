@@ -63,13 +63,19 @@ test("a tap on a house walks there and goes in", async ({ page, isMobile }) => {
   await expect(page).toHaveURL(isMobile ? /house=house/ : /house=persimmon/);
 });
 
-for (const held of ["upright", "sideways"] as const) {
+const HELD = {
+  upright: { width: 360, height: 640 },
+  sideways: { width: 640, height: 360 },
+  // Measured on a real phone: the browser's own bars leave this much.
+  "sideways under the browser's bars": { width: 793, height: 226 },
+};
+for (const [held, size] of Object.entries(HELD)) {
   test(`a phone held ${held} plays on the full screen, with a tutorial the first time`, async ({ page, isMobile }) => {
     test.skip(!isMobile, "Phones only");
-    const size = held === "upright" ? { width: 360, height: 640 } : { width: 640, height: 360 };
     await page.setViewportSize(size);
     await page.goto("/street");
-    await page.getByRole("button", { name: "Play", exact: true }).tap();
+    // Held sideways it opens by itself.
+    if (held === "upright") await page.getByRole("button", { name: "Play", exact: true }).tap();
     const screen = page.getByRole("dialog", { name: "The street, full screen" });
     await expect(screen).toBeVisible();
     await expect.poll(() => screen.boundingBox()).toMatchObject({ x: 0, y: 0, ...size });
@@ -105,7 +111,7 @@ for (const held of ["upright", "sideways"] as const) {
     await expect(screen).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Play", exact: true })).toBeInViewport();
     await page.reload();
-    await page.getByRole("button", { name: "Play", exact: true }).tap();
+    if (held === "upright") await page.getByRole("button", { name: "Play", exact: true }).tap();
     await expect(note(page)).toBeInViewport();
     await expect(tutorial).toHaveCount(0);
   });
@@ -160,10 +166,11 @@ test("every house can be reached from the list", async ({ page }) => {
 test("on a small phone every control is in view without scrolling", async ({ page, isMobile }) => {
   test.skip(!isMobile, "Phones only");
   // A small phone with the browser's bars showing, then the same phone on its side.
-  for (const size of [{ width: 360, height: 560 }, { width: 640, height: 360 }]) {
+  for (const size of [{ width: 360, height: 560 }, HELD.sideways, HELD["sideways under the browser's bars"]]) {
     await page.setViewportSize(size);
     for (const path of ["/street", "/street?house=house", "/street?house=riceCake"]) {
       await page.goto(path);
+      if (size.width > size.height) await page.getByRole("button", { name: "Leave the full screen" }).tap();
       await expect(note(page)).toBeInViewport();
       const menu = (await page.getByRole("navigation").filter({ visible: true }).last().boundingBox())!;
       const buttons = [note(page).getByRole("button"), page.getByRole("button", { name: "Play", exact: true })];
@@ -192,4 +199,22 @@ test("the street fills the page, and a press on the map walks there", async ({ p
 
   await walkOnMap(page, 56);
   await expect(note(page)).toContainText("The path");
+});
+
+test("turning a phone sideways and back opens and closes the full screen", async ({ page, isMobile }) => {
+  test.skip(!isMobile, "Phones only");
+  await page.setViewportSize(HELD.upright);
+  await page.goto("/street");
+  await expect(note(page)).toBeInViewport();
+  const screen = page.getByRole("dialog", { name: "The street, full screen" });
+  await expect(screen).toHaveCount(0);
+  await page.setViewportSize(HELD.sideways);
+  await expect(screen).toBeVisible();
+  await page.getByRole("button", { name: "Leave the full screen" }).tap();
+  await expect(screen).toHaveCount(0);
+  await page.setViewportSize(HELD.upright);
+  await page.setViewportSize(HELD.sideways);
+  await expect(screen).toBeVisible();
+  await page.setViewportSize(HELD.upright);
+  await expect(screen).toHaveCount(0);
 });

@@ -59,6 +59,20 @@
   .walk-upright { display: none; }
   .walk-prompt { left: auto; right: 16px; translate: none; }
 }
+/* Too low for a card at the bottom: Play takes the corner of the sign. */
+@media (orientation: landscape) and (max-height: 480px) and (pointer: coarse) {
+  .walk:not(.walk-play .walk) .walk-title { opacity: 0; }
+  .walk-prompt { left: 16px; right: auto; top: 12px; bottom: auto; padding: 0; background: none; box-shadow: none; }
+  .walk-turn { display: none; }
+}
+/* A phone on its side with the browser's bars showing can be only 220 pixels high. */
+@media (orientation: landscape) and (max-height: 330px) {
+  .walk-lesson { top: 12px; width: 300px; flex-direction: row; align-items: center; gap: 12px; padding-block: 6px; }
+  .walk-lesson button { margin: 0; }
+}
+@media (orientation: landscape) and (max-height: 330px) and (max-width: 700px) {
+  .walk-play [data-map] { display: none; }
+}
 .walk-turn { animation: walk-turn 3s steps(6) infinite alternate; }
 @keyframes walk-turn { 0%, 30% { rotate: 0deg; } 70%, 100% { rotate: -90deg; } }
 .still .walk-turn { animation: none; rotate: -90deg; }
