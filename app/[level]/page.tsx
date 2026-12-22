@@ -1,56 +1,112 @@
-import Link from "next/link";
+import type { ReactNode } from "react";
+import { LevelTabs } from "@/components/learn/LevelTabs";
+import { Button } from "@/components/ui/Button";
+import { PageHeading } from "@/components/ui/PageHeading";
+import { ProgressBar } from "@/components/ui/ProgressBar";
 import { requireUser } from "@/lib/auth";
-import { formatLevel, jlptLevels } from "@/lib/routes";
-import { getLevelProgress } from "@/lib/services/level-progress";
-import { notFound } from "next/navigation";
+import { n5Grammar } from "@/lib/data/n5-grammar";
+import { prisma } from "@/lib/db";
+import { readLevel } from "@/lib/learn/levels";
+import { getGrammarMarks, getStatusLookup } from "@/lib/learn/server";
+import { learnStatus } from "@/lib/learn/status";
+import type { JlptLevelSlug } from "@/lib/routes";
 
-export default async function LevelOverviewPage({ params }: { params: Promise<{ level: string }> }) {
+const TITLES: Record<JlptLevelSlug, string> = {
+  n5: "N5, the first JLPT level",
+  n4: "N4, the second JLPT level",
+  n3: "N3, the middle JLPT level",
+  n2: "N2, one step from the top",
+  n1: "N1, the highest JLPT level",
+};
+
+type Props = { params: Promise<{ level: string }> };
+
+export async function generateMetadata({ params }: Props) {
+  return { title: `${(await params).level.toUpperCase()} | NihoLearn` };
+}
+
+export default async function LevelPage({ params }: Props) {
+  const { slug, label } = readLevel((await params).level);
   const user = await requireUser();
-  const { level } = await params;
-
-  if (!jlptLevels.includes(level as never)) {
-    notFound();
-  }
-
-  const label = formatLevel(level);
-
-  const progress = (await getLevelProgress(user.id)).find((row) => row.level === label)!;
-
-  const cards = [
-    { title: "Vocabulary", href: `/${level}/vocabulary`, total: progress.vocabTotal, mastered: progress.vocabMastered, mark: "語" },
-    { title: "Kanji", href: `/${level}/kanji`, total: progress.kanjiTotal, mastered: progress.kanjiMastered, mark: "漢" },
-    { title: "Grammar", href: `/${level}/grammar`, total: progress.grammarTotal, mastered: progress.grammarMastered, mark: "文" },
-  ];
+  const [kanji, words, kanjiStatus, wordStatus, grammarMarks] = await Promise.all([
+    prisma.kanji.findMany({ where: { jlpt: label }, select: { character: true }, orderBy: [{ frequency: "asc" }, { id: "asc" }] }),
+    prisma.vocabulary.findMany({ where: { level: label }, select: { id: true, word: true }, orderBy: { id: "asc" } }),
+    getStatusLookup(user.id, "kanji"),
+    getStatusLookup(user.id, "word"),
+    getGrammarMarks(user.id),
+  ]);
+  const kanjiLeft = kanji.filter((k) => kanjiStatus(k.character) !== "known").map((k) => k.character);
+  const wordsLeft = words.filter((w) => wordStatus(w.id) !== "known").map((w) => w.word.split(/;\s*/)[0]);
+  const grammar = slug === "n5" ? n5Grammar : [];
+  const grammarLeft = grammar.filter((g) => learnStatus({ marked: grammarMarks.get(g.id) }) !== "known");
 
   return (
-    <div className="space-y-6">
-      <section className="relative overflow-hidden rounded-3xl border border-black/10 bg-white p-8 shadow-sm dark:border-white/20 dark:bg-[#1A1A1A]">
-        <div className="pointer-events-none absolute -right-6 -top-12 font-serif text-[12rem] leading-none text-[#C84B31]/5 dark:text-[#C84B31]/10">{label}</div>
-        <div className="relative">
-          <p className="text-sm font-semibold uppercase tracking-widest text-[#C84B31] dark:text-[#E85C40]">JLPT level</p>
-          <h2 className="mt-3 text-4xl font-bold tracking-tight text-[#1A1A1A] dark:text-[#FAFAFA]">{label} Overview</h2>
-          <p className="mt-4 text-[#6B6B6B] dark:text-[#A0A0A0]">Track your {label} progress across vocabulary, kanji, and grammar.</p>
-        </div>
-      </section>
-
-      <div className="grid gap-5 md:grid-cols-3">
-        {cards.map((card) => {
-          const percent = card.total === 0 ? 0 : Math.round((card.mastered / card.total) * 100);
-          return (
-            <Link key={card.href} href={card.href} className="relative overflow-hidden rounded-3xl border border-black/10 bg-white p-6 shadow-sm transition hover:-translate-y-1 hover:border-[#C84B31] dark:border-white/20 dark:bg-[#1A1A1A] dark:hover:border-[#E85C40]">
-              <div className="pointer-events-none absolute -right-4 -top-8 font-serif text-[6rem] leading-none text-[#C84B31]/5 dark:text-[#C84B31]/10">{card.mark}</div>
-              <div className="relative">
-                <h3 className="text-xl font-bold text-[#1A1A1A] dark:text-[#FAFAFA]">{card.title}</h3>
-                <p className="mt-1 text-sm text-[#6B6B6B] dark:text-[#A0A0A0]">{card.total > 0 ? `${card.mastered}/${card.total} mastered` : "Nothing here yet"}</p>
-                <div className="mt-4 h-2 overflow-hidden rounded-full bg-[#F0F0F0] dark:bg-[#2A2A2A]">
-                  <div className="h-full rounded-full bg-[#3D7D52] dark:bg-[#4D9D6A]" style={{ width: `${percent}%` }} />
-                </div>
-                <p className="mt-2 text-sm font-semibold text-[#2D5F8A] dark:text-[#4A86B8]">{percent}%</p>
-              </div>
-            </Link>
-          );
-        })}
-      </div>
+    <div className="flex flex-col gap-7">
+      <LevelTabs current={`/${slug}`} />
+      <PageHeading intro="The JLPT tests reading and listening. Nobody asks you to write on the day; writing here is how you remember.">
+        {TITLES[slug]}
+      </PageHeading>
+      <Section
+        title="Kanji"
+        picture={kanjiLeft[0] ?? kanji[0]?.character}
+        next={kanjiLeft.slice(0, 5).join(", ")}
+        known={kanji.length - kanjiLeft.length}
+        total={kanji.length}
+      >
+        {kanjiLeft[0] && <Button variant="second" href={`/${slug}/kanji/${kanjiLeft[0]}`}>Learn {kanjiLeft[0]}</Button>}
+        <Button variant="quiet" href={`/${slug}/kanji`}>All {label} kanji</Button>
+      </Section>
+      <Section
+        title="Words"
+        picture={wordsLeft.find((word) => word.length <= 2)}
+        next={wordsLeft.slice(0, 3).join(", ")}
+        known={words.length - wordsLeft.length}
+        total={words.length}
+      >
+        <Button variant="second" href={`/${slug}/vocabulary`}>See {label} words</Button>
+      </Section>
+      {grammar.length > 0 ? (
+        <Section
+          title="Grammar"
+          picture={(grammarLeft[0] ?? grammar[0]).title.replace(/[〜～]/g, "").slice(0, 1)}
+          next={grammarLeft[0] && `${grammarLeft[0].title}, ${grammarLeft[0].meaning}`}
+          known={grammar.length - grammarLeft.length}
+          total={grammar.length}
+        >
+          <Button variant="second" href={`/${slug}/grammar${grammarLeft[0] ? `#${grammarLeft[0].id}` : ""}`}>
+            Read {grammarLeft[0] ? "the next point" : "the points again"}
+          </Button>
+        </Section>
+      ) : (
+        <p className="border-t-[1.5px] border-line pt-5 text-muted">{label} grammar is not written yet. It will appear here when it is done.</p>
+      )}
     </div>
+  );
+}
+
+function Section({ title, picture, next, known, total, children }: {
+  title: string;
+  picture?: string;
+  next?: string;
+  known: number;
+  total: number;
+  children: ReactNode;
+}) {
+  return (
+    <section className="flex gap-4 border-t-[1.5px] border-line pt-5 sm:gap-5">
+      <div
+        aria-hidden
+        lang="ja"
+        className="flex size-[72px] shrink-0 items-center justify-center border-[1.5px] border-line bg-sheet font-kana text-[32px] font-semibold whitespace-nowrap sm:size-[104px] sm:text-[42px]"
+      >
+        {picture}
+      </div>
+      <div className="flex min-w-0 flex-1 flex-col gap-2.5">
+        <h2 className="text-2xl font-bold">{title}</h2>
+        <p>{next ? `Next: ${next}` : "You know all of these."}</p>
+        <ProgressBar label={`${title} known`} value={known} total={total} />
+        <div className="flex flex-wrap gap-2 pt-1">{children}</div>
+      </div>
+    </section>
   );
 }

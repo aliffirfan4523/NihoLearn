@@ -1,0 +1,52 @@
+import type { IncomingAnswer } from "@/lib/reviews/types";
+import type { TraceMode } from "@/lib/strokes";
+
+/** Where an answer is saved. Left out when the learner has not started the item. */
+export type SaveTo = { kind: IncomingAnswer["kind"]; itemId: string };
+
+export interface WriteStep {
+  type: "write";
+  /** What the learner is shown instead of the character: "nu", or "sun, day". */
+  prompt: string;
+  character: string;
+  romaji?: string;
+  mode: TraceMode;
+  strokes?: string[];
+  save?: SaveTo;
+}
+
+export interface ChoiceStep {
+  type: "choice";
+  question: string;
+  /** Large Japanese text above the choices. */
+  text?: string;
+  /** Small text under it, such as the English sentence. */
+  clue?: string;
+  /** Played when the step opens, and again from a button. */
+  sound?: string;
+  options: string[];
+  optionsAreJapanese?: boolean;
+  answer: string;
+  /** The word and what it means, shown afterwards. */
+  reveal: string;
+  save?: SaveTo;
+}
+
+export type Step = WriteStep | ChoiceStep;
+
+export function shuffle<T>(items: readonly T[], random = Math.random): T[] {
+  const result = [...items];
+  for (let i = result.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [result[i], result[j]] = [result[j], result[i]];
+  }
+  return result;
+}
+
+const WRONG_CHOICES = 3;
+
+/** The answer and three others in a random order, never two that read the same. */
+export function pickOptions(answer: string, others: readonly string[], random = Math.random): string[] {
+  const wrong = [...new Set(shuffle(others, random))].filter((other) => other !== answer).slice(0, WRONG_CHOICES);
+  return shuffle([answer, ...wrong], random);
+}

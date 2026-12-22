@@ -37,5 +37,7 @@ export async function GET(request: NextRequest) {
     console.warn("Auth callback requested without code parameter");
   }
 
-  return NextResponse.redirect(new URL("/login?error=oauth", request.url));
+  // A link from an email says where to go next. Google sign-in does not.
+  const problem = request.nextUrl.searchParams.has("next") ? "link" : "oauth";
+  return NextResponse.redirect(new URL(`/login?error=${problem}`, request.url));
 }

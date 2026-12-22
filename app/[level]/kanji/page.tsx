@@ -1,108 +1,61 @@
-import { KanjiGrid } from "@/components/kanji/KanjiGrid";
+import { BackLink } from "@/components/learn/BackLink";
+import { SourcesLink } from "@/components/learn/SourcesLink";
+import { StatusKey } from "@/components/learn/StatusKey";
+import { StatusTile } from "@/components/learn/StatusTile";
+import { PageHeading } from "@/components/ui/PageHeading";
+import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
-import { getCurrentUser } from "@/lib/auth";
-import { formatLevel, jlptLevels } from "@/lib/routes";
-import { notFound } from "next/navigation";
-import type { KanjiEntry, ProgressStatus, JLPTLevel } from "@/types";
+import { getKanjiStrokes } from "@/lib/learn/kanji";
+import { readLevel } from "@/lib/learn/levels";
+import { getStatusLookup } from "@/lib/learn/server";
+import { countStatuses, describeCount } from "@/lib/learn/status";
 
-export default async function KanjiPage({ params }: { params: Promise<{ level: string }> }) {
-  const user = await getCurrentUser();
-  const { level } = await params;
-  if (!jlptLevels.includes(level as never)) notFound();
+type Props = { params: Promise<{ level: string }> };
 
-  const label = formatLevel(level); // "N5", "N4", etc.
+export async function generateMetadata({ params }: Props) {
+  return { title: `${(await params).level.toUpperCase()} kanji | NihoLearn` };
+}
 
-  let kanjiEntries: KanjiEntry[] = [];
-  const progressMap: Record<string, ProgressStatus> = {};
-
-  try {
-    let dbKanji: any[] = [];
-    if ((prisma as any).kanji) {
-      dbKanji = await (prisma as any).kanji.findMany({
-        where: { jlpt: label },
-        orderBy: [{ frequency: "asc" }, { id: "asc" }],
-      });
-    } else {
-      dbKanji = await (prisma as any).$queryRawUnsafe(
-        `SELECT id, character, strokes, "radicalNumber", frequency, jlpt, meaning, onyomi, kunyomi, examples, begins, "usedIn", "componentIn", description FROM "Kanji" WHERE jlpt = $1 ORDER BY frequency ASC, id ASC`,
-        label
-      );
-    }
-
-    const progress =
-      user && (prisma as any).kanjiProgress
-        ? await (prisma as any).kanjiProgress.findMany({
-            where: { userId: user.id, level: label },
-          })
-        : [];
-
-    for (const p of progress) {
-      progressMap[p.kanjiId] = p.status as ProgressStatus;
-    }
-
-    kanjiEntries = dbKanji.map((k: any) => {
-      let onyomi: string[] = [];
-      let kunyomi: string[] = [];
-      let examples: Array<{ word: string; reading: string; meaning: string }> = [];
-
-      try {
-        if (k.onyomi) onyomi = typeof k.onyomi === "string" ? JSON.parse(k.onyomi) : k.onyomi;
-      } catch {}
-      try {
-        if (k.kunyomi) kunyomi = typeof k.kunyomi === "string" ? JSON.parse(k.kunyomi) : k.kunyomi;
-      } catch {}
-      try {
-        if (k.examples) examples = typeof k.examples === "string" ? JSON.parse(k.examples) : k.examples;
-      } catch {}
-
-      const meaningList = k.meaning
-        ? k.meaning
-            .split(/[;,]/)
-            .map((m: string) => m.trim())
-            .filter(Boolean)
-        : [k.character];
-
-      return {
-        id: k.character,
-        level: (k.jlpt || label) as JLPTLevel,
-        character: k.character,
-        onyomi: Array.isArray(onyomi) ? onyomi : [],
-        kunyomi: Array.isArray(kunyomi) ? kunyomi : [],
-        meaning: meaningList.length > 0 ? meaningList : [k.meaning],
-        strokeCount: k.strokes ?? 1,
-        exampleWords: Array.isArray(examples) ? examples.map((e: any) => `${e.word} (${e.reading})`) : [],
-      };
-    });
-  } catch (err) {
-    console.error("Failed to query kanji on server:", err);
-  }
+export default async function KanjiPage({ params }: Props) {
+  const { slug, label } = readLevel((await params).level);
+  const user = await requireUser();
+  const [rows, statusOf, strokes] = await Promise.all([
+    prisma.kanji.findMany({
+      where: { jlpt: label },
+      select: { character: true, meaning: true },
+      orderBy: [{ frequency: "asc" }, { id: "asc" }],
+    }),
+    getStatusLookup(user.id, "kanji"),
+    getKanjiStrokes(slug),
+  ]);
+  const kanji = rows.map((row) => ({ ...row, status: statusOf(row.character) }));
+  // Drawn strokes make a heavy page, so the long levels use type.
+  const drawn = kanji.length <= 200;
 
   return (
-    <div className="space-y-6">
-      <section className="relative overflow-hidden rounded-3xl border border-black/10 bg-white p-8 shadow-sm dark:border-white/20 dark:bg-[#1A1A1A]">
-        <div className="pointer-events-none absolute -right-6 -top-12 font-serif text-[12rem] leading-none text-[#C84B31]/5 dark:text-[#C84B31]/10">
-          漢
-        </div>
-        <div className="relative">
-          <p className="text-sm font-semibold uppercase tracking-widest text-[#C84B31] dark:text-[#E85C40]">
-            JLPT {label}
-          </p>
-          <h2 className="mt-3 text-4xl font-bold tracking-tight text-[#1A1A1A] dark:text-[#FAFAFA]">
-            {label} Kanji
-          </h2>
-          <p className="mt-4 text-[#6B6B6B] dark:text-[#A0A0A0]">
-            {kanjiEntries.length} kanji characters available in database. Click any card to view detailed readings, stroke count, example words, and cycle mastery status.
-          </p>
-        </div>
-      </section>
-
-      {kanjiEntries.length > 0 ? (
-        <KanjiGrid kanji={kanjiEntries} progressMap={progressMap} />
-      ) : (
-        <div className="rounded-3xl border border-black/10 bg-white p-12 text-center text-[#6B6B6B] dark:border-white/20 dark:bg-[#1A1A1A] dark:text-[#A0A0A0]">
-          No Kanji found in the database for {label}.
-        </div>
-      )}
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-col gap-2">
+        <BackLink href={`/${slug}`}>Back to {label}</BackLink>
+        <PageHeading intro={`${describeCount(countStatuses(kanji.map((k) => k.status)))}. The most used kanji come first.`}>{label} kanji</PageHeading>
+      </div>
+      <StatusKey known="Written from memory on 3 different days, or marked by you" />
+      <ul className="grid grid-cols-5 gap-y-3 sm:grid-cols-8 lg:grid-cols-10">
+        {kanji.map((k) => (
+          <li key={k.character} className="min-w-0">
+            <StatusTile
+              character={k.character}
+              strokes={drawn ? strokes[k.character] : undefined}
+              name={k.meaning}
+              status={k.status}
+              href={`/${slug}/kanji/${k.character}`}
+            />
+            <span aria-hidden className="block truncate px-0.5 pt-1 text-center text-[13px] text-muted">
+              {k.meaning.split(";")[0]}
+            </span>
+          </li>
+        ))}
+      </ul>
+      <SourcesLink />
     </div>
   );
 }

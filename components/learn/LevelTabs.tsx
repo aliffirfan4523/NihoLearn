@@ -1,0 +1,8 @@
+import { SegmentedLinks } from "@/components/ui/Segmented";
+import { formatLevel, jlptLevels } from "@/lib/routes";
+
+const TABS = [{ label: "Kana", href: "/kana" }, ...jlptLevels.map((level) => ({ label: formatLevel(level), href: `/${level}` }))];
+
+export function LevelTabs({ current }: { current: string }) {
+  return <SegmentedLinks label="Level" items={TABS} current={current} />;
+}

@@ -1,11 +1,9 @@
-import { kanaPaths } from "@/lib/strokes";
+import { inkToPath, kanaPaths } from "@/lib/strokes";
 import { PixelLayers } from "@/components/street/PixelLayers";
 import { shopLayers, UNBUILT_EDGE } from "@/lib/street/pixels";
-import type { Ink, ShopProgress } from "@/lib/street/progress";
+import type { ShopProgress } from "@/lib/street/progress";
 
 const LETTER = 6.2;
-
-const inkPath = (stroke: Ink[number]) => `M${stroke.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join("L")}`;
 
 /** One shop, 24 x 28 squares, coloured from the ground up as its letters are written. */
 export function ShopDrawing({ progress }: { progress: ShopProgress }) {
@@ -38,7 +36,7 @@ export function ShopDrawing({ progress }: { progress: ShopProgress }) {
           strokeLinecap="round"
           strokeLinejoin="round"
         >
-          {(letter.ink?.map(inkPath) ?? kanaPaths[letter.character] ?? []).map((d, j) => (
+          {(letter.ink?.map(inkToPath) ?? kanaPaths[letter.character] ?? []).map((d, j) => (
             <path key={j} d={d} />
           ))}
         </g>

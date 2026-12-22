@@ -1,14 +1,18 @@
 "use client";
 
+import Link from "next/link";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { Button } from "@/components/ui/Button";
 
 export function FormError({ children }: { children: ReactNode }) {
-  return children ? <p role="alert" className="border-[1.5px] border-mark bg-mark-soft px-4 py-3 text-base font-bold">{children}</p> : null;
+  return children ? <div role="alert" className="border-[1.5px] border-mark bg-mark-soft px-4 py-3 text-base font-bold">{children}</div> : null;
 }
 
 const NO_CONNECTION = "We could not reach our server. Check your connection and try again.";
 const GOOGLE_FAILED = "Google sign-in did not finish. Try again, or use your email.";
+const RESET = <Link href="/login/reset" className="flex min-h-11 items-center self-start text-main underline underline-offset-4">Set a new password</Link>;
+const WRONG_PASSWORD = <>That password does not match. <span className="font-medium">Check the email address, or set a new password. It takes a minute.</span>{RESET}</>;
+const OLD_LINK = <>That link did not work. <span className="font-medium">It may be old, or opened in another browser.</span>{RESET}</>;
 
 async function post(url: string, body: object) {
   const response = await fetch(url, {
@@ -21,18 +25,19 @@ async function post(url: string, body: object) {
 }
 
 /** Continue with Google, or an email and a password. */
-export function AuthForm({ kind, next, googleFailed }: {
+export function AuthForm({ kind, next, problem }: {
   kind: "signup" | "login";
   /** Where to go afterwards: a path on this site. */
   next: string;
-  googleFailed: boolean;
+  /** What went wrong on the way here. */
+  problem?: "google" | "link";
 }) {
   const isNew = kind === "signup";
-  const [error, setError] = useState(googleFailed ? GOOGLE_FAILED : "");
+  const [error, setError] = useState<ReactNode>(problem && { google: GOOGLE_FAILED, link: OLD_LINK }[problem]);
   const [checkEmail, setCheckEmail] = useState("");
   const [busy, setBusy] = useState(false);
 
-  async function attempt(action: () => Promise<string | void>) {
+  async function attempt(action: () => Promise<ReactNode | void>) {
     setBusy(true);
     setError("");
     try {
@@ -58,6 +63,7 @@ export function AuthForm({ kind, next, googleFailed }: {
     const email = String(form.get("email")).trim();
     void attempt(async () => {
       const result = await post(`/api/auth/${kind}`, { email, password: form.get("password") });
+      if (!isNew && /invalid login/i.test(result.error ?? "")) return WRONG_PASSWORD;
       if (!result.ok) return result.error ?? NO_CONNECTION;
       if (result.needsConfirmation) return setCheckEmail(email);
       // A full page load, so the server sees the new session.
@@ -77,7 +83,8 @@ export function AuthForm({ kind, next, googleFailed }: {
     <>
       <FormError>{error}</FormError>
       <Button variant="second" full disabled={busy} onClick={withGoogle}>Continue with Google</Button>
-      <form onSubmit={withEmail} className="flex flex-col gap-[18px]">
+      {/* "post" keeps the password out of the address if the button is pressed before the page is ready. */}
+      <form method="post" onSubmit={withEmail} className="flex flex-col gap-[18px]">
         <Field id="email" label="Email" type="email" autoComplete="email" />
         <Field
           id="password"
@@ -94,7 +101,8 @@ export function AuthForm({ kind, next, googleFailed }: {
   );
 }
 
-function Field({ id, label, type, ...input }: { id: string; label: string; type: string; autoComplete: string; minLength?: number }) {
+/** A labelled field, with a button to show a password. */
+export function Field({ id, label, type, ...input }: { id: string; label: string; type: string; autoComplete: string; minLength?: number }) {
   const [shown, setShown] = useState(false);
   const isPassword = type === "password";
   return (

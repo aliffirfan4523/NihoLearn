@@ -2,6 +2,7 @@
 
 import { useEffect, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
+import { ConnectionNotice } from "@/components/layout/ConnectionNotice";
 import { BottomNav } from "@/components/layout/BottomNav";
 import { SideNav } from "@/components/layout/SideNav";
 import { activeNav, isFullScreen } from "@/lib/routes";
@@ -11,8 +12,15 @@ export function AppShell({ children, signedIn }: { children: ReactNode; signedIn
   const pathname = usePathname();
   useTimezoneCookie();
   useNightMode();
+  useRomajiSetting();
 
-  if (!signedIn || isFullScreen(pathname)) return <div className="min-h-dvh">{children}</div>;
+  if (!signedIn || isFullScreen(pathname)) return (
+    <div className="min-h-dvh">
+      {children}
+      {/* Lessons say it themselves when the learner is offline. */}
+      {signedIn && <ConnectionNotice soundOnly />}
+    </div>
+  );
 
   const active = activeNav(pathname);
   return (
@@ -28,6 +36,7 @@ export function AppShell({ children, signedIn }: { children: ReactNode; signedIn
         <div className="max-w-[940px]">{children}</div>
       </main>
       <BottomNav active={active} />
+      <ConnectionNotice />
     </div>
   );
 }
@@ -49,4 +58,11 @@ function useNightMode() {
     device.addEventListener("change", apply);
     return () => device.removeEventListener("change", apply);
   }, [appearance]);
+}
+
+function useRomajiSetting() {
+  const showRomaji = useStore((state) => state.showRomaji);
+  useEffect(() => {
+    document.documentElement.toggleAttribute("data-hide-romaji", !showRomaji);
+  }, [showRomaji]);
 }

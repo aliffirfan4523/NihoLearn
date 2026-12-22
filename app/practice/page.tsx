@@ -1,10 +1,83 @@
-import { PracticeHub } from "@/components/practice/PracticeHub";
+import Link from "next/link";
+import { PageHeading } from "@/components/ui/PageHeading";
+import { requireUser } from "@/lib/auth";
+import { getReadyCounts } from "@/lib/practice/server";
 
-export const metadata = {
-  title: "Practice Hub | NihoLearn",
-  description: "Interactive Japanese learning exercises, speed drills, conjugation trainers, and comprehension tests.",
-};
+export const metadata = { title: "Practice | NihoLearn" };
 
-export default function PracticePage() {
-  return <PracticeHub />;
+const ready = (count: number, one: string, many = `${one}s`) => (count === 0 ? "None ready yet" : `${count} ${count === 1 ? one : many} ready`);
+
+export default async function PracticePage() {
+  const user = await requireUser();
+  const counts = await getReadyCounts(user.id);
+  const groups = [
+    {
+      title: "Write",
+      character: "書",
+      modes: [
+        { name: "Kana from memory", detail: ready(counts.kana, "letter"), href: "/practice/kana" },
+        { name: "Kanji from memory", detail: ready(counts.kanji, "kanji", "kanji"), href: "/practice/kanji" },
+      ],
+    },
+    {
+      title: "Read",
+      character: "読",
+      modes: [
+        { name: "Kana speed run", detail: "60 seconds", href: "/practice/kana-speed" },
+        { name: "Fill in the word", detail: "N5", href: "/practice/vocab-cloze" },
+      ],
+    },
+    {
+      title: "Listen",
+      character: "聞",
+      modes: [
+        { name: "Repeat after me", detail: "Stories and conversations", href: "/practice/shadowing" },
+        { name: "Dictation", detail: "Hear it, write it", href: "/practice/dictation" },
+        { name: "Listening quiz", detail: "N5 words", href: "/practice/listening" },
+      ],
+    },
+  ];
+
+  return (
+    <div className="flex flex-col gap-7">
+      <PageHeading intro="Extra time, any time. A right answer here never delays your next review.">Practice</PageHeading>
+      <section className="flex flex-wrap items-center justify-between gap-4 rounded-md bg-start p-5 text-on-start sm:px-8 sm:py-7">
+        <div className="flex-[1_1_260px]">
+          <h2 className="text-[26px] leading-tight font-bold">Ten mixed questions</h2>
+          <p className="mt-1 text-[17px]">{counts.mixed > 0 ? "From what you have learned, weakest first." : "They open after your first lesson."}</p>
+        </div>
+        <Link
+          href={counts.mixed > 0 ? "/practice/mixed" : "/lesson"}
+          className="inline-flex min-h-13 w-full items-center justify-center rounded-[10px] bg-cocoa px-7 text-[17px] font-bold text-on-cocoa transition hover:opacity-90 sm:w-auto"
+        >
+          {counts.mixed > 0 ? "Start" : "Go to your lesson"}
+        </Link>
+      </section>
+      <div className="grid gap-9 lg:grid-cols-3">
+        {groups.map((group) => (
+          <section key={group.title} className="min-w-0">
+            <div className="flex items-center gap-3.5 pb-3.5">
+              <span aria-hidden lang="ja" className="flex size-14 items-center justify-center bg-main font-kana text-3xl font-semibold text-on-main">
+                {group.character}
+              </span>
+              <h2 className="text-2xl font-bold">{group.title}</h2>
+            </div>
+            <ul>
+              {group.modes.map((mode) => (
+                <li key={mode.href} className="border-t-[1.5px] border-line">
+                  <Link href={mode.href} className="flex min-h-[68px] items-center justify-between gap-4 py-2.5 transition hover:bg-tint">
+                    <span className="flex flex-col gap-0.5">
+                      <span className="text-lg leading-snug font-bold">{mode.name}</span>
+                      <span className="text-[15px] text-muted">{mode.detail}</span>
+                    </span>
+                    <span className="shrink-0 font-bold text-main underline underline-offset-4">Start</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
+      </div>
+    </div>
+  );
 }

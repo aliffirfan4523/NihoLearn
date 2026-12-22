@@ -2,31 +2,41 @@
 
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import type { Strictness } from "@/lib/strokes";
 
 /** "auto" follows the device. */
 export type Appearance = "auto" | "day" | "night";
 
-interface AppStore {
+interface Preferences {
   appearance: Appearance;
-  setAppearance: (appearance: Appearance) => void;
+  /** How closely the shape of a stroke must match. Order and direction always count. */
+  strokeChecking: Strictness;
+  /** Romaji beside kana, on elements marked with data-romaji. */
+  showRomaji: boolean;
 }
 
-// app/layout.tsx reads the same saved value before the first paint, to avoid a white flash at night.
+interface AppStore extends Preferences {
+  setPreference: (change: Partial<Preferences>) => void;
+}
+
+// Kept on this device. app/layout.tsx reads the same saved value before the first paint, to avoid a white flash at night.
 export const useStore = create<AppStore>()(
   persist(
     (set) => ({
       appearance: "auto",
-      setAppearance: (appearance) => set({ appearance }),
+      strokeChecking: "relaxed",
+      showRomaji: true,
+      setPreference: (change) => set(change),
     }),
     {
       name: "niholearn-storage",
       version: 1,
       // Version 0 stored only a dark mode switch.
       migrate: (old, version) => {
-        const saved = old as { darkMode?: boolean; appearance?: Appearance };
-        return version === 0 ? { appearance: saved.darkMode ? "night" : "auto" } : { appearance: saved.appearance };
+        const saved = old as { darkMode?: boolean };
+        return version === 0 ? { appearance: saved.darkMode ? "night" : "auto" } : old;
       },
-      partialize: ({ appearance }) => ({ appearance }),
+      partialize: ({ appearance, strokeChecking, showRomaji }) => ({ appearance, strokeChecking, showRomaji }),
     },
   ),
 );

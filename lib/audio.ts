@@ -28,6 +28,9 @@ export function cleanJapaneseText(raw: string): string {
   return text || raw.trim();
 }
 
+/** Sent to the window when a sound could not be played and the caller gave no onError. */
+export const NO_SOUND_EVENT = "niholearn:no-sound";
+
 let activeAudioElement: HTMLAudioElement | null = null;
 let activeUtterance: SpeechSynthesisUtterance | null = null;
 let lastPlayTimestamp = 0;
@@ -102,7 +105,8 @@ export function playJapaneseAudio(
       const [provider, ...rest] = providers;
       if (!provider) {
         activeAudioElement = null;
-        options?.onError?.();
+        if (options?.onError) options.onError();
+        else window.dispatchEvent(new Event(NO_SOUND_EVENT));
         return;
       }
 

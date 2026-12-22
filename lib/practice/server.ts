@@ -1,0 +1,131 @@
+import { prisma } from "@/lib/db";
+import { getKanjiStrokes } from "@/lib/learn/kanji";
+import { buildCloze, type StorySentence } from "@/lib/practice/cloze";
+import { pickOptions, shuffle, type ChoiceStep, type Step, type WriteStep } from "@/lib/practice/steps";
+import type { JlptLevelSlug } from "@/lib/routes";
+import { canTrace } from "@/lib/strokes";
+
+export const ROUND = 10;
+
+/** Items the learner has started, the least settled first. */
+const weakest = (userId: string, kinds: string[]) =>
+  prisma.reviewItem.findMany({
+    where: { userId, kind: { in: kinds }, lastReviewedAt: { not: null } },
+    orderBy: [{ stage: "asc" }, { dueAt: "asc" }],
+    select: { kind: true, itemId: true },
+  });
+
+const firstOf = (list: string) => list.split(/;\s*/)[0];
+
+async function kanaSteps(itemIds: string[]): Promise<Map<string, WriteStep>> {
+  const rows = await prisma.kana.findMany({ where: { id: { in: itemIds } } });
+  return new Map(
+    rows.filter((k) => canTrace(k.character)).map((k) => [k.id, {
+      type: "write",
+      prompt: `${k.romaji}, in ${k.type}`,
+      character: k.character,
+      romaji: k.romaji,
+      mode: "memory",
+      save: { kind: "kana", itemId: k.id },
+    }]),
+  );
+}
+
+export async function getKanaRound(userId: string): Promise<Step[]> {
+  const items = await weakest(userId, ["kana"]);
+  const steps = await kanaSteps(items.map((i) => i.itemId));
+  return shuffle(items.flatMap((i) => steps.get(i.itemId) ?? []).slice(0, ROUND));
+}
+
+/** Kanji the learner has written or marked, for "Kanji from memory". */
+async function startedKanji(userId: string): Promise<string[]> {
+  const [reviews, marks] = await Promise.all([
+    weakest(userId, ["kanji"]),
+    prisma.kanjiProgress.findMany({ where: { userId, status: { not: "unlearned" } }, orderBy: { updatedAt: "asc" }, select: { kanjiId: true } }),
+  ]);
+  return [...new Set([...reviews.map((r) => r.itemId), ...marks.map((m) => m.kanjiId)])];
+}
+
+async function kanjiStep(character: string, mode: WriteStep["mode"]): Promise<WriteStep | null> {
+  const kanji = await prisma.kanji.findUnique({ where: { character }, select: { jlpt: true, meaning: true } });
+  if (!kanji) return null;
+  const strokes = (await getKanjiStrokes(kanji.jlpt.toLowerCase() as JlptLevelSlug))[character];
+  if (!strokes) return null;
+  return { type: "write", prompt: kanji.meaning.replace(/;\s*/g, ", "), character, mode, strokes, save: { kind: "kanji", itemId: character } };
+}
+
+export async function getKanjiRound(userId: string): Promise<Step[]> {
+  const characters = (await startedKanji(userId)).slice(0, ROUND);
+  const steps = await Promise.all(characters.map((character) => kanjiStep(character, "memory")));
+  return shuffle(steps.filter((step) => step !== null));
+}
+
+/** One kanji: over the guide first, then from memory. */
+export async function getSingleKanji(character: string): Promise<Step[]> {
+  const steps = await Promise.all([kanjiStep(character, "trace"), kanjiStep(character, "memory")]);
+  return steps.filter((step) => step !== null);
+}
+
+type Word = { id: string; word: string; reading: string; meaning: string };
+
+const randomWords = (count: number) => prisma.$queryRaw<Word[]>`
+  SELECT id, word, reading, meaning FROM "Vocabulary"
+  WHERE level = 'N5' AND word NOT LIKE '%～%' ORDER BY random() LIMIT ${count}`;
+
+const wordReveal = (w: Word) => {
+  const [text, reading] = [firstOf(w.word), firstOf(w.reading)];
+  return `${text}${reading === text ? "" : ` (${reading})`} means ${w.meaning.replace(/;\s*/g, ", ")}.`;
+};
+
+function meaningStep(w: Word, others: Word[], change: Partial<ChoiceStep>): ChoiceStep {
+  const answer = firstOf(w.meaning);
+  return {
+    type: "choice",
+    question: "What does it mean?",
+    options: pickOptions(answer, others.filter((o) => o.id !== w.id).map((o) => firstOf(o.meaning))),
+    answer,
+    reveal: wordReveal(w),
+    ...change,
+  };
+}
+
+/** Words being learned come first, then others from the N5 list. Only the first kind is saved. */
+export async function getListeningRound(userId: string): Promise<Step[]> {
+  const [items, others] = await Promise.all([weakest(userId, ["word"]), randomWords(40)]);
+  const started = await prisma.vocabulary.findMany({ where: { id: { in: items.map((i) => i.itemId) } }, take: ROUND });
+  const ids = new Set(started.map((w) => w.id));
+  const words = [...started, ...others.filter((w) => !ids.has(w.id))].slice(0, ROUND);
+  return shuffle(words).map((w) =>
+    meaningStep(w, others, {
+      question: "What did you hear?",
+      sound: firstOf(w.reading),
+      save: ids.has(w.id) ? { kind: "word", itemId: w.id } : undefined,
+    }),
+  );
+}
+
+/** Ten questions from everything started, weakest first: letters to write and words to read. */
+export async function getMixedRound(userId: string): Promise<Step[]> {
+  const items = (await weakest(userId, ["kana", "word"])).slice(0, ROUND * 2);
+  const idsOf = (kind: string) => items.filter((i) => i.kind === kind).map((i) => i.itemId);
+  const [letters, words, others] = await Promise.all([
+    kanaSteps(idsOf("kana")),
+    prisma.vocabulary.findMany({ where: { id: { in: idsOf("word") } } }),
+    randomWords(40),
+  ]);
+  const byId = new Map<string, Step>(letters);
+  for (const w of words) byId.set(w.id, meaningStep(w, others, { text: firstOf(w.word), save: { kind: "word", itemId: w.id } }));
+  return items.flatMap((i) => byId.get(i.itemId) ?? []).slice(0, ROUND);
+}
+
+export async function getClozeRound(): Promise<Step[]> {
+  const stories = await prisma.readingStory.findMany({ where: { level: "N5" }, select: { sentences: true } });
+  return buildCloze(stories.flatMap((s) => JSON.parse(s.sentences) as StorySentence[]), ROUND);
+}
+
+/** How much there is to practise, for the Practice page. */
+export async function getReadyCounts(userId: string) {
+  const [items, kanji] = await Promise.all([weakest(userId, ["kana", "word"]), startedKanji(userId)]);
+  const kana = items.filter((i) => i.kind === "kana").length;
+  return { kana, kanji: kanji.length, mixed: items.length };
+}

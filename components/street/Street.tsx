@@ -56,10 +56,12 @@ function StreetRows({
 
 function ShopCaption({ progress }: { progress: ShopProgress }) {
   const { shop, open } = progress;
-  const name = shop.romaji === shop.meaning ? shop.romaji : `${shop.romaji}, ${shop.meaning}`;
   return (
     <li className="min-w-0 px-1 pt-2.5 text-center">
-      <div className="text-[17px] leading-snug font-bold">{name}</div>
+      <div className="text-[17px] leading-snug font-bold">
+        {shop.romaji !== shop.meaning && <span data-romaji>{shop.romaji}, </span>}
+        {shop.meaning}
+      </div>
       <div className="text-[15px] leading-snug text-muted">{shopStatus(progress)}</div>
       {open && shop.storyId && (
         <Link
@@ -87,7 +89,7 @@ function NextLesson({ next }: { next: ShopProgress }) {
           Write <span lang="ja">{letters}</span> from memory. Every sign spells a word you can read by then.
         </p>
       </div>
-      <Button href="/lesson" variant="start" className="shrink-0">
+      <Button href={`/lesson?row=${shop.row}`} variant="start" className="shrink-0">
         Write&nbsp;<span lang="ja">{missing.length > 2 ? missing[0] : letters}</span>
       </Button>
     </section>

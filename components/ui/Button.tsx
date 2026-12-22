@@ -17,7 +17,7 @@ type AsButton = Common & { href?: undefined } & Omit<ComponentProps<"button">, "
 
 export function Button({ variant = "primary", full = false, className, ...props }: AsLink | AsButton) {
   const classes = cn(
-    "inline-flex min-h-13 items-center justify-center gap-2 rounded-[10px] border-[1.5px] px-6 py-3 text-center text-[17px] leading-tight font-bold transition disabled:cursor-not-allowed disabled:opacity-50",
+    "inline-flex min-h-13 items-center justify-center rounded-[10px] border-[1.5px] px-6 py-3 text-center text-[17px] leading-tight font-bold transition disabled:cursor-not-allowed disabled:opacity-50",
     VARIANTS[variant],
     full && "w-full",
     className,

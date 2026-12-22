@@ -1,0 +1,76 @@
+import { expect, test } from "@playwright/test";
+import { signUp } from "../support/account";
+import { axeFailures } from "../support/axe";
+
+const SIGNED_IN = [
+  "/", "/start", "/lesson", "/lesson?row=ka", "/word", "/kana", "/kana/katakana", "/kana/ぬ", "/n5", "/n5/kanji", "/n5/kanji/日", "/n5/vocabulary", "/n5/grammar", "/n4/grammar",
+  "/practice", "/practice/kana", "/practice/kanji?kanji=日", "/practice/mixed", "/practice/listening", "/practice/vocab-cloze", "/practice/kana-speed",
+  "/practice/dictation", "/practice/shadowing", "/practice/shadowing?lines=story_tama_me",
+  "/street", "/stories", "/stories/story_tama_me", "/progress", "/settings", "/settings/data", "/settings/password", "/sources", "/no/such/page",
+];
+const SIGNED_OUT = ["/login", "/login?error=oauth", "/login?error=link", "/login/reset", "/signup", "/sources", "/terms", "/privacy"];
+
+for (const colorScheme of ["light", "dark"] as const) {
+  for (const [who, paths] of [["a learner", SIGNED_IN], ["a visitor", SIGNED_OUT]] as const) {
+    test(`every screen for ${who} is readable, labelled and fits, ${colorScheme}`, async ({ page }) => {
+      test.setTimeout(120_000);
+      await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+      if (who === "a learner") await signUp(page.request);
+      for (const path of paths) {
+        await page.goto(path);
+        await expect(page.getByRole("heading", { level: 1 }), path).toHaveCount(1);
+        expect.soft(await axeFailures(page), path).toEqual([]);
+        const spill = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+        expect.soft(spill, `${path} spills sideways`).toBeLessThanOrEqual(0);
+      }
+    });
+  }
+}
+
+test("put-away pages lead somewhere useful", async ({ page }) => {
+  await signUp(page.request);
+  for (const [from, to] of [["/stats", "/progress"], ["/profile/settings", "/settings"], ["/practice/particles", "/practice"], ["/practice/reading", "/stories"], ["/roadmap", "/"]]) {
+    await page.goto(from);
+    expect(new URL(page.url()).pathname).toBe(to);
+  }
+});
+
+test("a quiz can be done with the keyboard alone", async ({ page }) => {
+  await signUp(page.request);
+  await page.goto("/practice/vocab-cloze");
+  for (let question = 1; question <= 3; question++) {
+    await expect(page.getByText(new RegExp(`^${question} of \\d+$`))).toBeVisible();
+    await page.locator("main button:enabled").first().focus();
+    await page.keyboard.press("Enter");
+    // Focus moves to Next by itself.
+    await expect(page.getByRole("button", { name: "Next" })).toBeFocused();
+    expect(await axeFailures(page)).toEqual([]);
+    await page.keyboard.press("Enter");
+  }
+});
+
+test("the first Tab skips the menu", async ({ page }) => {
+  await signUp(page.request);
+  await page.goto("/practice");
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("link", { name: "Skip to content" })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#content")).toBeFocused();
+});
+
+test("being offline is explained", async ({ page, context }) => {
+  await signUp(page.request);
+  await page.goto("/kana");
+  await context.setOffline(true);
+  await expect(page.getByText("You are offline.")).toBeVisible();
+  await context.setOffline(false);
+  await expect(page.getByText("You are offline.")).toBeHidden();
+});
+
+test("a sound that cannot play is explained", async ({ page }) => {
+  await signUp(page.request);
+  await page.route("**/api/tts**", (route) => route.fulfill({ status: 502 }));
+  await page.goto("/kana/ぬ");
+  await page.getByRole("button", { name: "Play ぬ" }).first().click();
+  await expect(page.getByText("We could not play that sound.")).toBeVisible();
+});

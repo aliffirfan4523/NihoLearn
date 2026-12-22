@@ -2,7 +2,7 @@ import { Street } from "@/components/street/Street";
 import { PageHeading } from "@/components/ui/PageHeading";
 import { requireUser } from "@/lib/auth";
 import { buildStreet } from "@/lib/street/progress";
-import { getWrittenRows } from "@/lib/street/written-rows";
+import { getWrittenRows } from "@/lib/reviews/server";
 
 export const metadata = {
   title: "Your street | NihoLearn",

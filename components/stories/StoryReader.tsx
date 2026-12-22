@@ -19,10 +19,12 @@ const SPEED_OPTIONS = (Object.keys(SPEEDS) as Speed[]).map((name) => ({ label: n
 export function StoryReader({
   story,
   progress,
+  kanjiStrokes,
   picture,
 }: {
   story: Story;
   progress: StoryProgress;
+  kanjiStrokes: Record<string, string[]>;
   picture: ReactNode;
 }) {
   const [selected, setSelected] = useState<{ word: StoryWord; button: HTMLButtonElement } | null>(null);
@@ -261,6 +263,7 @@ export function StoryReader({
               <WordCard
                 key={usageKey(selected.word)}
                 word={selected.word}
+                strokes={kanjiStrokes}
                 save={saveState(selected.word)}
                 onSave={() => save(selected.word)}
                 onHear={() => {

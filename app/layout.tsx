@@ -5,7 +5,6 @@ import { SpeedInsights } from "@vercel/speed-insights/next";
 import "@fontsource/zen-kaku-gothic-new/500.css";
 import "@fontsource/zen-kaku-gothic-new/700.css";
 import "@fontsource/zen-kaku-gothic-new/900.css";
-import "@fontsource/klee-one/400.css";
 import "@fontsource/klee-one/600.css";
 import "./globals.css";
 
@@ -29,6 +28,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
                   var night = saved.appearance === 'night' ||
                     (saved.appearance !== 'day' && matchMedia('(prefers-color-scheme: dark)').matches);
                   document.documentElement.classList.toggle('dark', night);
+                  document.documentElement.toggleAttribute('data-hide-romaji', saved.showRomaji === false);
                 } catch (e) {}
               })();
             `,

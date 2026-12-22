@@ -1,10 +1,16 @@
-import { ListeningQuiz } from "@/components/practice/ListeningQuiz";
+import { PracticeFrame } from "@/components/practice/PracticeFrame";
+import { Round } from "@/components/practice/Round";
+import { requireUser } from "@/lib/auth";
+import { getListeningRound } from "@/lib/practice/server";
 
-export const metadata = {
-  title: "Listening Practice | NihoLearn",
-  description: "Japanese audio comprehension and vocabulary recognition quiz.",
-};
+export const metadata = { title: "Listening quiz | NihoLearn" };
 
-export default function ListeningPracticePage() {
-  return <ListeningQuiz />;
+export default async function ListeningPage() {
+  const user = await requireUser();
+  const steps = await getListeningRound(user.id);
+  return (
+    <PracticeFrame title="Listening quiz" intro="Ten N5 words. Listen, then pick the meaning.">
+      <Round key={crypto.randomUUID()} steps={steps} userId={user.id} activity="listening" />
+    </PracticeFrame>
+  );
 }
