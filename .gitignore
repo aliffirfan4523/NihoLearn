@@ -42,3 +42,6 @@ next-env.d.ts
 # graphify generated files
 graphify-out/
 Modelfile
+# tests
+/test-results/
+/playwright-report/

@@ -1,12 +1,14 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
-import { requireUser } from "@/lib/auth";
+import { unauthorized } from "@/lib/api";
+import { getCurrentUser } from "@/lib/auth";
 import { calculateUserStreakAndStats } from "@/lib/stats-calc";
 import { cookies } from "next/headers";
 
 export async function GET() {
   try {
-    const user = await requireUser();
+    const user = await getCurrentUser();
+    if (!user) return unauthorized();
 
     const [
       kanaTotal,

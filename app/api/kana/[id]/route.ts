@@ -1,68 +1,45 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
-import { requireUser } from "@/lib/auth";
+import { unauthorized } from "@/lib/api";
+import { getCurrentUser } from "@/lib/auth";
 import type { ProgressStatus } from "@/types";
 
 const statuses: ProgressStatus[] = ["unlearned", "reviewing", "mastered"];
 
+// Updates the signed-in learner's own progress. The kana themselves are shared
+// by everyone and are only ever changed by `npm run db:seed`.
 export async function PATCH(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
-    const user = await requireUser();
+    const user = await getCurrentUser();
+    if (!user) return unauthorized();
+
     const { id } = await params;
-    const body = (await request.json()) as Partial<{
-      character: string;
-      type: string;
-      romaji: string;
-      row: string;
-      status: ProgressStatus;
-    }>;
-
-    if (body.status && !statuses.includes(body.status)) {
-      return NextResponse.json({ data: null, error: "Invalid status." }, { status: 400 });
+    const { status, ...other } = (await request.json()) as { status?: ProgressStatus };
+    if (!status || !statuses.includes(status) || Object.keys(other).length > 0) {
+      return NextResponse.json({ data: null, error: "Only a valid status can be saved." }, { status: 400 });
     }
 
-    // If a status is provided, update the user's progress for this kana.
-    if (body.status) {
-      await prisma.kanaProgress.upsert({
-        where: { userId_kanaId: { userId: user.id, kanaId: id } },
-        update: {
-          status: body.status,
-          masteredAt: body.status === "mastered" ? new Date() : null,
-        },
-        create: {
-          userId: user.id,
-          kanaId: id,
-          status: body.status,
-          masteredAt: body.status === "mastered" ? new Date() : null,
-        },
-      });
-    }
-
-    // Update reference character fields (character/romaji/type/row are shared).
-    const data = await prisma.kana.update({
-      where: { id },
-      data: {
-        character: body.character,
-        type: body.type,
-        romaji: body.romaji,
-        row: body.row,
-      },
+    const masteredAt = status === "mastered" ? new Date() : null;
+    const data = await prisma.kanaProgress.upsert({
+      where: { userId_kanaId: { userId: user.id, kanaId: id } },
+      update: { status, masteredAt },
+      create: { userId: user.id, kanaId: id, status, masteredAt },
     });
-
     return NextResponse.json({ data, error: null });
   } catch {
-    return NextResponse.json({ data: null, error: "Failed to update kana row." }, { status: 500 });
+    return NextResponse.json({ data: null, error: "Your progress could not be saved." }, { status: 500 });
   }
 }
 
-export async function DELETE(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+export async function DELETE(_request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
-    const user = await requireUser();
+    const user = await getCurrentUser();
+    if (!user) return unauthorized();
+
     const { id } = await params;
-    // Delete the user's progress for this kana (not the shared reference).
     await prisma.kanaProgress.deleteMany({ where: { userId: user.id, kanaId: id } });
     return NextResponse.json({ data: null, error: null });
   } catch {
-    return NextResponse.json({ data: null, error: "Failed to delete kana progress." }, { status: 500 });
+    return NextResponse.json({ data: null, error: "Your progress could not be cleared." }, { status: 500 });
   }
 }

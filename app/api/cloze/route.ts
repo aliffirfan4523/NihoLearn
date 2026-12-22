@@ -1,10 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
-import { requireUser } from "@/lib/auth";
+import { unauthorized } from "@/lib/api";
+import { getCurrentUser } from "@/lib/auth";
 
 export async function GET(request: NextRequest) {
   try {
-    await requireUser();
+    if (!(await getCurrentUser())) return unauthorized();
     const levelParam = request.nextUrl.searchParams.get("level")?.toUpperCase();
 
     const rows = await prisma.clozeExercise.findMany({

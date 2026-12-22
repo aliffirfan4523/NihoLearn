@@ -1,0 +1,96 @@
+// A small stand-in for Supabase Auth, for tests on this machine only.
+// It keeps accounts in memory and signs tokens with a fixed secret.
+import { createHmac, randomUUID } from "node:crypto";
+import { createServer } from "node:http";
+
+const SECRET = "test-only";
+const users = new Map();
+
+const encode = (value) => Buffer.from(JSON.stringify(value)).toString("base64url");
+const sign = (body) => createHmac("sha256", SECRET).update(body).digest("base64url");
+
+function publicUser(user) {
+  return {
+    id: user.id,
+    aud: "authenticated",
+    role: "authenticated",
+    email: user.email,
+    app_metadata: { provider: "email", providers: ["email"] },
+    user_metadata: user.metadata,
+    identities: [],
+    created_at: user.createdAt,
+    updated_at: user.createdAt,
+    email_confirmed_at: user.createdAt,
+  };
+}
+
+function session(user) {
+  const now = Math.floor(Date.now() / 1000);
+  const expiresIn = 36000;
+  const body = `${encode({ alg: "HS256", typ: "JWT" })}.${encode({
+    sub: user.id,
+    aud: "authenticated",
+    role: "authenticated",
+    iat: now,
+    exp: now + expiresIn,
+    email: user.email,
+    app_metadata: { provider: "email" },
+    user_metadata: user.metadata,
+    session_id: randomUUID(),
+  })}`;
+  return {
+    access_token: `${body}.${sign(body)}`,
+    token_type: "bearer",
+    expires_in: expiresIn,
+    expires_at: now + expiresIn,
+    refresh_token: user.id,
+    user: publicUser(user),
+  };
+}
+
+function userFromToken(header) {
+  const [head, payload, signature] = (header ?? "").replace("Bearer ", "").split(".");
+  if (!signature || sign(`${head}.${payload}`) !== signature) return null;
+  const { sub } = JSON.parse(Buffer.from(payload, "base64url").toString());
+  return [...users.values()].find((user) => user.id === sub) ?? null;
+}
+
+createServer(async (request, response) => {
+  const chunks = [];
+  for await (const chunk of request) chunks.push(chunk);
+  const body = JSON.parse(Buffer.concat(chunks).toString() || "{}");
+  const { pathname } = new URL(request.url, "http://localhost");
+  const send = (status, value) => {
+    response.writeHead(status, { "content-type": "application/json" });
+    response.end(JSON.stringify(value));
+  };
+
+  if (pathname.endsWith("/health")) return send(200, {});
+  if (pathname.endsWith("/signup")) {
+    if (users.has(body.email)) return send(422, { code: "user_already_exists", msg: "User already registered" });
+    const user = {
+      id: randomUUID(),
+      email: body.email,
+      password: body.password,
+      metadata: body.data ?? {},
+      createdAt: new Date().toISOString(),
+    };
+    users.set(user.email, user);
+    return send(200, session(user));
+  }
+  if (pathname.endsWith("/token")) {
+    const user = body.refresh_token
+      ? [...users.values()].find((candidate) => candidate.id === body.refresh_token)
+      : users.get(body.email);
+    if (!user || (body.password && body.password !== user.password)) {
+      return send(400, { code: "invalid_credentials", msg: "Invalid login credentials" });
+    }
+    return send(200, session(user));
+  }
+  if (pathname.endsWith("/user")) {
+    const user = userFromToken(request.headers.authorization);
+    return user ? send(200, publicUser(user)) : send(403, { code: "bad_jwt", msg: "invalid JWT" });
+  }
+  if (pathname.endsWith("/logout")) return send(204, {});
+  return send(404, { msg: "Not found" });
+}).listen(Number(process.env.PORT ?? 9999));

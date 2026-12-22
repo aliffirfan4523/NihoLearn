@@ -6,10 +6,12 @@ const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
 
 export async function GET(request: NextRequest) {
   const code = request.nextUrl.searchParams.get("code");
-  const next = request.nextUrl.searchParams.get("next") ?? "/";
+  // Only follow paths on this site, never a full address from the link.
+  const requested = new URL(request.nextUrl.searchParams.get("next") ?? "/", request.nextUrl.origin);
+  const next = requested.origin === request.nextUrl.origin ? requested : new URL("/", request.nextUrl.origin);
 
   if (code) {
-    const response = NextResponse.redirect(new URL(next, request.url));
+    const response = NextResponse.redirect(next);
 
     const supabase = createServerClient(supabaseUrl, supabaseAnonKey, {
       cookies: {
