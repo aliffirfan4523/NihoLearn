@@ -42,7 +42,7 @@ export function StatusTextTile(props: TileProps) {
       href={href}
       aria-label={readOut(props)}
       className={cn(
-        "relative -mt-[1.5px] -ml-[1.5px] flex h-[72px] items-center justify-center border-[1.5px] border-line font-kana text-[32px] font-semibold transition hover:bg-tint focus-visible:z-10",
+        "px-key relative m-[3px] flex h-[68px] items-center justify-center font-kana text-[32px] font-semibold focus-visible:z-10",
         status === "learning" ? "bg-start-soft" : "bg-sheet",
         status === "new" && "text-letter-soft",
       )}

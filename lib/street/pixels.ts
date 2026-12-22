@@ -27,7 +27,7 @@ type Cell = string | null;
 /** One coloured path covering every square of that colour. */
 export type PixelLayer = { fill: string; d: string };
 
-class PixelGrid {
+export class PixelGrid {
   readonly cells: Cell[][];
 
   constructor(readonly width: number, readonly height: number) {
@@ -37,6 +37,32 @@ class PixelGrid {
   rect(x: number, y: number, w: number, h: number, colour: string) {
     for (let j = Math.max(0, y); j < Math.min(this.height, y + h); j++) {
       for (let i = Math.max(0, x); i < Math.min(this.width, x + w); i++) this.cells[j][i] = colour;
+    }
+    return this;
+  }
+
+  ellipse(cx: number, cy: number, rx: number, ry: number, colour: string) {
+    for (let j = 0; j < this.height; j++) {
+      for (let i = 0; i < this.width; i++) {
+        if (((i + 0.5 - cx) / rx) ** 2 + ((j + 0.5 - cy) / ry) ** 2 <= 1) this.cells[j][i] = colour;
+      }
+    }
+    return this;
+  }
+
+  /** Rows of letters, each letter a colour from `key`. Anything else is left as it was. */
+  art(x: number, y: number, rows: string[], key: Record<string, string>) {
+    rows.forEach((row, j) => [...row].forEach((c, i) => key[c] && this.rect(x + i, y + j, 1, 1, key[c])));
+    return this;
+  }
+
+  /** Draws a line of `colour` around everything drawn so far. */
+  outline(colour: string) {
+    const drawn = this.cells.map((row) => row.map(Boolean));
+    for (let y = 0; y < this.height; y++) {
+      for (let x = 0; x < this.width; x++) {
+        if (!drawn[y][x] && (drawn[y][x - 1] || drawn[y][x + 1] || drawn[y - 1]?.[x] || drawn[y + 1]?.[x])) this.cells[y][x] = colour;
+      }
     }
     return this;
   }

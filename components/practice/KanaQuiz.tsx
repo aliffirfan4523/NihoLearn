@@ -44,7 +44,7 @@ export function KanaQuiz({ kana, userId }: { kana: QuizKana[]; userId: string })
         return (
           <section key={group.name} className="flex flex-col gap-2">
             <div className="flex items-center justify-between gap-4">
-              <h2 className="text-xl font-bold">{group.name}</h2>
+              <h2 className="font-sign text-xl leading-tight">{group.name}</h2>
               <button
                 type="button"
                 aria-label={`${all ? "Clear" : "Pick all"}: ${group.name}`}
@@ -54,7 +54,7 @@ export function KanaQuiz({ kana, userId }: { kana: QuizKana[]; userId: string })
                 {all ? "Clear" : "Pick all"}
               </button>
             </div>
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap gap-3.5">
               {group.rows.map((row) => {
                 const on = rows.includes(row);
                 const first = letters.find((k) => k.row === row && k.romaji === row);
@@ -64,7 +64,7 @@ export function KanaQuiz({ kana, userId }: { kana: QuizKana[]; userId: string })
                     type="button"
                     aria-pressed={on}
                     onClick={() => setRows(on ? rows.filter((r) => r !== row) : [...rows, row])}
-                    className={cn("min-h-12 min-w-16 rounded-md border-[1.5px] border-main px-3 font-bold transition", on ? "bg-main text-on-main" : "bg-paper text-main hover:bg-tint")}
+                    className={cn("min-h-12 min-w-16 px-key px-3 pb-1 font-bold", on ? "bg-gold text-cocoa" : "bg-sheet")}
                   >
                     <span lang="ja" className="font-kana text-xl font-semibold">
                       {first?.character}
@@ -78,7 +78,7 @@ export function KanaQuiz({ kana, userId }: { kana: QuizKana[]; userId: string })
         );
       })}
       <div className="flex flex-col items-start gap-2">
-        <Button disabled={picked.length === 0} onClick={() => setSteps(kanaRound(picked, kana, ask, COUNT))}>
+        <Button variant="start" className="min-h-16 px-8 text-xl" disabled={picked.length === 0} onClick={() => setSteps(kanaRound(picked, kana, ask, COUNT))}>
           Start
         </Button>
         <p role="status" className="text-muted">

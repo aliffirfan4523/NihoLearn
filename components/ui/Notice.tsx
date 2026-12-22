@@ -18,10 +18,10 @@ export function Notice({
   headingLevel?: "h1" | "h2" | "h3";
 }) {
   return (
-    <section role={alert ? "alert" : undefined} className="flex min-w-0 gap-[22px] border-[1.5px] border-line bg-sheet p-5 sm:p-7">
-      {picture && <div className="w-16 shrink-0 sm:w-24">{picture}</div>}
+    <section role={alert ? "alert" : undefined} className="px flex min-w-0 items-center gap-[22px] bg-sheet p-5 sm:p-8">
+      {picture && <div className="w-24 shrink-0 sm:w-40">{picture}</div>}
       <div className="flex min-w-0 flex-col items-start gap-3">
-        <Heading className="text-[22px] leading-tight font-bold">{title}</Heading>
+        <Heading className="font-sign text-[22px] leading-tight sm:text-[28px]">{title}</Heading>
         <div className="text-base leading-relaxed">{children}</div>
         {action}
       </div>

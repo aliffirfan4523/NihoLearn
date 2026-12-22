@@ -15,7 +15,7 @@ export default async function ParticlesPage({ searchParams }: { searchParams: Pr
   const steps = await getParticleRound(sentenceLevelName(level));
 
   return (
-    <PracticeFrame title="Particles" intro="Pick the small word that holds the sentence together: は, が, を, に, で and more.">
+    <PracticeFrame art="particle" title="Particles" intro="Pick the small word that holds the sentence together: は, が, を, に, で and more.">
       <SegmentedLinks label="Kind of sentence" items={SENTENCE_LEVELS.map((l) => ({ label: sentenceLevelName(l), href: link(l) }))} current={link(level)} />
       <Round key={crypto.randomUUID()} steps={steps} userId={user.id} activity="particles" />
     </PracticeFrame>

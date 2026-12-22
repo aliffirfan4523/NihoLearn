@@ -15,7 +15,7 @@ export default async function SentenceOrderPage({ searchParams }: { searchParams
   const steps = getOrderRound(sentenceLevelName(level));
 
   return (
-    <PracticeFrame title="Sentence order" intro="Build a sentence from its pieces. Often more than one order is right.">
+    <PracticeFrame art="order" title="Sentence order" intro="Build a sentence from its pieces. Often more than one order is right.">
       <SegmentedLinks label="Kind of sentence" items={SENTENCE_LEVELS.map((l) => ({ label: sentenceLevelName(l), href: link(l) }))} current={link(level)} />
       <Round key={crypto.randomUUID()} steps={steps} userId={user.id} activity="sentence-scramble" />
     </PracticeFrame>

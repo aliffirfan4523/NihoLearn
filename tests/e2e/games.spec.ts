@@ -155,7 +155,8 @@ test("shop till: the right money is accepted, the wrong money is explained", asy
   let sound = true;
   const silence = Buffer.concat([Buffer.from("524946462c00000057415645666d74201000000001000100401f0000803e0000020010006461746108000000", "hex"), Buffer.alloc(8)]);
   await page.route("**/api/tts*", (route) => (sound ? route.fulfill({ contentType: "audio/wav", body: silence }) : route.abort()));
-  await page.goto("/practice/shop-till?stage=11");
+  await page.goto("/path/11");
+  await page.getByRole("link", { name: /Shop till/ }).click();
   await page.getByRole("button", { name: "Start" }).click();
   const byReading = new Map(Array.from({ length: 100 }, (_, i) => [sayPrice((i + 1) * 10), (i + 1) * 10]));
   for (let i = 1; i <= 8; i++) {
@@ -187,7 +188,8 @@ test("shop till: the right money is accepted, the wrong money is explained", asy
 });
 
 test("quick reply: tells natural, stiff and wrong replies apart", async ({ page }) => {
-  await page.goto("/practice/quick-reply?stage=20");
+  await page.goto("/path/20");
+  await page.getByRole("link", { name: /Quick reply/ }).click();
   await page.getByRole("button", { name: "Start" }).click();
   const verdicts = { natural: "Sounds natural.", stiff: "Correct, but stiff.", wrong: "That does not fit." } as const;
   const plan = ["stiff", "wrong", "natural", "natural", "natural"] as const;

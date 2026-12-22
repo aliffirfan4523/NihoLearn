@@ -33,7 +33,7 @@ export function DeleteData({ userId }: { userId: string }) {
           autoCapitalize="none"
           autoComplete="off"
           onChange={(event) => setTyped(event.target.value)}
-          className="min-h-13 rounded-md border-[1.5px] border-muted bg-paper px-3.5 text-lg font-medium"
+          className="min-h-13 px-field bg-sheet px-3.5 text-lg font-medium"
         />
       </label>
       <Button type="submit" variant="second" disabled={!confirmed || state === "working"}>

@@ -16,11 +16,11 @@ export default async function QuickReplyPage({ searchParams }: { searchParams: P
   const back = backFrom({ stage });
 
   return (
-    <PracticeFrame title="Quick reply" intro="A friend sends a message. Pick the reply that sounds like a friend, not a textbook." back={back}>
+    <PracticeFrame art="chat" title="Quick reply" intro="A friend sends a message. Pick the reply that sounds like a friend, not a textbook." back={back}>
+      <QuickReply stage={stage?.game === "quick-reply" ? stage.number : undefined} best={mostRight(results.filter((r) => r.total === REPLIES))} back={back} />
       {!EVERYDAY_CHECKED_BY && (
         <p className="max-w-[560px] text-[15px] text-muted">A fluent speaker has not checked these messages yet, so one may sound a little off.</p>
       )}
-      <QuickReply stage={stage?.game === "quick-reply" ? stage.number : undefined} best={mostRight(results.filter((r) => r.total === REPLIES))} back={back} />
     </PracticeFrame>
   );
 }

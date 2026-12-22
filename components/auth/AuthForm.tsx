@@ -5,7 +5,7 @@ import { useState, type FormEvent, type ReactNode } from "react";
 import { Button } from "@/components/ui/Button";
 
 export function FormError({ children }: { children: ReactNode }) {
-  return children ? <div role="alert" className="border-[1.5px] border-mark bg-mark-soft px-4 py-3 text-base font-bold">{children}</div> : null;
+  return children ? <div role="alert" className="px bg-mark-soft px-4 py-3 text-base font-bold">{children}</div> : null;
 }
 
 const NO_CONNECTION = "We could not reach our server. Check your connection and try again.";
@@ -73,7 +73,7 @@ export function AuthForm({ kind, next, problem }: {
 
   if (checkEmail) {
     return (
-      <p role="status" className="border-[1.5px] border-line bg-tint p-4 text-[17px] leading-relaxed">
+      <p role="status" className="px bg-sheet p-4 text-[17px] leading-relaxed">
         <strong>Check your email.</strong> We sent a link to {checkEmail}. Open it to finish creating your account.
       </p>
     );
@@ -115,7 +115,7 @@ export function Field({ id, label, type, ...input }: { id: string; label: string
           type={shown ? "text" : type}
           required
           {...input}
-          className={`min-h-13 w-full rounded-md border-[1.5px] border-muted bg-sheet px-3.5 text-[17px] text-ink ${isPassword ? "pr-20" : ""}`}
+          className={`min-h-13 w-full px-field bg-sheet px-3.5 text-[17px] text-ink ${isPassword ? "pr-20" : ""}`}
         />
         {isPassword && (
           <button

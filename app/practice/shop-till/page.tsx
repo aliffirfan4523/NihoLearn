@@ -13,7 +13,7 @@ export default async function ShopTillPage({ searchParams }: { searchParams: Pro
   const back = backFrom({ stage: getStage(Number(stage)) });
 
   return (
-    <PracticeFrame title="Shop till" intro="The shop assistant says a price. Put the right money on the tray." back={back}>
+    <PracticeFrame art="till" title="Shop till" intro="The shop assistant says a price. Put the right money on the tray." back={back}>
       <ShopTill best={mostRight(results)} back={back} />
     </PracticeFrame>
   );

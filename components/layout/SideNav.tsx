@@ -12,9 +12,9 @@ export function SideNav({ active }: { active?: NavName }) {
       href={item.href}
       aria-current={item.label === active ? "page" : undefined}
       className={cn(
-        "flex min-h-12 items-center gap-3 rounded-md px-3.5 transition focus-visible:outline-start",
+        "flex min-h-14 items-center gap-3.5 px-3.5 transition focus-visible:outline-start",
         icon ? "text-[17px]" : "text-base",
-        item.label === active ? "bg-white font-bold text-cocoa" : "text-on-cocoa hover:bg-white/10",
+        item.label === active ? "px bg-gold font-black text-cocoa" : "text-on-cocoa hover:bg-white/10",
       )}
     >
       {icon && <NavIcon name={item.label} />}
@@ -25,7 +25,7 @@ export function SideNav({ active }: { active?: NavName }) {
   return (
     <nav
       aria-label="Main"
-      className="sticky top-0 hidden h-dvh w-[217px] shrink-0 flex-col gap-1.5 overflow-y-auto bg-nav px-[18px] py-7 lg:flex"
+      className="sticky top-0 hidden h-dvh w-[232px] shrink-0 flex-col gap-2.5 overflow-y-auto border-r-[3px] border-edge bg-nav px-[18px] py-7 lg:flex"
     >
       <Link href="/" className="mb-6 px-2.5 text-on-cocoa focus-visible:outline-start">
         <Logo />

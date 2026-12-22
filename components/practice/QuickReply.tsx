@@ -4,13 +4,14 @@ import { useEffect, useRef, useState } from "react";
 import { logPractice } from "@/components/practice/log-practice";
 import type { Back } from "@/components/practice/PracticeFrame";
 import { RoundSummary } from "@/components/practice/RoundSummary";
+import { StartPanel } from "@/components/practice/StartPanel";
+import { TamaAsks, Verdict } from "@/components/street/TamaAsks";
 import { Button } from "@/components/ui/Button";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { SoundButton } from "@/components/ui/SoundButton";
 import type { Said } from "@/lib/practice/messages";
 import { dealMessages, VERDICT, type Kind, type Turn } from "@/lib/practice/quick-reply";
 import { useStudyTimer } from "@/lib/use-study-timer";
-import { cn } from "@/lib/utils";
 
 /** `best` counts only full rounds, so a stage's shorter round leaves it alone. */
 export function QuickReply({ stage, best, back }: { stage?: number; best: number; back: Back }) {
@@ -19,10 +20,10 @@ export function QuickReply({ stage, best, back }: { stage?: number; best: number
 
   if (round) return <Play back={back} round={round} best={stage ? 0 : record} onResult={(natural) => !stage && setRecord(Math.max(record, natural))} onEnd={() => setRound(null)} />;
   return (
-    <div className="flex flex-col items-start gap-4">
+    <StartPanel>
       {!stage && record > 0 && <p className="text-[17px]">Your best: <strong>{record} natural</strong></p>}
-      <Button onClick={() => setRound(dealMessages(stage))}>Start</Button>
-    </div>
+      <Button variant="start" className="min-h-16 px-8 text-xl" onClick={() => setRound(dealMessages(stage))}>Start</Button>
+    </StartPanel>
   );
 }
 
@@ -73,24 +74,32 @@ function Play({ back, round, best, onResult, onEnd }: { back: Back; round: Turn[
 
   return (
     <div className="flex max-w-[560px] flex-col gap-4">
-      <ProgressBar label="Message" value={index + 1} total={round.length} />
+      <ProgressBar ride label="Message" value={index + 1} total={round.length} />
       <section aria-label={`Chat with ${message.from}`} className="flex flex-col gap-3">
-        <div className="flex max-w-[88%] flex-col items-start gap-1">
-          <h2 className="font-bold">{message.from}</h2>
-          <div className="flex items-center gap-2">
-            <Bubble said={message.text} className="rounded-tl-none bg-tint" english={!!sent} />
+        <TamaAsks right={sent?.kind === "natural" ? true : sent?.kind === "wrong" ? false : null}>
+          <div className="flex items-center gap-3">
+            <div className="min-w-0 flex-1">
+              <h2 className="font-bold">{message.from} writes</h2>
+              <div lang="ja"><Words said={message.text} /></div>
+              {sent && <p className="mt-1">{message.text.english}</p>}
+            </div>
             <SoundButton text={message.text.japanese} label="Hear the message" small />
           </div>
-        </div>
-        {sent && <Bubble said={sent.said} className="max-w-[88%] self-end rounded-br-none bg-main text-on-main" english />}
+        </TamaAsks>
+        {sent && (
+          <div className="slip px mr-1 max-w-[85%] self-end bg-main px-4 py-2.5 text-on-main">
+            <div lang="ja"><Words said={sent.said} /></div>
+            <p className="mt-1">{sent.said.english}</p>
+          </div>
+        )}
       </section>
 
       {!sent && (
         <section aria-label="Your reply">
-          <ul className="flex flex-col gap-2.5">
+          <ul className="flex flex-col gap-4">
             {choices.map((choice) => (
               <li key={choice.kind}>
-                <button type="button" lang="ja" onClick={() => send(choice)} className="w-full rounded-[10px] border-[1.5px] border-main bg-sheet px-4 py-2.5 text-left hover:bg-start-soft">
+                <button type="button" lang="ja" onClick={() => send(choice)} className="px-key w-full bg-sheet px-4 pt-2.5 pb-3.5 text-left">
                   <Words said={choice.said} />
                 </button>
               </li>
@@ -98,15 +107,15 @@ function Play({ back, round, best, onResult, onEnd }: { back: Back; round: Turn[
           </ul>
         </section>
       )}
-      <div role="status" className="text-[17px]">
+      <Verdict right={sent ? sent.kind !== "wrong" : null}>
         {sent && (
-          <p>
-            <strong className={cn(sent.kind === "wrong" && "text-mark-text")}>{VERDICT[sent.kind]}</strong>
+          <>
+            <strong>{VERDICT[sent.kind]}</strong>
             {sent.kind === "wrong" && ` ${message.whyWrong}`}
             {sent.kind === "stiff" && " It fits a stranger or your boss better than a friend."}
-          </p>
+          </>
         )}
-      </div>
+      </Verdict>
       {sent && sent.kind !== "natural" && (
         <div>
           <p className="font-bold">A friend would write</p>
@@ -128,14 +137,5 @@ function Words({ said }: { said: Said }) {
       <span className="block font-kana text-xl font-semibold">{said.japanese}</span>
       {said.reading.replaceAll(" ", "") !== said.japanese && <span className="block text-sm">{said.reading}</span>}
     </>
-  );
-}
-
-function Bubble({ said, english, className }: { said: Said; english: boolean; className: string }) {
-  return (
-    <div className={cn("rounded-[14px] px-4 py-2.5", className)}>
-      <div lang="ja"><Words said={said} /></div>
-      {english && <p className="mt-1">{said.english}</p>}
-    </div>
   );
 }

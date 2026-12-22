@@ -2,8 +2,10 @@
 
 import { useEffect, useRef, useState, type SubmitEvent } from "react";
 import { logPractice } from "@/components/practice/log-practice";
+import { StartPanel } from "@/components/practice/StartPanel";
 import { RoundSummary } from "@/components/practice/RoundSummary";
 import { Button } from "@/components/ui/Button";
+import { Rails } from "@/components/ui/ProgressBar";
 import { Segmented } from "@/components/ui/Segmented";
 import { shuffle } from "@/lib/practice/steps";
 import { matchesKana } from "@/lib/practice/typing";
@@ -32,10 +34,10 @@ export function KanaSpeedRun({ kana }: { kana: SpeedKana[] }) {
 
   if (round) return <Run key={round.map((k) => k.character).join("")} letters={round} onEnd={() => setRound(null)} />;
   return (
-    <div className="flex flex-col items-start gap-5">
+    <StartPanel>
       <Segmented label="Which letters" options={options} value={pool} onChange={setPool} />
-      <Button onClick={() => setRound(shuffle(pool === "mine" ? mine : kana.filter((k) => k.type === pool)))}>Start 60 seconds</Button>
-    </div>
+      <Button variant="start" className="min-h-16 px-8 text-xl" onClick={() => setRound(shuffle(pool === "mine" ? mine : kana.filter((k) => k.type === pool)))}>Start 60 seconds</Button>
+    </StartPanel>
   );
 }
 
@@ -82,11 +84,12 @@ function Run({ letters, onEnd }: { letters: SpeedKana[]; onEnd: () => void }) {
 
   return (
     <form onSubmit={submit} className="flex max-w-[400px] flex-col gap-4">
-      <p className="flex justify-between text-lg font-bold">
+      <p className="flex justify-between text-lg font-black">
         <span>{left} seconds left</span>
         <span>{right} right</span>
       </p>
-      <p lang="ja" className="flex aspect-[4/3] items-center justify-center border-[1.5px] border-line bg-sheet font-kana text-[110px] leading-none font-semibold">
+      <div aria-hidden className="relative h-9"><Rails percent={((SECONDS - left) / SECONDS) * 100} /></div>
+      <p key={index} lang="ja" className="card-flip flex aspect-[4/3] items-center justify-center px bg-sheet font-kana text-[110px] leading-none font-semibold">
         {current.character}
       </p>
       <label className="flex flex-col gap-1.5 font-bold">
@@ -105,7 +108,7 @@ function Run({ letters, onEnd }: { letters: SpeedKana[]; onEnd: () => void }) {
             if (!composing && value.trim().toLowerCase() !== "n" && matchesKana(value, current)) answer(true);
             else setTyped(value);
           }}
-          className="min-h-14 rounded-md border-[1.5px] border-muted bg-paper px-3.5 text-2xl font-medium"
+          className="min-h-14 px-field bg-sheet px-3.5 text-2xl font-medium"
         />
       </label>
       <div className="flex gap-3">

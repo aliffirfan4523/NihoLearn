@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { logPractice } from "@/components/practice/log-practice";
+import { TamaAsks, Verdict } from "@/components/street/TamaAsks";
 import { OrderQuestion } from "@/components/practice/OrderQuestion";
 import { RoundSummary } from "@/components/practice/RoundSummary";
 import { TraceSquare } from "@/components/trace/TraceSquare";
@@ -73,7 +74,7 @@ export function Round({ steps, userId, activity, onAgain, onFinish, actions }: {
   const next = <NextButton last={index + 1 === steps.length} onClick={() => setIndex(index + 1)} />;
   return (
     <div className="flex max-w-[560px] flex-col gap-6">
-      <ProgressBar label="Question" value={Math.min(index + 1, steps.length)} total={steps.length} />
+      <ProgressBar ride label="Question" value={Math.min(index + 1, steps.length)} total={steps.length} />
       {step.type === "write" ? (
         <WriteQuestion key={index} step={step} answered={answered} onDone={(result) => record(result.passed, result)} next={next} />
       ) : step.type === "order" ? (
@@ -104,10 +105,10 @@ function WriteQuestion({ step, answered, onDone, next }: { step: WriteStep; answ
   const [passed, setPassed] = useState<boolean | null>(null);
   return (
     <section className="flex flex-col gap-4">
-      <h2 className="flex items-center gap-3 text-2xl font-bold">
+      <TamaAsks right={passed}><h2 className="flex items-center gap-3 text-2xl font-black">
         {step.mode === "trace" ? "Trace" : "Write"} {step.prompt}
         {passed && step.mode === "memory" && <RedCircle label="Right from memory" animate className="size-8" />}
-      </h2>
+      </h2></TamaAsks>
       <div className="max-w-[400px]">
         <TraceSquare
           character={step.character}
@@ -136,7 +137,8 @@ function ChoiceQuestion({ step, onDone, next }: { step: ChoiceStep; onDone: (cor
 
   return (
     <section className="flex flex-col gap-4">
-      <h2 className="text-2xl font-bold break-keep">{step.question}</h2>
+      <TamaAsks right={picked === null ? null : picked === step.answer}>
+      <h2 className="text-xl leading-snug font-black break-keep sm:text-2xl">{step.question}</h2>
       {step.sound && (
         <div className="flex items-center gap-4">
           <SoundButton text={step.sound} label="Play it again" />
@@ -149,7 +151,8 @@ function ChoiceQuestion({ step, onDone, next }: { step: ChoiceStep; onDone: (cor
         </p>
       )}
       {step.clue && <p className="text-[17px]">{step.clue}</p>}
-      <div className="flex flex-col gap-2.5">
+      </TamaAsks>
+      <div className="flex flex-col gap-4 pt-1">
         {step.options.map((option) => {
           const right = picked !== null && option === step.answer;
           const wrong = picked === option && option !== step.answer;
@@ -164,11 +167,10 @@ function ChoiceQuestion({ step, onDone, next }: { step: ChoiceStep; onDone: (cor
                 onDone(option === step.answer);
               }}
               className={cn(
-                "flex min-h-14 items-center justify-between gap-3 rounded-[10px] border-[1.5px] border-main bg-sheet px-4 py-2.5 text-left text-lg font-bold transition",
+                "flex min-h-14 items-center justify-between gap-3 px-key bg-sheet px-4 pt-2.5 pb-3.5 text-left text-lg font-bold",
                 step.optionsAreJapanese && "font-kana text-2xl font-semibold",
-                picked === null && "hover:bg-tint",
-                right && "bg-right-soft",
-                wrong && "border-mark bg-mark-soft",
+                right && "bg-gold text-cocoa",
+                wrong && "bg-mark-soft",
               )}
             >
               {option}
@@ -178,13 +180,9 @@ function ChoiceQuestion({ step, onDone, next }: { step: ChoiceStep; onDone: (cor
           );
         })}
       </div>
-      <p role="status" className="text-[17px]">
-        {picked !== null && (
-          <>
-            <strong className={picked === step.answer ? undefined : "text-mark-text"}>{picked === step.answer ? "Right." : "Not this one."}</strong> {step.reveal}
-          </>
-        )}
-      </p>
+      <Verdict right={picked === null ? null : picked === step.answer}>
+        <strong>{picked === step.answer ? "Right." : "Not this one."}</strong> {step.reveal}
+      </Verdict>
       {picked !== null && next}
     </section>
   );

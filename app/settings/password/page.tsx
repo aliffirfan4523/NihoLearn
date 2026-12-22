@@ -1,5 +1,4 @@
 import { NewPassword } from "@/components/auth/PasswordForms";
-import { BackLink } from "@/components/learn/BackLink";
 import { PageHeading } from "@/components/ui/PageHeading";
 import { requireUser } from "@/lib/auth";
 
@@ -9,10 +8,7 @@ export default async function NewPasswordPage() {
   await requireUser();
   return (
     <div className="flex flex-col gap-6">
-      <div>
-        <BackLink href="/settings">Back to settings</BackLink>
-        <PageHeading>New password</PageHeading>
-      </div>
+      <PageHeading place="corner" back={{ label: "Back to settings", href: "/settings" }}>New password</PageHeading>
       <NewPassword />
     </div>
   );

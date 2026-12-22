@@ -37,7 +37,7 @@ export function KanaSquare({
     <svg
       {...a11y}
       viewBox="0 0 109 109"
-      className={cn("block aspect-square w-full border-[1.5px] border-line bg-sheet", className)}
+      className={cn("px block aspect-square w-full bg-sheet", className)}
     >
       <path d="M54.5 0V109M0 54.5H109" stroke="var(--line)" strokeWidth={0.7} strokeDasharray="3 3" />
       {strokes ? (

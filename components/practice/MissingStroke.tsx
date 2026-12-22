@@ -3,11 +3,15 @@
 import { useEffect, useEffectEvent, useState } from "react";
 import { logPractice } from "@/components/practice/log-practice";
 import type { Back } from "@/components/practice/PracticeFrame";
+import { StartPanel } from "@/components/practice/StartPanel";
 import { RoundSummary } from "@/components/practice/RoundSummary";
 import { BOX, usePen } from "@/components/trace/usePen";
+import { TamaAsks } from "@/components/street/TamaAsks";
 import { Button } from "@/components/ui/Button";
+import { Rails } from "@/components/ui/ProgressBar";
 import { checkStroke, puzzles, type Puzzle } from "@/lib/practice/missing";
 import { useStore } from "@/lib/store";
+import { useScrollHere } from "@/lib/use-scroll-here";
 import { inkToPath, kanaPaths } from "@/lib/strokes";
 import type { Message } from "@/lib/strokes/messages";
 
@@ -22,14 +26,15 @@ export function MissingStroke({ letters, best, back }: { letters: { character: s
 
   if (round) return <Run back={back} round={round} best={record} onResult={(found) => setRecord(Math.max(record, found))} onEnd={() => setRound(null)} />;
   return (
-    <div className="flex flex-col items-start gap-4">
+    <StartPanel>
       {record > 0 && <p className="text-[17px]">Your best: <strong>{record} found</strong></p>}
-      <Button onClick={() => setRound(puzzles(letters))}>Start 60 seconds</Button>
-    </div>
+      <Button variant="start" className="min-h-16 px-8 text-xl" onClick={() => setRound(puzzles(letters))}>Start 60 seconds</Button>
+    </StartPanel>
   );
 }
 
 function Run({ back, round, best, onResult, onEnd }: { back: Back; round: Puzzle[]; best: number; onResult: (found: number) => void; onEnd: () => void }) {
+  const top = useScrollHere<HTMLDivElement>();
   const strictness = useStore((state) => state.strokeChecking);
   const [startedAt] = useState(() => Date.now());
   const [record] = useState(best);
@@ -112,22 +117,24 @@ function Run({ back, round, best, onResult, onEnd }: { back: Back; round: Puzzle
   }
 
   return (
-    <div className="flex max-w-[400px] flex-col gap-3.5">
+    <div ref={top} className="flex max-w-[400px] scroll-mt-3 flex-col gap-3.5">
       <div className="flex items-center justify-between gap-4 text-lg font-bold">
         <button type="button" onClick={() => setStopped(true)} className="min-h-11 text-base text-main underline underline-offset-4">Stop</button>
         <span>{found} found</span>
       </div>
-      <h2 className="text-2xl font-bold">Which stroke is missing?</h2>
+      <TamaAsks right={state === "found" ? true : state === "missed" ? false : null}>
+      <h2 className="text-xl leading-tight font-black">Which stroke is missing?</h2>
       <p role="status" className="min-h-[52px] text-[17px]">
         {message?.title && <strong className="text-mark-text">{message.title}. </strong>}
         {message ? message.text : <>This is <strong>{puzzle.romaji}</strong>. Draw the stroke that is gone.</>}
       </p>
+      </TamaAsks>
       <svg
         viewBox={`0 0 ${BOX} ${BOX}`}
         role="img"
         aria-label={`Writing square for ${puzzle.romaji}, one stroke missing`}
         {...pen.handlers}
-        className="block aspect-square w-full cursor-crosshair touch-none border-[1.5px] border-line bg-sheet select-none"
+        className="block aspect-square w-full cursor-crosshair touch-none px bg-sheet select-none"
         fill="none"
         strokeLinecap="round"
         strokeLinejoin="round"
@@ -147,9 +154,7 @@ function Run({ back, round, best, onResult, onEnd }: { back: Back; round: Puzzle
           />
         )}
       </svg>
-      <div aria-hidden className="h-2 bg-tint">
-        <div className="h-full bg-start transition-[width] duration-300 ease-linear" style={{ width: `${(left / SECONDS) * 100}%` }} />
-      </div>
+      <div aria-hidden className="relative h-9"><Rails percent={((SECONDS - left) / SECONDS) * 100} /></div>
       <div className="flex items-center justify-between gap-4">
         <span className="text-muted">{left} seconds left</span>
         <button type="button" disabled={state !== "drawing"} onClick={giveUp} className="min-h-11 font-bold text-main underline underline-offset-4 disabled:opacity-50">

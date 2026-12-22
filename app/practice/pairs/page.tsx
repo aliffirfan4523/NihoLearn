@@ -21,7 +21,7 @@ export default async function PairsPage({ searchParams }: { searchParams: Promis
   const back = backFrom(pool);
 
   return (
-    <PracticeFrame title="Pairs" intro="Turn over two cards at a time. Match each letter with its sound, or each word with its meaning." back={back}>
+    <PracticeFrame art="pairs" title="Pairs" intro="Turn over two cards at a time. Match each letter with its sound, or each word with its meaning." back={back}>
       <Pairs back={back} letters={letters} words={words} startWith={letters.length > 0 ? "letters" : "words"} best={turns.length > 0 ? Math.min(...turns) : null} />
     </PracticeFrame>
   );

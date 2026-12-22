@@ -1,4 +1,4 @@
-import { Tama } from "@/components/street/Tama";
+import { BigTama } from "@/components/street/BigTama";
 import { Notice } from "@/components/ui/Notice";
 
 export const metadata = { title: "Back soon | NihoLearn" };
@@ -6,7 +6,7 @@ export const metadata = { title: "Back soon | NihoLearn" };
 export default function MaintenancePage() {
   return (
     <main className="mx-auto flex min-h-dvh max-w-[620px] flex-col justify-center px-5">
-      <Notice headingLevel="h1" picture={<Tama pose="sleep" decorative />} title="NihoLearn is closed for repairs">
+      <Notice headingLevel="h1" picture={<BigTama pose="sleep" />} title="NihoLearn is closed for repairs">
         <p>Your progress is safe. Please come back in a little while.</p>
         <p className="mt-2">
           Something urgent?{" "}

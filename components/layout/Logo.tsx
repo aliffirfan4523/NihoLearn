@@ -9,7 +9,7 @@ const NI = [
 export function Logo() {
   return (
     <span className="inline-flex items-center gap-2.5 text-xl leading-none font-black">
-      <svg aria-hidden viewBox="0 0 109 109" className="size-[34px] border-[1.5px] border-line bg-sheet">
+      <svg aria-hidden viewBox="0 0 109 109" className="size-[34px] px bg-sheet">
         <g fill="none" stroke="var(--ink)" strokeWidth={8} strokeLinecap="round" strokeLinejoin="round">
           {NI.map((d) => (
             <path key={d} d={d} />

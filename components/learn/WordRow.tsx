@@ -13,7 +13,7 @@ export function WordRow({
   const text = word.word.split(/;\s*/)[0];
   const reading = word.reading.split(/;\s*/)[0];
   return (
-    <li className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t-[1.5px] border-line py-3">
+    <li className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3">
       <span className="flex min-w-0 flex-1 basis-52 flex-wrap items-baseline gap-x-4 gap-y-0.5">
         <span lang="ja" className="min-w-24 font-kana text-[28px] leading-tight font-semibold">
           {text}

@@ -27,13 +27,15 @@ export function AppShell({ children, signedIn }: { children: ReactNode; signedIn
     <div className="flex min-h-dvh">
       <a
         href="#content"
-        className="fixed top-2 left-2 z-50 -translate-y-20 rounded-md bg-main px-4 py-3 font-bold text-on-main focus:translate-y-0"
+        className="fixed top-2 left-2 z-50 -translate-y-20 px bg-main px-4 py-3 font-bold text-on-main focus:translate-y-0"
       >
         Skip to content
       </a>
       <SideNav active={active} />
-      <main id="content" tabIndex={-1} className="min-w-0 flex-1 px-5 pt-6 pb-28 outline-none lg:px-16 lg:pt-11 lg:pb-14">
-        <div className="max-w-[940px]">{children}</div>
+      <main id="content" tabIndex={-1} className="@container min-w-0 flex-1 outline-none">
+        <div className="px-5 pt-6 pb-32 lg:px-16 lg:pt-11 lg:pb-14">
+          <div className="mx-auto max-w-[1040px]">{children}</div>
+        </div>
       </main>
       <BottomNav active={active} />
       <ConnectionNotice />

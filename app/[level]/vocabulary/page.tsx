@@ -4,7 +4,7 @@ import { BackLink } from "@/components/learn/BackLink";
 import { SourcesLink } from "@/components/learn/SourcesLink";
 import { StatusPicker } from "@/components/learn/StatusPicker";
 import { WordRow } from "@/components/learn/WordRow";
-import { Tama } from "@/components/street/Tama";
+import { BigTama } from "@/components/street/BigTama";
 import { Button } from "@/components/ui/Button";
 import { Notice } from "@/components/ui/Notice";
 import { PageHeading } from "@/components/ui/PageHeading";
@@ -70,10 +70,7 @@ export default async function WordsPage({ params, searchParams }: Props) {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-2">
-        <BackLink href={`/${slug}`}>Back to {label}</BackLink>
-        <PageHeading intro={`Mark the words you already know and they count towards ${label}.`}>{label} words</PageHeading>
-      </div>
+      <PageHeading place="corner" back={{ label: `Back to ${label}`, href: `/${slug}` }} intro={`Mark the words you already know and they count towards ${label}.`}>{label} words</PageHeading>
       <Form action={`/${slug}/vocabulary`} className="flex flex-wrap items-end gap-3">
         <label className="flex min-w-0 flex-1 basis-64 flex-col gap-1.5 font-bold">
           Search
@@ -82,7 +79,7 @@ export default async function WordsPage({ params, searchParams }: Props) {
             name="q"
             defaultValue={search}
             placeholder="みず, 水 or water"
-            className="min-h-13 rounded-md border-[1.5px] border-muted bg-paper px-3.5 text-[17px] font-medium placeholder:text-muted"
+            className="min-h-13 px-field bg-sheet px-3.5 text-[17px] font-medium placeholder:text-muted"
           />
         </label>
         {show !== "all" && <input type="hidden" name="show" value={show} />}
@@ -100,7 +97,7 @@ export default async function WordsPage({ params, searchParams }: Props) {
         {search && ` for “${search}”`}
       </p>
       {words.length > 0 ? (
-        <ul className="border-b-[1.5px] border-line">
+        <ul className="board">
           {words.map((word) => (
             <WordRow key={word.id} word={word}>
               <StatusPicker
@@ -114,7 +111,7 @@ export default async function WordsPage({ params, searchParams }: Props) {
         </ul>
       ) : (
         <Notice
-          picture={<Tama pose="sit" decorative />}
+          picture={<BigTama pose="look" />}
           title={search ? "No words match" : "Nothing here yet"}
           action={
             <Button variant="second" href={`/${slug}/vocabulary`}>

@@ -5,6 +5,8 @@ import Link from "next/link";
 import { LessonDone, type Outcome } from "@/components/lesson/LessonDone";
 import { MeetLetter, TraceLetter, WriteLetter } from "@/components/lesson/LetterSteps";
 import { LearnWord, RecallWord } from "@/components/lesson/WordSteps";
+import { TownFoot } from "@/components/street/TownScene";
+import { Rails } from "@/components/ui/ProgressBar";
 import { useOutbox } from "@/components/lesson/useOutbox";
 import { afterStep, startSteps, type LessonPlan, type Letter, type Step } from "@/lib/reviews/lesson";
 import type { Day } from "@/lib/reviews/schedule";
@@ -69,18 +71,18 @@ export function Lesson({ userId, plan, today, dueTomorrow, stage }: {
   }
 
   return (
-    <div className="min-h-dvh bg-paper text-ink">
-      <header className="sticky top-0 z-10 border-b-[1.5px] border-line bg-paper">
+    <div className="flex min-h-dvh flex-col bg-paper text-ink">
+      <header className="sticky top-0 z-10 border-b-[3px] border-edge bg-cocoa text-on-cocoa">
         <div className="mx-auto flex max-w-[1040px] items-center gap-5 px-5 py-2.5">
-          <Link href="/" className="inline-flex min-h-11 items-center text-base font-bold text-main underline underline-offset-4">Stop</Link>
+          <Link href="/" className="inline-flex min-h-11 items-center text-base font-bold underline underline-offset-4">Stop</Link>
           <Squares done={Math.min(index, steps.length)} total={steps.length} />
           <span className="ml-auto shrink-0 text-base font-bold">{step ? label(steps, index, plan) : "Finished"}</span>
         </div>
       </header>
 
-      <main ref={top} tabIndex={-1} className="mx-auto max-w-[1040px] px-5 pt-6 pb-12 outline-none md:pt-12">
+      <main ref={top} tabIndex={-1} className="mx-auto w-full max-w-[1040px] flex-1 px-5 pt-6 pb-8 outline-none md:pt-12">
         {step && unsaved && (
-          <p role="status" className="mb-5 border-[1.5px] border-line bg-tint px-4 py-3 text-base">
+          <p role="status" className="mb-5 px bg-sheet px-4 py-3 text-base">
             <strong>{unsaved === "offline" ? "You are offline." : "We can't reach our server."}</strong> Keep writing. This lesson is kept on this device and will be saved when you reconnect.
           </p>
         )}
@@ -105,6 +107,8 @@ export function Lesson({ userId, plan, today, dueTomorrow, stage }: {
           />
         )}
       </main>
+      <div className="relative sm:hidden"><TownFoot /></div>
+      <div className="relative hidden sm:block"><TownFoot width={340} /></div>
     </div>
   );
 }
@@ -142,10 +146,11 @@ function label(steps: Step[], index: number, plan: LessonPlan): string {
   return type === "write" || type === "card" ? `From memory ${place(plan.fresh)}` : `New ${noun} ${place(plan.fresh)}`;
 }
 
+/** Tama's train runs from the first question to the station. */
 function Squares({ done, total }: { done: number; total: number }) {
   return (
-    <div role="progressbar" aria-label="Lesson" aria-valuemin={0} aria-valuemax={total} aria-valuenow={done} className="flex h-3 min-w-0 flex-1 gap-[3px]">
-      {Array.from({ length: total }, (_, i) => <span key={i} className={`min-w-0 max-w-4 flex-1 ${i < done ? "bg-main" : "bg-tint"}`} />)}
+    <div role="progressbar" aria-label="Lesson" aria-valuemin={0} aria-valuemax={total} aria-valuenow={done} className="relative h-9 min-w-0 flex-1">
+      <Rails percent={(done / total) * 100} />
     </div>
   );
 }

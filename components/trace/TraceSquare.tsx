@@ -70,7 +70,7 @@ function Square({ character, mode = "trace", romaji, strokes, strictness, onComp
   const label = name ? `Writing square for ${name}` : "Writing square";
   return (
     <div className="w-full">
-      <div className="border-[1.5px] border-line">
+      <div className="px">
         <svg
           viewBox={`0 0 ${BOX} ${BOX}`}
           role="img"
@@ -151,7 +151,7 @@ function SquareButton(props: React.ComponentProps<"button">) {
     <button
       type="button"
       {...props}
-      className="min-h-[52px] rounded-[10px] border-[1.5px] border-current px-4 text-[17px] font-bold focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-start disabled:opacity-50"
+      className="px-key min-h-[56px] bg-sheet px-4 pb-1 text-[17px] font-black focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-start disabled:opacity-50"
     />
   );
 }
