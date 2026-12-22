@@ -1,13 +1,9 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
+import { KanaSquare } from "@/components/ui/KanaSquare";
 import { readingOf, romajiOf, textOf, type KanjiPart, type StoryWord } from "@/lib/stories/model";
-
-const KanjiStrokeAnimator = dynamic(() =>
-  import("@/components/kanji/KanjiStrokeAnimator").then((m) => m.KanjiStrokeAnimator)
-);
 
 export type SaveState = "none" | "saving" | "failed" | "saved" | "learned";
 
@@ -18,12 +14,15 @@ const HAS_KANJI = /[\u4e00-\u9fff]/;
 
 export function WordCard({
   word,
+  strokes,
   save,
   onSave,
   onHear,
   onClose,
 }: {
   word: StoryWord;
+  /** KanjiVG strokes for the kanji in the story. */
+  strokes: Record<string, string[]>;
   save: SaveState;
   onSave: () => void;
   onHear: () => void;
@@ -44,7 +43,8 @@ export function WordCard({
             {text}
           </span>
           <span data-testid="word-reading" className="text-[17px] font-bold lg:text-[19px]">
-            <span lang="ja">{readingOf(word)}</span>, {romajiOf(word)}
+            <span lang="ja">{readingOf(word)}</span>
+            <span data-romaji>, {romajiOf(word)}</span>
           </span>
         </div>
         <button type="button" onClick={onClose} className="min-h-11 px-2 text-[15px] font-bold underline underline-offset-4">
@@ -85,7 +85,7 @@ export function WordCard({
         <Button variant="second" className={SMALL} onClick={onHear}>
           Hear it
         </Button>
-        {[...new Set(kanji.map((p) => p.kanji))].map((character) => (
+        {[...new Set(kanji.map((p) => p.kanji))].filter((character) => strokes[character]).map((character) => (
           <Button
             key={character}
             variant="second"
@@ -102,7 +102,7 @@ export function WordCard({
           {text} was not saved. Check your connection.
         </p>
       )}
-      {writing && <KanjiStrokeAnimator key={writing} character={writing} />}
+      {writing && <KanaSquare key={writing} character={writing} strokes={strokes[writing]} animate label={`${writing}, drawn stroke by stroke`} className="max-w-[240px]" />}
     </>
   );
 }

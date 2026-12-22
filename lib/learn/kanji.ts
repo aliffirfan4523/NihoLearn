@@ -1,4 +1,4 @@
-import type { JlptLevelSlug } from "@/lib/routes";
+import { jlptLevels, type JlptLevelSlug } from "@/lib/routes";
 
 type StrokeFile = Record<string, string[]>;
 
@@ -13,6 +13,22 @@ const FILES: Record<JlptLevelSlug, () => Promise<{ default: StrokeFile }>> = {
 /** KanjiVG strokes for every kanji of a level. Server only: the N1 file is 1 MB. */
 export async function getKanjiStrokes(level: JlptLevelSlug): Promise<StrokeFile> {
   return (await FILES[level]()).default;
+}
+
+/** KanjiVG strokes for a few kanji of any level. Unknown ones are left out. */
+export async function findKanjiStrokes(characters: Iterable<string>): Promise<StrokeFile> {
+  const found: StrokeFile = {};
+  const missing = new Set(characters);
+  for (const level of jlptLevels) {
+    if (missing.size === 0) break;
+    const strokes = await getKanjiStrokes(level);
+    for (const character of missing) {
+      if (!strokes[character]) continue;
+      found[character] = strokes[character];
+      missing.delete(character);
+    }
+  }
+  return found;
 }
 
 /** The readings are stored as a JSON list, and the two columns repeat each other. */
