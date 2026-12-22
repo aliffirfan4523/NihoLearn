@@ -81,7 +81,14 @@ test("being shown a stroke while tracing doesn't stop you passing", () => {
   expect(toResult(draw(shown, い[0], い[1]))).toMatchObject({ passed: true, helpUsed: true });
 });
 
+test("the last message can say how the letter sounds", () => {
+  const done = draw(startSession("い", "trace", "i"), い[0], い[1]);
+  expect(done.message.text).toBe("You wrote い (i). Every stroke in order.");
+});
+
 test("ink becomes an SVG path", () => {
   expect(inkToPath([[1, 2], [3.14159, 4]])).toBe("M1 2L3.1 4");
+  // Curves through the middle of each step, so a loop doesn't look like a polygon.
+  expect(inkToPath([[0, 0], [10, 0], [10, 10], [0, 10]])).toBe("M0 0Q10 0 10 5Q10 10 5 10L0 10");
   expect(inkToPath([])).toBe("");
 });

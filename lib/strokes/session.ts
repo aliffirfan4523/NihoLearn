@@ -26,6 +26,7 @@ export type TraceResult = {
 export type Session = {
   character: string;
   mode: TraceMode;
+  romaji?: string;
   /** The stroke to draw next, from 0. */
   index: number;
   status: "drawing" | "mistake" | "done";
@@ -42,11 +43,12 @@ const MISSES_BEFORE_HELP = 3;
 
 export const canTrace = (character: string) => Object.hasOwn(kanaPaths, character);
 
-export function startSession(character: string, mode: TraceMode): Session {
+export function startSession(character: string, mode: TraceMode, romaji?: string): Session {
   if (!canTrace(character)) throw new Error(`No stroke data for "${character}"`);
   const session: Session = {
     character,
     mode,
+    romaji,
     index: 0,
     status: "drawing",
     message: { text: "" },
@@ -115,10 +117,11 @@ export function toResult({ character, mode, status, helpUsed, mistakes, ink }: S
 
 const missesOf = (mistakes: StrokeMistake[], stroke: number) => mistakes.filter((m) => m.stroke === stroke).length;
 
-function nextMessage({ character, mode, index, status, mistakes }: Session): Message {
+function nextMessage({ character, mode, romaji, index, status, mistakes }: Session): Message {
   const total = referenceStrokes(character).length;
   if (status === "done") {
-    return { text: mistakes.length === 0 ? `You wrote ${character}. Every stroke in order.` : `You wrote ${character}.` };
+    const written = `You wrote ${character}${romaji ? ` (${romaji})` : ""}.`;
+    return { text: mistakes.length === 0 ? `${written} Every stroke in order.` : written };
   }
   const step = `Stroke ${index + 1} of ${total}.`;
   if (mode === "memory") return { text: index === 0 ? `Write ${character} from memory. ${step}` : `Good. ${step}` };
