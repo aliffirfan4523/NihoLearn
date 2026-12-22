@@ -21,7 +21,7 @@ export default async function PracticePage({ searchParams }: { searchParams: Pro
   const user = await requireUser();
   const show = pick((await searchParams).show, ["games", "drills"]);
   const heading = <h1 className="font-sign text-[34px] leading-[1.1] lg:text-[60px]">Practice</h1>;
-  const tabs = <SegmentedLinks label="Practice" items={[{ label: "Games", href: "/practice" }, { label: "Drills", href: "/practice?show=drills" }]} current={show === "games" ? "/practice" : "/practice?show=drills"} />;
+  const tabs = <SegmentedLinks label="Practice" items={[{ label: "Games", href: "/practice" }, { label: "Drills", href: "/practice?show=drills" }, { label: "Exam", href: "/practice/exam" }]} current={show === "games" ? "/practice" : "/practice?show=drills"} />;
 
   if (show === "games") {
     return (

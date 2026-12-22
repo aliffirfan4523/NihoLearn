@@ -20,7 +20,6 @@ const moved: Record<string, string> = {
       "kanji-context",
       "keigo-converter",
       "daily",
-      "exam",
     ].map((mode) => [`/practice/${mode}`, "/practice"]),
   ),
 };

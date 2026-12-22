@@ -42,7 +42,7 @@ export interface Result {
 
 /** The learner's finished rounds of one game, from the notes logPractice leaves. */
 export async function getResults(userId: string, mode: string): Promise<Result[]> {
-  const sessions = await prisma.studySession.findMany({ where: { userId, notes: { startsWith: `{"mode":"${mode}"` } }, select: { notes: true } });
+  const sessions = await prisma.studySession.findMany({ where: { userId, notes: { startsWith: `{"mode":"${mode}"` } }, orderBy: { createdAt: "asc" }, select: { notes: true } });
   return sessions.flatMap(({ notes }): Result[] => {
     try {
       const { score, total } = JSON.parse(notes!) as { score?: unknown; total?: unknown };

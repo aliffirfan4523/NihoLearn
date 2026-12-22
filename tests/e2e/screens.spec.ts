@@ -5,12 +5,12 @@ import { axeFailures } from "../support/axe";
 const SIGNED_IN = [
   "/", "/start", "/lesson", "/lesson?row=ka", "/lesson?stage=10&words=1",
   "/path", "/path/1", "/path/10", "/path/24", "/path/6/combined", "/path/9/n5_g001", "/path/17/talk_teru", "/path/10/check", "/path/99", "/path/1/nothing",
-  "/word", "/kana", "/kana/katakana", "/kana/ぬ", "/n5", "/n5/kanji", "/n5/kanji?q=water", "/n5/kanji?q=zzz", "/n5/kanji/日", "/n5/vocabulary", "/n5/grammar", "/n4/grammar", "/n4", "/everyday",
+  "/word", "/kana", "/kana/katakana", "/kana/ぬ", "/n5", "/n5/kanji", "/n5/kanji?q=water", "/n5/kanji?q=zzz", "/n5/kanji/日", "/n5/vocabulary", "/n5/grammar", "/n4/grammar", "/n1/grammar", "/n4", "/everyday",
   "/practice", "/practice/kana", "/practice/kanji?kanji=日", "/practice/mixed", "/practice/listening", "/practice/vocab-cloze", "/practice/kana-speed",
   "/practice/dictation", "/practice/shadowing", "/practice/shadowing?lines=story_tama_me",
   "/practice/vocabulary", "/practice/vocabulary?level=n1&way=japanese", "/practice/kanji-quiz", "/practice/kanji-quiz?level=n2&ask=reading", "/practice/kana-quiz",
   "/practice/everyday", "/practice/everyday?group=short", "/practice/particles", "/practice/particles?level=n3", "/practice/sentence-scramble", "/practice/conjugation",
-  "/practice/conjugation?forms=next", "/practice?show=drills", "/practice/missing-stroke", "/practice/missing-stroke?stage=10", "/practice/pairs", "/practice/shop-till", "/practice/quick-reply", "/practice/quick-reply?stage=20", "/practice/shadowing?lines=path_story", "/path/24", "/practice/shop-till?stage=11", "/practice/shadowing?lines=path_shop", "/path/11", "/path/11/start_ikura", "/practice/pairs?stage=10", "/practice/shiritori", "/practice/falling-words", "/practice/falling-words?stage=1", "/practice/falling-words?stage=10",
+  "/practice/conjugation?forms=next", "/practice?show=drills", "/practice/exam", "/practice/exam?exam=jft", "/practice/exam/n5", "/practice/exam/n1?part=reading", "/practice/exam/jft?part=listening", "/practice/exam/n3/test", "/practice/missing-stroke", "/practice/missing-stroke?stage=10", "/practice/pairs", "/practice/shop-till", "/practice/quick-reply", "/practice/quick-reply?stage=20", "/practice/shadowing?lines=path_story", "/path/24", "/practice/shop-till?stage=11", "/practice/shadowing?lines=path_shop", "/path/11", "/path/11/start_ikura", "/practice/pairs?stage=10", "/practice/shiritori", "/practice/falling-words", "/practice/falling-words?stage=1", "/practice/falling-words?stage=10",
   "/street", "/stories", "/stories/story_tama_me", "/progress", "/settings", "/settings/data", "/settings/password", "/sources", "/no/such/page",
 ];
 const SIGNED_OUT = ["/login", "/login?error=oauth", "/login?error=link", "/login/reset", "/signup", "/sources", "/terms", "/privacy"];
@@ -34,7 +34,7 @@ for (const colorScheme of ["light", "dark"] as const) {
 
 test("put-away pages lead somewhere useful", async ({ page }) => {
   await signUp(page.request);
-  for (const [from, to] of [["/stats", "/progress"], ["/profile/settings", "/settings"], ["/practice/exam", "/practice"], ["/practice/words", "/practice/vocabulary"], ["/practice/reverse-translation", "/practice/vocabulary"], ["/practice/reading", "/stories"], ["/roadmap", "/"]]) {
+  for (const [from, to] of [["/stats", "/progress"], ["/profile/settings", "/settings"], ["/practice/words", "/practice/vocabulary"], ["/practice/reverse-translation", "/practice/vocabulary"], ["/practice/reading", "/stories"], ["/roadmap", "/"]]) {
     await page.goto(from);
     expect(new URL(page.url()).pathname).toBe(to);
   }
