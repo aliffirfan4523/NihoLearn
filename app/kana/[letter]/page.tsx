@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { BackLink } from "@/components/learn/BackLink";
+import { SavedKanaWriter } from "@/components/learn/SavedKanaWriter";
 import { StrokeOrder } from "@/components/learn/StrokeOrder";
-import { KanaWriter } from "@/components/trace/KanaWriter";
 import { KanaSquare } from "@/components/ui/KanaSquare";
 import { RedCircle } from "@/components/ui/Marks";
 import { SoundButton } from "@/components/ui/SoundButton";
@@ -36,7 +36,7 @@ export default async function LetterPage({ params }: Props) {
       <div className="flex flex-col gap-8 lg:flex-row lg:gap-14">
         <div className="flex w-full max-w-[380px] shrink-0 flex-col gap-5 self-center lg:self-start">
           {canTrace(character) ? (
-            <KanaWriter key={character} character={character} romaji={kana.romaji} />
+            <SavedKanaWriter key={character} userId={user.id} kanaId={kana.id} character={character} romaji={kana.romaji} />
           ) : (
             <div className="grid grid-cols-2">
               {parts.map((part, i) => (

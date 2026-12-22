@@ -1,102 +1,139 @@
-import { VocabTable } from "@/components/vocabulary/VocabTable";
+import type { Prisma } from "@prisma/client";
+import Form from "next/form";
+import { BackLink } from "@/components/learn/BackLink";
+import { StatusPicker } from "@/components/learn/StatusPicker";
+import { WordRow } from "@/components/learn/WordRow";
+import { Tama } from "@/components/street/Tama";
+import { Button } from "@/components/ui/Button";
+import { Notice } from "@/components/ui/Notice";
+import { PageHeading } from "@/components/ui/PageHeading";
+import { SegmentedLinks } from "@/components/ui/Segmented";
+import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
-import { getCurrentUser } from "@/lib/auth";
-import { formatLevel, jlptLevels } from "@/lib/routes";
-import { notFound } from "next/navigation";
-import type { VocabWord, ProgressStatus } from "@/types";
+import { readLevel } from "@/lib/learn/levels";
+import type { Marked } from "@/lib/learn/status";
 
-export default async function VocabularyPage({ params }: { params: Promise<{ level: string }> }) {
-  const user = await getCurrentUser();
-  const { level } = await params;
-  if (!jlptLevels.includes(level as never)) notFound();
+const PAGE_SIZE = 40;
+const FILTERS = [
+  { label: "All", value: "all" },
+  { label: "Not started", value: "unlearned" },
+  { label: "Learning", value: "reviewing" },
+  { label: "Known", value: "mastered" },
+];
 
-  const label = formatLevel(level); // "N5", "N4", "N3", "N2", "N1"
+type Props = {
+  params: Promise<{ level: string }>;
+  searchParams: Promise<{ q?: string | string[]; show?: string | string[]; page?: string | string[] }>;
+};
 
-  let dbWords: any[] = [];
-  try {
-    dbWords = await (prisma as any).vocabulary.findMany({
-      where: { level: label },
-      orderBy: [{ id: "asc" }],
-    });
-  } catch {
-    try {
-      dbWords = await prisma.$queryRawUnsafe(
-        `SELECT * FROM "Vocabulary" WHERE "level" = $1 ORDER BY "id" ASC`,
-        label
-      );
-    } catch {
-      dbWords = [];
-    }
-  }
+const one = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value) ?? "";
 
-  let progress: any[] = [];
-  if (user?.id) {
-    try {
-      progress = await (prisma as any).vocabProgress.findMany({
-        where: { userId: user.id, level: label },
-      });
-    } catch {
-      try {
-        progress = await prisma.$queryRawUnsafe(
-          `SELECT "id", "wordId", "status" FROM "VocabProgress" WHERE "userId" = $1 AND "level" = $2`,
-          user.id,
-          label
-        );
-      } catch {}
-    }
-  }
+export async function generateMetadata({ params }: Props) {
+  return { title: `${(await params).level.toUpperCase()} words | NihoLearn` };
+}
 
-  const progressMap: Record<string, { id: string; status: ProgressStatus }> = {};
-  for (const p of progress) {
-    progressMap[p.wordId] = { id: p.id, status: p.status as ProgressStatus };
-  }
+export default async function WordsPage({ params, searchParams }: Props) {
+  const { slug, label } = readLevel((await params).level);
+  const user = await requireUser();
+  const query = await searchParams;
+  const search = one(query.q).trim().slice(0, 60);
+  const show = FILTERS.some((filter) => filter.value === one(query.show)) ? one(query.show) : "all";
 
-  const words: VocabWord[] = dbWords.map((w) => {
-    let meaningList: string[] = [];
-    try {
-      meaningList = typeof w.meaning === "string" ? w.meaning.split(",").map((m: string) => m.trim()) : [w.meaning];
-    } catch {
-      meaningList = [String(w.meaning || "")];
-    }
-
-    return {
-      id: w.id,
-      level: w.level,
-      word: w.word,
-      reading: w.reading,
-      romaji: w.romaji || "",
-      meaning: meaningList,
-      partOfSpeech: w.partOfSpeech || "",
-      exampleSentence: w.exampleSentence || undefined,
-      notes: w.tags || undefined,
-    };
+  const where: Prisma.VocabularyWhereInput = {
+    level: label,
+    ...(search && {
+      OR: [{ word: { contains: search } }, { reading: { contains: search } }, { meaning: { contains: search, mode: "insensitive" } }],
+    }),
+    ...(show === "unlearned" && { progress: { none: { userId: user.id, status: { not: "unlearned" } } } }),
+    ...((show === "reviewing" || show === "mastered") && { progress: { some: { userId: user.id, status: show } } }),
+  };
+  const total = await prisma.vocabulary.count({ where });
+  const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const page = Math.min(pages, Math.max(1, Math.trunc(Number(one(query.page))) || 1));
+  const words = await prisma.vocabulary.findMany({
+    where,
+    orderBy: { id: "asc" },
+    skip: (page - 1) * PAGE_SIZE,
+    take: PAGE_SIZE,
+    include: { progress: { where: { userId: user.id }, select: { status: true } } },
   });
 
-  return (
-    <div className="space-y-6">
-      <section className="relative overflow-hidden rounded-3xl border border-black/10 bg-white p-8 shadow-xs dark:border-white/10 dark:bg-[#161B22]">
-        <div className="pointer-events-none absolute -right-6 -top-12 font-serif text-[12rem] leading-none text-[var(--color-vermillion)]/5 dark:text-[var(--color-vermillion)]/10">
-          語
-        </div>
-        <div className="relative">
-          <p className="text-sm font-semibold uppercase tracking-widest text-[var(--color-vermillion)]">
-            JLPT {label}
-          </p>
-          <h2 className="mt-3 text-4xl font-bold tracking-tight text-[#1A1A1A] dark:text-[#F0F4F8]">
-            {label} Vocabulary
-          </h2>
-          <p className="mt-4 text-[#6B6B6B] dark:text-[#94A3B8]">
-            {words.length} core vocabulary words loaded from database. Click status badges to cycle: Not learned → Learning → Mastered.
-          </p>
-        </div>
-      </section>
+  const link = (change: { show?: string; page?: number }) => {
+    const next = new URLSearchParams();
+    if (search) next.set("q", search);
+    if ((change.show ?? show) !== "all") next.set("show", change.show ?? show);
+    if (change.page && change.page > 1) next.set("page", String(change.page));
+    const text = next.toString();
+    return `/${slug}/vocabulary${text ? `?${text}` : ""}`;
+  };
 
+  return (
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-col gap-2">
+        <BackLink href={`/${slug}`}>Back to {label}</BackLink>
+        <PageHeading intro={`Mark the words you already know and they count towards ${label}.`}>{label} words</PageHeading>
+      </div>
+      <Form action={`/${slug}/vocabulary`} className="flex flex-wrap items-end gap-3">
+        <label className="flex min-w-0 flex-1 basis-64 flex-col gap-1.5 font-bold">
+          Search
+          <input
+            type="search"
+            name="q"
+            defaultValue={search}
+            placeholder="みず, 水 or water"
+            className="min-h-13 rounded-md border-[1.5px] border-muted bg-paper px-3.5 text-[17px] font-medium placeholder:text-muted"
+          />
+        </label>
+        {show !== "all" && <input type="hidden" name="show" value={show} />}
+        <Button type="submit" variant="second">
+          Search
+        </Button>
+      </Form>
+      <SegmentedLinks
+        label="Which words to show"
+        items={FILTERS.map((filter) => ({ label: filter.label, href: link({ show: filter.value }) }))}
+        current={link({ show })}
+      />
+      <p role="status">
+        {total} {total === 1 ? "word" : "words"}
+        {search && ` for “${search}”`}
+      </p>
       {words.length > 0 ? (
-        <VocabTable words={words} progressMap={progressMap} />
+        <ul className="border-b-[1.5px] border-line">
+          {words.map((word) => (
+            <WordRow key={word.id} word={word}>
+              <StatusPicker
+                compact
+                target={{ kind: "vocab", id: word.id, level: label }}
+                name={word.word}
+                initial={(word.progress[0]?.status as Marked) ?? "unlearned"}
+              />
+            </WordRow>
+          ))}
+        </ul>
       ) : (
-        <div className="rounded-3xl border border-black/10 bg-white p-12 text-center text-[#6B6B6B] dark:border-white/10 dark:bg-[#161B22] dark:text-[#94A3B8]">
-          No vocabulary words found for {label}.
-        </div>
+        <Notice
+          picture={<Tama pose="sit" decorative />}
+          title={search ? "No words match" : "Nothing here yet"}
+          action={
+            <Button variant="second" href={`/${slug}/vocabulary`}>
+              Show all {label} words
+            </Button>
+          }
+        >
+          {search
+            ? "Try part of the word, its reading in hiragana, or one English word."
+            : "Mark a word as Learning or Known and it will be listed here."}
+        </Notice>
+      )}
+      {pages > 1 && (
+        <nav aria-label="Pages" className="flex items-center justify-between gap-4">
+          {page > 1 ? <Button variant="second" href={link({ page: page - 1 })}>Previous</Button> : <span />}
+          <span>
+            Page {page} of {pages}
+          </span>
+          {page < pages ? <Button variant="second" href={link({ page: page + 1 })}>Next</Button> : <span />}
+        </nav>
       )}
     </div>
   );

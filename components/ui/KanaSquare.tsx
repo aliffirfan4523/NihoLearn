@@ -13,6 +13,7 @@ export function KanaSquare({
   tone = "ink",
   weight = 6,
   upTo,
+  animate = false,
   label = character,
   className,
   children,
@@ -24,6 +25,8 @@ export function KanaSquare({
   weight?: number;
   /** Draw only the first strokes in ink and the rest as a pale guide. */
   upTo?: number;
+  /** Draw the strokes one after another over a pale guide. */
+  animate?: boolean;
   label?: string;
   className?: string;
   /** Extra SVG drawn on top, such as a mark. */
@@ -39,10 +42,18 @@ export function KanaSquare({
       <path d="M54.5 0V109M0 54.5H109" stroke="var(--line)" strokeWidth={0.7} strokeDasharray="3 3" />
       {strokes ? (
         <g fill="none" strokeWidth={weight} strokeLinecap="round" strokeLinejoin="round">
-          {upTo !== undefined &&
-            strokes.slice(upTo).map((d) => <path key={d} d={d} stroke="var(--guide)" />)}
-          {strokes.slice(0, upTo).map((d) => (
-            <path key={d} d={d} stroke={TONES[tone]} />
+          {(animate ? strokes : upTo === undefined ? [] : strokes.slice(upTo)).map((d, i) => (
+            <path key={i} d={d} stroke="var(--guide)" />
+          ))}
+          {strokes.slice(0, upTo).map((d, i) => (
+            <path
+              key={i}
+              d={d}
+              stroke={TONES[tone]}
+              pathLength={animate ? 1 : undefined}
+              className={animate ? "mark-draw" : undefined}
+              style={animate ? { animationDelay: `${0.3 + i * 0.6}s` } : undefined}
+            />
           ))}
         </g>
       ) : (
