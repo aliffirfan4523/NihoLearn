@@ -1,6 +1,6 @@
 import type { ShopArtId } from "@/lib/street/pixels";
 import { readingOf, ROOM_THINGS, type Thing } from "@/lib/street/rooms";
-import { ALL_SHOPS, STREETS, streetOf, type StreetId } from "@/lib/street/shops";
+import { ALL_SHOPS, STREETS, type StreetId } from "@/lib/street/shops";
 
 /** The townspeople on the three streets, and the small jobs they have for Tama. The Japanese still needs a fluent speaker's check. */
 
@@ -91,5 +91,3 @@ export const lettersBefore = (person: Person): string => {
   return shops[Math.max(0, first - 2)].letters.join("");
 };
 
-/** The street a wanted thing is on. */
-export const streetOfWord = (word: string): StreetId => streetOf(findThing(word)!.house);

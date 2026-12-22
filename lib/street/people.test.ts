@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { MONEY, sayPrice } from "@/lib/practice/till";
-import { askable, askFor, findThing, lettersBefore, nextWant, PEOPLE, personOf, streetOfWord } from "./people";
+import { askable, askFor, findThing, lettersBefore, nextWant, PEOPLE, personOf } from "./people";
 import { dealTalk, HOSTS, readingTalk, shopPrices, TURNS } from "./neighbours";
 import type { ShopArtId } from "./pixels";
-import { HIRAGANA_SHOPS, STREET_IDS, STREETS } from "./shops";
+import { HIRAGANA_SHOPS, STREET_IDS, streetOf, STREETS } from "./shops";
 import { MAPS } from "./street-map";
 
 const houses = (open: number) => HIRAGANA_SHOPS.map(({ id }, i) => ({ id, open: i < open }));
@@ -12,7 +12,7 @@ describe("townspeople", () => {
   it("ask only for things that are in a house, and no two for the same one", () => {
     const wants = PEOPLE.flatMap((p) => p.wants);
     expect(new Set(wants).size).toBe(wants.length);
-    for (const { street, wants } of PEOPLE) for (const word of wants) expect(findThing(word) && streetOfWord(word), word).toBe(street);
+    for (const { street, wants } of PEOPLE) for (const word of wants) expect(streetOf(findThing(word)!.house), word).toBe(street);
   });
 
   it("stand clear of doors and crates", () => {
