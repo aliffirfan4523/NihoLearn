@@ -8,7 +8,7 @@ import type { WalkHouse } from "@/components/street/walk/houses";
 import { Room } from "@/components/street/walk/Room";
 import { HousesPanel } from "@/components/street/walk/HousesPanel";
 import { roomSpots, streetSpots, type Spot } from "@/components/street/walk/spots";
-import { fillScreen, PlayScreen } from "@/components/street/walk/PlayScreen";
+import { fillScreen, PlayScreen, useSideways } from "@/components/street/walk/PlayScreen";
 import { Stage, type Did } from "@/components/street/walk/Stage";
 import { LESSONS, saveTutorial, Tutorial, useTutorialDone, type Lesson } from "@/components/street/walk/Tutorial";
 import { playJapaneseAudio } from "@/lib/audio";
@@ -33,7 +33,16 @@ export function Walk({ houses, start, title, sky, distance, street, list }: {
   // Coming out again, Tama stands at the door she went in by.
   const [last, setLast] = useState<{ place: string | null; door: string | null; moved: boolean }>({ place: house?.id ?? null, door: house?.id ?? null, moved: false });
   const place = house?.id ?? null;
-  const [play, setPlay] = useState(false);
+  // Turning a phone sideways is enough to play. Leaving holds until it is turned back.
+  const sideways = useSideways();
+  const [pressed, setPressed] = useState(false);
+  const [left, setLeft] = useState(false);
+  if (left && !sideways) setLeft(false);
+  const play = pressed || (sideways && !left);
+  const leave = () => {
+    setPressed(false);
+    setLeft(sideways);
+  };
   const [step, setStep] = useState(0);
   const learning = !useTutorialDone();
   const lesson = LESSONS[step];
@@ -59,14 +68,14 @@ export function Walk({ houses, start, title, sky, distance, street, list }: {
   const overlay = (
     <>
       {learning && <Tutorial lesson={lesson} touch={play} />}
-      {!play && <PlayPrompt start={() => { setPlay(true); void fillScreen(); }} />}
+      {!play && <PlayPrompt start={() => { setPressed(true); void fillScreen({ lock: true }); }} />}
     </>
   );
   const buttons = (
     <>
         {!play && !house && <HousesPanel>{list}</HousesPanel>}
         {!learning && <CornerButton label="How to play" className={play ? "" : "walk-help"} onClick={() => { setStep(house ? LESSONS.indexOf("look") : 0); saveTutorial(false); }}>?</CornerButton>}
-        {play && <CornerButton label="Leave the full screen" onClick={() => setPlay(false)}>{"\u00d7"}</CornerButton>}
+        {play && <CornerButton label="Leave the full screen" onClick={leave}>{"\u00d7"}</CornerButton>}
     </>
   );
   const shared = { houses, act, did, play, arrived: last.moved || play, overlay, children: buttons };
@@ -106,7 +115,7 @@ export function Walk({ houses, start, title, sky, distance, street, list }: {
       world={street}
     />
   );
-  return play ? <PlayScreen close={() => setPlay(false)}>{stage}</PlayScreen> : stage;
+  return play ? <PlayScreen opened={pressed} close={leave}>{stage}</PlayScreen> : stage;
 }
 
 /** On a phone: turn it sideways and play. */

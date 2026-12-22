@@ -109,10 +109,10 @@ export function Stage({ ground, view, tallView, depth, startX, spots, act, arriv
       const spot = nearest(now.cat.x);
       if (!note.current || !spot) return;
       const { offsetWidth: width, offsetHeight: height } = note.current;
-      // On a phone the tutorial holds the left corner.
-      const corner = play ? box.querySelector<HTMLElement>("[data-tutorial]") : null;
-      const from = corner ? corner.offsetLeft + corner.offsetWidth + 14 : 10;
       const top = Math.max(10, worldLayer.current!.offsetTop + Math.min(spot.top, now.cat.y - CAT_HEIGHT) * unit - height - 10);
+      // On a phone the tutorial or the Play button may hold the left corner.
+      const corner = box.querySelector<HTMLElement>(play ? "[data-tutorial]" : ".walk-prompt");
+      const from = corner && corner.offsetTop < top + height && top < corner.offsetTop + corner.offsetHeight ? corner.offsetLeft + corner.offsetWidth + 14 : 10;
       // The map and the buttons beside it hold the right one.
       const held = box.querySelector<HTMLElement>("[data-corner]")!;
       const to = top < held.offsetTop + held.offsetHeight ? held.offsetLeft : box.clientWidth;

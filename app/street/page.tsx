@@ -13,9 +13,9 @@ export default async function StreetPage() {
   const user = await requireUser();
   const street = buildStreet(await getWrittenRows(user.id));
 
-  // The street is the whole page, so it takes back the room the page keeps under its last line.
+  // The street is the whole page, so it takes back the room the page keeps under its last line, except for the menu on phones.
   return (
-    <div className="-mb-32 lg:-mb-14">
+    <div className="-mb-[calc(62px-env(safe-area-inset-bottom,0px))] lg:-mb-14">
       <Street street={street} title={<Sign>Your street</Sign>} />
     </div>
   );

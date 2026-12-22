@@ -48,7 +48,7 @@ export function Tutorial({ lesson, touch }: { lesson: Lesson; touch: boolean }) 
   const { keys, touch: fingers, caps } = WORDS[lesson];
   const last = lesson === "look";
   return (
-    <div data-tutorial className={`px absolute flex bg-sheet px-4 py-2.5 ${touch ? "top-4 left-5 w-44 flex-col items-start" : "walk-key-hint bottom-4 left-1/2 w-max max-w-[calc(100%-40px)] -translate-x-1/2 items-center gap-4"}`}>
+    <div data-tutorial className={`px absolute flex bg-sheet px-4 py-2.5 ${touch ? "walk-lesson top-4 left-5 w-44 flex-col items-start" : "walk-key-hint bottom-4 left-1/2 w-max max-w-[calc(100%-40px)] -translate-x-1/2 items-center gap-4"}`}>
       {!touch && caps.length > 0 && (
         <span aria-hidden className="flex gap-2">
           {caps.map((cap) => <kbd key={cap} className="px-key flex h-10 min-w-10 items-center justify-center bg-gold px-2 pb-1.5 font-sans text-[16px] font-black text-cocoa">{cap}</kbd>)}
