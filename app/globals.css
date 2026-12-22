@@ -6,39 +6,47 @@
    Use these through Tailwind: bg-paper, text-ink, border-line and so on.
    --mark is only for the teacher's red marks and mistakes. */
 :root {
-  --paper: #FFFFFF;
+  --paper: #D5C4FB;
   --sheet: #FFFFFF;
   --ink: #2A1C18;
-  --muted: #66564F;
-  --line: #BCA9D6;
-  --tint: #EDE7F8;
+  --muted: #57433B;
+  --line: #A98BEB;
+  --tint: #EFE7FF;
   --main: #4B2A20;
   --main-hover: #321A12;
   --on-main: #FFFFFF;
-  --start: #FF9A7B;
+  --start: #FF7F5C;
   --on-start: #2A1C18;
   --mark: #B5203C;
   --mark-text: #B5203C;
-  --guide: #DFD5F2;
+  --guide: #D8C9FA;
   --stroke-right: #7657B8;
   --mark-soft: #FBE6EA;
   --start-soft: #FFE3D8;      /* a letter still being learned */
-  --letter-soft: #7B6B8E;     /* a letter not started */
+  --letter-soft: #6F55A8;     /* a letter not started */
   --right: #5F4B8B;           /* a correct answer, where a red circle does not fit */
   --right-soft: #EDE7F8;
   --nav: #4B2A20;
   --cocoa: #4B2A20;           /* the same day and night: text on white, inside the menu */
   --on-cocoa: #FFFFFF;
-  --focus: #C2502C;           /* 3:1 on paper and on cocoa */
+  --focus: #2A1C18;
+  --edge: #2A1C18;            /* the line around keys and panels */
+  --gold: #FFB938;
+  --pink: #FFC2CF;
+  --scene-sky-1: #A98BEB; --scene-sky-2: #C3ADF7; --scene-sky-3: #E0D2FF; --scene-sky-4: #FFE0D2;
+  --scene-far: #8D70D6; --scene-snow: #FFFFFF; --scene-sun: #FF7F5C; --scene-hill: #7657B8;
+  --scene-road: #C9B2A4; --scene-stones: #E4D5CA; --scene-kerb: #7A4B3A;
+  --ground-1: #C6B0F8; --ground-2: #FFB48F; --ground-3: #3A2A78;
+  --road: #FFF3DC; --road-dot: #E6CDB4;
 }
 
 .dark {
-  --paper: #1A100D;
-  --sheet: #281A15;
+  --paper: #1E1440;
+  --sheet: #2F2264;
   --ink: #FBF5F0;
-  --muted: #CDBDB4;
-  --line: #77564A;
-  --tint: #42291F;
+  --muted: #CFC3EE;
+  --line: #6A55B4;
+  --tint: #3E2F80;
   --main: #FF9A7B;
   --main-hover: #FFC6B2;
   --on-main: #2A1C18;
@@ -46,15 +54,23 @@
   --on-start: #2A1C18;
   --mark: #FF8398;
   --mark-text: #FFA9B7;
-  --guide: #453A66;
+  --guide: #54429A;
   --stroke-right: #BCA6F2;
   --mark-soft: #4A1F28;
-  --start-soft: #5A2F20;
-  --letter-soft: #AE95C9;
+  --start-soft: #6B3650;
+  --letter-soft: #B7A2F0;
   --right: #C9B8F0;
-  --right-soft: #3B2C48;
-  --nav: #281A15;
-  --focus: #FF9A7B;
+  --right-soft: #3E2F80;
+  --nav: #150C33;
+  --focus: #FFB938;
+  --edge: #0C0622;
+  --gold: #FFB938;
+  --pink: #7A3B5E;
+  --scene-sky-1: #150C33; --scene-sky-2: #241850; --scene-sky-3: #3A2A78; --scene-sky-4: #6A4596;
+  --scene-far: #2F2264; --scene-snow: #B7A2F0; --scene-sun: #FFF3DC; --scene-hill: #1B1140;
+  --scene-road: #4A3A7E; --scene-stones: #6A55B4; --scene-kerb: #150C33;
+  --ground-1: #2A1D5C; --ground-2: #4A2350; --ground-3: #150C33;
+  --road: #6A55B4; --road-dot: #8D78D8;
 }
 
 @theme inline {
@@ -81,6 +97,10 @@
   --color-nav: var(--nav);
   --color-cocoa: var(--cocoa);
   --color-on-cocoa: var(--on-cocoa);
+  --color-gold: var(--gold);
+  --color-pink: var(--pink);
+  --color-edge: var(--edge);
+  --font-sign: "Dela Gothic One", "Zen Kaku Gothic New", sans-serif;
   --font-sans: "Zen Kaku Gothic New", "Hiragino Sans", "Noto Sans JP", Meiryo, system-ui, sans-serif;
   --font-kana: "Klee One", "Zen Kaku Gothic New", cursive;
 }
@@ -105,6 +125,27 @@
     outline: 3px solid var(--focus);
     outline-offset: 2px;
   }
+}
+
+/* ── Pixel panels and keys ── a line on four sides leaves stepped corners. */
+@layer components {
+  .px {
+    box-shadow: 0 -3px 0 var(--edge), 0 3px 0 var(--edge), -3px 0 0 var(--edge), 3px 0 0 var(--edge);
+  }
+  .px-raised {
+    box-shadow: 0 -3px 0 var(--edge), 0 3px 0 var(--edge), -3px 0 0 var(--edge), 3px 0 0 var(--edge),
+      0 9px 0 -0px var(--edge);
+  }
+  .px-key {
+    --lip: 6px;
+    box-shadow: 0 -3px 0 var(--edge), 0 3px 0 var(--edge), -3px 0 0 var(--edge), 3px 0 0 var(--edge),
+      inset 0 calc(-1 * var(--lip)) 0 rgb(42 28 24 / 0.24), inset 0 3px 0 rgb(255 255 255 / 0.4);
+    transition: translate 80ms, box-shadow 80ms, filter 120ms;
+  }
+  .px-key:hover { filter: brightness(1.05); }
+  .px-key:active { --lip: 0px; translate: 0 4px; }
+  /* Runs to both edges of the page. */
+  .bleed { width: 100cqw; margin-inline: calc(50% - 50cqw); }
 }
 
 /* Settings, Show romaji: hides romaji that only helps with reading. */

@@ -1,5 +1,6 @@
 "use client";
 
+import { BigTama } from "@/components/street/BigTama";
 import { Button } from "@/components/ui/Button";
 import { KanaSquare } from "@/components/ui/KanaSquare";
 import { FlowerMark, RedCircle } from "@/components/ui/Marks";
@@ -46,12 +47,12 @@ export function LessonDone({ outcomes, tomorrow, waiting, unsaved, onPractise, s
 
   return (
     <div className="mx-auto flex max-w-[640px] flex-col gap-7">
-      <FlowerMark label="Lesson finished" animate />
-      <h1 className="text-[32px] leading-[1.15] font-black text-balance md:text-[44px]">{heading(outcomes)}</h1>
+      <div className="flex items-end gap-5"><BigTama pose="happy" className="w-[150px] md:w-[200px]" /><FlowerMark label="Lesson finished" animate /></div>
+      <h1 className="font-sign text-[32px] leading-[1.1] text-balance md:text-[48px]">{heading(outcomes)}</h1>
 
-      <ul className="grid grid-cols-5 sm:grid-cols-8">
+      <ul className="grid grid-cols-5 gap-3 sm:grid-cols-8">
         {outcomes.map(({ item, correct }) => (
-          <li key={item.itemId} className="mb-3 -mr-[1.5px] flex flex-col items-center gap-1.5">
+          <li key={item.itemId} className="mb-1 flex flex-col items-center gap-1.5">
             {item.kind === "kana" ? (
               <KanaSquare character={item.character} weight={7} />
             ) : (

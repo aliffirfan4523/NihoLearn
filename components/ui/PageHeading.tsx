@@ -14,7 +14,7 @@ export function PageHeading({
   return (
     <header className="flex flex-col gap-2">
       <div className="flex items-center justify-between gap-4">
-        <h1 className="text-[32px] leading-[1.15] font-black text-balance lg:text-[44px]">{children}</h1>
+        <h1 className="font-sign text-[34px] leading-[1.1] text-balance lg:text-[52px]">{children}</h1>
         {phoneLink && (
           <Link
             href={phoneLink.href}

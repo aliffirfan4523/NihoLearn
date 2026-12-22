@@ -8,7 +8,7 @@ export function BottomNav({ active }: { active?: NavName }) {
   return (
     <nav
       aria-label="Main"
-      className="fixed inset-x-0 bottom-0 z-40 flex border-t-[1.5px] border-line bg-paper pb-[env(safe-area-inset-bottom)] lg:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 flex gap-1 border-t-[3px] border-edge bg-nav px-2 pb-[env(safe-area-inset-bottom)] lg:hidden"
     >
       {mainNav.map((item) => (
         <Link
@@ -16,8 +16,8 @@ export function BottomNav({ active }: { active?: NavName }) {
           href={item.href}
           aria-current={item.label === active ? "page" : undefined}
           className={cn(
-            "flex min-h-15 flex-1 flex-col items-center justify-center gap-0.5 text-[13px] leading-tight focus-visible:-outline-offset-3",
-            item.label === active ? "bg-tint font-bold text-main" : "text-muted",
+            "flex min-h-[66px] flex-1 flex-col items-center justify-center gap-0.5 text-[13px] leading-tight focus-visible:-outline-offset-3",
+            item.label === active ? "-mt-3 mb-1.5 bg-gold font-black text-cocoa px" : "text-white",
           )}
         >
           <NavIcon name={item.label} />

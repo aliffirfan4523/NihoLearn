@@ -123,3 +123,25 @@
     display: none;
   }
 }
+
+/* The town */
+.dark { --street-sky: #241850; --street-grid: #2f2264; --street-road: #4a3a7e; --street-stones: #6a55b4; --street-unbuilt: #3a2a78; --street-unbuilt-edge: #8d78d8; --street-sign: #241850; --street-sign-letter: #cfc3ee; }
+:root { --street-unbuilt: #efe7ff; --street-unbuilt-edge: #8d70d6; --street-sign-letter: #6f55a8; }
+.town-stars { display: none; }
+.dark .town-stars { display: block; animation: street-glow 5s ease-in-out infinite; }
+.town-train { animation: town-train 16s linear infinite; }
+.town-sway { animation: town-sway 3s ease-in-out infinite; transform-box: fill-box; transform-origin: top center; }
+.tama-bob { animation: tama-breathe 2.4s ease-in-out infinite; transform-box: fill-box; transform-origin: bottom; }
+.tama-wave { animation: tama-wave 1.6s steps(2) infinite; transform-box: fill-box; transform-origin: bottom; }
+.noren-flap { transform-origin: top; animation: noren 4s ease-in-out infinite; }
+.stage-now { animation: stage-hop 1.8s ease-in-out infinite; }
+@keyframes town-train { 0%, 12% { transform: translateX(0); } 70%, 100% { transform: translateX(var(--track)); } }
+@keyframes town-sway { 0%, 100% { transform: rotate(-5deg); } 50% { transform: rotate(5deg); } }
+@keyframes tama-wave { from { transform: translateY(0); } to { transform: translateY(-5px); } }
+@keyframes noren { 0%, 100% { transform: skewX(0); } 50% { transform: skewX(-2.5deg); } }
+@keyframes stage-hop { 0%, 60%, 100% { translate: 0 0; } 30% { translate: 0 -6px; } }
+@media (prefers-reduced-motion: reduce) {
+  .town-stars, .town-train, .town-sway, .tama-bob, .tama-wave, .noren-flap, .stage-now { animation: none; }
+  .town-train { transform: translateX(110px); }
+}
+.road-dots { background: repeating-linear-gradient(to bottom, var(--road-dot) 0 10px, transparent 10px 22px); }

@@ -31,7 +31,7 @@ export function MeetLetter({ letter, onNext }: { letter: Letter; onNext: () => v
     <SplitStep
       square={
         <div className="mx-auto flex max-w-[280px] flex-col gap-2.5 md:max-w-none">
-          <svg role="img" aria-label={`${character}, drawn stroke by stroke`} viewBox="0 0 109 109" className="block aspect-square w-full border-[1.5px] border-line bg-sheet">
+          <svg role="img" aria-label={`${character}, drawn stroke by stroke`} viewBox="0 0 109 109" className="px block aspect-square w-full bg-sheet">
             <path d="M54.5 0V109M0 54.5H109" stroke="var(--line)" strokeWidth={0.7} strokeDasharray="3 3" />
             <g fill="none" strokeWidth={6} strokeLinecap="round" strokeLinejoin="round">
               {paths.map((d) => <path key={d} d={d} stroke="var(--guide)" />)}
@@ -52,7 +52,7 @@ export function MeetLetter({ letter, onNext }: { letter: Letter; onNext: () => v
       }
     >
       <div className="flex items-center gap-5">
-        <h1 className="text-[52px] leading-tight font-black md:text-[64px]">{romaji}</h1>
+        <h1 className="font-sign text-[52px] leading-tight md:text-[72px]">{romaji}</h1>
         <SoundButton text={character} />
       </div>
       {hint && (
@@ -95,7 +95,7 @@ export function TraceLetter({ letter, again, onResult, onNext }: {
       }
     >
       <div className="flex items-center gap-5">
-        <h1 className="text-[40px] leading-tight font-black md:text-[52px]">Trace <span lang="ja">{letter.character}</span></h1>
+        <h1 className="font-sign text-[40px] leading-tight md:text-[56px]">Trace <span lang="ja">{letter.character}</span></h1>
         <SoundButton text={letter.character} />
       </div>
       <p className="text-[17px] leading-relaxed">
@@ -136,7 +136,7 @@ export function WriteLetter({ letter, today, isCheck, onResult, onNext }: {
       <div className="flex flex-col gap-2">
         <p className="text-[17px]">Write from memory, in {letter.script}</p>
         <div className="flex items-center gap-5">
-          <h1 className="text-[52px] leading-tight font-black md:text-[64px]">{letter.romaji}</h1>
+          <h1 className="font-sign text-[52px] leading-tight md:text-[72px]">{letter.romaji}</h1>
           <SoundButton text={letter.character} />
         </div>
         <p className="text-base text-muted">
