@@ -142,7 +142,7 @@ function Play({ back, round, best, onResult, onEnd }: { back: Back; round: numbe
 const NOTE = { 10_000: "bg-[#E9CDA4]", 5_000: "bg-[#DCCEFC]", 1_000: "bg-[#BFD8EE]" } as Record<Money, string>;
 
 /** A note or a coin. */
-function Piece({ money, label, small = false, ...props }: { money: Money; label: string; /** On the tray. */ small?: boolean; disabled: boolean; onClick: () => void }) {
+export function Piece({ money, label, small = false, ...props }: { money: Money; label: string; /** On the tray. */ small?: boolean; disabled: boolean; onClick: () => void }) {
   if (isNote(money)) {
     return (
       <button type="button" aria-label={label} {...props} className={cn("flex items-center justify-center px-key pb-1 font-black text-cocoa", small ? "h-11 px-2.5" : "h-13 px-4 text-lg", NOTE[money])}>

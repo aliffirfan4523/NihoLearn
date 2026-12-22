@@ -3,6 +3,7 @@ import { unauthorized } from "@/lib/api";
 import { getCurrentUser, getSupabaseServer } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { DELETE_WORD } from "@/lib/settings";
+import { getTownSave } from "@/lib/street/save-server";
 
 /** Everything stored about the learner, as a file. */
 export async function GET() {
@@ -21,7 +22,7 @@ export async function GET() {
       studySessions: true,
     },
   });
-  return new NextResponse(JSON.stringify(data, null, 2), {
+  return new NextResponse(JSON.stringify({ ...data, town: await getTownSave(user.id) }, null, 2), {
     headers: {
       "Content-Type": "application/json; charset=utf-8",
       "Content-Disposition": 'attachment; filename="niholearn-data.json"',
