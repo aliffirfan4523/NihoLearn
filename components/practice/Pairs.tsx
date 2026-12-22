@@ -1,0 +1,107 @@
+"use client";
+
+import { useState } from "react";
+import { logPractice } from "@/components/practice/log-practice";
+import type { Back } from "@/components/practice/PracticeFrame";
+import { RoundSummary } from "@/components/practice/RoundSummary";
+import { Button } from "@/components/ui/Button";
+import { Segmented } from "@/components/ui/Segmented";
+import { deal, isFinished, turn, type Pair, type PairGame } from "@/lib/practice/pairs";
+import { useStudyTimer } from "@/lib/use-study-timer";
+import { cn } from "@/lib/utils";
+
+type Kind = "letters" | "words";
+
+/** `best` is the fewest turns so far, or null. */
+export function Pairs({ letters, words, startWith, best, back }: { letters: Pair[]; words: Pair[]; startWith: Kind; best: number | null; back: Back }) {
+  const [kind, setKind] = useState<Kind>(startWith);
+  const [record, setRecord] = useState(best);
+  const [game, setGame] = useState<PairGame | null>(null);
+  const studiedMinutes = useStudyTimer();
+  const [beaten, setBeaten] = useState(false);
+
+  if (!game) {
+    return (
+      <div className="flex flex-col items-start gap-4">
+        {letters.length > 0 && words.length > 0 && (
+          <Segmented label="What to match" options={[{ label: "Letters", value: "letters" }, { label: "Words", value: "words" }]} value={kind} onChange={setKind} />
+        )}
+        {record !== null && <p className="text-[17px]">Your best: <strong>{record} turns</strong></p>}
+        <Button onClick={() => { setBeaten(false); setGame(deal(kind === "letters" ? letters : words)); }}>Start</Button>
+      </div>
+    );
+  }
+
+  const all = game.cards.length / 2;
+  if (isFinished(game)) {
+    return (
+      <RoundSummary
+        heading={`All ${all} pairs in ${game.turns} turns`}
+        best={beaten ? "Your best so far." : record !== null ? `Your best is ${record} turns.` : undefined}
+        right={all}
+        total={game.turns}
+        toReview={game.cards.filter((c) => c.side === "japanese").map(({ pair }) => `${pair.japanese}${pair.reading ? ` (${pair.reading})` : ""} is ${pair.latin}.`)}
+        reviewTitle="What you matched"
+        onAgain={() => setGame(null)}
+        back={back}
+      />
+    );
+  }
+
+  function pick(place: number) {
+    const next = turn(game!, place);
+    setGame(next);
+    if (!isFinished(next)) return;
+    logPractice({ activity: "pairs", minutes: studiedMinutes(), right: all, total: next.turns });
+    setBeaten(record !== null && next.turns < record);
+    setRecord(Math.min(record ?? next.turns, next.turns));
+  }
+
+  const [first, second] = game.open.map((place) => game.cards[place].pair);
+  return (
+    <div className="flex max-w-[560px] flex-col gap-3.5">
+      <div className="flex items-center justify-between gap-4 text-lg font-bold">
+        <button type="button" onClick={() => setGame(null)} className="min-h-11 text-base text-main underline underline-offset-4">Stop</button>
+        <span>{game.found.length} of {all} pairs</span>
+        <span>{game.turns} {game.turns === 1 ? "turn" : "turns"}</span>
+      </div>
+      <ul className="grid grid-cols-3 gap-2.5 sm:grid-cols-4">
+        {game.cards.map(({ pair, side }, place) => {
+          const found = game.found.includes(pair.id);
+          const up = found || game.open.includes(place);
+          const japanese = side === "japanese";
+          return (
+            <li key={place}>
+              <button
+                type="button"
+                aria-label={up ? undefined : `Card ${place + 1}, face down`}
+                aria-disabled={found || undefined}
+                onClick={() => pick(place)}
+                className={cn(
+                  "flex aspect-square w-full flex-col items-center justify-center overflow-hidden rounded-[10px] border-[1.5px] p-1.5 text-center leading-tight",
+                  !up && "border-main bg-main hover:opacity-90",
+                  up && !found && "border-main bg-sheet",
+                  found && "border-line bg-tint",
+                )}
+              >
+                {!up && (
+                  // The back of a playing card: one frame, printed inside the edge.
+                  <span aria-hidden className="size-full rounded-[5px] border-[1.5px] border-current text-on-main opacity-60" />
+                )}
+                {up && (japanese ? (
+                  <span lang="ja" className="flex flex-col gap-1 font-kana font-semibold">
+                    <span className={pair.japanese.length > 3 ? "text-xl" : "text-3xl"}>{pair.japanese}</span>
+                    {pair.reading && <span className="text-sm">{pair.reading}</span>}
+                  </span>
+                ) : (
+                  <span className={cn("line-clamp-4 font-bold break-words", pair.latin.length <= 4 ? "text-2xl" : "text-[15px]")}>{pair.latin}</span>
+                ))}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+      <p role="status" className="min-h-7 text-[17px]">{second ? `${first.id === second.id ? "" : "Not a pair. "}Turn over another card.` : ""}</p>
+    </div>
+  );
+}

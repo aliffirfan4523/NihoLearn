@@ -64,6 +64,8 @@ export default async function StagePage({ params }: Props) {
         <ul className="border-b-[1.5px] border-line">
           {talk && <Row title={talk.title} detail="A conversation to listen to and repeat" href={`/practice/shadowing?lines=${talk.id}`} action="Listen" />}
           {story && <Row title={story.titleEnglish} detail={tokensText(story.title)} detailJapanese href={`/stories/${story.id}`} action="Read" />}
+          {stage.letters && <Row title="Missing stroke" detail="Only this stage's letters" href={`/practice/missing-stroke?stage=${stage.number}`} action="Play" />}
+          <Row title="Pairs" detail={stage.letters ? "Only this stage's letters and words" : "Only this stage's words"} href={`/practice/pairs?stage=${stage.number}`} action="Play" />
           <Row title="Falling words" detail={stage.letters ? "Only this stage's letters and words" : "Only this stage's words"} href={`/practice/falling-words?stage=${stage.number}`} action="Play" />
         </ul>
       </section>

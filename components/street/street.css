@@ -145,3 +145,11 @@
   .town-train { transform: translateX(110px); }
 }
 .road-dots { background: repeating-linear-gradient(to bottom, var(--road-dot) 0 10px, transparent 10px 22px); }
+
+/* Touch and hover: the picture on a key hops. */
+.hop:hover .hop-up, .hop:focus-visible .hop-up { animation: hop 0.5s ease-out; }
+.rays { animation: street-turn 90s linear infinite; }
+.awning { transform-box: fill-box; transform-origin: top; animation: awning 5s ease-in-out infinite; }
+@keyframes hop { 0%, 100% { translate: 0 0; } 35% { translate: 0 -9px; } 70% { translate: 0 2px; } }
+@keyframes awning { 0%, 60%, 100% { transform: scaleY(1); } 75% { transform: scaleY(0.93); } 88% { transform: scaleY(1.02); } }
+@media (prefers-reduced-motion: reduce) { .hop:hover .hop-up, .hop:focus-visible .hop-up, .rays, .awning { animation: none; } }

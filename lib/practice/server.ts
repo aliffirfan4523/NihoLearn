@@ -128,8 +128,9 @@ export async function getWordRound(userId: string, level: string, way: WordWay):
   }));
 }
 
-/** Short N5 words, which fit side by side on a phone. */
-export const getGameWords = async () => (await randomWords(300)).filter((w) => firstOf(w.word).length <= 4).slice(0, 120);
+/** Short words, which fit side by side on a phone. */
+export const fitsGame = (w: QuizWord) => firstOf(w.word).length <= 4;
+export const getGameWords = async () => (await randomWords(300)).filter(fitsGame).slice(0, 120);
 
 export async function getKanjiMeaningRound(level: string): Promise<Step[]> {
   const kanji = shuffle(await prisma.kanji.findMany({ where: { jlpt: level }, select: { character: true, meaning: true } }));

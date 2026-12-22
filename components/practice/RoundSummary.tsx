@@ -2,11 +2,12 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
+import { DRILLS, type Back } from "@/components/practice/PracticeFrame";
 import { Button } from "@/components/ui/Button";
 import { RedCircle } from "@/components/ui/Marks";
 
 /** The end of a round: how many were right, what to look at again. */
-export function RoundSummary({ right, total, toReview, toAdd = [], onAgain, actions }: {
+export function RoundSummary({ right, total, toReview, toAdd = [], onAgain, back = DRILLS, actions, heading, best, reviewTitle = "Look at these again" }: {
   right: number;
   total: number;
   /** What was missed, each as one line. */
@@ -15,19 +16,28 @@ export function RoundSummary({ right, total, toReview, toAdd = [], onAgain, acti
   toAdd?: { itemId: string; text: string }[];
   /** Starts again in the page. Without it, a new round is loaded. */
   onAgain?: () => void;
+  /** Where the second button leads. */
+  back?: Back;
+  /** Says how it went, when "3 of 5 right" does not fit the game. */
+  heading?: string;
+  /** The learner's own best, for games that keep one. */
+  best?: string;
+  /** Above the lines in toReview. */
+  reviewTitle?: string;
   /** Replaces the two buttons at the end. */
   actions?: ReactNode;
 }) {
   const router = useRouter();
   const [loading, startLoading] = useTransition();
-  const heading = useRef<HTMLHeadingElement>(null);
-  useEffect(() => heading.current?.focus(), []);
+  const title = useRef<HTMLHeadingElement>(null);
+  useEffect(() => title.current?.focus(), []);
 
   return (
     <section className="flex max-w-[560px] flex-col gap-5">
-      <h2 ref={heading} tabIndex={-1} className="text-2xl font-bold outline-none">
-        {right} of {total} right
+      <h2 ref={title} tabIndex={-1} className="text-2xl font-bold outline-none">
+        {heading ?? `${right} of ${total} right`}
       </h2>
+      {best && <p className="text-[17px]">{best}</p>}
       {right > 0 && (
         <div aria-hidden className="flex flex-wrap gap-2">
           {Array.from({ length: Math.min(right, 30) }, (_, i) => (
@@ -37,7 +47,7 @@ export function RoundSummary({ right, total, toReview, toAdd = [], onAgain, acti
       )}
       {toReview.length > 0 && (
         <div className="flex flex-col gap-2">
-          <h3 className="text-lg font-bold">Look at these again</h3>
+          <h3 className="text-lg font-bold">{reviewTitle}</h3>
           <ul className="border-b-[1.5px] border-line">
             {toReview.map((line, i) => (
               <li key={i} className="border-t-[1.5px] border-line py-2.5">
@@ -52,8 +62,8 @@ export function RoundSummary({ right, total, toReview, toAdd = [], onAgain, acti
         <Button disabled={loading} onClick={onAgain ?? (() => startLoading(() => router.refresh()))}>
           {loading ? "Loading" : "Go again"}
         </Button>
-        <Button variant="second" href="/practice">
-          Back to practice
+        <Button variant="second" href={back.href}>
+          {back.label}
         </Button>
       </div>}
     </section>

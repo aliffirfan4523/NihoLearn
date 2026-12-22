@@ -1,16 +1,24 @@
 import type { ReactNode } from "react";
 import { BackLink } from "@/components/learn/BackLink";
 
+/** Where a page leads back to. */
+export interface Back {
+  href: string;
+  label: string;
+}
+
+export const DRILLS: Back = { href: "/practice?show=drills", label: "Back to practice" };
+
 /** Heading and way out for one practice mode. */
 export function PracticeFrame({
   title,
   intro,
-  back = { href: "/practice", label: "Back to practice" },
+  back = DRILLS,
   children,
 }: {
   title: string;
   intro?: ReactNode;
-  back?: { href: string; label: string };
+  back?: Back;
   children: ReactNode;
 }) {
   return (

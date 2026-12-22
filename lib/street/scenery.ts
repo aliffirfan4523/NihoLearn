@@ -233,6 +233,23 @@ const GAME_ART = {
     g.rect(2, 2, 6, 5, CORAL).rect(12, 6, 6, 5, GOLD).rect(4, 11, 6, 5, WISTERIA).outline(INK);
     g.rect(4, 0, 1, 1, WHITE).rect(14, 2, 1, 2, WHITE).rect(6, 9, 1, 1, WHITE).rect(1, 18, 18, 2, COCOA);
   },
+  missing: (g) => {
+    g.rect(2, 2, 16, 16, CREAM).outline(INK).rect(5, 5, 10, 2, INK).rect(9, 4, 2, 11, INK);
+    for (const [x, y] of [[4, 14], [6, 12], [12, 10], [14, 12], [15, 14]]) g.rect(x, y, 2, 1, CORAL);
+  },
+  pairs: (g) => {
+    g.rect(1, 3, 8, 13, CORAL).rect(11, 3, 8, 13, CORAL).outline(INK).rect(3, 5, 4, 9, WHITE).rect(13, 5, 4, 9, WHITE);
+    for (const x of [3, 13]) g.art(x, 8, ["r.r.", "rrr.", ".r.."], { r: RED });
+  },
+  shiritori: (g) => {
+    g.rect(1, 2, 11, 7, WHITE).rect(3, 9, 2, 2, WHITE).rect(8, 10, 11, 7, WISTERIA).rect(15, 17, 2, 2, WISTERIA).outline(INK);
+    g.rect(3, 4, 3, 3, INK).rect(8, 4, 2, 3, CORAL).rect(10, 12, 2, 3, CORAL).rect(14, 12, 3, 3, WHITE);
+  },
+  till: (g) => {
+    g.rect(5, 2, 9, 5, DARK_WISTERIA).rect(2, 8, 16, 6, WISTERIA).rect(1, 14, 18, 4, DARK_WOOD).outline(INK).rect(6, 3, 7, 3, CREAM).rect(11, 4, 1, 1, INK);
+    for (const x of [4, 7, 10, 13]) g.rect(x, 9, 2, 1, WHITE).rect(x, 11, 2, 1, GOLD);
+    g.rect(8, 15, 4, 1, GOLD);
+  },
 } satisfies Record<string, (g: PixelGrid) => void>;
 
 export type GameArt = keyof typeof GAME_ART;
