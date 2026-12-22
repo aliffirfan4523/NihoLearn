@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>NihoLearn handwriting test</title>
+<meta name="claude:search" content="A handwriting test for the NihoLearn kana stroke checker. A tester picks a number from 1 to 5, traces and copies about 19 Japanese letters on a phone, then copies a short result to pass on. Brown, lilac and coral, with one large writing square.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#4B2A20,#1A100D);--on:#fff;--sheet:light-dark(#fff,#281A15);--ink:light-dark(#2A1C18,#FBF5F0);--line:light-dark(#BCA9D6,#77564A);--guide:light-dark(#DFD5F2,#453A66);--stroke:light-dark(#A98FD6,#BCA6F2)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--on);font:500 17px/1.5 'Zen Kaku Gothic New',system-ui,sans-serif}
+main{max-width:480px;margin:auto;padding:20px 16px 32px;display:grid;gap:16px}
+h1{font-size:32px;line-height:1.1;font-weight:900;margin:0;text-wrap:balance}
+p,ul{margin:0}
+[hidden]{display:none!important}
+section{display:grid;gap:16px}
+button{font:inherit;font-weight:700;min-height:52px;border-radius:10px;border:1.5px solid currentColor;background:transparent;color:inherit;padding:8px 16px;cursor:pointer}
+button.go{background:#FF9A7B;color:#2A1C18;border-color:#FF9A7B}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible{outline:3px solid #FF9A7B;outline-offset:2px}
+.sets{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}.sets button{font-size:22px;padding:0}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.task{display:flex;gap:14px;align-items:center;min-height:84px;font-size:18px}
+#model{width:84px;flex:none}
+svg{display:block;background:var(--sheet);border:1.5px solid var(--line);fill:none;stroke-linecap:round;stroke-linejoin:round}
+#square{width:100%;aspect-ratio:1;touch-action:none;user-select:none;-webkit-user-select:none;cursor:crosshair}
+.grid{stroke:var(--line);stroke-width:.6;stroke-dasharray:3 3}.guide{stroke:var(--guide);stroke-width:6.5}.now{stroke:var(--stroke);stroke-width:6.5}.ink{stroke:var(--ink);stroke-width:5}.dot{fill:#FF9A7B;stroke:#2A1C18;stroke-width:.9}
+.n{fill:var(--ink);stroke:none;font:700 15px 'Zen Kaku Gothic New',sans-serif}
+table{border-collapse:collapse;width:100%;background:var(--sheet);color:var(--ink)}td{padding:12px;border-bottom:1px solid var(--line)}td:last-child{text-align:right;font-weight:900;white-space:nowrap}
+textarea{width:100%;height:110px;font:14px/1.4 monospace;background:var(--sheet);color:var(--ink);border:1.5px solid var(--line);padding:10px}
+</style>
+</head>
+<body>
+<main>
+<section id="intro">
+<h1>Write a few letters with your finger</h1>
+<p>This checks whether NihoLearn can read real handwriting. You don't need to know Japanese. Write at your normal speed; it doesn't need to be neat.</p>
+<p>Your page sends nothing by itself. At the end you copy a short result and give it to the person who asked you.</p>
+<p><strong>Which tester number were you given?</strong></p>
+<div class="sets" id="sets"></div>
+</section>
+<section id="test" hidden>
+<div class="task"><svg id="model" viewBox="0 0 109 109" role="img" aria-label="Model letter with numbered strokes"></svg><p id="say" role="status"></p></div>
+<svg id="square" viewBox="0 0 109 109" role="img" aria-label="Writing square"></svg>
+<div class="row"><button id="redo">I slipped, redo</button><button id="next" class="go">Next</button></div>
+<p id="where"></p>
+</section>
+<section id="end" hidden>
+<h1>Done, thank you</h1>
+<table><tbody id="score"></tbody></table>
+<button id="copy" class="go">Copy the result</button>
+<p id="copied" role="status">Then paste it to the person who asked you.</p>
+<textarea id="result" readonly aria-label="Result to copy"></textarea>
+</section>
+</main>
+<script>
+/* page.ts goes here */
+</script>
+</body>
+</html>
