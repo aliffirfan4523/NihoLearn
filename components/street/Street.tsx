@@ -78,7 +78,10 @@ function HouseList({ id, street: { next, openCount, shops } }: { id: StreetId; s
         <p className="max-w-[34em] text-[17px] leading-relaxed">
           {openCount === 0 ? none : `${openCount} ${openCount === 1 ? "shop" : "shops"} open. ${some}`}
         </p>
-        <Button variant="second" href="/progress">Progress</Button>
+        <div className="flex flex-wrap gap-3">
+          <Button variant="second" href="/street?home=tama">Tama&apos;s house</Button>
+          <Button variant="second" href="/progress">Progress</Button>
+        </div>
       </div>
       <nav aria-label="Other streets" className="flex flex-wrap gap-x-6">
         {STREET_IDS.filter((other) => other !== id).map((other) => (
