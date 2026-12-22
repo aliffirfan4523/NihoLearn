@@ -110,7 +110,7 @@ for (const [how, size] of Object.entries(SIZES)) {
 }
 
 test("Tama jumps onto a table and falls when it is taken away", async ({ page }) => {
-  await learner(page, { home: { kotatsu: 90, kokeshi: 90 } });
+  await learner(page, { home: { kotatsu: 90 } });
   await page.goto("/street?home=tama");
   await hold(page, "ArrowRight", "heated table");
   const tama = page.getByTestId("tama");
