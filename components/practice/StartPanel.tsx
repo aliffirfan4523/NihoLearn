@@ -7,7 +7,7 @@ export function StartPanel({ children }: { children: ReactNode }) {
   return (
     <section className="px relative max-w-[640px] overflow-hidden bg-gold text-cocoa">
       <Rays x={24} y={22} />
-      <div className="relative flex flex-col items-start gap-5 p-5 pb-36 sm:p-8 sm:pr-56">{children}</div>
+      <div className="relative flex flex-col items-start justify-center gap-5 p-5 pb-36 sm:min-h-[208px] sm:p-8 sm:pr-56">{children}</div>
       <BigTama className="absolute right-1 -bottom-1 w-[148px] sm:w-[210px]" />
     </section>
   );
