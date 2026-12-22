@@ -11,7 +11,7 @@ export default function TermsOfServicePage() {
       <section>
         <h2>1. Terms</h2>
         <p>
-          By accessing the website at https://niholearn.com (or any local or official subdomain
+          By accessing the website at https://niholearn.chiai.my (or any local or official subdomain
           of this service), you agree to be bound by these terms of service, all applicable laws
           and regulations, and agree that you are responsible for compliance with any applicable local laws.
         </p>

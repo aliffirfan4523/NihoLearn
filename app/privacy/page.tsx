@@ -17,7 +17,7 @@ export default function PrivacyPolicyPage() {
         </p>
         <p>
           This policy outlines our practices for collecting, using, and protecting your data as you
-          use our platform at niholearn.com. By joining our community, you&apos;re trusting us with your
+          use our platform at niholearn.chiai.my. By joining our community, you&apos;re trusting us with your
           information, and we take that trust seriously.
         </p>
       </section>
@@ -88,7 +88,8 @@ export default function PrivacyPolicyPage() {
         <p>
           You&apos;re in control of your data. In Settings, under Your data, you can download everything we store or
           delete it. Deleting removes your learning data but keeps your log in. To have the log in removed too, please
-          contact us at support@niholearn.com.
+          <a href="https://github.com/aliffirfan4523/NihoLearn/issues">open an issue on GitHub</a>. Issues are public, so
+          leave out your email address and we will arrange the rest with you.
         </p>
       </section>
     </TextPage>
