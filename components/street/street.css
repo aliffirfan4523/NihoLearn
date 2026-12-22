@@ -1,4 +1,5 @@
-/* The pixel street. Colours change with .dark; everything stops for reduced motion. */
+/* The pixel street. Colours change with .dark; everything stops under .still (lib/store.ts, Movement).
+   Rules for .still are nested, so one switch covers the device's setting and the learner's own. */
 :root {
   --street-sky: #ede7f8;
   --street-grid: #dcd1f0;
@@ -115,7 +116,7 @@
   50% { transform: scaleY(1.05); }
 }
 
-@media (prefers-reduced-motion: reduce) {
+.still {
   .street-cat, .street-legs, .street-cloud, .street-clock-hand, .street-glow, .street-build, .tama-breathe, .tama-yarn {
     animation: none;
   }
@@ -140,7 +141,7 @@
 @keyframes tama-wave { from { transform: translateY(0); } to { transform: translateY(-5px); } }
 @keyframes noren { 0%, 100% { transform: skewX(0); } 50% { transform: skewX(-2.5deg); } }
 @keyframes stage-hop { 0%, 60%, 100% { translate: 0 0; } 30% { translate: 0 -6px; } }
-@media (prefers-reduced-motion: reduce) {
+.still {
   .town-stars, .town-train, .town-sway, .tama-bob, .tama-wave, .noren-flap, .stage-now { animation: none; }
   .town-train { transform: translateX(110px); }
 }
@@ -152,7 +153,7 @@
 .awning { transform-box: fill-box; transform-origin: top; animation: awning 5s ease-in-out infinite; }
 @keyframes hop { 0%, 100% { translate: 0 0; } 35% { translate: 0 -9px; } 70% { translate: 0 2px; } }
 @keyframes awning { 0%, 60%, 100% { transform: scaleY(1); } 75% { transform: scaleY(0.93); } 88% { transform: scaleY(1.02); } }
-@media (prefers-reduced-motion: reduce) { .hop:hover .hop-up, .hop:focus-visible .hop-up, .rays, .awning { animation: none; } }
+.still { .hop:hover .hop-up, .hop:focus-visible .hop-up, .rays, .awning { animation: none; } }
 
 /* Signs, sparks and Tama's moods. */
 .hanging-sign { position: relative; animation: sign-swing 1.6s ease-out both; }
@@ -176,7 +177,7 @@
 @keyframes slip { from { translate: 0 12px; } }
 @keyframes bar-fill { from { transform: scaleX(0); } }
 @keyframes card-flip { from { transform: scaleX(0); } }
-@media (prefers-reduced-motion: reduce) {
+.still {
   .hanging-sign, .tama-jump, .tama-shake, .tama-blink, .slip, .bar-fill, .card-flip { animation: none; }
   .spark { display: none; }
 }
@@ -184,7 +185,7 @@
 .pop-in { animation: pop-in 0.5s 0.1s steps(8) both; }
 .pair-found { animation: tama-jump 0.7s ease-out; }
 @keyframes pop-in { from { transform: scale(0) rotate(-20deg); } 70% { transform: scale(1.15) rotate(4deg); } }
-@media (prefers-reduced-motion: reduce) { .pop-in, .pair-found { animation: none; } }
+.still { .pop-in, .pair-found { animation: none; } }
 
 /* A falling word is a paper lantern. */
 .paper-lantern::before, .paper-lantern::after { content: ""; position: absolute; left: 50%; translate: -50% 0; background: var(--edge); }
@@ -192,4 +193,4 @@
 .paper-lantern::after { bottom: -11px; width: 6px; height: 8px; background: var(--gold); }
 .loading-train { animation: loading-train 2.4s linear infinite; }
 @keyframes loading-train { from { translate: -125px 0; } to { translate: 245px 0; } }
-@media (prefers-reduced-motion: reduce) { .loading-train { animation: none; left: 58px; } }
+.still { .loading-train { animation: none; left: 58px; } }

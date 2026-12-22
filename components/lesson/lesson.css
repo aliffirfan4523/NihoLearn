@@ -11,7 +11,7 @@
   1% { opacity: 1; }
   100% { stroke-dashoffset: 0; opacity: 1; }
 }
-@media (prefers-reduced-motion: reduce) {
+.still {
   .letter-stroke {
     stroke-dashoffset: 0;
     opacity: 1;

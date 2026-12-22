@@ -96,3 +96,49 @@ test("asking for a reset link says the same for any address", async ({ page }) =
   await page.getByRole("button", { name: "Email me a link" }).click();
   await expect(page.getByText("If there is an account for that address")).toBeVisible();
 });
+
+test("movement follows the device until the learner chooses", async ({ page }) => {
+  const train = () => page.locator(".town-train").first().evaluate((el) => getComputedStyle(el).animationName);
+  const choose = async (name: string) => {
+    await page.goto("/settings");
+    await page.getByRole("group", { name: "Movement" }).getByRole("button", { name, exact: true }).click();
+    await page.goto("/street");
+  };
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await signUp(page.request);
+  await page.goto("/street");
+  expect(await train()).toBe("none");
+  await choose("On");
+  expect(await train()).toBe("town-train");
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await choose("Off");
+  expect(await train()).toBe("none");
+  await choose("Auto");
+  expect(await train()).toBe("town-train");
+  // A change on the device counts at once, without a reload.
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect.poll(train).toBe("none");
+});
+
+test("a still town says why, once, and can be set moving", async ({ page, browser, baseURL }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  const note = page.getByRole("region", { name: "Movement" });
+  await expect(note).toContainText("Your device has animations turned off");
+  await note.getByRole("button", { name: "Turn on" }).click();
+  await expect(note).toBeHidden();
+  await signUp(page.request);
+  await page.goto("/");
+  await expect(page.locator(".town-train").first()).toHaveCSS("animation-name", "town-train");
+  await expect(note).toBeHidden();
+
+  // Someone else keeps it still, and is not asked again.
+  const other = await browser.newContext({ baseURL, reducedMotion: "reduce" });
+  const theirs = await other.newPage();
+  await theirs.goto("/");
+  await theirs.getByRole("button", { name: "Keep still" }).click();
+  await theirs.reload();
+  await expect(theirs.locator("html")).toHaveClass(/still/);
+  await expect(theirs.getByRole("region", { name: "Movement" })).toBeHidden();
+  await other.close();
+});
