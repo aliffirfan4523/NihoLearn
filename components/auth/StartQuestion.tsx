@@ -1,0 +1,67 @@
+"use client";
+
+import { useState, type FormEvent } from "react";
+import { useRouter } from "next/navigation";
+import { FormError } from "@/components/auth/AuthForm";
+import { Button } from "@/components/ui/Button";
+import { KanaSquare } from "@/components/ui/KanaSquare";
+import type { StartingPoint } from "@/lib/reviews/lesson";
+import { cn } from "@/lib/utils";
+
+const CHOICES: { value: StartingPoint; character: string; title: string; text: string; profile: object }[] = [
+  { value: "nothing", character: "あ", title: "Nothing yet", text: "Start with あいうえお", profile: { knowsKana: false, japaneseLevel: "Complete Beginner" } },
+  { value: "some", character: "ぬ", title: "Some hiragana", text: "A two-minute check finds your gaps", profile: { knowsKana: false, japaneseLevel: "Some Hiragana" } },
+  { value: "all", character: "日", title: "All kana", text: "Go straight to N5 words", profile: { knowsKana: true } },
+];
+
+export function StartQuestion({ current, first }: { current: StartingPoint; first: boolean }) {
+  const router = useRouter();
+  const [choice, setChoice] = useState(current);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+
+  async function save(event: FormEvent) {
+    event.preventDefault();
+    setSaving(true);
+    setError("");
+    try {
+      const response = await fetch("/api/user/customize", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(CHOICES.find((c) => c.value === choice)!.profile),
+      });
+      if (!response.ok) throw new Error(String(response.status));
+      router.push("/lesson");
+    } catch {
+      setError("Your answer was not saved. Check your connection and try again.");
+      setSaving(false);
+    }
+  }
+
+  return (
+    <form onSubmit={save} className="flex flex-col gap-[18px]">
+      <h1 id="question" className="text-[32px] leading-[1.15] font-black text-balance md:text-[40px]">What can you read today?</h1>
+      <p className="text-[17px] leading-relaxed text-muted">One question, then your {first ? "first" : "next"} lesson. You can change this later.</p>
+      <div role="radiogroup" aria-labelledby="question" className="flex flex-col gap-[18px]">
+        {CHOICES.map(({ value, character, title, text }) => (
+          <label
+            key={value}
+            className={cn(
+              "flex min-h-21 cursor-pointer items-center gap-4 rounded-md border-2 p-3 has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-start",
+              choice === value ? "border-main bg-tint" : "border-line bg-paper hover:bg-tint",
+            )}
+          >
+            <input type="radio" name="start" value={value} checked={choice === value} onChange={() => setChoice(value)} className="sr-only" />
+            <KanaSquare character={character} label="" className="w-15 shrink-0" />
+            <span className="flex flex-col gap-0.5">
+              <span className="text-lg leading-snug font-bold">{title}</span>
+              <span className="text-[15px] leading-snug text-muted">{text}</span>
+            </span>
+          </label>
+        ))}
+      </div>
+      <FormError>{error}</FormError>
+      <Button type="submit" full disabled={saving}>{saving ? "Saving" : `Start my ${first ? "first" : "next"} lesson`}</Button>
+    </form>
+  );
+}

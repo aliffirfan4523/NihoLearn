@@ -1,0 +1,89 @@
+"use client";
+
+import { Button } from "@/components/ui/Button";
+import { KanaSquare } from "@/components/ui/KanaSquare";
+import { FlowerMark, RedCircle } from "@/components/ui/Marks";
+import { missReason, plural } from "@/lib/reviews/copy";
+import type { Unsaved } from "@/components/lesson/useOutbox";
+import type { LessonItem, Letter } from "@/lib/reviews/lesson";
+
+export interface Outcome {
+  item: LessonItem;
+  /** Remembered by the end of the lesson. */
+  correct: boolean;
+  /** Missed on the first try, so it comes back tomorrow. */
+  missed: boolean;
+  isNew: boolean;
+  mistake?: string;
+}
+
+function heading(outcomes: Outcome[]): string {
+  const fresh = outcomes.filter((o) => o.isNew);
+  const group = fresh.length > 0 ? fresh : outcomes;
+  const right = group.filter((o) => o.correct).length;
+  const what = fresh.length > 0 ? "new " : "";
+  if (group.every((o) => o.item.kind === "kana")) {
+    return `You wrote ${right} of ${group.length} ${what}${group.length === 1 ? "letter" : "letters"} from memory`;
+  }
+  return `You remembered ${right} of ${plural(group.length, `${what}${group.every((o) => o.item.kind === "word") ? "word" : "item"}`)}`;
+}
+
+export function LessonDone({ outcomes, tomorrow, waiting, unsaved, onPractise }: {
+  outcomes: Outcome[];
+  /** Items due tomorrow, including the ones from this lesson. */
+  tomorrow: number;
+  /** Due items this lesson had no room for. */
+  waiting: number;
+  unsaved: Unsaved;
+  onPractise: (letter: Letter) => void;
+}) {
+  const fresh = outcomes.filter((o) => o.isNew);
+  const reviews = outcomes.filter((o) => !o.isNew);
+  const missed = outcomes.find((o) => !o.correct) ?? outcomes.find((o) => o.missed);
+  const missedLetter = outcomes.find((o) => !o.correct && o.item.kind === "kana")?.item as Letter | undefined;
+  const name = missed && (missed.item.kind === "kana" ? missed.item.character : missed.item.text);
+
+  return (
+    <div className="mx-auto flex max-w-[640px] flex-col gap-7">
+      <FlowerMark label="Lesson finished" animate />
+      <h1 className="text-[32px] leading-[1.15] font-black text-balance md:text-[44px]">{heading(outcomes)}</h1>
+
+      <ul className="grid grid-cols-5 sm:grid-cols-8">
+        {outcomes.map(({ item, correct }) => (
+          <li key={item.itemId} className="mb-3 -mr-[1.5px] flex flex-col items-center gap-1.5">
+            {item.kind === "kana" ? (
+              <KanaSquare character={item.character} weight={7} />
+            ) : (
+              <span lang="ja" className="flex aspect-square w-full items-center justify-center border-[1.5px] border-line bg-sheet p-1 text-center font-kana text-lg leading-tight font-semibold break-all">{item.text}</span>
+            )}
+            {correct ? <RedCircle label="From memory" animate /> : <span className="text-[15px] font-bold text-mark-text">Again</span>}
+          </li>
+        ))}
+      </ul>
+
+      <div className="flex flex-col gap-3 text-[17px] leading-relaxed">
+        {fresh.length > 0 && reviews.length > 0 && (
+          <p>From earlier days, you remembered {reviews.filter((o) => o.correct).length} of {reviews.length}.</p>
+        )}
+        {missed && (
+          <p><strong><span lang="ja">{name}</span> comes back tomorrow.</strong> {missReason(missed.mistake)}</p>
+        )}
+        {waiting > 0 ? (
+          <p>{plural(waiting, "more item")} {waiting === 1 ? "is" : "are"} still due. They will wait for you.</p>
+        ) : (
+          <p>{tomorrow > 0 ? `Tomorrow: ${plural(tomorrow, "review")}, about ${plural(Math.max(1, Math.round(tomorrow / 4)), "minute")}.` : "Nothing is due tomorrow."}</p>
+        )}
+        {unsaved && (
+          <p role="status" className="border-[1.5px] border-line bg-tint p-4">{unsaved === "offline" ? "You are offline." : "We can't reach our server."} This lesson is kept on this device and will be saved when you reconnect.</p>
+        )}
+      </div>
+
+      <div className="flex flex-col gap-3 sm:flex-row">
+        <Button href="/">Finish</Button>
+        {missedLetter && (
+          <Button variant="second" onClick={() => onPractise(missedLetter)}>Practise <span lang="ja">{missedLetter.character}</span> now</Button>
+        )}
+      </div>
+    </div>
+  );
+}

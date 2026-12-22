@@ -14,8 +14,8 @@ test("a new learner sees empty progress, not made-up numbers", async ({ page }) 
   for (const item of await bars.all()) await expect(item).toHaveAttribute("aria-valuenow", "0");
 
   await page.goto("/n5");
-  await expect(page.getByRole("progressbar", bar("Grammar"))).toHaveAttribute("aria-valuemax", "15");
-  await expect(page.getByRole("progressbar", bar("Grammar"))).toHaveAttribute("aria-valuenow", "0");
+  await expect(page.getByRole("progressbar", bar("Grammar known"))).toHaveAttribute("aria-valuemax", "15");
+  await expect(page.getByRole("progressbar", bar("Grammar known"))).toHaveAttribute("aria-valuenow", "0");
 });
 
 test("answers count at once, and only for real content", async ({ page }) => {
@@ -42,5 +42,5 @@ test("answers count at once, and only for real content", async ({ page }) => {
   await expect(page.getByRole("img", { name: "Studied" })).toHaveCount(1);
 
   await page.goto("/n5");
-  await expect(page.getByRole("progressbar", bar("Grammar"))).toHaveAttribute("aria-valuenow", "0");
+  await expect(page.getByRole("progressbar", bar("Grammar known"))).toHaveAttribute("aria-valuenow", "0");
 });

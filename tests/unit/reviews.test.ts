@@ -16,7 +16,7 @@ describe.skipIf(!local)("reviews in the database", () => {
   const ids: string[] = [];
   let userId = "";
 
-  const user = () => ({ id: userId, knowsKana: false, japaneseLevel: "Complete Beginner" });
+  const user = () => ({ id: userId, knowsKana: false, japaneseLevel: "Complete Beginner", dailyVocabGoal: 5 });
   const write = (itemId: string, correct: boolean, when: Date, extra: Partial<IncomingAnswer> = {}): IncomingAnswer => ({
     clientId: crypto.randomUUID(), kind: "kana", itemId, mode: "write", correct, answeredAt: when.toISOString(), ...extra,
   });
@@ -73,6 +73,20 @@ describe.skipIf(!local)("reviews in the database", () => {
     expect(await prisma.reviewItem.count({ where: { userId } })).toBe(0);
   });
 
+  it("schedules a kanji written from memory, and keeps it out of the lesson", async () => {
+    await record(at(22), write("犬", true, at(22), { kind: "kanji" }), write("犭犭", true, at(22), { kind: "kanji" }));
+    expect((await item("犬")).dueAt.toISOString()).toBe("2026-12-22T16:00:00.000Z");
+    expect(await prisma.reviewItem.count({ where: { userId } })).toBe(1);
+    const { plan } = await server.loadLesson(user(), { now: at(23), offset: KL });
+    expect(plan.reviews).toEqual([]);
+  });
+
+  it("takes kanji only when written, and only known kinds", () => {
+    expect(server.isAnswer(write("犬", true, at(22), { kind: "kanji" }))).toBe(true);
+    expect(server.isAnswer(write("犬", true, at(22), { kind: "kanji", mode: "read" }))).toBe(false);
+    expect(server.isAnswer({ ...write("犬", true, at(22)), kind: "other" })).toBe(false);
+  });
+
   it("refuses items that do not exist", async () => {
     const result = await record(at(22), write("hira_nope", true, at(22)));
     expect(result).toEqual({ saved: 0, unknown: ["hira_nope"] });
@@ -109,6 +123,11 @@ describe.skipIf(!local)("reviews in the database", () => {
     const { plan } = await server.loadLesson(user(), { now: at(23), offset: KL });
     expect(plan.reviews.map((r) => r.itemId)).toEqual(["hira_o", "hira_a"]);
     expect(plan.fresh.map((r) => r.itemId)).toEqual(["hira_i", "hira_u", "hira_e", "hira_ka", "hira_ki"]);
+  });
+
+  it("counts what is due by tomorrow", async () => {
+    await record(at(22), write("hira_a", true, at(22)), write("hira_i", true, at(22), { alreadyKnew: true }));
+    expect(await server.loadDueTomorrow(userId, { now: at(22), offset: KL })).toEqual(["hira_a"]);
   });
 
   it("opens a row only when every letter was written from memory, and keeps it open", async () => {
@@ -157,6 +176,11 @@ describe.skipIf(!local)("reviews in the database", () => {
     const { plan } = await server.loadLesson({ ...user(), knowsKana: true }, { now: at(22), offset: KL });
     expect(plan.fresh).toHaveLength(5);
     expect(plan.fresh.every((f) => f.kind === "word")).toBe(true);
+  });
+
+  it("gives as many new words a day as the learner chose", async () => {
+    const { plan } = await server.loadLesson({ ...user(), knowsKana: true, dailyVocabGoal: 15 }, { now: at(22), offset: KL });
+    expect(new Set(plan.fresh.map((f) => f.itemId)).size).toBe(15);
   });
 
   it("fills Today from real answers only", async () => {

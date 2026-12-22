@@ -3,10 +3,15 @@ import { BASIC_ROWS } from "@/lib/kana-groups";
 import type { Day } from "./schedule";
 
 export const MAX_REVIEWS = 20;
+/** New letters or words a day, unless the learner asked for more in Settings. */
 export const NEW_LETTERS = 5;
+const MOST_NEW = 15;
 /** A letter tried before being taught takes about half as long. */
 export const CHECK_LETTERS = 10;
 const MAX_CHECK_MISSES = 3;
+
+/** New items a day from the learner's goal, within what a day can hold. */
+export const newPerDay = (goal: number) => Math.min(MOST_NEW, Math.max(NEW_LETTERS, goal));
 
 /** The learner's answer to "What can you read today?" */
 export type StartingPoint = "nothing" | "some" | "all";
@@ -57,6 +62,8 @@ export interface PlanInput {
   /** New items already started today. */
   startedToday: number;
   start: StartingPoint;
+  /** New items a day. */
+  perDay?: number;
   /** The learner asked for another set. */
   more?: boolean;
 }
@@ -75,7 +82,7 @@ export function planLesson(input: PlanInput): LessonPlan {
   const waiting = input.due.length - reviews.length;
   const letters = input.start === "all" ? [] : input.newLetters;
 
-  let room = waiting > 0 ? 0 : input.more ? NEW_LETTERS : Math.max(0, NEW_LETTERS - input.startedToday);
+  let room = waiting > 0 ? 0 : input.more ? NEW_LETTERS : Math.max(0, (input.perDay ?? NEW_LETTERS) - input.startedToday);
   const fresh: LessonItem[] = [];
   for (const item of letters.length > 0 ? letters : input.newWords) {
     const tryFirst = item.kind === "kana" && (input.start === "some" || item.tryFirst === true);

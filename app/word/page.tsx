@@ -1,0 +1,45 @@
+import { WordAnswer } from "@/components/today/WordAnswer";
+import { SoundButton } from "@/components/lesson/SoundButton";
+import { StreetPicture } from "@/components/street/StreetPicture";
+import { KanaSquare } from "@/components/ui/KanaSquare";
+import { requireUser } from "@/lib/auth";
+import { longDate } from "@/lib/reviews/copy";
+import { localDay } from "@/lib/reviews/schedule";
+import { getDailyWord, learnerClock } from "@/lib/reviews/server";
+
+export const metadata = { title: "Word of the day | NihoLearn" };
+
+export default async function WordPage() {
+  const [user, clock] = await Promise.all([requireUser(), learnerClock()]);
+  const { word, itemId, answered } = await getDailyWord(user.id, clock);
+
+  return (
+    <div className="flex flex-col gap-5">
+      <p className="text-base text-muted">Word of the day, {longDate(localDay(clock.now, clock.offset))}</p>
+      <div className="grid gap-6 md:grid-cols-[minmax(0,380px)_minmax(0,1fr)] md:gap-14">
+        <div className="mx-auto flex w-full max-w-[380px] flex-col gap-3.5">
+          <KanaSquare character={word.word} />
+          <div className="hidden border-[1.5px] border-line md:block"><StreetPicture signs={["いえ", "はな"]} catAt={34} /></div>
+        </div>
+        <div className="flex min-w-0 flex-col gap-5">
+          <div className="flex items-center gap-5">
+            <h1 className="min-w-0 text-2xl leading-tight font-bold">
+              <span lang="ja" className="font-kana text-[40px] font-semibold">{word.reading}</span> <span data-romaji>{word.romaji}, </span>{word.meaning}
+            </h1>
+            <SoundButton text={word.reading} />
+          </div>
+          <section className="flex flex-col gap-1.5">
+            <h2 className="text-xl font-bold">Remember it</h2>
+            <p className="text-lg leading-relaxed">{word.hint}</p>
+          </section>
+          <section className="flex flex-col gap-1">
+            <h2 className="text-xl font-bold">In a sentence</h2>
+            <p lang="ja" className="font-kana text-[26px] leading-relaxed font-semibold">{word.sentence}</p>
+            <p className="text-[17px]">{word.translation}</p>
+          </section>
+          {itemId && <WordAnswer userId={user.id} itemId={itemId} answered={answered} />}
+        </div>
+      </div>
+    </div>
+  );
+}

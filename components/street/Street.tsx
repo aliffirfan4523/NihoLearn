@@ -89,7 +89,7 @@ function NextLesson({ next }: { next: ShopProgress }) {
           Write <span lang="ja">{letters}</span> from memory. Every sign spells a word you can read by then.
         </p>
       </div>
-      <Button href="/lesson" variant="start" className="shrink-0">
+      <Button href={`/lesson?row=${shop.row}`} variant="start" className="shrink-0">
         Write&nbsp;<span lang="ja">{missing.length > 2 ? missing[0] : letters}</span>
       </Button>
     </section>

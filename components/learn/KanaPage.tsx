@@ -59,8 +59,8 @@ export async function KanaPage({ type }: { type: "hiragana" | "katakana" }) {
         <div className="flex flex-col gap-6 lg:w-[300px] lg:shrink-0 lg:pt-8">
           <StatusKey known="Written from memory on 3 different days" />
           {nextRow && (
-            <Button href="/lesson" full>
-              Start the next lesson
+            <Button href={`/lesson?row=${nextRow}&script=${type}`} full>
+              Learn {letters.filter((letter) => letter.row === nextRow).map((letter) => letter.character).join("")}
             </Button>
           )}
         </div>

@@ -103,13 +103,17 @@ function Square({ character, mode = "trace", romaji, strokes, strictness, onComp
   }
 
   const mistake = status === "mistake";
+  // From memory, the letter itself is the answer, so only its sound is named.
+  const names = mode === "memory" && !done ? [romaji] : [character, romaji];
+  const name = names.filter(Boolean).join(", ");
+  const label = name ? `Writing square for ${name}` : "Writing square";
   return (
     <div className="w-full">
       <div className="border-[1.5px] border-line">
         <svg
           viewBox={`0 0 ${BOX} ${BOX}`}
           role="img"
-          aria-label={mode === "memory" ? `Writing square for ${romaji ?? "a character from memory"}` : `Writing square for ${character}${romaji ? `, ${romaji}` : ""}`}
+          aria-label={label}
           onPointerDown={penDown}
           onPointerMove={penMove}
           onPointerUp={penUp}

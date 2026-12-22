@@ -13,6 +13,11 @@ export default async function SettingsPage() {
       <PageHeading>Settings</PageHeading>
       <div>
         <DailyAmountSetting initial={user.dailyVocabGoal} />
+        <SettingRow title="What can you read today?" detail="Tell us again if your lessons start too early or too late">
+          <Button variant="second" href="/start">
+            Change
+          </Button>
+        </SettingRow>
         <DeviceSettings />
         <SettingRow title="Sources and licences" detail="KanjiVG stroke data, word lists, dictionary data">
           <Button variant="second" href="/sources">

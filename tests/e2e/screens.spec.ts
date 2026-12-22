@@ -3,12 +3,12 @@ import { signUp } from "../support/account";
 import { axeFailures } from "../support/axe";
 
 const SIGNED_IN = [
-  "/kana", "/kana/katakana", "/kana/ぬ", "/n5", "/n5/kanji", "/n5/kanji/日", "/n5/vocabulary", "/n5/grammar", "/n4/grammar",
+  "/", "/start", "/lesson", "/lesson?row=ka", "/word", "/kana", "/kana/katakana", "/kana/ぬ", "/n5", "/n5/kanji", "/n5/kanji/日", "/n5/vocabulary", "/n5/grammar", "/n4/grammar",
   "/practice", "/practice/kana", "/practice/kanji?kanji=日", "/practice/mixed", "/practice/listening", "/practice/vocab-cloze", "/practice/kana-speed",
   "/practice/dictation", "/practice/shadowing", "/practice/shadowing?lines=story_tama_me",
   "/street", "/stories", "/stories/story_tama_me", "/progress", "/settings", "/settings/data", "/settings/password", "/sources", "/no/such/page",
 ];
-const SIGNED_OUT = ["/login", "/login?error=oauth", "/login/reset", "/sources", "/terms", "/privacy", "/maintenance"];
+const SIGNED_OUT = ["/login", "/login?error=oauth", "/login?error=link", "/login/reset", "/signup", "/sources", "/terms", "/privacy"];
 
 for (const colorScheme of ["light", "dark"] as const) {
   for (const [who, paths] of [["a learner", SIGNED_IN], ["a visitor", SIGNED_OUT]] as const) {

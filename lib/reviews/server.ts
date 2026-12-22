@@ -5,7 +5,7 @@ import { prisma } from "@/lib/db";
 import { BASIC_ROWS } from "@/lib/kana-groups";
 import { getStoryWord } from "@/lib/stories/words";
 import { canTrace, type Point } from "@/lib/strokes";
-import { NEW_LETTERS, letterOrder, planLesson, type LessonItem, type LessonPlan, type Letter, type StartingPoint, type WordCard } from "./lesson";
+import { CHECK_LETTERS, NEW_LETTERS, letterOrder, newPerDay, planLesson, type LessonItem, type LessonPlan, type Letter, type StartingPoint, type WordCard } from "./lesson";
 import { KNOWN_STAGE, addDays, applyAnswer, dayStart, localDay, type Day, type ReviewState } from "./schedule";
 import type { IncomingAnswer, ReviewKind } from "./types";
 import { DAILY_WORDS, findDailyWord, pickDailyWord, type DailyWord } from "./word-of-the-day";
@@ -20,6 +20,8 @@ interface Learner {
   id: string;
   knowsKana: boolean;
   japaneseLevel: string;
+  /** The number of new letters or words a day, from Settings. */
+  dailyVocabGoal: number;
 }
 
 /** The answer to the first question is kept in the existing profile fields. */
@@ -147,11 +149,13 @@ export async function loadLesson(user: Learner, clock: Clock, options: { more?: 
   const startedToday = items.filter((i) => i.kind === kindOfNew && i.lastReviewedAt && i.createdAt >= startOfDay).length;
 
   const dueIds = new Set(due.map((i) => i.itemId));
-  const soon = lettersLeft.slice(0, 20);
+  const perDay = newPerDay(user.dailyVocabGoal);
+  // Enough for a day of checks, plus the letters that follow.
+  const soon = lettersLeft.slice(0, (perDay * CHECK_LETTERS) / NEW_LETTERS + NEW_LETTERS);
   const [letters, words, newWords] = await Promise.all([
     toLetters([...kana.filter((k) => dueIds.has(k.id)), ...soon], lastDays),
     findWords(due.filter((i) => i.kind === "word").map((i) => i.itemId)),
-    kindOfNew === "word" ? loadNewWords(started) : [],
+    kindOfNew === "word" ? loadNewWords(started, perDay) : [],
   ]);
 
   const toItem = (row: { kind: string; itemId: string }): LessonItem | undefined => {
@@ -167,6 +171,7 @@ export async function loadLesson(user: Learner, clock: Clock, options: { more?: 
     newWords,
     startedToday,
     start,
+    perDay,
     more: options.more,
   });
   const inPlan = new Set(plan.fresh.map((f) => f.itemId));
@@ -174,7 +179,7 @@ export async function loadLesson(user: Learner, clock: Clock, options: { more?: 
 }
 
 /** Words with a memory hint first, then the rest of the N5 list in a fixed, mixed order. */
-async function loadNewWords(started: ReadonlySet<string>): Promise<WordCard[]> {
+async function loadNewWords(started: ReadonlySet<string>, count: number): Promise<WordCard[]> {
   const dailyIds = await findDailyWordIds();
   const cards: WordCard[] = [];
   for (const daily of DAILY_WORDS) {
@@ -183,14 +188,24 @@ async function loadNewWords(started: ReadonlySet<string>): Promise<WordCard[]> {
       cards.push({ kind: "word", itemId, text: daily.word, reading: daily.reading, meaning: daily.meaning, hint: daily.hint, lastDay: null });
     }
   }
-  if (cards.length >= NEW_LETTERS) return cards;
+  if (cards.length >= count) return cards;
 
   const skip = [...started, ...dailyIds.values()];
   const rows = await prisma.$queryRaw<Array<{ id: string; word: string; reading: string; meaning: string }>>`
     SELECT "id", "word", "reading", "meaning" FROM "Vocabulary"
     WHERE "level" = 'N5' AND "word" NOT LIKE '%～%' AND NOT ("id" = ANY(${skip}))
-    ORDER BY md5("id") LIMIT ${NEW_LETTERS}`;
+    ORDER BY md5("id") LIMIT ${count}`;
   return [...cards, ...rows.map((r): WordCard => ({ kind: "word", itemId: r.id, ...vocabularyInfo(r), lastDay: null }))];
+}
+
+/** Ids of the letters and words due by the end of tomorrow. */
+export async function loadDueTomorrow(userId: string, clock: Clock): Promise<string[]> {
+  const dayAfter = addDays(localDay(clock.now, clock.offset), 2);
+  const items = await prisma.reviewItem.findMany({
+    where: { userId, kind: { in: ["kana", "word"] }, dueAt: { lt: dayStart(dayAfter, clock.offset) } },
+    select: { itemId: true },
+  });
+  return items.map((i) => i.itemId);
 }
 
 /** One letter to practise on its own, or null if it isn't one we can check. */
@@ -239,7 +254,7 @@ export function isAnswer(value: unknown): value is IncomingAnswer {
     typeof a.itemId === "string" && a.itemId.length > 0 && a.itemId.length <= 100 &&
     typeof a.correct === "boolean" &&
     typeof a.answeredAt === "string" && !Number.isNaN(Date.parse(a.answeredAt)) &&
-    ((a.kind === "kana" && (a.mode === "trace" || a.mode === "write")) || (a.kind === "word" && a.mode === "read")) &&
+    ((a.kind === "kana" && (a.mode === "trace" || a.mode === "write")) || (a.kind === "word" && a.mode === "read") || (a.kind === "kanji" && a.mode === "write")) &&
     (a.mistake === undefined || MISTAKES.includes(a.mistake as string))
   );
 }
@@ -258,13 +273,18 @@ const roundInk = (ink: Point[][]) => ink.map((s) => s.map(([x, y]) => [Math.roun
 
 export async function recordAnswers(userId: string, answers: IncomingAnswer[], clock: Clock) {
   const idsOf = (kind: ReviewKind) => [...new Set(answers.filter((a) => a.kind === kind).map((a) => a.itemId))];
-  const [kana, words] = await Promise.all([
+  const [kana, words, kanji] = await Promise.all([
     prisma.kana.findMany({ where: { id: { in: idsOf("kana") } }, select: { id: true } }),
     findWords(idsOf("word")),
+    prisma.kanji.findMany({ where: { character: { in: idsOf("kanji") } }, select: { character: true } }),
   ]);
-  const exists = new Set([...kana.map((k) => k.id), ...words.keys()]);
-  const known = answers.filter((a) => exists.has(a.itemId));
-  const unknown = answers.filter((a) => !exists.has(a.itemId)).map((a) => a.itemId);
+  const exists: Record<ReviewKind, Set<string>> = {
+    kana: new Set(kana.map((k) => k.id)),
+    word: new Set(words.keys()),
+    kanji: new Set(kanji.map((k) => k.character)),
+  };
+  const known = answers.filter((a) => exists[a.kind].has(a.itemId));
+  const unknown = answers.filter((a) => !exists[a.kind].has(a.itemId)).map((a) => a.itemId);
 
   let saved = 0;
   for (const answer of [...known].sort((a, b) => Date.parse(a.answeredAt) - Date.parse(b.answeredAt))) {
@@ -340,8 +360,9 @@ async function raiseKanaProgress(tx: Prisma.TransactionClient, userId: string, k
 
 /** Saves an item for review, due straight away. Null when there is no such item. */
 export async function addToReviews(userId: string, { kind, itemId }: { kind: ReviewKind; itemId: string }): Promise<{ added: boolean } | null> {
-  const exists = kind === "kana"
-    ? (await prisma.kana.count({ where: { id: itemId } })) > 0
+  const exists =
+    kind === "kana" ? (await prisma.kana.count({ where: { id: itemId } })) > 0
+    : kind === "kanji" ? (await prisma.kanji.count({ where: { character: itemId } })) > 0
     : (await findWords([itemId])).has(itemId);
   if (!exists) return null;
   const { count } = await prisma.reviewItem.createMany({ data: [{ userId, kind, itemId }], skipDuplicates: true });
@@ -457,20 +478,27 @@ async function findSlipping(userId: string) {
   return kana && { ...worst, character: kana.character, romaji: kana.romaji };
 }
 
+/** The first day after today with something due. */
+export async function getNextDue(userId: string, clock: Clock): Promise<Day | null> {
+  const tomorrow = addDays(localDay(clock.now, clock.offset), 1);
+  const next = await prisma.reviewItem.findFirst({
+    where: { userId, kind: { in: ["kana", "word"] }, dueAt: { gte: dayStart(tomorrow, clock.offset) } },
+    orderBy: { dueAt: "asc" },
+    select: { dueAt: true },
+  });
+  return next && localDay(next.dueAt, clock.offset);
+}
+
 export async function getToday(user: Learner, clock: Clock) {
   const today = localDay(clock.now, clock.offset);
   const days = Array.from({ length: 7 }, (_, i) => addDays(today, i - 6));
-  const [lesson, rows, word, slipping, answers, next] = await Promise.all([
+  const [lesson, rows, word, slipping, answers, nextDue] = await Promise.all([
     loadLesson(user, clock),
     getWrittenRows(user.id),
     getDailyWord(user.id, clock),
     findSlipping(user.id),
     prisma.answer.findMany({ where: { userId: user.id, createdAt: { gte: dayStart(days[0], clock.offset) } }, select: { createdAt: true } }),
-    prisma.reviewItem.findFirst({
-      where: { userId: user.id, dueAt: { gte: dayStart(addDays(today, 1), clock.offset) } },
-      orderBy: { dueAt: "asc" },
-      select: { dueAt: true },
-    }),
+    getNextDue(user.id, clock),
   ]);
   const studied = new Set(answers.map((a) => localDay(a.createdAt, clock.offset)));
   return {
@@ -480,7 +508,7 @@ export async function getToday(user: Learner, clock: Clock) {
     word,
     slipping,
     week: days.map((day) => ({ day, studied: studied.has(day) })),
-    nextDue: next && localDay(next.dueAt, clock.offset),
+    nextDue,
   };
 }
 

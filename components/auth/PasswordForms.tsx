@@ -1,8 +1,7 @@
 "use client";
 
 import { useState, type SubmitEvent } from "react";
-import { Field } from "@/components/auth/Field";
-import { PasswordField } from "@/components/auth/PasswordField";
+import { Field } from "@/components/auth/AuthForm";
 import { Button } from "@/components/ui/Button";
 import { SHORTEST_PASSWORD } from "@/lib/settings";
 
@@ -35,7 +34,7 @@ export function AskForReset() {
   }
   return (
     <form onSubmit={submit} className="flex flex-col gap-4">
-      <Field label="Email" name="email" type="email" autoComplete="email" required />
+      <Field id="email" label="Email" type="email" autoComplete="email" />
       <p role="alert" className="text-mark-text empty:hidden">{error}</p>
       <Button type="submit" disabled={step === "working"}>
         Email me a link
@@ -59,7 +58,7 @@ export function NewPassword() {
   }
   return (
     <form onSubmit={submit} className="flex max-w-[420px] flex-col gap-4">
-      <PasswordField label={`New password, ${SHORTEST_PASSWORD} characters or more`} name="password" autoComplete="new-password" minLength={SHORTEST_PASSWORD} required />
+      <Field id="password" label={`New password, ${SHORTEST_PASSWORD} characters or more`} type="password" autoComplete="new-password" minLength={SHORTEST_PASSWORD} />
       <p role="alert" className="text-mark-text empty:hidden">{error}</p>
       <Button type="submit" disabled={step === "working"}>
         Save new password
