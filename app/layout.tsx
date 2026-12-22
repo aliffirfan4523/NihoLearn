@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { AppShell } from "@/components/layout/AppShell";
-import { getCurrentUser } from "@/lib/auth";
+import { isSignedIn } from "@/lib/auth";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import "@fontsource/zen-kaku-gothic-new/500.css";
 import "@fontsource/zen-kaku-gothic-new/700.css";
@@ -15,7 +15,7 @@ export const metadata: Metadata = {
 };
 
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  const signedIn = Boolean(await getCurrentUser());
+  const signedIn = await isSignedIn();
 
   return (
     <html lang="en" suppressHydrationWarning>
