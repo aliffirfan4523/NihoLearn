@@ -7,8 +7,12 @@ import type { Strictness } from "@/lib/strokes";
 /** "auto" follows the device. */
 export type Appearance = "auto" | "day" | "night";
 
+/** "auto" follows the device. "on" moves even where the device asks for less, because the learner chose it here. */
+export type Movement = "auto" | "on" | "off";
+
 interface Preferences {
   appearance: Appearance;
+  movement: Movement;
   /** How closely the shape of a stroke must match. Order and direction always count. */
   strokeChecking: Strictness;
   /** Romaji beside kana, on elements marked with data-romaji. */
@@ -19,11 +23,13 @@ interface AppStore extends Preferences {
   setPreference: (change: Partial<Preferences>) => void;
 }
 
-// Kept on this device. app/layout.tsx reads the same saved value before the first paint, to avoid a white flash at night.
+// Kept on this device. app/layout.tsx reads the same saved value before the first paint, to avoid a white flash at night
+// and a moment of movement for someone who wants none.
 export const useStore = create<AppStore>()(
   persist(
     (set) => ({
       appearance: "auto",
+      movement: "auto",
       strokeChecking: "relaxed",
       showRomaji: true,
       setPreference: (change) => set(change),
@@ -36,7 +42,7 @@ export const useStore = create<AppStore>()(
         const saved = old as { darkMode?: boolean };
         return version === 0 ? { appearance: saved.darkMode ? "night" : "auto" } : old;
       },
-      partialize: ({ appearance, strokeChecking, showRomaji }) => ({ appearance, strokeChecking, showRomaji }),
+      partialize: ({ appearance, movement, strokeChecking, showRomaji }) => ({ appearance, movement, strokeChecking, showRomaji }),
     },
   ),
 );

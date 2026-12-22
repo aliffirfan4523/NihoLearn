@@ -169,6 +169,10 @@
   display: none;
 }
 
+/* Shown only while the device asks for no movement and the learner has not chosen. */
+.movement-note { display: none; }
+[data-ask-movement] .movement-note { display: flex; }
+
 /* The teacher's pen, drawing a circle or a flower */
 .mark-draw {
   stroke-dasharray: 1;
@@ -211,7 +215,8 @@
   animation: stroke-draw 1.5s ease-out forwards;
 }
 
-@media (prefers-reduced-motion: reduce) {
+/* No movement: the device asks for less, or the learner turned it off. Set before the first paint in app/layout.tsx. */
+.still {
   *, ::before, ::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;

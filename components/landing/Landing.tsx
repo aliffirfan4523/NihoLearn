@@ -2,6 +2,7 @@ import Link from "next/link";
 import { TryTracing } from "@/components/landing/TryTracing";
 import { Logo } from "@/components/layout/Logo";
 import { BigTama } from "@/components/street/BigTama";
+import { MovementNote } from "@/components/street/MovementNote";
 import { StreetTerrace } from "@/components/street/StreetTerrace";
 import { TownPicture } from "@/components/street/TownPicture";
 import { Button } from "@/components/ui/Button";
@@ -54,6 +55,8 @@ export function Landing() {
             <div className="px bg-sheet p-4 md:p-5"><TryTracing /></div>
           </div>
         </section>
+
+        <MovementNote className="mx-5 my-6 max-w-[1100px] md:mx-[6vw] xl:mx-auto" />
 
         <section aria-label="How it works" className="border-b-[3px] border-edge bg-gold px-5 py-12 text-cocoa md:px-[6vw] md:py-20">
           <ol className="mx-auto grid max-w-[1100px] gap-9 md:grid-cols-3 md:gap-12">

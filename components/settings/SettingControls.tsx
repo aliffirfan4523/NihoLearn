@@ -48,7 +48,7 @@ export function DailyAmountSetting({ initial }: { initial: number }) {
 
 /** Kept on this device. */
 export function DeviceSettings() {
-  const { strokeChecking, showRomaji, appearance, setPreference } = useStore();
+  const { strokeChecking, showRomaji, appearance, movement, setPreference } = useStore();
   return (
     <>
       <SettingRow title="Stroke checking" detail="Relaxed forgives shaky lines. Order and direction always count.">
@@ -76,6 +76,18 @@ export function DeviceSettings() {
           ]}
           value={appearance}
           onChange={(value) => setPreference({ appearance: value })}
+        />
+      </SettingRow>
+      <SettingRow title="Movement" detail="Auto follows your device. Choose On if the train and Tama stand still.">
+        <Segmented
+          label="Movement"
+          options={[
+            { label: "Auto", value: "auto" },
+            { label: "On", value: "on" },
+            { label: "Off", value: "off" },
+          ]}
+          value={movement}
+          onChange={(value) => setPreference({ movement: value })}
         />
       </SettingRow>
     </>
