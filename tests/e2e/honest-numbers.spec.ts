@@ -1,22 +1,21 @@
 import { expect, test } from "@playwright/test";
 import { signUp } from "../support/account";
 
+const bar = (name: string) => ({ name, exact: true });
+
 test("a new learner sees empty progress, not made-up numbers", async ({ page }) => {
   await signUp(page.request);
 
-  await page.goto("/profile");
-  await expect(page.getByText("Days you study will fill in here.")).toBeVisible();
-  await expect(page.getByText(/^0\/\d+ items 0%$/)).toHaveCount(5);
-
-  await page.goto("/progress/conjugation");
-  await expect(page.getByText("Not practised yet")).toHaveCount(15);
-  await expect(page.getByText("Your accuracy shows here after your first drill.")).toBeVisible();
-
-  await page.goto("/progress/vocabulary");
-  await expect(page.getByText("Words you mark as Learning show here.")).toBeVisible();
+  await page.goto("/progress");
+  await expect(page.getByText("Days you study get a red circle.")).toBeVisible();
+  await expect(page.getByText("Letters you miss twice from memory show here.")).toBeVisible();
+  const bars = page.getByRole("progressbar");
+  await expect(bars).toHaveCount(4);
+  for (const item of await bars.all()) await expect(item).toHaveAttribute("aria-valuenow", "0");
 
   await page.goto("/n5");
-  await expect(page.getByText("0/15 mastered")).toBeVisible();
+  await expect(page.getByRole("progressbar", bar("Grammar"))).toHaveAttribute("aria-valuemax", "15");
+  await expect(page.getByRole("progressbar", bar("Grammar"))).toHaveAttribute("aria-valuenow", "0");
 });
 
 test("answers count at once, and only for real content", async ({ page }) => {
@@ -25,31 +24,23 @@ test("answers count at once, and only for real content", async ({ page }) => {
     const response = await page.request.post(url, { data });
     expect(response.ok(), url).toBe(true);
   };
+  const words = page.getByRole("progressbar", bar("N5 words"));
 
-  await page.goto("/n5");
-  const words = page.locator('main a[href="/n5/vocabulary"]');
-  await expect(words).toContainText("0/718 mastered");
+  await page.goto("/progress");
+  await expect(words).toHaveAttribute("aria-valuemax", "718");
 
-  // The listening quiz knows 会う by its text, the word list by its id. It is one word.
+  // Older quizzes know 会う by its text, the word list by its id. It is one word.
   await post("/api/vocab", { batch: [{ wordId: "会う", level: "N5", status: "mastered" }] });
   await post("/api/vocab", { wordId: "n5_v0002", level: "N5", status: "mastered" });
   // Older quizzes saved grammar rows that are not lessons.
   await post("/api/grammar", { grammarId: "particle_1", level: "N5", status: "mastered" });
-  await post("/api/sessions", {
-    durationMinutes: 4,
-    level: "N5",
-    activities: ["conjugation", "grammar"],
-    notes: JSON.stringify({ score: 3, total: 4, formResults: { te_form: [3, 4] } }),
-  });
+  await post("/api/sessions", { durationMinutes: 4, level: "N5", activities: ["dictation"] });
 
   await page.reload();
-  await expect(words).toContainText("1/718 mastered");
-  await expect(page.getByText("0/15 mastered")).toBeVisible();
+  await expect(words).toHaveAttribute("aria-valuenow", "1");
+  await expect(page.getByText("1 day studied this month.")).toBeVisible();
+  await expect(page.getByRole("img", { name: "Studied" })).toHaveCount(1);
 
-  await page.goto("/progress/conjugation");
-  await expect(page.getByText("3 of 4 correct")).toBeVisible();
-  await expect(page.getByText("From your 4 saved answers.")).toBeVisible();
-
-  await page.goto("/profile");
-  await expect(page.getByText("Days studied: 1")).toBeVisible();
+  await page.goto("/n5");
+  await expect(page.getByRole("progressbar", bar("Grammar"))).toHaveAttribute("aria-valuenow", "0");
 });

@@ -19,9 +19,11 @@ export async function TextPage({ title, intro, children }: { title: string; intr
   if (signedIn) return content;
   return (
     <div className="mx-auto flex max-w-[860px] flex-col gap-8 px-5 py-6 lg:py-10">
-      <Link href="/" aria-label="NihoLearn, home" className="self-start">
-        <Logo />
-      </Link>
+      <header className="flex">
+        <Link href="/" aria-label="NihoLearn, home">
+          <Logo />
+        </Link>
+      </header>
       <main>{content}</main>
     </div>
   );

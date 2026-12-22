@@ -10,9 +10,11 @@ export function AuthFrame({ title, intro, children }: { title: string; intro?: R
   return (
     <div className="flex min-h-dvh flex-col lg:grid lg:grid-cols-[minmax(0,610fr)_minmax(0,670fr)]">
       <div className="flex flex-col bg-cocoa text-on-cocoa">
-        <Link href="/" aria-label="NihoLearn, home" className="self-start p-5 lg:px-10 lg:pt-10 lg:pb-0">
-          <Logo />
-        </Link>
+        <header className="flex p-5 lg:px-10 lg:pt-10 lg:pb-0">
+          <Link href="/" aria-label="NihoLearn, home">
+            <Logo />
+          </Link>
+        </header>
         <div aria-hidden className="hidden flex-1 items-center justify-center p-10 lg:flex">
           <div className="relative w-full max-w-[380px]">
             <KanaSquare character="あ" label="" weight={8} />
