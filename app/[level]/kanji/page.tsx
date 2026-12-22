@@ -1,6 +1,6 @@
 import Form from "next/form";
 import Link from "next/link";
-import { BackLink } from "@/components/learn/BackLink";
+import { Pages } from "@/components/learn/Pages";
 import { SourcesLink } from "@/components/learn/SourcesLink";
 import { StatusKey } from "@/components/learn/StatusKey";
 import { StatusTile } from "@/components/learn/StatusTile";
@@ -13,7 +13,9 @@ import { readLevel } from "@/lib/learn/levels";
 import { getStatusLookup } from "@/lib/learn/server";
 import { countStatuses, describeCount } from "@/lib/learn/status";
 
-type Props = { params: Promise<{ level: string }>; searchParams: Promise<{ q?: string | string[] }> };
+type Props = { params: Promise<{ level: string }>; searchParams: Promise<{ q?: string | string[]; page?: string | string[] }> };
+
+const PAGE_SIZE = 100;
 
 /** A kanji, one word of its meaning, or a reading in hiragana. Searches every level. */
 const search = (text: string) =>
@@ -38,7 +40,7 @@ export async function generateMetadata({ params }: Pick<Props, "params">) {
 export default async function KanjiPage({ params, searchParams }: Props) {
   const { slug, label } = readLevel((await params).level);
   const user = await requireUser();
-  const { q } = await searchParams;
+  const { q, page: asked } = await searchParams;
   const text = (typeof q === "string" ? q : "").trim().slice(0, 40);
   const [rows, statusOf, strokes] = await Promise.all([
     text
@@ -52,8 +54,11 @@ export default async function KanjiPage({ params, searchParams }: Props) {
     getKanjiStrokes(slug),
   ]);
   const kanji = rows.map((row) => ({ ...row, status: statusOf(row.character) }));
-  // Drawn strokes make a heavy page, so the long levels use type.
-  const drawn = !text && kanji.length <= 200;
+  // N1 has more than a thousand, too many for one page on a phone.
+  const pages = Math.max(1, Math.ceil(kanji.length / PAGE_SIZE));
+  const page = Math.min(pages, Math.max(1, Math.trunc(Number(asked)) || 1));
+  const shown = kanji.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  const link = (to: number) => `/${slug}/kanji${to > 1 ? `?page=${to}` : ""}`;
 
   return (
     <div className="flex flex-col gap-6">
@@ -83,11 +88,11 @@ export default async function KanjiPage({ params, searchParams }: Props) {
       )}
       <StatusKey known="Written from memory on 3 different days, or marked by you" />
       <ul className="grid grid-cols-5 gap-x-2.5 gap-y-4 sm:grid-cols-8 lg:grid-cols-10">
-        {kanji.map((k) => (
+        {shown.map((k) => (
           <li key={k.character} className="min-w-0">
             <StatusTile
               character={k.character}
-              strokes={drawn ? strokes[k.character] : undefined}
+              strokes={text ? undefined : strokes[k.character]}
               name={k.meaning}
               status={k.status}
               href={`/${k.jlpt.toLowerCase()}/kanji/${k.character}`}
@@ -98,6 +103,7 @@ export default async function KanjiPage({ params, searchParams }: Props) {
           </li>
         ))}
       </ul>
+      <Pages page={page} pages={pages} link={link} />
       <SourcesLink />
     </div>
   );
