@@ -7,7 +7,7 @@ export const metadata = {
 
 export default function PrivacyPolicyPage() {
   return (
-    <TextPage title="Privacy Policy" intro="Building your Japanese island with trust and transparency. Last updated: 22/05/2025">
+    <TextPage title="Privacy Policy" intro="Building your Japanese island with trust and transparency. Last updated: 22/12/2026">
       <section>
         <h2>Our Commitment to Your Privacy</h2>
         <p>
@@ -31,8 +31,11 @@ export default function PrivacyPolicyPage() {
             create, and your chosen display name.
           </li>
           <li>
-            <strong>Learning Data:</strong> Your study progress, learning preferences, and customization
-            choices.
+            <strong>Learning Data:</strong> Your answers and mistakes, the letters you write by hand, your study
+            times, and your learning preferences.
+          </li>
+          <li>
+            <strong>Google Log In:</strong> If you log in with Google, we receive your email, name and picture from Google.
           </li>
         </ul>
       </section>
@@ -67,17 +70,25 @@ export default function PrivacyPolicyPage() {
         <h2>Tools We Trust</h2>
         <p>To provide you with the best learning experience, we partner with trusted services:</p>
         <ul>
-          <li>Google Analytics for platform insights.</li>
-          <li>PostHog for anonymous usage analytics.</li>
-          <li>Prisma and Supabase for secure data storage.</li>
+          <li>Supabase for log in and for storing your data.</li>
+          <li>
+            Vercel for running the site, and Vercel Speed Insights for measuring how fast pages load. It records the
+            page, browser, type of device and country, and is not tied to your identity.
+          </li>
+          <li>
+            Google Translate and Youdao for spoken Japanese. Our server sends them the Japanese text to read aloud, not
+            who asked for it.
+          </li>
         </ul>
+        <p>We do not use advertising or visitor tracking tools. Voice recordings in Repeat after me stay on your device.</p>
       </section>
 
       <section>
         <h2>Your Privacy Choices</h2>
         <p>
-          You&apos;re in control of your data. You can update or correct your information through your account settings
-          at any time. To request data erasure, please contact us at support@niholearn.com.
+          You&apos;re in control of your data. In Settings, under Your data, you can download everything we store or
+          delete it. Deleting removes your learning data but keeps your log in. To have the log in removed too, please
+          contact us at support@niholearn.com.
         </p>
       </section>
     </TextPage>

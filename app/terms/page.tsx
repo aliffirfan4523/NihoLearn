@@ -7,7 +7,7 @@ export const metadata = {
 
 export default function TermsOfServicePage() {
   return (
-    <TextPage title="Terms of Service" intro="Please read these terms carefully before using NihoLearn. Last updated: 8/17/2026">
+    <TextPage title="Terms of Service" intro="Please read these terms carefully before using NihoLearn. Last updated: 22/12/2026">
       <section>
         <h2>1. Terms</h2>
         <p>
@@ -29,8 +29,8 @@ export default function TermsOfServicePage() {
       <section>
         <h2>3. Content and Conduct</h2>
         <p>
-          Our Service allows you to learn Japanese through interactive progress tracking, practice drills,
-          mock exams, and vocabulary/kanji/grammar sheets. You agree not to distribute, copy, or scrape
+          Our Service allows you to learn Japanese through interactive progress tracking, practice drills
+          and vocabulary/kanji/grammar sheets. You agree not to distribute, copy, or scrape
           any learning resources, data tables, or proprietary modules without authorization.
         </p>
       </section>
@@ -47,8 +47,7 @@ export default function TermsOfServicePage() {
       <section>
         <h2>5. Governing Law</h2>
         <p>
-          These Terms shall be governed by and construed in accordance with the laws of France (or the jurisdiction
-          governing the service operations), without regard to its conflict of law provisions.
+          These Terms shall be governed by and construed in accordance with the laws of Malaysia, without regard to its conflict of law provisions.
         </p>
       </section>
     </TextPage>
