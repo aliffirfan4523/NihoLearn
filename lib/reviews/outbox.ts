@@ -72,4 +72,15 @@ export function createOutbox(userId: string, storage: Storage, send: Send = send
   };
 }
 
+/** The outbox of a learner in this browser. Works without storage too: then answers are kept until the tab closes. */
+export function openOutbox(userId: string) {
+  let storage: Storage = { getItem: () => null, setItem: () => { throw new Error("No storage here"); }, removeItem: () => {} };
+  try {
+    storage = window.localStorage;
+  } catch {
+    // On the server, or the browser blocks storage.
+  }
+  return createOutbox(userId, storage);
+}
+
 export type Outbox = ReturnType<typeof createOutbox>;

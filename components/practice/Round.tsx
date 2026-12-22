@@ -15,7 +15,7 @@ import { SoundButton } from "@/components/ui/SoundButton";
 import { playJapaneseAudio } from "@/lib/audio";
 import { toAnswer } from "@/lib/practice/answers";
 import type { ChoiceStep, Step, WriteStep } from "@/lib/practice/steps";
-import { createOutbox } from "@/lib/reviews/outbox";
+import { openOutbox } from "@/lib/reviews/outbox";
 import type { TraceResult } from "@/lib/strokes";
 import { useStudyTimer } from "@/lib/use-study-timer";
 import { cn } from "@/lib/utils";
@@ -37,8 +37,8 @@ export function Round({ steps, userId, activity, onAgain, onFinish, actions, pla
   const [index, setIndex] = useState(0);
   const [results, setResults] = useState<boolean[]>([]);
   const studiedMinutes = useStudyTimer();
-  const outbox = useMemo(() => (typeof window === "undefined" ? null : createOutbox(userId, window.localStorage)), [userId]);
-  useEffect(() => void outbox?.flush(), [outbox]);
+  const outbox = useMemo(() => openOutbox(userId), [userId]);
+  useEffect(() => void outbox.flush(), [outbox]);
 
   const step = steps[index];
   const answered = results.length > index;
@@ -54,12 +54,12 @@ export function Round({ steps, userId, activity, onAgain, onFinish, actions, pla
     setResults(next);
     if (step.type !== "order" && step.save) {
       const { kind, itemId } = step.save;
-      outbox?.add(
+      outbox.add(
         trace
           ? toAnswer(kind, itemId, trace)
           : { clientId: crypto.randomUUID(), kind, itemId, mode: "read", correct, answeredAt: new Date().toISOString() },
       );
-      void outbox?.flush();
+      void outbox.flush();
     }
     if (next.length === steps.length) {
       const right = next.filter(Boolean).length;
