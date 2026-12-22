@@ -1,18 +1,14 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { Button } from "@/components/ui/Button";
-import { newWords, tokensText, type Story } from "@/lib/stories/model";
-
-const NONE: ReadonlySet<string> = new Set();
+import { tokensText, type Story } from "@/lib/stories/model";
+import { useStudyTimer } from "@/lib/use-study-timer";
 
 export function StoryQuiz({ story }: { story: Story }) {
   const [answers, setAnswers] = useState<Record<number, number>>({});
   const [checked, setChecked] = useState(false);
-  const openedAt = useRef(0);
-  useEffect(() => {
-    openedAt.current = Date.now();
-  }, []);
+  const studyMinutes = useStudyTimer();
 
   const total = story.questions.length;
   const score = story.questions.filter((q, i) => answers[i] === q.correctIndex).length;
@@ -24,10 +20,9 @@ export function StoryQuiz({ story }: { story: Story }) {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        durationMinutes: Math.min(30, Math.max(1, Math.round((Date.now() - openedAt.current) / 60000))),
+        durationMinutes: studyMinutes(),
         level: story.level,
         activities: ["reading", "comprehension"],
-        wordsReviewed: newWords(story, NONE).length,
         notes: JSON.stringify({
           storyId: story.id,
           title: tokensText(story.title),

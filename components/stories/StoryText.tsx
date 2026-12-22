@@ -7,7 +7,7 @@ export function Word({ word, known }: { word: StoryWord; known: ReadonlySet<stri
     ruby ? (
       <ruby key={i}>
         {base}
-        <rt aria-hidden className="text-[0.5em]">{ruby}</rt>
+        <rt className="text-[0.5em]">{ruby}</rt>
       </ruby>
     ) : (
       <Fragment key={i}>{base}</Fragment>
@@ -52,8 +52,11 @@ export function StoryText({
               : "border-transparent hover:bg-tint"
         }`}
       >
-        <Word word={token} known={known} />
-        {isNew && <span className="sr-only">, new word</span>}
+        {/* Small kana would split the word into pieces for a screen reader. */}
+        <span aria-hidden>
+          <Word word={token} known={known} />
+        </span>
+        <span className="sr-only">{isNew ? `${text}, new word` : text}</span>
       </button>
     );
   });

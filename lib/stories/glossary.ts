@@ -82,7 +82,7 @@ export const g = {
   ocha: word("おちゃ", "tea, usually green tea", ["お茶", "おちゃ"]),
 
   // Describing
-  shirokute: word("しろくて", "white, and…", ["白い", "しろい"], "The joining form of しろい (white)."),
+  shirokute: word("しろくて", "white, and also", ["白い", "しろい"], "The joining form of しろい (white)."),
   totemo: word("とても", "very", ["とても", "とても"]),
   kawaii: word("かわいい", "cute", ["可愛い", "かわいい"]),
   daisuki: word("だいすき", "liked very much, loved", ["大好き", "だいすき"]),
@@ -94,7 +94,7 @@ export const g = {
   ikimasu: word("いきます", "go", ["行く", "いく; ゆく"], "The polite form of いく."),
   arimasu: word("あります", "there is (for things, not people or animals)", ["有る", "ある"], "The polite form of ある."),
   benkyoushimasu: word("べんきょうします", "study", ["勉強", "べんきょう (する)"], "The polite form of べんきょうする."),
-  tabete: word("たべて", "eat, and then…", ["食べる", "たべる"], "The joining form of たべる."),
+  tabete: word("たべて", "eat, and then", ["食べる", "たべる"], "The joining form of たべる."),
   nomimasu: word("のみます", "drink", ["飲む", "のむ"], "The polite form of のむ."),
   iimashita: word([k("言", "い", "say"), "いました"], "said", ["言う", "いう"], "The polite past form of いう."),
 
