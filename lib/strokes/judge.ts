@@ -19,15 +19,15 @@ const MAX_LENGTH_RATIO = 1.9;
 /** Another reading of the stroke must fit this much better before we name it. */
 const CLEARLY_BETTER = 0.72;
 
-const cache = new Map<string, Point[][]>();
+const cache = new Map<string, Point[]>();
 
-export function referenceStrokes(character: string): Point[][] {
-  let strokes = cache.get(character);
-  if (!strokes) {
-    strokes = (kanaPaths[character] ?? []).map((d) => resample(pathToPoints(d)));
-    cache.set(character, strokes);
-  }
-  return strokes;
+/** The strokes to compare with. Kana are built in; other characters bring KanjiVG paths. */
+export function referenceStrokes(character: string, paths = kanaPaths[character] ?? []): Point[][] {
+  return paths.map((d) => {
+    const stroke = cache.get(d) ?? resample(pathToPoints(d));
+    cache.set(d, stroke);
+    return stroke;
+  });
 }
 
 type Input = {

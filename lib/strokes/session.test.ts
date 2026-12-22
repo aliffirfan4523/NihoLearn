@@ -81,6 +81,14 @@ test("being shown a stroke while tracing doesn't stop you passing", () => {
   expect(toResult(draw(shown, い[0], い[1]))).toMatchObject({ passed: true, helpUsed: true });
 });
 
+test("other characters can bring their own stroke paths", () => {
+  const paths = ["M20,30c20,0,40,0,60,0", "M20,70c20,0,40,0,60,0"];
+  const session = startSession("二", "trace", "ni", paths);
+  const done = draw(session, [[20, 30], [80, 30]], [[20, 70], [80, 70]]);
+  expect(toResult(done)).toMatchObject({ character: "二", passed: true, mistakes: [] });
+  expect(draw(session, [[20, 70], [80, 70]]).mistakes).toEqual([{ stroke: 0, kind: "order" }]);
+});
+
 test("the last message can say how the letter sounds", () => {
   const done = draw(startSession("い", "trace", "i"), い[0], い[1]);
   expect(done.message.text).toBe("You wrote い (i). Every stroke in order.");

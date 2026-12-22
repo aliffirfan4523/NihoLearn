@@ -27,6 +27,9 @@ export type Session = {
   character: string;
   mode: TraceMode;
   romaji?: string;
+  /** One SVG path for each stroke, in writing order. */
+  paths: string[];
+  references: Point[][];
   /** The stroke to draw next, from 0. */
   index: number;
   status: "drawing" | "mistake" | "done";
@@ -43,12 +46,19 @@ const MISSES_BEFORE_HELP = 3;
 
 export const canTrace = (character: string) => Object.hasOwn(kanaPaths, character);
 
-export function startSession(character: string, mode: TraceMode, romaji?: string): Session {
-  if (!canTrace(character)) throw new Error(`No stroke data for "${character}"`);
+export function startSession(
+  character: string,
+  mode: TraceMode,
+  romaji?: string,
+  paths = canTrace(character) ? kanaPaths[character] : []
+): Session {
+  if (paths.length === 0) throw new Error(`No stroke data for "${character}"`);
   const session: Session = {
     character,
     mode,
     romaji,
+    paths,
+    references: referenceStrokes(character, paths),
     index: 0,
     status: "drawing",
     message: { text: "" },
@@ -64,8 +74,7 @@ export const isGuided = (session: Session) => session.mode === "trace" || sessio
 
 export function addStroke(session: Session, drawn: Point[]): Session {
   if (session.status === "done" || drawn.length < 2 || pathLength(drawn) < SHORTEST_STROKE) return session;
-  const references = referenceStrokes(session.character);
-  const { index } = session;
+  const { index, references } = session;
   const verdict = judgeStroke({
     ink: drawn,
     references,
@@ -117,8 +126,8 @@ export function toResult({ character, mode, status, helpUsed, mistakes, ink }: S
 
 const missesOf = (mistakes: StrokeMistake[], stroke: number) => mistakes.filter((m) => m.stroke === stroke).length;
 
-function nextMessage({ character, mode, romaji, index, status, mistakes }: Session): Message {
-  const total = referenceStrokes(character).length;
+function nextMessage({ character, mode, romaji, references, index, status, mistakes }: Session): Message {
+  const total = references.length;
   if (status === "done") {
     const written = `You wrote ${character}${romaji ? ` (${romaji})` : ""}.`;
     return { text: mistakes.length === 0 ? `${written} Every stroke in order.` : written };
