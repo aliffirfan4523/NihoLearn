@@ -74,3 +74,22 @@ test("every house can be reached from the list", async ({ page }) => {
   await expect(note(page)).toBeInViewport();
   expect(await axeFailures(page)).toEqual([]);
 });
+
+test("on a small phone every control is in view without scrolling", async ({ page, isMobile }) => {
+  test.skip(!isMobile, "Phones only");
+  // A small phone with the browser's bars showing, then the same phone on its side.
+  for (const size of [{ width: 360, height: 560 }, { width: 640, height: 360 }]) {
+    await page.setViewportSize(size);
+    for (const path of ["/street", "/street?house=house", "/street?house=riceCake"]) {
+      await page.goto(path);
+      await expect(note(page)).toBeInViewport();
+      const menu = (await page.getByRole("navigation").filter({ visible: true }).last().boundingBox())!;
+      const buttons = [note(page).getByRole("button"), ...["Walk left", "Walk right", "Jump"].map((name) => page.getByRole("button", { name }))];
+      for (const button of buttons) {
+        const box = (await button.boundingBox())!;
+        expect(box.y, path).toBeGreaterThanOrEqual(0);
+        expect(box.y + box.height, path).toBeLessThanOrEqual(menu.y);
+      }
+    }
+  }
+});

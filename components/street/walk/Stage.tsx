@@ -42,6 +42,7 @@ export function Stage({ ground, view, startX, spots, act, arrived, label, title,
   const distanceLayer = useRef<HTMLDivElement>(null);
   const catBox = useRef<HTMLDivElement>(null);
   const note = useRef<HTMLDivElement>(null);
+  const heading = useRef<HTMLDivElement>(null);
   const walking = useRef<Walking | null>(null);
   const wake = useRef<() => void>(() => {});
   const [first] = useState(() => placeCat(ground, startX));
@@ -83,9 +84,12 @@ export function Stage({ ground, view, startX, spots, act, arrived, label, title,
       const spot = nearest(now.cat.x);
       if (!note.current || !spot) return;
       const { offsetWidth: width, offsetHeight: height } = note.current;
-      const left = (spot.x - now.camera) * unit - width / 2;
-      const top = Math.min(spot.top, now.cat.y - CAT_HEIGHT) * unit - height - 10;
-      note.current.style.transform = `translate(${Math.round(Math.max(10, Math.min(box.clientWidth - width - 10, left)))}px, ${Math.round(Math.max(10, top))}px)`;
+      const left = Math.max(10, Math.min(box.clientWidth - width - 10, (spot.x - now.camera) * unit - width / 2));
+      const top = Math.max(10, Math.min(spot.top, now.cat.y - CAT_HEIGHT) * unit - height - 10);
+      note.current.style.transform = `translate(${Math.round(left)}px, ${Math.round(top)}px)`;
+      // On a small screen the note may need the place where the sign hangs.
+      const sign = heading.current?.firstElementChild as HTMLElement | null | undefined;
+      if (sign && left < sign.getBoundingClientRect().right - box.getBoundingClientRect().left && top < heading.current!.offsetHeight) box.dataset.walked = "";
     }
 
     function step(time: number) {
@@ -229,7 +233,7 @@ export function Stage({ ground, view, startX, spots, act, arrived, label, title,
         </div>
       </div>
 
-      <div className="walk-title pointer-events-none absolute inset-x-5 top-0 lg:inset-x-16"><div className="mx-auto max-w-[1040px]">{title}</div></div>
+      <div className="walk-title pointer-events-none absolute inset-x-5 top-0 lg:inset-x-16"><div ref={heading} className="mx-auto max-w-[1040px]">{title}</div></div>
 
       <div aria-live="polite">
         {near && <Note key={near.id} ref={setNote} spot={near} act={() => act(near)} />}
@@ -248,7 +252,7 @@ export function Stage({ ground, view, startX, spots, act, arrived, label, title,
 
 function Note({ spot, act, ref }: { spot: Spot; act: () => void; ref: React.Ref<HTMLDivElement> }) {
   return (
-    <div ref={ref} data-note className="px absolute top-0 left-0 flex w-max max-w-[min(300px,calc(100%-20px))] flex-col items-center gap-2 bg-sheet px-4 pt-2.5 pb-3 text-center select-text" style={{ transform: "translate(-200vw, 0)" }}>
+    <div ref={ref} data-note className="walk-note px absolute top-0 left-0 flex w-max max-w-[min(300px,calc(100%-20px))] flex-col items-center gap-2 bg-sheet px-4 pt-2.5 pb-3 text-center select-text" style={{ transform: "translate(-200vw, 0)" }}>
       <div>
         <p className="text-[17px] leading-snug font-black">
           {spot.japanese && <span lang="ja" className="block font-kana text-[28px] leading-tight font-semibold">{spot.japanese}</span>}
