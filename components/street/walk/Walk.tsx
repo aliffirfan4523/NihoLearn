@@ -6,10 +6,12 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { BagPanel, PurseButton } from "@/components/street/walk/Bag";
 import { BossPanel } from "@/components/street/walk/BossPanel";
+import { HiddenLetters } from "@/components/street/walk/HiddenLetters";
 import type { WalkHouse } from "@/components/street/walk/houses";
 import { HousesPanel } from "@/components/street/walk/HousesPanel";
 import { saveJobs, useJobs } from "@/components/street/walk/jobs";
 import { JobTag } from "@/components/street/walk/JobTag";
+import { LetterPanel } from "@/components/street/walk/LetterPanel";
 import { nameOf } from "@/components/street/walk/names";
 import { People } from "@/components/street/walk/People";
 import { PlaceRoom } from "@/components/street/walk/PlaceRoom";
@@ -17,7 +19,7 @@ import { fillScreen, PlayScreen, useSideways } from "@/components/street/walk/Pl
 import { Room } from "@/components/street/walk/Room";
 import { RoomTill } from "@/components/street/walk/RoomTill";
 import { BuyPanel, GiftPanel } from "@/components/street/walk/ShopPanels";
-import { peopleSpots, placeSpots, roomSpots, streetSpots, townSpots, type Answered, type Deed, type Spot } from "@/components/street/walk/spots";
+import { letterSpots, peopleSpots, placeSpots, roomSpots, streetSpots, townSpots, type Answered, type Deed, type Spot } from "@/components/street/walk/spots";
 import { Stage, type Did } from "@/components/street/walk/Stage";
 import { TalkPanel } from "@/components/street/walk/TalkPanel";
 import { makeTownStore, useTown } from "@/components/street/walk/town-store";
@@ -25,19 +27,20 @@ import { LESSONS, saveTutorial, Tutorial, useTutorialDone, type Lesson } from "@
 import { playJapaneseAudio } from "@/lib/audio";
 import { yen } from "@/lib/practice/till";
 import type { GoodId } from "@/lib/street/goods";
+import { findLetter, hiddenIn, type HiddenLetter } from "@/lib/street/hidden";
 import { HOSTS } from "@/lib/street/neighbours";
 import { askable, askFor, findThing, nextWant, PEOPLE } from "@/lib/street/people";
 import type { LookId } from "@/lib/street/people-art";
 import { thingArt } from "@/lib/street/room-art";
 import { DOOR_X, ROOM, ROOM_DEPTH, ROOM_VIEW } from "@/lib/street/rooms";
-import { argueBoss, buy, dayOf, didToday, finishErrand, finishJob, finishTalk, greetBoss, isAngry, isFriend, LETTER_PAY, levelOf, payLetters, type Gain, type Outcome, type TownSave } from "@/lib/street/save";
+import { argueBoss, buy, dayOf, didToday, finishErrand, finishJob, finishTalk, greetBoss, isAngry, isFriend, LETTER_PAY, levelOf, payLetters, type Gain, type TownSave } from "@/lib/street/save";
 import { DEPTH, GATE_X, houseX, STATION_X, STREET, VIEW } from "@/lib/street/street-map";
 import { OUTSIDE, placeOf, TOWN, TOWN_STATION_X } from "@/lib/street/town";
 import { wornArt } from "@/lib/street/town-art";
 import { thanksFor, TOWNSFOLK, type TownspersonId } from "@/lib/street/townsfolk";
 
 /** What is open over the picture. */
-type Panel = { kind: "game" } | { kind: "talk"; who: TownspersonId } | { kind: "buy"; good: GoodId } | { kind: "gift"; who: LookId } | { kind: "bag" };
+type Panel = { kind: "game" } | { kind: "talk"; who: TownspersonId } | { kind: "buy"; good: GoodId } | { kind: "gift"; who: LookId } | { kind: "bag" } | { kind: "letter"; letter: HiddenLetter };
 
 /** The street Tama walks along, the town down the line and every room in them. Where she is lives in the address, so Back works. */
 export function Walk({ houses, start, title, sky, distance, street, town, list, owner, account }: {
@@ -99,8 +102,8 @@ export function Walk({ houses, start, title, sky, distance, street, town, list, 
   const save = useTown(store, account);
   const tell = (text: string) => setNews((before) => ({ text, id: (before?.id ?? 0) + 1 }));
   /** Applies what happened and says what came of it. */
-  const settle = (change: (now: TownSave) => Outcome): Gain => {
-    let gain: Gain = { yen: 0, points: 0 };
+  const settle = <G extends Gain>(change: (now: TownSave) => [TownSave, G]): G => {
+    let gain!: G;
     store!.update((now) => {
       const [next, got] = change(now);
       gain = got;
@@ -159,6 +162,7 @@ export function Walk({ houses, start, title, sky, distance, street, town, list, 
       case "game":
       case "talk":
       case "buy":
+      case "letter":
         show(deed);
         break;
     }
@@ -181,6 +185,8 @@ export function Walk({ houses, start, title, sky, distance, street, town, list, 
   // From the town every job leads back to the train.
   const goal = wanted !== null && area === "town" ? TOWN_STATION_X : wanted;
   const words = askable(houses);
+  const known = houses.flatMap(({ letters }) => letters.filter((l) => l.written).map((l) => l.character));
+  const hidden = hiddenIn(area, save, dayOf());
   const marked: LookId[] = area === "town"
     ? OUTSIDE.filter(({ id }) => !didToday(save, `talk ${id}`, dayOf())).map(({ id }) => id)
     : job
@@ -191,6 +197,18 @@ export function Walk({ houses, start, title, sky, distance, street, town, list, 
     switch (panel?.kind) {
       case "bag":
         return <BagPanel save={save} wear={(id) => store!.update((now) => ({ ...now, wearing: id }))} close={close} />;
+      case "letter": {
+        const { place, character } = panel.letter;
+        return (
+          <LetterPanel
+            character={character}
+            known={known.includes(character)}
+            save={save}
+            found={() => settle((now) => findLetter(now, place, character, dayOf()))}
+            close={close}
+          />
+        );
+      }
       case "gift":
         return <GiftPanel who={panel.who} name={nameOf(panel.who)} save={save} settle={settle} close={close} />;
       case "buy": {
@@ -289,11 +307,11 @@ export function Walk({ houses, start, title, sky, distance, street, town, list, 
       {...outdoors}
       ground={TOWN}
       startX={placeOf(last.townDoor ?? null)?.x ?? TOWN_STATION_X}
-      spots={townSpots(save)}
+      spots={[...letterSpots(hidden, known, save), ...townSpots(save)]}
       {...shared}
       label="The town"
       title={<RoomSign sign="まち" place="the town" />}
-      world={<>{town}<People people={OUTSIDE} ground={TOWN} marked={marked} /></>}
+      world={<><HiddenLetters letters={hidden} known={known} width={TOWN.width} />{town}<People people={OUTSIDE} ground={TOWN} marked={marked} /></>}
     />
   ) : (
     <Stage
@@ -301,12 +319,12 @@ export function Walk({ houses, start, title, sky, distance, street, town, list, 
       {...outdoors}
       ground={STREET}
       startX={doorX}
-      spots={[...streetSpots(houses), ...peopleSpots(houses, jobs, answered, save)]}
+      spots={[...letterSpots(hidden, known, save), ...streetSpots(houses), ...peopleSpots(houses, jobs, answered, save)]}
       {...shared}
       label="Your street"
       // On a phone the map and the button need the room; the menu says where this is.
       title={<div className={job ? "sr-only" : "max-[480px]:sr-only"}>{title}</div>}
-      world={<>{street}<People people={PEOPLE} ground={STREET} marked={marked} /></>}
+      world={<><HiddenLetters letters={hidden} known={known} width={STREET.width} />{street}<People people={PEOPLE} ground={STREET} marked={marked} /></>}
     />
   );
   return play ? <PlayScreen opened={pressed} close={leave}>{stage}</PlayScreen> : stage;

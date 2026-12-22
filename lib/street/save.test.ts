@@ -77,15 +77,20 @@ describe("friendship", () => {
 
 describe("a stored save", () => {
   it("comes back as it was", () => {
-    const save = { ...START, rev: 4, money: 1230, friends: { ken: 3, kuroda: -2 }, bag: { hat: 1 }, wearing: "hat" as const, from: "malaysia", day: dayOf(new Date(2026, 0, 5)), did: ["talk ken"] };
+    const save = { ...START, rev: 4, money: 1230, friends: { ken: 3, kuroda: -2 }, bag: { hat: 1 }, wearing: "hat" as const, from: "malaysia", day: dayOf(new Date(2026, 0, 5)), did: ["talk ken"], found: ["あ", "が"] };
     expect(save.day).toBe("2026-01-05");
     expect(cleanSave(JSON.parse(JSON.stringify(save)))).toEqual(save);
   });
 
+  it("from before there were hidden letters has none", () => {
+    const { found, ...old } = { ...START, rev: 2 };
+    expect(cleanSave(old)?.found).toEqual(found);
+  });
+
   it("keeps only what makes sense", () => {
     for (const bad of [null, 3, "x", {}, { rev: "1" }]) expect(cleanSave(bad)).toBeNull();
-    expect(cleanSave({ rev: 1, money: -5, friends: { nobody: 4, constructor: 1, ken: 1000 }, bag: { sword: 1, tea: 2 }, wearing: "hat", did: [1, "a"], from: "<b>" })).toEqual({
-      ...START, rev: 1, money: 0, friends: { ken: 99 }, bag: { tea: 2 }, did: ["a"],
+    expect(cleanSave({ rev: 1, money: -5, friends: { nobody: 4, constructor: 1, ken: 1000 }, bag: { sword: 1, tea: 2 }, wearing: "hat", did: [1, "a"], found: ["あ", "あ", "ab", "x", 2], from: "<b>" })).toEqual({
+      ...START, rev: 1, money: 0, friends: { ken: 99 }, bag: { tea: 2 }, did: ["a"], found: ["あ"],
     });
   });
 });

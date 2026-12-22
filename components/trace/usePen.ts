@@ -9,10 +9,13 @@ export const BOX = 109;
 function pointsFrom(event: PointerEvent<SVGSVGElement>): Point[] {
   const box = event.currentTarget.getBoundingClientRect();
   const steps = event.nativeEvent.getCoalescedEvents?.() ?? [];
-  return (steps.length > 0 ? steps : [event.nativeEvent]).map(({ clientX, clientY }) => [
-    ((clientX - box.left) / box.width) * BOX,
-    ((clientY - box.top) / box.height) * BOX,
-  ]);
+  // The street is drawn a quarter turned on a phone held upright, so its squares are too.
+  const turned = event.currentTarget.closest(".walk-play") !== null && matchMedia("(orientation: portrait)").matches;
+  return (steps.length > 0 ? steps : [event.nativeEvent]).map(({ clientX, clientY }) => {
+    const across = ((clientX - box.left) / box.width) * BOX;
+    const down = ((clientY - box.top) / box.height) * BOX;
+    return turned ? [down, BOX - across] : [across, down];
+  });
 }
 
 /**

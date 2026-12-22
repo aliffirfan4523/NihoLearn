@@ -17,9 +17,11 @@ export interface TownSave {
   /** The day `did` is about: most rewards are paid once a day. */
   day: string;
   did: string[];
+  /** Hidden letters that have been found and written. */
+  found: string[];
 }
 
-export const START: TownSave = { rev: 0, money: 300, letters: 0, friends: {}, bag: {}, wearing: null, from: null, day: "", did: [] };
+export const START: TownSave = { rev: 0, money: 300, letters: 0, friends: {}, bag: {}, wearing: null, from: null, day: "", did: [], found: [] };
 
 export const LETTER_PAY = 50;
 export const PRICE_PAY = 30;
@@ -27,6 +29,8 @@ export const JOB_PAY = 100;
 export const FRIEND_JOB_PAY = 150;
 export const BOSS_PAY = 500;
 export const BOSS_FINE = 100;
+export const FOUND_PAY = 20;
+export const FOUND_ROW_PAY = 100;
 
 const MOST_MONEY = 9_999_990;
 const LEAST = -5;
@@ -116,6 +120,13 @@ export function argueBoss(save: TownSave, who: LookId, won: boolean, day: string
   return reward(save, who, -Math.min(BOSS_FINE, save.money), -2);
 }
 
+/** One letter for each hiding place a day. The last one of a row pays extra. */
+export function keepLetter(save: TownSave, what: string, character: string, last: boolean, day: string): Outcome {
+  if (save.found.includes(character) || didToday(save, what, day)) return [save, { yen: 0, points: 0, already: true }];
+  const next = pay({ ...mark(save, what, day), found: [...save.found, character] }, FOUND_PAY + (last ? FOUND_ROW_PAY : 0));
+  return [next, { yen: next.money - save.money, points: 0 }];
+}
+
 const whole = (value: unknown, from: number, to: number, otherwise: number) => (Number.isInteger(value) ? clamp(value as number, from, to) : otherwise);
 const entries = (value: unknown) => (value && typeof value === "object" && !Array.isArray(value) ? Object.entries(value) : []);
 
@@ -137,5 +148,6 @@ export function cleanSave(value: unknown): TownSave | null {
     from: typeof save.from === "string" && /^[a-z]{1,20}$/.test(save.from) ? save.from : null,
     day: typeof save.day === "string" && /^\d{4}-\d\d-\d\d$/.test(save.day) ? save.day : "",
     did: Array.isArray(save.did) ? save.did.filter((what): what is string => typeof what === "string" && what.length < 40).slice(0, 200) : [],
+    found: Array.isArray(save.found) ? [...new Set(save.found.filter((letter): letter is string => typeof letter === "string" && /^[\u3041-\u30ff\u4e00-\u9fff]$/.test(letter)))].slice(0, 1000) : [],
   };
 }

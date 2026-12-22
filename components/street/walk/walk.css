@@ -136,3 +136,8 @@
   .walk-long [lang="ja"] { font-size: 16px; }
   .walk-long [data-romaji] { font-size: 12px; }
 }
+
+/* A hidden letter leans out from behind a roof or a tree now and then. */
+.walk-peek { animation: walk-peek 4s steps(1) infinite; }
+@keyframes walk-peek { 0%, 60%, 80%, 100% { translate: 0 0; } 50%, 70% { translate: var(--peek); } }
+.still .walk-peek { animation: none; }

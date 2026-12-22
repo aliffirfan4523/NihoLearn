@@ -160,3 +160,7 @@ export const wornArt = (id: GoodId): Picture =>
     if (id === "scarf") g.rect(11, 9, 7, 1, WISTERIA).rect(10, 10, 5, 1, WISTERIA).rect(9, 11, 2, 2, DARK_WISTERIA).rect(13, 9, 1, 2, WHITE).rect(16, 9, 1, 1, WHITE);
     if (id === "glasses") for (const x of [12, 15]) g.rect(x, 4, 3, 1, INK).rect(x, 7, 3, 1, INK).rect(x, 4, 1, 4, INK).rect(x + 2, 4, 1, 4, INK);
   });
+
+/** A wooden tile with a letter on it, 10 x 11. A gold one keeps its letter to itself. */
+export const letterTile = (secret: boolean): Picture =>
+  picture(`letter-tile-${secret}`, 10, 11, (g) => { g.rect(1, 1, 8, 8, secret ? GOLD : WHITE).rect(1, 9, 8, 1, secret ? DARK_GOLD : LILAC).outline(INK); });

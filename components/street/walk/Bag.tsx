@@ -1,6 +1,7 @@
 "use client";
 
 import { Pixels } from "@/components/street/Pixels";
+import { FoundLetters } from "@/components/street/walk/FoundLetters";
 import { GamePanel } from "@/components/street/walk/GamePanel";
 import { Hearts } from "@/components/street/walk/Reward";
 import { nameOf } from "@/components/street/walk/names";
@@ -65,6 +66,7 @@ export function BagPanel({ save, wear, close }: { save: TownSave; wear: (id: Goo
           )}
         </section>
       </div>
+      <FoundLetters save={save} />
     </GamePanel>
   );
 }

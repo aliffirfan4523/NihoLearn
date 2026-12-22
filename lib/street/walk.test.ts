@@ -11,6 +11,17 @@ function run(ground: Ground, cat: Cat, keys: Keys, seconds: number) {
   return now;
 }
 
+describe("what is within reach", () => {
+  const door = { id: "door", x: 50, reach: 13 };
+  const tile = { id: "tile", x: 55, reach: 8, stand: 38 };
+  it("counts what is on a roof only from that roof, and then before the door below", () => {
+    expect(within([door, tile], 54, 50)?.id).toBe("door");
+    expect(within([door, tile], 51, 38)?.id).toBe("tile");
+    expect(within([tile, door], 51, 38)?.id).toBe("tile");
+    expect(within([tile], 55)).toBeNull();
+  });
+});
+
 describe("moving the cat", () => {
   it("walks up a small step and stops at a wall", () => {
     const cat = run(flat, placeCat(flat, 80), { way: 1, jump: false }, 5);
