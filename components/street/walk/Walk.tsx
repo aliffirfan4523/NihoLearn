@@ -64,7 +64,10 @@ export function Walk({ houses, start, title, sky, distance, street, town, list, 
   const here = house?.id ?? shop?.id ?? area;
   // Coming out again, Tama stands at the door she went in by; coming by train, at the station.
   const [last, setLast] = useState({ here, area, streetDoor: house?.id as string | undefined, townDoor: shop?.id as string | undefined, moved: false });
+  // What just came in is said once, not again in the next place.
+  const [news, setNews] = useState<{ text: string; id: number } | null>(null);
   if (last.here !== here) {
+    setNews(null);
     const byTrain = last.area !== area;
     setLast({
       here, area, moved: true,
@@ -94,7 +97,6 @@ export function Walk({ houses, start, title, sky, distance, street, town, list, 
 
   const [store] = useState(() => (typeof window === "undefined" ? null : makeTownStore(owner, account)));
   const save = useTown(store, account);
-  const [news, setNews] = useState<{ text: string; id: number } | null>(null);
   const tell = (text: string) => setNews((before) => ({ text, id: (before?.id ?? 0) + 1 }));
   /** Applies what happened and says what came of it. */
   const settle = (change: (now: TownSave) => Outcome): Gain => {
