@@ -40,6 +40,11 @@ export const LIKES: Record<LookId, GoodId> = {
   granny: "tea", chef: "fish", student: "ice", florist: "apple", postman: "onigiri", painter: "sweets",
   "host-house": "ice", "host-persimmon": "tea", "host-sushi": "tea", "host-clock": "apple", "host-butcher": "onigiri",
   "host-flower": "sweets", "host-riceCake": "tea", "host-bath": "ice", "host-bird": "apple", "host-book": "sweets",
+  tourist: "onigiri", clerk: "tea", singer: "ice", runner: "apple", driver: "onigiri", monk: "tea", dancer: "sweets", carpenter: "onigiri", samurai: "fish",
+  "host-wear": "apple", "host-cake": "tea", "host-iceCream": "sweets", "host-steak": "ice", "host-tennis": "apple",
+  "host-coffee": "sweets", "host-phone": "ice", "host-tyre": "onigiri", "host-hotel": "tea", "host-tower": "sweets",
+  "host-dumplings": "tea", "host-mountain": "onigiri", "host-pottery": "fish", "host-moon": "sweets", "host-photo": "apple",
+  "host-school": "apple", "host-trains": "onigiri", "host-bank": "tea", "host-castle": "fish",
   stationWorker: "tea", tanaka: "onigiri", yui: "ice", ken: "sweets", sam: "fish", teacher: "apple",
   satou: "sweets", suzuki: "ice", mori: "sweets", cook: "fish", officer: "onigiri", tetsu: "ice", kuroda: "sweets",
 };
