@@ -2,7 +2,7 @@
 
 import { useRef, useState, type PointerEvent } from "react";
 import { cn } from "@/lib/utils";
-import { inkToPath, type Point, type TraceMode, type TraceResult } from "@/lib/strokes";
+import { inkToPath, type Point, type Strictness, type TraceMode, type TraceResult } from "@/lib/strokes";
 import { addStroke, isGuided, showStroke, startSession, toResult } from "@/lib/strokes/session";
 import styles from "./TraceSquare.module.css";
 
@@ -15,6 +15,8 @@ type Props = {
   romaji?: string;
   /** For anything but kana: KanjiVG paths in writing order, in a 109 x 109 box. */
   strokes?: string[];
+  /** How closely the shape must match; order and direction always count. */
+  strictness?: Strictness;
   /** Called once each time the letter is finished. */
   onComplete?: (result: TraceResult) => void;
 };
@@ -23,8 +25,8 @@ type Props = {
  * A square to write one kana in, checked stroke by stroke.
  * To move to another letter or mode, change the `key`.
  */
-export function TraceSquare({ character, mode = "trace", romaji, strokes, onComplete }: Props) {
-  const [session, setSession] = useState(() => startSession(character, mode, romaji, strokes));
+export function TraceSquare({ character, mode = "trace", romaji, strokes, strictness, onComplete }: Props) {
+  const [session, setSession] = useState(() => startSession(character, mode, romaji, strokes, strictness));
   /** The stroke under the pen, or the wrong one just drawn. */
   const [live, setLive] = useState<Point[]>([]);
   const [drawing, setDrawing] = useState(false);
@@ -87,7 +89,7 @@ export function TraceSquare({ character, mode = "trace", romaji, strokes, onComp
   }
 
   function startAgain() {
-    setSession(startSession(character, mode, romaji, strokes));
+    setSession(startSession(character, mode, romaji, strokes, strictness));
     setLive([]);
     setShowing(0);
   }

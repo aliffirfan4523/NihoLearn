@@ -86,6 +86,20 @@ test("being shown a stroke while tracing doesn't stop you passing", () => {
   expect(toResult(draw(shown, い[0], い[1]))).toMatchObject({ passed: true, helpUsed: true });
 });
 
+test("stricter checking is fussier about shape, never about order or direction", () => {
+  const bulging = (by: number) =>
+    い[0].map(([x, y], i): [number, number] => [x + by * Math.sin((Math.PI * i) / 23), y]);
+  const kinds = (ink: typeof backwards) =>
+    (["relaxed", "standard", "strict"] as const).map(
+      (strictness) => draw(startSession("い", "trace", "i", undefined, strictness), ink).mistakes[0]?.kind ?? "ok"
+    );
+  expect(kinds(bulging(20))).toEqual(["ok", "ok", "shape"]);
+  expect(kinds(bulging(28))).toEqual(["ok", "shape", "shape"]);
+  expect(kinds(backwards)).toEqual(["direction", "direction", "direction"]);
+  expect(kinds(い[1])).toEqual(["order", "order", "order"]);
+  expect(kinds(い[0])).toEqual(["ok", "ok", "ok"]);
+});
+
 test("other characters can bring their own stroke paths", () => {
   const paths = ["M20,30c20,0,40,0,60,0", "M20,70c20,0,40,0,60,0"];
   const session = startSession("二", "trace", "ni", paths);

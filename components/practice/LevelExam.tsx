@@ -7,7 +7,8 @@ import { ArrowLeft, Clock, CheckCircle2, XCircle, AlertCircle, RefreshCcw } from
 
 import { n5Grammar } from "@/lib/data/n5-grammar"
 
-import { readingStories } from "@/lib/data/stories"
+import { lineAudioText } from "@/lib/stories/model"
+import { stories } from "@/lib/stories/stories"
 import { HowToPlay } from "@/components/practice/HowToPlay"
 
 type ExamLevel = "kana" | "n5" | "n4" | "n3" | "n2" | "n1"
@@ -211,7 +212,7 @@ export default function LevelExam({ level = "n5" }: { level?: ExamLevel }) {
         })
         
         // Reading (5 questions) - grab from first N5 story
-        const story = readingStories.find(s => s.level === "N5")
+        const story = stories.find(s => s.level === "N5")
         if (story && story.questions) {
           const readingQs = story.questions.slice(0, 5)
           readingQs.forEach((q, i) => {
@@ -222,7 +223,7 @@ export default function LevelExam({ level = "n5" }: { level?: ExamLevel }) {
               prompt: q.question,
               options: q.options,
               correctIndex: q.correctIndex,
-              metadata: { storyText: story.sentences.map(s => s.fullJapanese).join(" ") }
+              metadata: { storyText: story.lines.map(lineAudioText).join(" ") }
             })
           })
         }
