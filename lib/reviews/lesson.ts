@@ -1,5 +1,5 @@
 // What goes into one day's lesson, and in what order. Pure functions.
-import { BASIC_ROWS } from "@/lib/kana-groups";
+import { BASIC_ROWS, DAKUTEN_ROWS } from "@/lib/kana-groups";
 import type { Day } from "./schedule";
 
 export const MAX_REVIEWS = 20;
@@ -57,8 +57,8 @@ export interface Step {
 export interface PlanInput {
   /** Items due today, in the order they should be asked. */
   due: LessonItem[];
-  newLetters: Letter[];
-  newWords: WordCard[];
+  /** Letters and words not met yet, in the order they should be taught. */
+  next: LessonItem[];
   /** New items already started today. */
   startedToday: number;
   start: StartingPoint;
@@ -80,12 +80,14 @@ export interface LessonPlan {
 export function planLesson(input: PlanInput): LessonPlan {
   const reviews = input.due.slice(0, MAX_REVIEWS);
   const waiting = input.due.length - reviews.length;
-  const letters = input.start === "all" ? [] : input.newLetters;
+  const next = input.start === "all" ? input.next.filter((item) => item.kind !== "kana") : input.next;
 
   let room = waiting > 0 ? 0 : input.more ? NEW_LETTERS : Math.max(0, (input.perDay ?? NEW_LETTERS) - input.startedToday);
   const fresh: LessonItem[] = [];
-  for (const item of letters.length > 0 ? letters : input.newWords) {
+  for (const item of next) {
     const tryFirst = item.kind === "kana" && (input.start === "some" || item.tryFirst === true);
+    // A lesson of letters to try from memory is not mixed with words to be taught.
+    if (fresh.length > 0 && triedFirst(fresh[0]) && item.kind === "word") break;
     const cost = tryFirst ? NEW_LETTERS / CHECK_LETTERS : 1;
     if (cost > room) break;
     room -= cost;
@@ -140,12 +142,14 @@ export function estimateMinutes(plan: LessonPlan): number {
 
 const VOWELS = "aiueo";
 
-/** The 92 basic kana, hiragana first, in chart order (a i u e o, ka ki ku ke ko). */
+const SINGLE_ROWS = [...BASIC_ROWS, ...DAKUTEN_ROWS];
+
+/** Single letters, hiragana first, in chart order (a i u e o, ka ki ku ke ko), marked letters after the basic ones. */
 export function letterOrder<T extends { type: string; row: string; romaji: string }>(kana: T[]): T[] {
   const place = (k: T) =>
     (k.type === "hiragana" ? 0 : 1000) +
-    BASIC_ROWS.indexOf(k.row) * 10 +
+    SINGLE_ROWS.indexOf(k.row) * 10 +
     // ん has no vowel and closes the last row.
     (k.romaji === "n" ? 9 : VOWELS.indexOf(k.romaji.slice(-1)));
-  return kana.filter((k) => BASIC_ROWS.includes(k.row)).sort((a, b) => place(a) - place(b));
+  return kana.filter((k) => SINGLE_ROWS.includes(k.row)).sort((a, b) => place(a) - place(b));
 }

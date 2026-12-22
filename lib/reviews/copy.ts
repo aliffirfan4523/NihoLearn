@@ -9,15 +9,20 @@ export function lessonTitle({ reviews, fresh, check }: LessonPlan): string {
   const letters = reviews.filter((r) => r.kind === "kana").length;
   const words = reviews.length - letters;
   const noun = fresh[0]?.kind === "word" ? "word" : "letter";
+  const newLetters = fresh.filter((f) => f.kind === "kana").length;
+  const mixed = newLetters > 0 && newLetters < fresh.length;
+  const both = `${plural(newLetters, "new letter")} and ${plural(fresh.length - newLetters, "new word")}`;
 
   if (reviews.length === 0) {
     if (fresh.length === 0) return "Nothing is due";
+    if (mixed) return `${both} today`;
     return check ? `${plural(fresh.length, noun)} to try from memory` : `${fresh.length} new ${fresh.length === 1 ? noun : `${noun}s`} today`;
   }
 
   const parts = [letters && plural(letters, "letter"), words && plural(words, "word")].filter(Boolean);
   const due = `${parts.join(" and ")} ${reviews.length === 1 ? "is" : "are"} due`;
   if (fresh.length === 0) return due;
+  if (mixed) return `${due}, then ${both}`;
   if (check) return `${due}, then ${fresh.length} to try`;
   const sameKind = parts.length === 1 && (letters > 0) === (noun === "letter");
   const ones = fresh.length === 1 ? "one" : "ones";
