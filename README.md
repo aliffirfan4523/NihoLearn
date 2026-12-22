@@ -32,7 +32,7 @@ psql "$DIRECT_URL" -f prisma/content-seed.sql  # lessons, stories and drills
 npm run dev
 ```
 
-`scripts/import-vocab.ts` and `scripts/import-kanji.mjs` fill in the word and kanji lists.
+`scripts/import-vocab.ts` and `scripts/import-kanji.mjs` fill in the word and kanji lists. They read source files from `data/`, which are not in this repository.
 
 ## Test it
 
