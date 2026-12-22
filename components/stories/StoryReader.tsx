@@ -1,20 +1,30 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Play, Square } from "lucide-react";
 import { StoryQuiz } from "@/components/stories/StoryQuiz";
 import { StoryText } from "@/components/stories/StoryText";
-import { button } from "@/components/stories/styles";
 import { WordCard, type SaveState } from "@/components/stories/WordCard";
+import { Button } from "@/components/ui/Button";
+import { Segmented } from "@/components/ui/Segmented";
 import { playJapaneseAudio, stopJapaneseAudio } from "@/lib/audio";
 import { lineAudioText, newWords, textOf, usageKey, type Story, type StoryWord } from "@/lib/stories/model";
 import type { StoryProgress } from "@/lib/stories/progress";
 
 const SPEEDS = { Slow: 0.6, Normal: 0.95 } as const;
 type Speed = keyof typeof SPEEDS;
+const SPEED_OPTIONS = (Object.keys(SPEEDS) as Speed[]).map((name) => ({ label: name, value: name }));
 
-export function StoryReader({ story, progress }: { story: Story; progress: StoryProgress }) {
+export function StoryReader({
+  story,
+  progress,
+  picture,
+}: {
+  story: Story;
+  progress: StoryProgress;
+  picture: ReactNode;
+}) {
   const [selected, setSelected] = useState<{ word: StoryWord; button: HTMLButtonElement } | null>(null);
   const [saves, setSaves] = useState<Record<string, SaveState>>({});
   const [openLines, setOpenLines] = useState<ReadonlySet<number>>(new Set([0]));
@@ -113,7 +123,6 @@ export function StoryReader({ story, progress }: { story: Story; progress: Story
 
   return (
     <div
-      className="font-sans font-medium text-ink"
       onKeyDown={(e) => {
         if (e.key === "Escape" && selected) closeCard();
       }}
@@ -122,7 +131,7 @@ export function StoryReader({ story, progress }: { story: Story; progress: Story
         All stories
       </Link>
 
-      <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-x-11">
+      <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-x-11">
         <div className="flex min-w-0 flex-col gap-5">
           <header className="flex flex-col gap-3">
             <h1 lang="ja" className="text-[30px] font-black leading-[1.5] lg:text-[40px]">
@@ -141,25 +150,13 @@ export function StoryReader({ story, progress }: { story: Story; progress: Story
             )}
           </header>
 
+          <div className="border-[1.5px] border-line lg:hidden">{picture}</div>
+
           <div className="flex flex-wrap items-center gap-3">
-            <div role="group" aria-label="Voice speed" className="flex">
-              {(Object.keys(SPEEDS) as Speed[]).map((name) => (
-                <button
-                  key={name}
-                  type="button"
-                  aria-pressed={speed === name}
-                  onClick={() => setSpeed(name)}
-                  className={`-mr-[1.5px] min-h-12 cursor-pointer border-[1.5px] border-main px-4 text-[16px] font-bold ${
-                    speed === name ? "bg-main text-on-main" : "bg-paper text-main"
-                  }`}
-                >
-                  {name}
-                </button>
-              ))}
-            </div>
-            <button type="button" className={button.second} onClick={() => (repeat ? stop() : repeatLine(0))}>
+            <Segmented label="Voice speed" options={SPEED_OPTIONS} value={speed} onChange={setSpeed} />
+            <Button variant="second" className="min-h-12 px-[18px] py-2" onClick={() => (repeat ? stop() : repeatLine(0))}>
               {repeat ? "Stop repeating" : "Repeat after me"}
-            </button>
+            </Button>
           </div>
 
           <p className="text-[15px] text-muted">
@@ -231,17 +228,15 @@ export function StoryReader({ story, progress }: { story: Story; progress: Story
                         <p role="status" className="w-full text-[17px] font-bold">
                           Your turn. Say it out loud.
                         </p>
-                        <button
-                          type="button"
+                        <Button
                           autoFocus
-                          className={button.main}
                           onClick={() => (i + 1 < story.lines.length ? repeatLine(i + 1) : stop())}
                         >
                           {i + 1 < story.lines.length ? "Next line" : "Finish"}
-                        </button>
-                        <button type="button" className={button.second} onClick={() => repeatLine(i)}>
+                        </Button>
+                        <Button variant="second" onClick={() => repeatLine(i)}>
                           Hear it again
-                        </button>
+                        </Button>
                       </div>
                     )}
                   </div>
@@ -251,35 +246,38 @@ export function StoryReader({ story, progress }: { story: Story; progress: Story
           </ol>
         </div>
 
-        {/* On a phone the card stays above the navigation, next to the word that was tapped. */}
-        <section
-          ref={cardRef}
-          aria-label="Word"
-          aria-live="polite"
-          className={`flex-col gap-3 bg-tint p-4 lg:sticky lg:top-24 lg:flex lg:self-start lg:border-0 lg:p-[22px] ${
-            selected ? "sticky bottom-20 z-10 flex border-t-[3px] border-main" : "hidden"
-          }`}
-        >
-          {selected ? (
-            <WordCard
-              key={usageKey(selected.word)}
-              word={selected.word}
-              save={saveState(selected.word)}
-              onSave={() => save(selected.word)}
-              onHear={() => {
-                stop();
-                setSoundFailed(false);
-                playJapaneseAudio(textOf(selected.word), {
-                  rate: SPEEDS[speed],
-                  onError: () => setSoundFailed(true),
-                });
-              }}
-              onClose={closeCard}
-            />
-          ) : (
-            <p className="text-[17px]">Tap a word to see how it is read and what it means.</p>
-          )}
-        </section>
+        <div className="contents lg:sticky lg:top-11 lg:flex lg:flex-col lg:gap-6 lg:self-start">
+          <div className="hidden border-[1.5px] border-line lg:block">{picture}</div>
+          {/* On a phone the card stays above the navigation, next to the word that was tapped. */}
+          <section
+            ref={cardRef}
+            aria-label="Word"
+            aria-live="polite"
+            className={`flex-col gap-3 bg-tint p-4 lg:static lg:flex lg:border-0 lg:p-[22px] ${
+              selected ? "sticky bottom-[calc(3.75rem+env(safe-area-inset-bottom))] z-10 flex border-t-[3px] border-main" : "hidden"
+            }`}
+          >
+            {selected ? (
+              <WordCard
+                key={usageKey(selected.word)}
+                word={selected.word}
+                save={saveState(selected.word)}
+                onSave={() => save(selected.word)}
+                onHear={() => {
+                  stop();
+                  setSoundFailed(false);
+                  playJapaneseAudio(textOf(selected.word), {
+                    rate: SPEEDS[speed],
+                    onError: () => setSoundFailed(true),
+                  });
+                }}
+                onClose={closeCard}
+              />
+            ) : (
+              <p className="text-[17px]">Tap a word to see how it is read and what it means.</p>
+            )}
+          </section>
+        </div>
       </div>
 
       <div className="mt-10 border-t-[1.5px] border-line pt-8">

@@ -26,7 +26,7 @@ const particle = (text: string, id: string, meaning: string): StoryWord => ({
 });
 
 export const g = {
-  // Particles, one entry per job they do
+  // Small grammar words, one entry per job they do
   wa: particle("は", "は", "marks what the sentence is about"),
   no: particle("の", "の", "links two nouns, like ’s or “of”"),
   niTime: particle("に", "に (time)", "marks the time something happens"),
@@ -39,6 +39,7 @@ export const g = {
   ga: particle("が", "が", "marks who or what does or is something"),
   gaLike: particle("が", "が (liking)", "marks the thing you like"),
   de: particle("で", "で", "marks where an action happens"),
+  desu: particle("です", "です", "is, am, are (polite)"),
   ka: particle("か", "か", "makes the sentence a question"),
 
   // People, animals and names
@@ -89,7 +90,6 @@ export const g = {
   isshoni: word("いっしょに", "together", ["一緒", "いっしょ"]),
 
   // Doing
-  desu: word("です", "is, am, are (polite)"),
   okimasu: word("おきます", "wake up, get up", ["起きる", "おきる"], "The polite form of おきる."),
   ikimasu: word("いきます", "go", ["行く", "いく; ゆく"], "The polite form of いく."),
   arimasu: word("あります", "there is (for things, not people or animals)", ["有る", "ある"], "The polite form of ある."),

@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { useState } from "react";
-import { button } from "@/components/stories/styles";
+import { Button } from "@/components/ui/Button";
 import { readingOf, romajiOf, textOf, type KanjiPart, type StoryWord } from "@/lib/stories/model";
 
 const KanjiStrokeAnimator = dynamic(() =>
@@ -10,6 +10,9 @@ const KanjiStrokeAnimator = dynamic(() =>
 );
 
 export type SaveState = "none" | "saving" | "failed" | "saved" | "learned";
+
+// Keeps the card short enough to leave the story in view on a phone.
+const SMALL = "min-h-12 px-[18px] py-2 text-base";
 
 const HAS_KANJI = /[\u4e00-\u9fff]/;
 
@@ -75,23 +78,23 @@ export function WordCard({
             {save === "saved" ? "In your reviews" : "You have learned this word"}
           </p>
         ) : (
-          <button type="button" className={button.main} disabled={save === "saving"} onClick={onSave}>
+          <Button className={SMALL} disabled={save === "saving"} onClick={onSave}>
             {save === "saving" ? "Adding…" : save === "failed" ? "Try again" : "Add to my reviews"}
-          </button>
+          </Button>
         )}
-        <button type="button" className={button.second} onClick={onHear}>
+        <Button variant="second" className={SMALL} onClick={onHear}>
           Hear it
-        </button>
+        </Button>
         {[...new Set(kanji.map((p) => p.kanji))].map((character) => (
-          <button
+          <Button
             key={character}
-            type="button"
-            className={button.second}
+            variant="second"
+            className={SMALL}
             aria-expanded={writing === character}
             onClick={() => setWriting(writing === character ? null : character)}
           >
             Strokes of {character}
-          </button>
+          </Button>
         ))}
       </div>
       {save === "failed" && (

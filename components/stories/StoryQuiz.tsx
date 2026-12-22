@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { button } from "@/components/stories/styles";
+import { Button } from "@/components/ui/Button";
 import { newWords, tokensText, type Story } from "@/lib/stories/model";
 
 const NONE: ReadonlySet<string> = new Set();
@@ -76,20 +76,19 @@ export function StoryQuiz({ story }: { story: Story }) {
       ))}
       <div className="flex flex-wrap items-center gap-4">
         {checked ? (
-          <button
-            type="button"
-            className={button.second}
+          <Button
+            variant="second"
             onClick={() => {
               setAnswers({});
               setChecked(false);
             }}
           >
             Answer again
-          </button>
+          </Button>
         ) : (
-          <button type="button" className={button.main} disabled={Object.keys(answers).length < total} onClick={check}>
+          <Button disabled={Object.keys(answers).length < total} onClick={check}>
             Check answers
-          </button>
+          </Button>
         )}
         <p role="status" className="text-[17px] font-bold">
           {checked && `${score} of ${total} correct`}

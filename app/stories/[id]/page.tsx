@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { StoryPicture } from "@/components/stories/StoryPicture";
 import { StoryReader } from "@/components/stories/StoryReader";
 import { requireUser } from "@/lib/auth";
 import { getStoryProgress } from "@/lib/stories/progress";
@@ -15,5 +16,6 @@ export default async function StoryPage({ params }: Props) {
   const story = getStory((await params).id);
   if (!story) notFound();
   const user = await requireUser();
-  return <StoryReader story={story} progress={await getStoryProgress(user.id, [story])} />;
+  const progress = await getStoryProgress(user.id, [story]);
+  return <StoryReader story={story} progress={progress} picture={<StoryPicture storyId={story.id} />} />;
 }

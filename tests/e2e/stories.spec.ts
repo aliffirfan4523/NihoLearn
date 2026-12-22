@@ -36,21 +36,21 @@ test("a learner taps a word, saves it, and finds it saved next time", async ({ p
   await expect(card.getByText("In your reviews")).toBeVisible();
 });
 
-test("every word in every story opens a reading and a meaning", async ({ page }) => {
-  for (const id of ["story_tama_me", "story_my_house", "story_morning_routine", "story_ramen_shop"]) {
+for (const id of ["story_tama_me", "story_my_house", "story_morning_routine", "story_ramen_shop"]) {
+  test(`every word in ${id} opens a reading and a meaning`, async ({ page }) => {
     await page.goto(`/stories/${id}`);
     const words = page.locator("[data-story-word]");
     const count = await words.count();
     expect(count).toBeGreaterThan(5);
+    const card = page.getByRole("region", { name: "Word" });
     for (let i = 0; i < count; i++) {
       await words.nth(i).evaluate((el) => el.scrollIntoView({ block: "center" }));
       await words.nth(i).click();
-      const card = page.getByRole("region", { name: "Word" });
       await expect(card.getByTestId("word-reading")).toHaveText(/[ぁ-んァ-ヶー]+, [a-z' ]+/);
       await expect(card.getByTestId("word-meaning")).not.toBeEmpty();
     }
-  }
-});
+  });
+}
 
 test("the word card never hides the word that was tapped", async ({ page }) => {
   await page.goto("/stories/story_tama_me");
