@@ -32,14 +32,16 @@ export const ROOM_THINGS: Record<ShopArtId, [Thing, Thing, Thing]> = {
 export const ROOM_VIEW = 72;
 export const ROOM_DEPTH = 120;
 export const FLOOR = 56;
-export const ROOM: Ground = { width: 172, steps: [{ from: 0, y: FLOOR }], ledges: [] };
+export const ROOM: Ground = { width: 208, steps: [{ from: 0, y: FLOOR }], ledges: [] };
 export const DOOR_X = 15;
 export const BOARD_X = 46;
 export const THINGS_X = [79, 105, 131];
 export const BOOK_X = 155;
+/** The shopkeeper or neighbour. */
+export const HOST_X = 188;
 /** The lower edge of pictures and windows on the wall. */
 export const WALL_FOOT = FLOOR - 17;
 export const TABLE_TOP = FLOOR - 9;
 export const BOARD_TOP = 26;
 
-export const thingFoot = ({ on }: Thing) => (on === "wall" ? WALL_FOOT : on === "table" ? TABLE_TOP : FLOOR);
+export const thingFoot = ({ on }: Pick<Thing, "on">) => (on === "wall" ? WALL_FOOT : on === "table" ? TABLE_TOP : FLOOR);

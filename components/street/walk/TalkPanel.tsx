@@ -1,0 +1,160 @@
+"use client";
+
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { logPractice } from "@/components/practice/log-practice";
+import { Verdict } from "@/components/street/TamaAsks";
+import { GamePanel, GameResult, PANEL_SIDES } from "@/components/street/walk/GamePanel";
+import { Button } from "@/components/ui/Button";
+import { SoundButton } from "@/components/ui/SoundButton";
+import { playJapaneseAudio } from "@/lib/audio";
+import { EVERYDAY_CHECKED_BY } from "@/lib/everyday/points";
+import { dealTalk, type ChatTurn, type Exchange, type Said } from "@/lib/street/neighbours";
+import type { LookId } from "@/lib/street/people-art";
+import type { Gain } from "@/lib/street/save";
+import { cameFrom, COUNTRIES, WHERE_FROM } from "@/lib/street/townsfolk";
+import { useStudyTimer } from "@/lib/use-study-timer";
+import { cn } from "@/lib/utils";
+
+/** A few lines from someone, each with one reply that fits. */
+export function TalkPanel({ look, name, talk, activity, wrongText = "That does not fit.", askCountry, finish, href, close }: {
+  look: LookId;
+  name: string;
+  talk: Exchange[];
+  /** What the round is logged as. */
+  activity: string;
+  wrongText?: string;
+  /** Asks a newcomer where they are from first, and hears the answer's id. */
+  askCountry?: (id: string) => void;
+  finish: (right: number) => Gain;
+  /** The long version of the game. */
+  href?: string;
+  close: () => void;
+}) {
+  // The talk stays the same while it is open, also when the round makes them friends.
+  const [exchanges] = useState(talk);
+  const [round, setRound] = useState(() => dealTalk(exchanges));
+  const [asking, setAsking] = useState(askCountry !== undefined);
+  const [turn, setTurn] = useState(0);
+  const [said, setSaid] = useState<Said | null>(null);
+  const [missed, setMissed] = useState<ChatTurn[]>([]);
+  const [gain, setGain] = useState<Gain | null>(null);
+  const minutes = useStudyTimer();
+  const now = round[turn] as ChatTurn | undefined;
+
+  function reply(choice: Said) {
+    setSaid(choice);
+    if (choice !== now!.right) setMissed([...missed, now!]);
+  }
+  function goOn() {
+    if (turn + 1 === round.length) {
+      const right = round.length - missed.length;
+      logPractice({ activity, minutes: minutes(), right, total: round.length });
+      setGain(finish(right));
+    }
+    setTurn(turn + 1);
+    setSaid(null);
+  }
+  function again() {
+    setRound(dealTalk(exchanges));
+    setMissed([]);
+    setTurn(0);
+  }
+
+  const frame = { look, title: name, turn, turns: asking ? 0 : round.length, close };
+  if (asking) {
+    return (
+      <GamePanel {...frame}>
+        <div className={PANEL_SIDES}>
+          <Spoken line={WHERE_FROM} open={said !== null} />
+          {said ? (
+            <Answered next="Next" goOn={() => { setAsking(false); setSaid(null); }}><Verdict right><strong>Nice!</strong> <Kana>{said.japanese}</Kana> {said.english}</Verdict></Answered>
+          ) : (
+            <ul aria-label="Your country" className="grid grid-cols-2 gap-x-2.5 gap-y-2 @[560px]:grid-cols-3">
+              {COUNTRIES.map((country) => (
+                <li key={country.id}>
+                  <button type="button" onClick={() => { askCountry!(country.id); setSaid(cameFrom(country)); }} className="px-key flex min-h-10 w-full flex-col items-center bg-sheet px-1 pt-0.5 pb-1.5 text-[13px] leading-tight">
+                    <span lang="ja" className="font-kana text-[16px] font-semibold">{country.kana}</span>{country.english}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </GamePanel>
+    );
+  }
+  if (!now) {
+    return (
+      <GamePanel {...frame}>
+        <GameResult right={round.length - missed.length} turns={round.length} gain={gain} missed={missed.map(({ text, right }) => [`${text.japanese} ${right.japanese}`, right.english])} href={href} again={again} close={close} />
+      </GamePanel>
+    );
+  }
+  return (
+    <GamePanel {...frame}>
+      <TalkTurn key={turn} now={now} said={said} reply={reply} next={turn + 1 === round.length ? "Finish" : "Next"} goOn={goOn} rightText="That fits." wrongText={wrongText} />
+    </GamePanel>
+  );
+}
+
+/** One line and the replies to it. */
+export function TalkTurn({ now, said, reply, next, goOn, rightText, wrongText }: { now: ChatTurn; said: Said | null; reply: (choice: Said) => void; next: string; goOn: () => void; rightText: string; wrongText: string }) {
+  const right = said === now.right;
+  return (
+    <div className={PANEL_SIDES}>
+      <Spoken line={now.text} open={said !== null} />
+      {said ? (
+        <Answered next={next} goOn={goOn}>
+          <Verdict right={right}>
+            <strong>{right ? rightText : wrongText}</strong> <Kana>{said.japanese}</Kana> {said.english}
+            {!right && <span className="block">Say <Kana>{now.right.japanese}</Kana> {now.right.english}</span>}
+          </Verdict>
+        </Answered>
+      ) : (
+        <ul aria-label="Your reply" className={cn("walk-replies flex flex-col gap-2", now.choices.some(({ japanese }) => japanese.length > 13) && "walk-long")}>
+          {now.choices.map((choice) => (
+            <li key={choice.japanese}><button type="button" onClick={() => reply(choice)} className="px-key min-h-11 w-full bg-sheet px-3 pt-1 pb-2 text-left"><Line said={choice} /></button></li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+function Spoken({ line, open }: { line: Said; /** Whether its meaning is shown. */ open: boolean }) {
+  const [hint, setHint] = useState(false);
+  useEffect(() => {
+    // The line is on the screen too, so no message is needed when there is no sound.
+    playJapaneseAudio(line.japanese, { onError: () => {} });
+  }, [line]);
+  return (
+    <div className="flex flex-col items-start gap-1">
+      <div className="flex items-center gap-3">
+        <SoundButton small text={line.japanese} label="Hear it again" />
+        <Line said={line} />
+      </div>
+      {open || hint ? <p className="text-[16px] leading-snug">{line.english}</p> : <button type="button" onClick={() => setHint(true)} className="min-h-11 text-[16px] font-bold text-main underline underline-offset-4">What does it mean?</button>}
+      {!EVERYDAY_CHECKED_BY && <p className="text-[13px] leading-snug text-muted">Not checked by a fluent speaker yet.</p>}
+    </div>
+  );
+}
+
+function Answered({ next, goOn, children }: { next: string; goOn: () => void; children: ReactNode }) {
+  const button = useRef<HTMLButtonElement>(null);
+  useEffect(() => button.current?.focus(), []);
+  return (
+    <div className="walk-said flex flex-col gap-2.5 [&>[role=status]]:py-2 [&>[role=status]]:leading-snug">
+      {children}
+      <Button ref={button} className="min-h-12 self-end px-5 pt-2 pb-3" onClick={goOn}>{next}</Button>
+    </div>
+  );
+}
+
+const Kana = ({ children }: { children: string }) => <span lang="ja" className="font-kana font-semibold">{children}</span>;
+
+export const Line = ({ said }: { said: Said }) => (
+  <span className="flex flex-wrap items-baseline gap-x-2.5 leading-tight">
+    <span lang="ja" className="font-kana text-[20px] font-semibold">{said.japanese}</span>
+    <span data-romaji className="text-[15px]">{said.romaji}</span>
+  </span>
+);

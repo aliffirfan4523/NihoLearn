@@ -1,0 +1,141 @@
+import { GOODS, isGood, LIKES, type GoodId } from "@/lib/street/goods";
+import type { LookId } from "@/lib/street/people-art";
+
+/** Money, friendship and shopping: plain rules without a browser or a database, so both can use them. */
+
+export interface TownSave {
+  /** Goes up with every change. Of two saves the one with the higher number is newer. */
+  rev: number;
+  money: number;
+  /** How many letters pocket money has been paid for. */
+  letters: number;
+  friends: Partial<Record<LookId, number>>;
+  bag: Partial<Record<GoodId, number>>;
+  wearing: GoodId | null;
+  /** Where the learner says they come from, as an id in COUNTRIES. */
+  from: string | null;
+  /** The day `did` is about: most rewards are paid once a day. */
+  day: string;
+  did: string[];
+}
+
+export const START: TownSave = { rev: 0, money: 300, letters: 0, friends: {}, bag: {}, wearing: null, from: null, day: "", did: [] };
+
+export const LETTER_PAY = 50;
+export const PRICE_PAY = 30;
+export const JOB_PAY = 100;
+export const FRIEND_JOB_PAY = 150;
+export const BOSS_PAY = 500;
+export const BOSS_FINE = 100;
+
+const MOST_MONEY = 9_999_990;
+const LEAST = -5;
+const MOST = 99;
+
+/** Points needed for each level above a stranger. */
+export const LEVELS = [3, 7, 14] as const;
+export type Level = 0 | 1 | 2 | 3;
+export const LEVEL_NAMES: { japanese: string; romaji: string; english: string }[] = [
+  { japanese: "はじめまして", romaji: "hajimemashite", english: "just met" },
+  { japanese: "しりあい", romaji: "shiriai", english: "someone you know" },
+  { japanese: "ともだち", romaji: "tomodachi", english: "friend" },
+  { japanese: "なかよし", romaji: "nakayoshi", english: "good friend" },
+];
+
+export const pointsOf = (save: TownSave, who: LookId) => save.friends[who] ?? 0;
+export const levelOf = (save: TownSave, who: LookId) => LEVELS.filter((points) => pointsOf(save, who) >= points).length as Level;
+/** Friends drop the polite forms, take less and pay more. */
+export const isFriend = (save: TownSave, who: LookId) => levelOf(save, who) >= 2;
+export const isAngry = (save: TownSave, who: LookId) => pointsOf(save, who) < 0;
+
+/** The learner's own calendar day. */
+export const dayOf = (now = new Date()) => [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((n) => String(n).padStart(2, "0")).join("-");
+
+export const didToday = (save: TownSave, what: string, day: string) => save.day === day && save.did.includes(what);
+const mark = (save: TownSave, what: string, day: string): TownSave => ({ ...save, day, did: [...(save.day === day ? save.did : []), what] });
+
+const clamp = (n: number, from: number, to: number) => Math.min(to, Math.max(from, n));
+const pay = (save: TownSave, yen: number): TownSave => ({ ...save, money: clamp(save.money + yen, 0, MOST_MONEY) });
+const befriend = (save: TownSave, who: LookId, points: number): TownSave => ({ ...save, friends: { ...save.friends, [who]: clamp(pointsOf(save, who) + points, LEAST, MOST) } });
+
+export interface Gain { yen: number; points: number; /** Rewarded earlier today, so nothing this time. */ already?: boolean; /** The level just reached. */ level?: Level }
+export type Outcome = [TownSave, Gain];
+
+function reward(save: TownSave, who: LookId, yen: number, points: number): Outcome {
+  const next = befriend(pay(save, yen), who, points);
+  const level = levelOf(next, who);
+  return [next, { yen: next.money - save.money, points, level: level > levelOf(save, who) ? level : undefined }];
+}
+
+function daily(save: TownSave, what: string, day: string, who: LookId, yen: number, points: number): Outcome {
+  if (didToday(save, what, day)) return [save, { yen: 0, points: 0, already: true }];
+  // A round without one right answer can be tried again for its reward.
+  if (yen <= 0 && points <= 0) return [save, { yen: 0, points: 0 }];
+  return reward(mark(save, what, day), who, yen, points);
+}
+
+/** Something a townsperson asked for. */
+export const finishJob = (save: TownSave, who: LookId): Outcome => reward(save, who, isFriend(save, who) ? FRIEND_JOB_PAY : JOB_PAY, 2);
+/** Paying for a shopkeeper's three things. */
+export const finishErrand = (save: TownSave, who: LookId, right: number, day: string): Outcome => daily(save, `errand ${who}`, day, who, right * PRICE_PAY, right > 0 ? 1 : 0);
+export const finishTalk = (save: TownSave, who: LookId, right: number, day: string): Outcome => daily(save, `talk ${who}`, day, who, 0, right);
+
+export const gaveToday = (save: TownSave, who: LookId, day: string) => didToday(save, `gift ${who}`, day);
+export function give(save: TownSave, who: LookId, gift: GoodId, day: string): Outcome {
+  if (!save.bag[gift] || gaveToday(save, who, day)) return [save, { yen: 0, points: 0, already: true }];
+  return reward(mark({ ...save, bag: { ...save.bag, [gift]: save.bag[gift]! - 1 } }, `gift ${who}`, day), who, 0, LIKES[who] === gift ? 4 : 2);
+}
+
+/** A friend's price is a fifth lower, in whole tens. */
+export const priceFor = (save: TownSave, good: GoodId, seller: LookId) => (isFriend(save, seller) ? Math.floor((GOODS[good].price * 0.8) / 10) * 10 : GOODS[good].price);
+
+export function buy(save: TownSave, good: GoodId, seller: LookId): Outcome {
+  const price = priceFor(save, good, seller);
+  const { use } = GOODS[good];
+  if (save.money < price || (use === "wear" && save.bag[good])) return [save, { yen: 0, points: 0 }];
+  const bought = pay(save, -price);
+  // A meal pleases the cook. Clothes go on at once.
+  if (use === "meal") {
+    const [next, gain] = reward(bought, seller, 0, 1);
+    return [next, { ...gain, yen: -price }];
+  }
+  return [{ ...bought, bag: { ...bought.bag, [good]: (bought.bag[good] ?? 0) + 1 }, wearing: use === "wear" ? good : bought.wearing }, { yen: -price, points: 0 }];
+}
+
+/** Pocket money for every letter newly written from memory. */
+export const payLetters = (save: TownSave, written: number): TownSave => (written > save.letters ? pay({ ...save, letters: written }, (written - save.letters) * LETTER_PAY) : save);
+
+/** Greeting the boss politely, or saying sorry. Friends of his get a little money. */
+export function greetBoss(save: TownSave, who: LookId, right: number, day: string): Outcome {
+  if (isAngry(save, who) && right > 0) return reward(save, who, 0, right);
+  return daily(save, `talk ${who}`, day, who, right === 3 && isFriend(save, who) ? BOSS_PAY : 0, right);
+}
+/** Winning wins his respect and his money. Losing costs a coffee and some of his good will. */
+export function argueBoss(save: TownSave, who: LookId, won: boolean, day: string): Outcome {
+  if (won) return daily(save, `argue ${who}`, day, who, BOSS_PAY, 3);
+  return reward(save, who, -Math.min(BOSS_FINE, save.money), -2);
+}
+
+const whole = (value: unknown, from: number, to: number, otherwise: number) => (Number.isInteger(value) ? clamp(value as number, from, to) : otherwise);
+const entries = (value: unknown) => (value && typeof value === "object" && !Array.isArray(value) ? Object.entries(value) : []);
+
+/** Whatever is stored may be old, damaged or made up, so only what makes sense is kept. */
+export function cleanSave(value: unknown): TownSave | null {
+  if (!value || typeof value !== "object") return null;
+  const save = value as Partial<Record<keyof TownSave, unknown>>;
+  const rev = whole(save.rev, 0, 2_000_000_000, -1);
+  if (rev < 0) return null;
+  const bag = Object.fromEntries(entries(save.bag).filter(([id]) => isGood(id)).map(([id, n]) => [id, whole(n, 0, 999, 0)])) as TownSave["bag"];
+  const wearing = typeof save.wearing === "string" && isGood(save.wearing) && GOODS[save.wearing].use === "wear" && bag[save.wearing] ? save.wearing : null;
+  return {
+    rev,
+    money: whole(save.money, 0, MOST_MONEY, START.money),
+    letters: whole(save.letters, 0, 1000, 0),
+    friends: Object.fromEntries(entries(save.friends).filter(([id]) => Object.hasOwn(LIKES, id)).map(([id, n]) => [id, whole(n, LEAST, MOST, 0)])),
+    bag,
+    wearing,
+    from: typeof save.from === "string" && /^[a-z]{1,20}$/.test(save.from) ? save.from : null,
+    day: typeof save.day === "string" && /^\d{4}-\d\d-\d\d$/.test(save.day) ? save.day : "",
+    did: Array.isArray(save.did) ? save.did.filter((what): what is string => typeof what === "string" && what.length < 40).slice(0, 200) : [],
+  };
+}

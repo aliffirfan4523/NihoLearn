@@ -7,7 +7,7 @@ import type { Ground, Ledge } from "@/lib/street/walk";
 export const VIEW = 92;
 /** How far down the earth is drawn, for tall screens that show more of it. */
 export const DEPTH = 150;
-const BASE = 72;
+export const BASE = 72;
 export const BLOCK = 4;
 /** Both ends leave room for the thumbs on a phone. */
 const FIRST = 110;
@@ -23,10 +23,13 @@ const LAST = HOUSES[HOUSES.length - 1].x;
 export const GATE_X = 56;
 export const STALL_X = LAST + APART;
 
-type Kind = "crate" | "plank" | "roof";
+/** The train to the town leaves from here. */
+export const STATION_X = STALL_X + 54;
+
+export type LedgeKind = "crate" | "plank" | "roof";
 
 const steps: Ground["steps"] = [{ from: 0, y: BASE }];
-const ledges: (Ledge & { kind: Kind })[] = [];
+const ledges: (Ledge & { kind: LedgeKind })[] = [];
 const all = [...HOUSES, { x: STALL_X, y: BASE - BLOCK }];
 all.forEach(({ x, y }, i) => {
   const previous = steps[steps.length - 1].y;
@@ -38,4 +41,4 @@ all.forEach(({ x, y }, i) => {
   if (i % 3 === 1) ledges.push({ kind: "plank", x: x + 18, width: 11, y: Math.min(y, all[i + 1].y) - 26 });
 });
 
-export const STREET = { width: STALL_X + 62, steps, ledges };
+export const STREET = { width: STATION_X + 66, steps, ledges };
