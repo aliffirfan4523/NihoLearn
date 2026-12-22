@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { playJapaneseAudio } from "@/lib/audio";
 import { HowToPlay } from "@/components/practice/HowToPlay";
+import { useStudyTimer } from "@/lib/use-study-timer";
 
 interface KanjiQuestion {
   kanji: string;
@@ -25,6 +26,7 @@ interface KanjiQuestion {
 }
 
 export function KanjiQuiz() {
+  const studyMinutes = useStudyTimer();
   const [level, setLevel] = useState("N5");
   const [questions, setQuestions] = useState<KanjiQuestion[]>([]);
   const [loading, setLoading] = useState(true);
@@ -120,7 +122,7 @@ export function KanjiQuiz() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          durationMinutes: Math.max(1, Math.round((questions.length * 6) / 60)),
+          durationMinutes: studyMinutes(),
           level: level,
           activities: ["kanji", "reading"],
           kanjiReviewed: questions.length,
@@ -128,7 +130,7 @@ export function KanjiQuiz() {
         }),
       }).catch(() => {});
     }
-  }, [isFinished, questions.length, score, level]);
+  }, [isFinished, questions.length, score, level, studyMinutes]);
 
   const handleSelect = (option: string) => {
     if (status !== "idle" || !currentQ) return;

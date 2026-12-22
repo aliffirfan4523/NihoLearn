@@ -25,6 +25,7 @@ import {
 } from "lucide-react";
 import { playJapaneseAudio } from "@/lib/audio";
 import { HowToPlay } from "@/components/practice/HowToPlay";
+import { useStudyTimer } from "@/lib/use-study-timer";
 
 interface ShadowingLine {
   speaker?: string;
@@ -59,6 +60,7 @@ const EMPTY_SHADOWING_LINE: ShadowingLine = {
 };
 
 export function ShadowingEngine() {
+  const studyMinutes = useStudyTimer();
   const [exercises, setExercises] = useState<ShadowingExercise[]>([]);
   const [selectedExerciseIndex, setSelectedExerciseIndex] = useState(0);
   const [currentLineIndex, setCurrentLineIndex] = useState(0);
@@ -228,7 +230,7 @@ export function ShadowingEngine() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          durationMinutes: Math.max(1, Math.round((shadowedCount * 12) / 60)),
+          durationMinutes: studyMinutes(),
           level: activeExercise.level,
           activities: ["shadowing", "pronunciation", "listening"],
           wordsReviewed: activeExercise.lines.length,
@@ -241,7 +243,7 @@ export function ShadowingEngine() {
         }),
       }).catch(() => {});
     }
-  }, [isSessionComplete, activeExercise, shadowedCount, playbackSpeed]);
+  }, [isSessionComplete, activeExercise, shadowedCount, playbackSpeed, studyMinutes]);
 
   if (exercises.length === 0) {
     return (

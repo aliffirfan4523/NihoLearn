@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import { playJapaneseAudio } from "@/lib/audio";
 import { HowToPlay } from "@/components/practice/HowToPlay";
+import { useStudyTimer } from "@/lib/use-study-timer";
 
 export type FuriganaDisplayMode = "all_visible" | "hover_only" | "completely_hidden" | "interactive_drill";
 
@@ -52,6 +53,7 @@ interface FuriganaPassage {
 }
 
 export function FuriganaDrillEngine() {
+  const studyMinutes = useStudyTimer();
   // Passage pool fetched from the database
   const [passages, setPassages] = useState<FuriganaPassage[]>([]);
 
@@ -220,7 +222,7 @@ export function FuriganaDrillEngine() {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        durationMinutes: 3,
+        durationMinutes: studyMinutes(),
         level: passage.level,
         activities: JSON.stringify(["reading", "kanji"]),
         wordsReviewed: allKanjiTokens.length,
