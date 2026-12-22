@@ -6,14 +6,14 @@ import { cn } from "@/lib/utils";
 /** Tama asks the question in a speech bubble, then cheers or droops at the answer. */
 export function TamaAsks({ right, children }: { right?: boolean | null; children: ReactNode }) {
   return (
-    <div className="flex items-end gap-4">
-      <div className="relative w-[92px] shrink-0 sm:w-[116px]">
+    <div className="flex items-end gap-4 playing:gap-3">
+      <div className="relative w-[92px] shrink-0 playing:w-[64px] sm:w-[116px]">
         {right && <Burst />}
         <div key={String(right)} className={cn(right === true && "tama-jump", right === false && "tama-shake")}>
           <BigTama pose={right === true ? "happy" : right === false ? "sad" : "look"} className="-mr-3 w-[calc(100%+12px)]" />
         </div>
       </div>
-      <div className="px bubble relative mb-3 min-w-0 flex-1 bg-sheet px-4 py-3.5">{children}</div>
+      <div className="px bubble relative mb-3 min-w-0 flex-1 bg-sheet px-4 py-3.5 playing:mb-1 playing:px-3.5 playing:py-2.5">{children}</div>
     </div>
   );
 }

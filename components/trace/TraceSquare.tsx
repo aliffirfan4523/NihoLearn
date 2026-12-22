@@ -69,7 +69,7 @@ function Square({ character, mode = "trace", romaji, strokes, strictness, onComp
   const name = names.filter(Boolean).join(", ");
   const label = name ? `Writing square for ${name}` : "Writing square";
   return (
-    <div className="w-full">
+    <div className="mx-auto w-full max-md:max-w-[var(--square,100%)]">
       <div className="px">
         <svg
           viewBox={`0 0 ${BOX} ${BOX}`}
@@ -127,7 +127,7 @@ function Square({ character, mode = "trace", romaji, strokes, strictness, onComp
         <div
           role="status"
           className={cn(
-            "flex min-h-[92px] flex-col justify-center gap-1 px-4 py-3 text-[17px] leading-snug",
+            "flex min-h-[92px] max-md:min-h-[64px] max-md:py-2 flex-col justify-center gap-1 px-4 py-3 text-[17px] leading-snug",
             mistake ? "border-t-2 border-mark bg-sheet text-ink" : "bg-start font-bold text-on-start"
           )}
         >
@@ -151,7 +151,7 @@ function SquareButton(props: React.ComponentProps<"button">) {
     <button
       type="button"
       {...props}
-      className="px-key min-h-[56px] bg-sheet px-4 pb-1 text-[17px] font-black focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-start disabled:opacity-50"
+      className="px-key min-h-[56px] max-md:min-h-[50px] bg-sheet px-4 pb-1 text-[17px] font-black focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-start disabled:opacity-50"
     />
   );
 }

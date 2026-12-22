@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { SoundButton } from "@/components/lesson/SoundButton";
+import { ActionBar } from "@/components/ui/ActionBar";
 import { Button } from "@/components/ui/Button";
 import { ago } from "@/lib/reviews/copy";
 import type { WordCard } from "@/lib/reviews/lesson";
@@ -9,7 +10,7 @@ import type { Day } from "@/lib/reviews/schedule";
 
 function BigWord({ text }: { text: string }) {
   return (
-    <div className="flex min-h-52 items-center justify-center px bg-sheet p-6">
+    <div className="flex min-h-52 items-center justify-center px bg-sheet p-6 max-md:min-h-36 max-md:p-4">
       <h1 lang="ja" className="text-center font-kana text-[56px] leading-tight font-semibold break-words md:text-[72px]">{text}</h1>
     </div>
   );
@@ -38,10 +39,10 @@ function Meaning({ word }: { word: WordCard }) {
 
 export function LearnWord({ word, onNext }: { word: WordCard; onNext: () => void }) {
   return (
-    <div className="mx-auto flex max-w-[560px] flex-col gap-6">
+    <div className="mx-auto flex max-w-[560px] flex-col gap-6 max-md:gap-4">
       <BigWord text={word.text} />
       <Meaning word={word} />
-      <Button full onClick={onNext}>Next</Button>
+      <ActionBar><Button full onClick={onNext}>Next</Button></ActionBar>
     </div>
   );
 }
@@ -49,7 +50,7 @@ export function LearnWord({ word, onNext }: { word: WordCard; onNext: () => void
 export function RecallWord({ word, today, onResult }: { word: WordCard; today: Day; onResult: (knew: boolean) => void }) {
   const [shown, setShown] = useState(false);
   return (
-    <div className="mx-auto flex max-w-[560px] flex-col gap-6">
+    <div className="mx-auto flex max-w-[560px] flex-col gap-6 max-md:gap-4">
       <p className="text-[17px]">
         How do you read it, and what does it mean?
         {word.lastDay && <span className="block text-base text-muted">Last seen {ago(word.lastDay, today)}</span>}
@@ -58,13 +59,13 @@ export function RecallWord({ word, today, onResult }: { word: WordCard; today: D
       {shown ? (
         <>
           <Meaning word={word} />
-          <div className="grid grid-cols-2 gap-3">
+          <ActionBar className="grid grid-cols-2 gap-3">
             <Button variant="second" onClick={() => onResult(false)}>Forgot</Button>
             <Button onClick={() => onResult(true)}>Knew it</Button>
-          </div>
+          </ActionBar>
         </>
       ) : (
-        <Button full onClick={() => setShown(true)}>Show the answer</Button>
+        <ActionBar><Button full onClick={() => setShown(true)}>Show the answer</Button></ActionBar>
       )}
     </div>
   );

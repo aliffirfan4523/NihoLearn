@@ -27,18 +27,18 @@ export function PracticeFrame({
   children: ReactNode;
 }) {
   return (
-    <div className="flex flex-col gap-6">
-      <div className="bleed relative -mt-6 lg:-mt-11">
+    <div className="flex flex-col gap-6 playing:gap-2 playing:[&>nav]:order-last playing:[&>nav]:mt-4">
+      <div className="bleed relative -mt-6 playing:hidden lg:-mt-11">
         <Awning colour="#FF7F5C" stripes={10} className="h-12 w-full lg:hidden" />
         <Awning colour="#FF7F5C" stripes={26} className="hidden h-16 w-full lg:block" />
       </div>
-      <div className="flex items-start justify-between gap-4">
-        <div className="min-w-0">
+      <div className="frame-head flex items-start justify-between gap-4">
+        <div className="min-w-0 playing:flex playing:flex-1 playing:items-center playing:justify-between playing:gap-4">
           <BackLink href={back.href}>{back.label}</BackLink>
-          <h1 className="mt-1 font-sign text-[28px] leading-[1.1] text-balance lg:text-[44px]">{title}</h1>
-          {intro && <p className="mt-2.5 max-w-[40em] text-[17px]">{intro}</p>}
+          <h1 className="mt-1 font-sign text-[28px] leading-[1.1] text-balance playing:mt-0 playing:text-end playing:text-base lg:text-[44px]">{title}</h1>
+          {intro && <p className="mt-2.5 max-w-[40em] text-[17px] playing:hidden">{intro}</p>}
         </div>
-        <span className="px pop-in mt-3 mr-1 shrink-0 bg-[#FFD98A] p-2 lg:p-3"><Pixels picture={gameArt(art)} className="w-14 lg:w-24" /></span>
+        <span className="px pop-in playing:hidden mt-3 mr-1 shrink-0 bg-[#FFD98A] p-2 lg:p-3"><Pixels picture={gameArt(art)} className="w-14 lg:w-24" /></span>
       </div>
       {children}
     </div>

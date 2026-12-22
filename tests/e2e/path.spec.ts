@@ -109,6 +109,7 @@ test("a passed check opens the next stage, a failed one does not", async ({ page
 test("a pattern lesson is ticked off once its questions are answered", async ({ page }) => {
   await learner(page, { knowsKana: true });
   await page.goto("/path/9/n5_g001");
+  if (test.info().project.name === "phone") await page.getByRole("button", { name: "Try it" }).click();
   await answerRound(page, true, Math.min(3, getPoint("n5_g001")!.questions.length));
   await expect(page.getByRole("link", { name: "Next lesson" })).toBeVisible();
   await page.getByRole("link", { name: "Back to stage 9" }).last().click();

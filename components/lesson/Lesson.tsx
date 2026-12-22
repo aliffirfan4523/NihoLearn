@@ -71,7 +71,7 @@ export function Lesson({ userId, plan, today, dueTomorrow, stage }: {
   }
 
   return (
-    <div className="flex min-h-dvh flex-col bg-paper text-ink">
+    <div data-play className="flex min-h-dvh flex-col bg-paper text-ink">
       <header className="sticky top-0 z-10 border-b-[3px] border-edge bg-cocoa text-on-cocoa">
         <div className="mx-auto flex max-w-[1040px] items-center gap-5 px-5 py-2.5">
           <Link href="/" className="inline-flex min-h-11 items-center text-base font-bold underline underline-offset-4">Stop</Link>
@@ -80,7 +80,7 @@ export function Lesson({ userId, plan, today, dueTomorrow, stage }: {
         </div>
       </header>
 
-      <main ref={top} tabIndex={-1} className="mx-auto w-full max-w-[1040px] flex-1 px-5 pt-6 pb-8 outline-none md:pt-12">
+      <main ref={top} tabIndex={-1} className="mx-auto w-full max-w-[1040px] flex-1 px-5 pt-3 pb-3 outline-none md:pt-12 md:pb-8">
         {step && unsaved && (
           <p role="status" className="mb-5 px bg-sheet px-4 py-3 text-base">
             <strong>{unsaved === "offline" ? "You are offline." : "We can't reach our server."}</strong> Keep writing. This lesson is kept on this device and will be saved when you reconnect.

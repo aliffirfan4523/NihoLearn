@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type SubmitEvent } from "react";
 import { logPractice } from "@/components/practice/log-practice";
 import { RoundSummary } from "@/components/practice/RoundSummary";
 import { TamaAsks } from "@/components/street/TamaAsks";
+import { ActionBar } from "@/components/ui/ActionBar";
 import { Button } from "@/components/ui/Button";
 import { RedCircle } from "@/components/ui/Marks";
 import { ProgressBar } from "@/components/ui/ProgressBar";
@@ -38,7 +39,7 @@ export function Dictation({ sentences }: { sentences: DictationSentence[] }) {
     );
   }
   return (
-    <div className="flex max-w-[560px] flex-col gap-6">
+    <div data-play className="flex max-w-[560px] flex-col gap-6 playing:gap-2.5">
       <ProgressBar ride label="Sentence" value={index + 1} total={sentences.length} />
       <Sentence
         key={sentence.id}
@@ -80,7 +81,7 @@ function Sentence({ sentence, last, onAnswer, onNext }: {
   }
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-4">
+    <form onSubmit={submit} className="flex flex-col gap-4 playing:gap-3">
       <TamaAsks right={correct}>
         <div className="flex flex-wrap gap-3 pb-1">
           <Button variant="second" onClick={() => playJapaneseAudio(sentence.reading)}>
@@ -100,14 +101,14 @@ function Sentence({ sentence, last, onAnswer, onNext }: {
           readOnly={correct !== null}
           onChange={(event) => setTyped(event.target.value)}
           aria-describedby="dictation-help"
-          className="px-field bg-sheet px-3.5 py-3 font-kana text-2xl font-semibold"
+          className="px-field bg-sheet px-3.5 py-3 font-kana text-2xl font-semibold playing:h-24"
         />
       </label>
       <p id="dictation-help" className="text-muted">
         Use a Japanese keyboard. Kana is fine, and spaces and punctuation do not count.
       </p>
       {correct === null ? (
-        <Button type="submit">Check</Button>
+        <ActionBar><Button type="submit">Check</Button></ActionBar>
       ) : (
         <>
           <div role="status" className={`px slip flex flex-col gap-2 p-4 ${correct ? "bg-gold text-cocoa" : "bg-mark-soft"}`}>
@@ -123,7 +124,7 @@ function Sentence({ sentence, last, onAnswer, onNext }: {
             </p>
             <p>{sentence.translation}</p>
           </div>
-          <div ref={nextButton}>
+          <div ref={nextButton} className="action-bar">
             <Button full onClick={onNext}>
               {last ? "See how it went" : "Next sentence"}
             </Button>

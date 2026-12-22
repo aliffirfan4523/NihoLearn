@@ -10,7 +10,7 @@ async function finishRound(page: Page, total: number) {
   for (let question = 1; question <= total; question++) {
     await expect(page.getByText(`${question} of ${total}`, { exact: true })).toBeVisible();
     await page.locator("main section button:enabled").first().click();
-    await page.getByRole("button", { name: question === total ? "See how it went" : "Next" }).click();
+    await page.getByRole("button", { name: question === total ? "See how it went" : "Next", exact: true }).click();
   }
   await expect(page.getByRole("heading", { name: new RegExp(`^\\d+ of ${total} right$`) })).toBeVisible();
 }

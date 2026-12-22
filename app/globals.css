@@ -2,6 +2,16 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* On a phone, while a question, game or lesson is open (anything with data-play).
+   The menu, the roof and the introduction step aside so the whole question fits on one screen. */
+@custom-variant playing {
+  @media (width < 48rem) {
+    :where(body:has([data-play])) & {
+      @slot;
+    }
+  }
+}
+
 /* ── NihoLearn colours: cocoa, wisteria and coral ──
    Use these through Tailwind: bg-paper, text-ink, border-line and so on.
    --mark is only for the teacher's red marks and mistakes. */
@@ -162,6 +172,24 @@
   .font-sign { font-weight: 900; font-synthesis: none; }
   /* Runs to both edges of the page. */
   .bleed { width: 100cqw; margin-inline: calc(50% - 50cqw); }
+}
+
+@media (width < 48rem) {
+  body { --under-bar: calc(66px + env(safe-area-inset-bottom)); }
+  /* Without the menu, the bar goes down to the edge. */
+  body:has([data-play]), body:not(:has(.phone-menu)) { --under-bar: 0px; }
+
+  .action-bar {
+    position: sticky;
+    bottom: var(--under-bar);
+    z-index: 20;
+    margin-inline: -20px;
+    padding: 10px 20px 16px;
+    background: var(--paper);
+  }
+  /* A game with its own Stop button needs no other way out. The title is still read out. */
+  body:has([data-play="game"]) .frame-head { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  body:has([data-play="game"]) .frame-head a { display: none; }
 }
 
 /* Settings, Show romaji: hides romaji that only helps with reading. */
