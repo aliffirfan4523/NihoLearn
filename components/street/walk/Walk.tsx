@@ -286,7 +286,6 @@ export function Walk({ houses, start, title, sky, distances, worlds, lists, owne
         return (
           <TalkPanel
             key={who}
-            look={who}
             name={name}
             talk={isFriend(save, who) ? casual : polite}
             activity="street-chat"
@@ -302,7 +301,7 @@ export function Walk({ houses, start, title, sky, distances, worlds, lists, owne
         if (host.game === "till") return <RoomTill house={house!} finish={(right) => settle((now) => finishErrand(now, who, right, dayOf()))} close={close} />;
         const friend = isFriend(save, who);
         const talk = host.game === "read" ? readingTalk(house!.id, friend) : friend ? host.casual : host.polite;
-        return <TalkPanel look={who} name={host.name} talk={talk} activity="street-chat" href={host.game === "read" ? "/practice/kanji-quiz" : "/practice/quick-reply"} finish={(right) => settle((now) => finishTalk(now, who, right, dayOf()))} close={close} />;
+        return <TalkPanel name={host.name} talk={talk} activity="street-chat" href={host.game === "read" ? "/practice/kanji-quiz" : "/practice/quick-reply"} finish={(right) => settle((now) => finishTalk(now, who, right, dayOf()))} close={close} />;
       }
       default:
         return null;
