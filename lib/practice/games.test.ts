@@ -1,0 +1,101 @@
+import { describe, expect, it } from "vitest";
+import { kanaPaths } from "@/lib/strokes";
+import { referenceStrokes } from "@/lib/strokes/judge";
+import { checkStroke, puzzles } from "./missing";
+import { deal, isFinished, turn, type Pair, type PairGame } from "./pairs";
+import { findWord, follows, helpWords, lastLetter, loses, rareWords, tamasWord, toChainWords, type ChainWord } from "./shiritori";
+
+describe("missing stroke", () => {
+  const letters = Object.keys(kanaPaths).filter((c) => kanaPaths[c].length > 1);
+
+  it("accepts every stroke of every letter, and nothing drawn backwards along a straight line", () => {
+    for (const character of letters) {
+      referenceStrokes(character).forEach((stroke, gone) => {
+        expect(checkStroke({ character, romaji: "", gone }, stroke), `${character} ${gone + 1}`).toBeNull();
+      });
+    }
+    const [first] = referenceStrokes("は");
+    expect(checkStroke({ character: "は", romaji: "ha", gone: 0 }, [...first].reverse())).toMatchObject({ title: "Right line, wrong way" });
+  });
+
+  it("does not accept a stroke that is still there", () => {
+    const strokes = referenceStrokes("は");
+    expect(checkStroke({ character: "は", romaji: "ha", gone: 1 }, strokes[0])).not.toBeNull();
+    expect(checkStroke({ character: "は", romaji: "ha", gone: 1 }, [[5, 5]])).toBe("slip");
+  });
+
+  it("leaves out letters with one stroke", () => {
+    expect(puzzles([{ character: "く", romaji: "ku" }, { character: "あ", romaji: "a" }]).map((p) => p.character)).toEqual(["あ"]);
+  });
+});
+
+describe("pairs", () => {
+  const pool: Pair[] = ["ji", "ji", "a", "i", "u", "e", "o", "ka"].map((latin, i) => ({ id: String(i), japanese: `j${i}`, latin }));
+  const placesOf = (game: PairGame, id: string) => game.cards.flatMap((c, i) => (c.pair.id === id ? [i] : []));
+
+  it("deals six pairs with no two answers alike", () => {
+    for (let i = 0; i < 30; i++) {
+      const { cards } = deal(pool);
+      expect(cards).toHaveLength(12);
+      expect(new Set(cards.filter((c) => c.side === "latin").map((c) => c.pair.latin)).size).toBe(6);
+    }
+  });
+
+  it("keeps a match, and counts a turn for every two cards", () => {
+    let game = deal(pool);
+    const ids = [...new Set(game.cards.map((c) => c.pair.id))];
+    const [a, b] = [placesOf(game, ids[0]), placesOf(game, ids[1])];
+    game = turn(turn(game, a[0]), a[0]);
+    expect(game).toMatchObject({ open: [a[0]], turns: 0 });
+    game = turn(game, b[0]);
+    expect(game).toMatchObject({ found: [], turns: 1 });
+    game = turn(game, a[1]);
+    expect(game.open).toEqual([a[1]]);
+    game = turn(game, a[0]);
+    expect(game).toMatchObject({ found: [ids[0]], open: [], turns: 2 });
+    for (const id of ids.slice(1)) for (const place of placesOf(game, id)) game = turn(game, place);
+    expect(isFinished(game)).toBe(true);
+    expect(game.turns).toBe(7);
+  });
+});
+
+describe("shiritori", () => {
+  const word = (reading: string, meaning = "thing", written = reading): ChainWord => ({ word: written, reading, meaning });
+
+  it("knows the letter a word ends on", () => {
+    expect(["ねこ", "でんしゃ", "こーひー", "ぎたー", "ほん"].map(lastLetter)).toEqual(["こ", "や", "ひ", "た", "ん"]);
+    expect(loses("ほん")).toBe(true);
+    expect(follows("かさ", "が")).toBe(true);
+    expect(follows("がっこう", "か")).toBe(false);
+  });
+
+  it("reads the word list: several readings, notes and endings", () => {
+    const list = toChainWords([
+      { word: "いい; よい", reading: "いい; よい", meaning: "good" },
+      { word: "結婚", reading: "けっこん (する)", meaning: "marriage" },
+      { word: "～円", reading: "～えん", meaning: "yen" },
+      { word: "コーヒー", reading: "コーヒー", meaning: "coffee" },
+      { word: "目", reading: "め", meaning: "eye" },
+    ]);
+    expect(list.map((w) => w.reading)).toEqual(["いい", "よい", "けっこん", "こーひー"]);
+  });
+
+  it("finds a word typed in kana, Latin letters or kanji", () => {
+    const words = [word("ねこ", "cat", "猫"), word("がっこう", "school", "学校"), word("こーひー", "coffee", "コーヒー")];
+    expect(["ねこ", "ネコ", "neko", "猫", "gakkou", "コーヒー"].map((t) => findWord(t, words)?.meaning)).toEqual(["cat", "cat", "cat", "cat", "school", "coffee"]);
+    expect(findWord("inu", words)).toBeUndefined();
+  });
+
+  it("has Tama follow the rules and leave an answer", () => {
+    const all = [word("ねこ"), word("こえ"), word("こめ"), word("めがね"), word("えき"), word("きる", "to cut"), word("きた"), word("こぶん")];
+    for (let i = 0; i < 40; i++) {
+      const reply = tamasWord("こ", [], all, new Set(["こえ"]))!;
+      expect(reply.reading).toBe("こめ");
+    }
+    expect(tamasWord("き", [], [word("きる", "to cut")], new Set())).toBeUndefined();
+    const rare = rareWords([word("きる", "to cut"), word("ねこ")], [word("るす"), word("るびん")]);
+    expect(rare.map((w) => w.reading)).toEqual(["るす"]);
+    expect(tamasWord("る", [], [word("すし")], new Set(), Math.random, rare)?.reading).toBe("るす");
+    expect(helpWords("こ", [], all, new Set(["こめ"])).map((w) => w.reading)).not.toContain("こぶん");
+  });
+});

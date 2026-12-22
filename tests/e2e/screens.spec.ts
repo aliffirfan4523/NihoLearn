@@ -10,7 +10,7 @@ const SIGNED_IN = [
   "/practice/dictation", "/practice/shadowing", "/practice/shadowing?lines=story_tama_me",
   "/practice/vocabulary", "/practice/vocabulary?level=n1&way=japanese", "/practice/kanji-quiz", "/practice/kanji-quiz?level=n2&ask=reading", "/practice/kana-quiz",
   "/practice/everyday", "/practice/everyday?group=short", "/practice/particles", "/practice/particles?level=n3", "/practice/sentence-scramble", "/practice/conjugation",
-  "/practice/conjugation?forms=next", "/practice/falling-words", "/practice/falling-words?stage=1", "/practice/falling-words?stage=10",
+  "/practice/conjugation?forms=next", "/practice?show=drills", "/practice/missing-stroke", "/practice/missing-stroke?stage=10", "/practice/pairs", "/practice/pairs?stage=10", "/practice/shiritori", "/practice/falling-words", "/practice/falling-words?stage=1", "/practice/falling-words?stage=10",
   "/street", "/stories", "/stories/story_tama_me", "/progress", "/settings", "/settings/data", "/settings/password", "/sources", "/no/such/page",
 ];
 const SIGNED_OUT = ["/login", "/login?error=oauth", "/login?error=link", "/login/reset", "/signup", "/sources", "/terms", "/privacy"];
@@ -34,7 +34,7 @@ for (const colorScheme of ["light", "dark"] as const) {
 
 test("put-away pages lead somewhere useful", async ({ page }) => {
   await signUp(page.request);
-  for (const [from, to] of [["/stats", "/progress"], ["/profile/settings", "/settings"], ["/practice/shiritori", "/practice"], ["/practice/words", "/practice/vocabulary"], ["/practice/reverse-translation", "/practice/vocabulary"], ["/practice/reading", "/stories"], ["/roadmap", "/"]]) {
+  for (const [from, to] of [["/stats", "/progress"], ["/profile/settings", "/settings"], ["/practice/exam", "/practice"], ["/practice/words", "/practice/vocabulary"], ["/practice/reverse-translation", "/practice/vocabulary"], ["/practice/reading", "/stories"], ["/roadmap", "/"]]) {
     await page.goto(from);
     expect(new URL(page.url()).pathname).toBe(to);
   }

@@ -19,7 +19,6 @@ const moved: Record<string, string> = {
       "grammar-patterns",
       "kanji-context",
       "keigo-converter",
-      "shiritori",
       "daily",
       "exam",
     ].map((mode) => [`/practice/${mode}`, "/practice"]),

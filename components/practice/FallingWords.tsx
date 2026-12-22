@@ -2,6 +2,7 @@
 
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { logPractice } from "@/components/practice/log-practice";
+import type { Back } from "@/components/practice/PracticeFrame";
 import { RoundSummary } from "@/components/practice/RoundSummary";
 import { Tama } from "@/components/street/Tama";
 import { Button } from "@/components/ui/Button";
@@ -14,20 +15,26 @@ import { wordStep, type QuizWord } from "@/lib/practice/words";
 import { useStudyTimer } from "@/lib/use-study-timer";
 import { cn } from "@/lib/utils";
 
-type Pool = "hiragana" | "katakana" | "words";
+/** "mine" is every letter and word reached on the path. */
+type Pool = "mine" | "hiragana" | "katakana" | "words";
+type Items = { kana: QuizKana[]; words: QuizWord[] };
 type Way = "pick" | "type";
 
 const DECK = 60;
 const firstOf = (list: string) => list.split(/;\s*/)[0];
 
-function buildDeck(pool: Pool, kana: QuizKana[], words: QuizWord[]): Card[] {
+const letterSteps = (letters: QuizKana[]) => kanaRound(letters, letters, "read", DECK).map((step) => ({ step, reading: step.answer }));
+
+function wordSteps(words: QuizWord[]) {
+  const short = words.map((w) => ({ ...w, meaning: firstOf(w.meaning) }));
+  return shuffle(short).slice(0, DECK).map((word) => ({ step: wordStep(word, short, "meaning"), reading: firstOf(word.reading) }));
+}
+
+function buildDeck(pool: Pool, { kana, words }: Items): Card[] {
   const steps =
-    pool === "words"
-      ? shuffle(words).slice(0, DECK).map((word) => ({ step: wordStep({ ...word, meaning: firstOf(word.meaning) }, words.map((w) => ({ ...w, meaning: firstOf(w.meaning) })), "meaning"), reading: firstOf(word.reading) }))
-      : (() => {
-          const letters = kana.filter((k) => k.type === pool);
-          return kanaRound(letters, letters, "read", DECK).map((step) => ({ step, reading: step.answer }));
-        })();
+    pool === "words" ? wordSteps(words)
+      : pool === "mine" ? shuffle([...letterSteps(kana).slice(0, DECK / 2), ...wordSteps(words).slice(0, DECK / 2)])
+      : letterSteps(kana.filter((k) => k.type === pool));
   return steps.map(({ step, reading }, i) => ({
     text: step.text ?? "",
     reading,
@@ -39,33 +46,33 @@ function buildDeck(pool: Pool, kana: QuizKana[], words: QuizWord[]): Card[] {
   }));
 }
 
-const ALL_POOLS: { label: string; value: Pool }[] = [{ label: "Hiragana", value: "hiragana" }, { label: "Katakana", value: "katakana" }, { label: "N5 words", value: "words" }];
-const STAGE_POOLS: Record<Pool, { label: string; value: Pool }[]> = {
+const ALL_POOLS: { label: string; value: Pool }[] = [{ label: "My stages", value: "mine" }, { label: "Hiragana", value: "hiragana" }, { label: "Katakana", value: "katakana" }, { label: "N5 words", value: "words" }];
+const STAGE_POOLS: Record<Exclude<Pool, "mine">, { label: string; value: Pool }[]> = {
   hiragana: [{ label: "Letters", value: "hiragana" }, { label: "Words", value: "words" }],
   katakana: [{ label: "Letters", value: "katakana" }, { label: "Words", value: "words" }],
   words: [],
 };
 
 /** `stage` is what a stage on the path teaches most. Then only its own letters and words fall. */
-export function FallingWords({ kana, words, stage }: { kana: QuizKana[]; words: QuizWord[]; stage?: Pool }) {
-  const [pool, setPool] = useState<Pool>(stage ?? "hiragana");
+export function FallingWords({ kana, words, mine, stage, back }: Items & { mine?: Items; stage?: Exclude<Pool, "mine">; back: Back }) {
+  const [pool, setPool] = useState<Pool>(stage ?? "mine");
   const pools = stage ? STAGE_POOLS[stage] : ALL_POOLS;
   const [way, setWay] = useState<Way>("pick");
   const [fallTime, setFallTime] = useState(14);
   const [deck, setDeck] = useState<Card[] | null>(null);
 
-  if (deck) return <Play deck={deck} way={way} fallTime={fallTime} onEnd={() => setDeck(null)} />;
+  if (deck) return <Play back={back} deck={deck} way={way} fallTime={fallTime} onEnd={() => setDeck(null)} />;
   return (
     <div className="flex flex-col items-start gap-4">
       {pools.length > 0 && <Segmented label="What falls" options={pools} value={pool} onChange={setPool} />}
       <Segmented label="How to answer" options={[{ label: "Pick", value: "pick" }, { label: "Type the sound", value: "type" }]} value={way} onChange={setWay} />
       <Segmented label="Speed" options={[{ label: "Slow", value: 14 }, { label: "Fast", value: 9 }]} value={fallTime} onChange={setFallTime} />
-      <Button onClick={() => setDeck(buildDeck(pool, kana, words))}>Start</Button>
+      <Button onClick={() => setDeck(buildDeck(pool, pool === "mine" && mine ? mine : { kana, words }))}>Start</Button>
     </div>
   );
 }
 
-function Play({ deck, way, fallTime, onEnd }: { deck: Card[]; way: Way; fallTime: number; onEnd: () => void }) {
+function Play({ back, deck, way, fallTime, onEnd }: { back: Back; deck: Card[]; way: Way; fallTime: number; onEnd: () => void }) {
   const [game, setGame] = useState(() => newGame(deck, fallTime));
   const [paused, setPaused] = useState(false);
   const [typed, setTyped] = useState("");
@@ -128,7 +135,7 @@ function Play({ deck, way, fallTime, onEnd }: { deck: Card[]; way: Way; fallTime
 
   if (over) {
     const again = [...new Set(game.missed.map((card) => card.reveal))];
-    return <RoundSummary right={game.caught} total={game.caught + game.missed.length} toReview={again} onAgain={onEnd} />;
+    return <RoundSummary right={game.caught} total={game.caught + game.missed.length} toReview={again} onAgain={onEnd} back={back} />;
   }
 
   return (
