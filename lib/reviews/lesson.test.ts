@@ -49,6 +49,16 @@ describe("planning a lesson", () => {
     expect(plan.fresh).toHaveLength(CHECK_LETTERS);
   });
 
+  it("tries first only the letters an existing learner has practised before", () => {
+    const old = letter(0, { tryFirst: true });
+    const plan = planLesson(input({ newLetters: [old, letter(1), letter(2)] }));
+    expect(plan.check).toBe(false);
+    expect(startSteps(plan).map((s) => [s.type, s.item.itemId])).toEqual([
+      ["check", "hira_0"], ["meet", "hira_1"], ["trace", "hira_1"], ["meet", "hira_2"], ["trace", "hira_2"],
+      ["write", "hira_1"], ["write", "hira_2"],
+    ]);
+  });
+
   it("moves to words when there are no letters left", () => {
     const plan = planLesson(input({ newLetters: [], newWords: [word(1), word(2)] }));
     expect(plan.fresh.map((f) => f.kind)).toEqual(["word", "word"]);
@@ -116,7 +126,7 @@ describe("after an answer", () => {
   it("stops checking after three misses in total, so nobody faces ten blanks", () => {
     let steps = startSteps(planLesson(input({ start: "some" })));
     for (let miss = 0; miss < 3; miss++) {
-      const at = steps.map((s) => s.type).indexOf("check", miss === 0 ? 0 : steps.findIndex((s, i) => s.type === "check" && s.item.itemId === `hira_${miss}` && i > 0));
+      const at = steps.findIndex((s) => s.type === "check" && s.item.itemId === `hira_${miss}`);
       steps = afterStep(steps, at, false, miss);
     }
     expect(steps.filter((s) => s.type === "check")).toHaveLength(3);

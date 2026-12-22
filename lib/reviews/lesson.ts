@@ -4,6 +4,7 @@ import type { Day } from "./schedule";
 
 export const MAX_REVIEWS = 20;
 export const NEW_LETTERS = 5;
+/** A letter tried before being taught takes about half as long. */
 export const CHECK_LETTERS = 10;
 const MAX_CHECK_MISSES = 3;
 
@@ -16,6 +17,8 @@ export interface Letter {
   character: string;
   romaji: string;
   lastDay: Day | null;
+  /** Ask from memory before teaching: the learner may already know it. */
+  tryFirst?: boolean;
   hint?: string;
   example?: { word: string; romaji: string; meaning: string };
 }
@@ -60,7 +63,7 @@ export interface PlanInput {
 export interface LessonPlan {
   reviews: LessonItem[];
   fresh: LessonItem[];
-  /** True when the new letters are checked before they are taught. */
+  /** True when every new letter is tried before it is taught. */
   check: boolean;
   /** Due items left for the next lesson. */
   waiting: number;
@@ -70,21 +73,33 @@ export function planLesson(input: PlanInput): LessonPlan {
   const reviews = input.due.slice(0, MAX_REVIEWS);
   const waiting = input.due.length - reviews.length;
   const letters = input.start === "all" ? [] : input.newLetters;
-  const check = input.start === "some" && letters.length > 0;
-  const size = check ? CHECK_LETTERS : NEW_LETTERS;
-  const room = waiting > 0 ? 0 : input.more ? size : Math.max(0, size - input.startedToday);
-  const pool: LessonItem[] = letters.length > 0 ? letters : input.newWords;
-  return { reviews, fresh: pool.slice(0, room), check, waiting };
+
+  let room = waiting > 0 ? 0 : input.more ? NEW_LETTERS : Math.max(0, NEW_LETTERS - input.startedToday);
+  const fresh: LessonItem[] = [];
+  for (const item of letters.length > 0 ? letters : input.newWords) {
+    const tryFirst = item.kind === "kana" && (input.start === "some" || item.tryFirst === true);
+    const cost = tryFirst ? NEW_LETTERS / CHECK_LETTERS : 1;
+    if (cost > room) break;
+    room -= cost;
+    fresh.push(tryFirst ? { ...item, tryFirst } : item);
+  }
+  return { reviews, fresh, check: fresh.length > 0 && fresh.every(triedFirst), waiting };
 }
+
+const triedFirst = (item: LessonItem) => item.kind === "kana" && item.tryFirst === true;
 
 export function startSteps(plan: LessonPlan): Step[] {
   const ask = (item: LessonItem): Step => ({ type: item.kind === "kana" ? "write" : "card", item });
-  const reviews = plan.reviews.map(ask);
-  if (plan.check) return [...reviews, ...plan.fresh.map((item): Step => ({ type: "check", item }))];
-  const teach = plan.fresh.flatMap((item): Step[] =>
-    item.kind === "kana" ? [{ type: "meet", item }, { type: "trace", item }] : [{ type: "learn", item }]
-  );
-  return [...reviews, ...teach, ...plan.fresh.map(ask)];
+  const checks = plan.fresh.filter(triedFirst);
+  const taught = plan.fresh.filter((item) => !triedFirst(item));
+  return [
+    ...plan.reviews.map(ask),
+    ...checks.map((item): Step => ({ type: "check", item })),
+    ...taught.flatMap((item): Step[] =>
+      item.kind === "kana" ? [{ type: "meet", item }, { type: "trace", item }] : [{ type: "learn", item }]
+    ),
+    ...taught.map(ask),
+  ];
 }
 
 /** The steps that remain once the step at `index` has been answered. */
@@ -106,11 +121,13 @@ export function afterStep(steps: Step[], index: number, correct: boolean, misses
   ];
 }
 
-const SECONDS = { review: 15, new: 40, check: 15 };
+const REVIEW_SECONDS = 15;
+const NEW_SECONDS = 40;
 
 export function estimateMinutes(plan: LessonPlan): number {
-  const each = plan.check ? SECONDS.check : SECONDS.new;
-  return Math.max(1, Math.round((plan.reviews.length * SECONDS.review + plan.fresh.length * each) / 60));
+  const quick = plan.reviews.length + plan.fresh.filter(triedFirst).length;
+  const slow = plan.fresh.length - plan.fresh.filter(triedFirst).length;
+  return Math.max(1, Math.round((quick * REVIEW_SECONDS + slow * NEW_SECONDS) / 60));
 }
 
 const VOWELS = "aiueo";
