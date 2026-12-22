@@ -2,7 +2,8 @@ import type { StageState } from "@/lib/path/progress";
 import { cn } from "@/lib/utils";
 
 const LOOK: Record<StageState, string> = {
-  done: "border-main bg-main text-on-main",
+  // The same day and night: at night the main colour is the current stage's coral.
+  done: "border-cocoa bg-cocoa text-on-cocoa",
   current: "border-start bg-start text-on-start",
   ahead: "border-line bg-sheet text-letter-soft",
 };

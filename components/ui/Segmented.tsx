@@ -13,9 +13,11 @@ export function SegmentedLinks({
   label,
   items,
   current,
+  itemClassName,
 }: {
   label: string;
   items: { label: string; href: string }[];
+  itemClassName?: string;
   /** href of the page being shown. */
   current: string;
 }) {
@@ -26,7 +28,7 @@ export function SegmentedLinks({
           key={item.href}
           href={item.href}
           aria-current={item.href === current ? "page" : undefined}
-          className={cn(ITEM, state(item.href === current))}
+          className={cn(ITEM, state(item.href === current), itemClassName)}
         >
           {item.label}
         </Link>

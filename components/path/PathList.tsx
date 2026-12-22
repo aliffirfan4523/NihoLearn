@@ -17,9 +17,26 @@ export function PathList({ path }: { path: StageProgress[] }) {
           <h2 className="text-2xl font-bold">{i + 1}. {part.title}</h2>
           <p className="text-muted">{done === stages.length ? `All ${done} stages done` : `${done} of ${stages.length} stages done`}</p>
         </div>
-        <ol className="grid grid-flow-row gap-x-12 md:grid-flow-col md:grid-cols-2 md:grid-rows-4">
-          {stages.map((s, at) => <StageItem key={s.stage.number} progress={s} last={at === stages.length - 1} endsColumn={at === 3} />)}
-        </ol>
+        {done === stages.length ? (
+          <ol className="flex flex-wrap gap-2">
+            {stages.map(({ stage, state }) => (
+              <li key={stage.number}>
+                <Link href={`/path/${stage.number}`} aria-label={`Stage ${stage.number}: ${stage.title}, done`} className="block hover:opacity-80">
+                  <StageSquare character={stage.character} state={state} />
+                </Link>
+              </li>
+            ))}
+          </ol>
+        ) : (
+          // Two lists, so the open stage does not stretch the rows beside it.
+          <div className="grid gap-x-12 md:grid-cols-2">
+            {[stages.slice(0, 4), stages.slice(4)].map((column, half) => (
+              <ol key={half} start={column[0].stage.number}>
+                {column.map((s, at) => <StageItem key={s.stage.number} progress={s} last={at === column.length - 1 && half === 1} endsColumn={at === column.length - 1} />)}
+              </ol>
+            ))}
+          </div>
+        )}
       </section>
     );
   });

@@ -18,18 +18,23 @@ async function learner(page: Page, data: { knowsKana?: boolean } = {}) {
 
 /** Answers the questions on screen, all right or all wrong, from what the database and the lessons say. */
 async function answerRound(page: Page, right: boolean, count: number) {
-  const words = await prisma.vocabulary.findMany({ where: { level: "N5" } });
+  const words = (await prisma.vocabulary.findMany({ where: { level: "N5" } }))
+    .map((w) => ({ word: w.word.split(/;\s*/)[0], meaning: w.meaning.replace(/;\s*/g, ", ") }));
   const questions = STAGES.flatMap((s) => s.patterns).flatMap((id) => getPoint(id)!.questions);
   for (let i = 1; i <= count; i++) {
     await expect(page.getByText(`${i} of ${count}`, { exact: true })).toBeVisible();
     const main = page.locator("main");
-    const text = (await main.innerText()).replace(/\s+/g, "");
     const choices = main.locator("button:enabled:not([aria-label])");
     const labels = await choices.allInnerTexts();
+    const squeeze = (value: string) => value.replace(/\s+/g, "");
+    // Only the question, without the choices under it.
+    const text = squeeze(await main.innerText()).split(squeeze(labels.join("")))[0];
     const isRight = (label: string) => {
       const clean = label.trim();
-      return questions.some((q) => q.answer === clean && q.text.split("＿").every((part) => text.includes(part.replace(/\s+/g, "")))) ||
-        words.some((w) => (w.meaning === clean && text.includes(w.word)) || ((w.word === clean || w.reading === clean) && text.includes(w.meaning.replace(/\s+/g, ""))));
+      // A choice can carry its reading: 名前（なまえ）.
+      const written = clean.replace(/（.*）$/, "");
+      return questions.some((q) => q.answer === clean && q.text.split("＿").every((part) => text.includes(squeeze(part)))) ||
+        words.some((w) => (w.meaning === clean && text.includes(w.word)) || (w.word === written && text.endsWith(`?${squeeze(w.meaning)}`)));
     };
     const at = labels.findIndex((label) => isRight(label) === right);
     expect(at, `an answer to: ${text}`).toBeGreaterThanOrEqual(0);
