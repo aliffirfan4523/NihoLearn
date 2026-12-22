@@ -130,9 +130,9 @@ test("a timed test keeps the answers, the clock and Next on screen", async ({ pa
   await signUp(page.request);
   await page.goto("/practice/exam/n1/test");
   await button(page, "Start the test").click();
-  for (let question = 1; question <= 37; question++) {
+  for (let question = 1; question <= 71; question++) {
     await expectReachable(page.getByRole("timer"), "the clock");
     for (const answer of await page.getByRole("group", { name: "Answers" }).getByRole("button").all()) await expectReachable(answer, `question ${question}`);
-    if (question < 37) await button(page, /^Next$/).click();
+    if (question < 71) await button(page, /^Next$/).click();
   }
 });

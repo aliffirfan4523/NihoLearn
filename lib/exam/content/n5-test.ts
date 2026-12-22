@@ -15,7 +15,7 @@ export const n5Test = [
   v("writing", "【はは】は料理が上手です。", "母|毎|海|女", "母 is はは, my mother. 毎 is every and 女 is a woman.", "母"),
   v("writing", "あの【しろい】かばんは私のです。", "白い|百い|自い|日い", "白い is white. 百 is a hundred.", "白い"),
   v("context", "昨日は＿＿が降りましたから、出かけませんでした。", "雨|風|雲|空", "Rain falls, 雨が降る. The wind blows, 風が吹く.", "雨"),
-  v("context", "この漢字の読み方が＿＿。教えてください。", "わかりません|ありません|いりません|できません", "読み方がわかりません: I do not know how to read it.", "わかる"),
+  v("context", "この漢字の読み方が＿＿。教えてください。", "わかりません|ありません|いりません|できません", "読み方がわかりません: I do not know how to read it.", "分かる"),
   v("context", "＿＿で切手を買いました。", "郵便局|銀行|図書館|病院", "Stamps are sold at the post office, 郵便局.", "郵便局"),
   v("context", "家に帰って、シャワーを＿＿。", "あびました|はいりました|あらいました|およぎました", "シャワーをあびる is to take a shower. A bath is お風呂に入る.", "浴びる"),
   v("context", "疲れましたから、少し＿＿ましょう。", "休み|働き|走り|急ぎ", "You are tired, so you rest, 休む. The others are work, run and hurry.", "休む"),

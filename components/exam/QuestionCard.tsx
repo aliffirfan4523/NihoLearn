@@ -50,7 +50,7 @@ export function QuestionCard({ question, picked, reveal, plays, onPick, children
       )}
       {script && <Recording key={question.id} id={question.id} plays={plays} />}
       {text && <p lang="ja" className="font-kana text-[26px] leading-snug font-semibold whitespace-pre-line playing:text-xl"><Marked text={text} /></p>}
-      <div role="group" aria-label="Answers" className={cn("flex flex-col gap-3 pt-1 playing:gap-2", short && "playing:grid playing:grid-cols-2", numbersOnly && "playing:grid-cols-3")}>
+      <div role="group" aria-label="Answers" className={cn("flex flex-col gap-3 pt-1 playing:gap-2", short && "playing:grid playing:grid-cols-2", numbersOnly && (options.length === 4 ? "playing:grid-cols-4" : "playing:grid-cols-3"))}>
         {options.map((option, i) => {
           const right = reveal && i === answer;
           const wrong = reveal && picked === i && i !== answer;

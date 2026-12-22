@@ -4,7 +4,7 @@ import { c, g, h, k, l, r, v } from "./build";
 export const n2Test = [
   v("reading-word", "社長は新しい方針を【述べた】。", "のべた|くらべた|しらべた|ならべた", "述べる is のべる, to state.", "述べる"),
   v("reading-word", "彼の【行方】はまだわからない。", "ゆくえ|いくえ|ぎょうほう|いきかた", "行方 has a special reading, ゆくえ: where someone has gone.", "行方"),
-  v("reading-word", "窓から【爽やか】な風が入ってきた。", "さわやか|おだやか|すこやか|にぎやか", "爽やか is さわやか, fresh. おだやか, calm, is 穏やか.", "爽やか"),
+  v("reading-word", "窓から【爽やか】な風が入ってきた。", "さわやか|おだやか|すこやか|にぎやか", "爽やか is さわやか, fresh. おだやか, calm, is 穏やか.", "さわやか"),
   v("reading-word", "契約書の内容を【把握】している。", "はあく|はおく|ばあく|はにぎ", "把握 is はあく, a firm understanding.", "把握"),
   v("reading-word", "空が急に【曇って】きた。", "くもって|にごって|しめって|こおって", "曇る is くもる, to become cloudy. にごる is for liquid that turns muddy.", "曇る"),
   v("writing", "新しい技術を【どうにゅう】した。", "導入|動入|道入|同入", "導 is to lead: bringing something in.", "導入"),
@@ -23,7 +23,7 @@ export const n2Test = [
   v("context", "電車が止まった＿＿で、約束の時間に遅れた。", "影響|反響|印象|効力", "影響 is an effect. 反響 is a response from the public.", "影響"),
   v("context", "説明を聞いて、疑問が＿＿解けた。", "すっかり|ぐったり|ばったり|うっとり", "すっかり is completely. ぐったり is exhausted and ばったり by chance.", "すっかり"),
   v("same", "彼は【わざと】負けた。", "意識して|残念ながら|思いがけず|簡単に", "わざと is on purpose.", "わざと"),
-  v("same", "この地図は【おおざっぱだ】。", "細かくない|古くない|正しい|見やすい", "おおざっぱ is rough, without detail.", "大ざっぱ"),
+  v("same", "この地図は【おおざっぱだ】。", "細かくない|古くない|正しい|見やすい", "おおざっぱ is rough, without detail.", "おおざっぱ"),
   v("same", "兄は最近【くたびれて】いる。", "疲れて|怒って|忙しくして|喜んで", "くたびれる is to be worn out.", "くたびれる"),
   v("same", "会場には【続々と】人が集まった。", "次から次へと|少しずつ|一度に|静かに", "続々と is one after another.", "続々"),
   v("same", "彼女の成功は【当然だ】。", "あたりまえだ|不思議だ|うらやましい|珍しい", "当然 is only natural.", "当然"),
