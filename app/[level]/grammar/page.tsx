@@ -46,7 +46,8 @@ export default async function GrammarPage({ params }: Props) {
       <PageHeading place="market" back={{ label: "Back to N5", href: "/n5" }} intro={`${n5Grammar.length} points, each with sentences you can hear.`}>N5 grammar</PageHeading>
       <div className="flex flex-col gap-5">
         {n5Grammar.map((point) => (
-          <article key={point.id} id={point.id} className="flex scroll-mt-6 flex-col gap-4 px bg-sheet p-5 lg:p-7">
+          <div key={point.id} className="when-near">
+          <article id={point.id} className="flex scroll-mt-24 flex-col gap-4 px bg-sheet p-5 lg:p-7">
             <div className="flex flex-col gap-1">
               <h2 lang="ja" className="font-kana text-[28px] leading-tight font-semibold">
                 {point.title}
@@ -74,6 +75,7 @@ export default async function GrammarPage({ params }: Props) {
             </ul>
             <StatusPicker target={{ kind: "grammar", id: point.id, level: label }} name={point.title} initial={marks.get(point.id) ?? "unlearned"} />
           </article>
+          </div>
         ))}
       </div>
     </div>

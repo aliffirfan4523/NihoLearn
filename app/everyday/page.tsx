@@ -39,7 +39,7 @@ export default async function EverydayPage() {
         ))}
       </nav>
       {GROUPS.map(([group, name]) => (
-        <section key={group} id={group} className="scroll-mt-6">
+        <section key={group} id={group} className="scroll-mt-24">
           <div className="flex flex-wrap items-center justify-between gap-x-4 pb-3">
             <h2 className="font-sign text-[22px] leading-tight lg:text-[26px]">{name}</h2>
             <Button variant="quiet" href={`/practice/everyday?group=${group}`} className="px-0">
@@ -50,7 +50,7 @@ export default async function EverydayPage() {
             {everydayPoints
               .filter((point) => point.group === group)
               .map((point) => (
-                <Point key={point.id} point={point} mark={marks.get(point.id) ?? "unlearned"} />
+                <div key={point.id} className="when-near"><Point point={point} mark={marks.get(point.id) ?? "unlearned"} /></div>
               ))}
           </div>
         </section>
@@ -85,7 +85,7 @@ function Out({ href, children }: { href: string; children: string }) {
 
 function Point({ point, mark }: { point: EverydayPoint; mark: Marked }) {
   return (
-    <article id={point.id} className="flex scroll-mt-6 flex-col gap-3.5 px bg-sheet p-5 lg:p-7">
+    <article id={point.id} className="flex scroll-mt-24 flex-col gap-3.5 px bg-sheet p-5 lg:p-7">
       <div className="flex flex-col gap-1">
         <h3 lang="ja" className="font-kana text-[28px] leading-tight font-semibold">
           {point.title}
