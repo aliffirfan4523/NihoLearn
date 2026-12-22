@@ -24,7 +24,7 @@ export async function getGamePool(user: { id: string; knowsKana: boolean }, stag
 }
 
 /** A game opened from a stage leads back to it. */
-export const backFrom = ({ stage }: GamePool): Back =>
+export const backFrom = ({ stage }: Pick<GamePool, "stage">): Back =>
   stage ? { href: `/path/${stage.number}`, label: `Back to stage ${stage.number}` } : { href: "/practice", label: "Back to practice" };
 
 /** The beginner list for shiritori, and what Tama falls back on for rare letters. */

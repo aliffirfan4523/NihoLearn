@@ -2,6 +2,7 @@ import { PrismaClient } from "@prisma/client";
 import { expect, test, type Page } from "@playwright/test";
 import { STAGES } from "@/lib/path/stages";
 import { helpWords, lastLetter, toChainWords, typedReading } from "@/lib/practice/shiritori";
+import { MONEY, sayPrice, yen } from "@/lib/practice/till";
 import { kanaPaths } from "@/lib/strokes";
 import { referenceStrokes } from "@/lib/strokes/judge";
 import { signUp } from "../support/account";
@@ -146,6 +147,42 @@ test("shiritori: wrong words are explained, ten words win, and ん loses", async
   test.skip(!ending, `no word from ${letter} to ん`);
   await say(ending!.reading);
   await expect(page.getByRole("heading", { name: /ends in ん, so Tama wins\./ })).toBeVisible();
+});
+
+test("shop till: the right money is accepted, the wrong money is explained", async ({ page }) => {
+  // A sound that plays, and then one that fails: the price must still be readable.
+  let sound = true;
+  const silence = Buffer.concat([Buffer.from("524946462c00000057415645666d74201000000001000100401f0000803e0000020010006461746108000000", "hex"), Buffer.alloc(8)]);
+  await page.route("**/api/tts*", (route) => (sound ? route.fulfill({ contentType: "audio/wav", body: silence }) : route.abort()));
+  await page.goto("/practice/shop-till?stage=11");
+  await page.getByRole("button", { name: "Start" }).click();
+  const byReading = new Map(Array.from({ length: 100 }, (_, i) => [sayPrice((i + 1) * 10), (i + 1) * 10]));
+  for (let i = 1; i <= 8; i++) {
+    await expect(page.getByText(`${i} of 8`)).toBeVisible();
+    if (sound) await page.getByRole("button", { name: "Show kana" }).click();
+    else await expect(page.getByText("We could not play the sound, so here is the price in kana.")).toBeVisible();
+    let left = byReading.get((await page.locator("main p[lang=ja]").innerText()).trim())!;
+    if (i === 1) {
+      await page.getByRole("button", { name: "Put down 10,000 yen" }).click();
+      await page.getByRole("button", { name: "Take back 10,000 yen" }).click();
+      await page.getByRole("button", { name: "Put down 10 yen" }).click();
+      expect(await axeFailures(page)).toEqual([]);
+      await page.getByRole("button", { name: "Pay" }).click();
+      await expect(page.getByText(/Not quite\. It was .* You paid 10 yen\./)).toBeVisible();
+      expect(await axeFailures(page)).toEqual([]);
+    } else {
+      for (const money of MONEY) {
+        for (; left >= money; left -= money) await page.getByRole("button", { name: `Put down ${yen(money)}`, exact: true }).click();
+      }
+      await page.getByRole("button", { name: "Pay" }).click();
+      await expect(page.getByText(/Right\. It was/)).toBeVisible();
+    }
+    sound = i < 4;
+    // The button takes the focus, so the keyboard goes on by itself.
+    await expect(page.getByRole("button", { name: i === 8 ? "Finish" : "Next price" })).toBeFocused();
+    await page.keyboard.press("Enter");
+  }
+  await expect(page.getByRole("heading", { name: "7 of 8 right" })).toBeVisible();
 });
 
 test("looking up a word needs an account", async ({ playwright, baseURL }) => {

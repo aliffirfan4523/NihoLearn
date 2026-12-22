@@ -13,6 +13,7 @@ const ready = (count: number, one: string, many = `${one}s`) => (count === 0 ? "
 
 const GAMES = [
   { name: "Missing stroke", character: "画", detail: "Draw the stroke that is gone", href: "/practice/missing-stroke" },
+  { name: "Shop till", character: "円", detail: "Hear a price, hand over the money", href: "/practice/shop-till" },
   { name: "Pairs", character: "対", detail: "Match letters with sounds, words with meanings", href: "/practice/pairs" },
   { name: "Falling words", character: "落", detail: "Catch them before they land", href: "/practice/falling-words" },
 ];

@@ -3,6 +3,7 @@ import { kanaPaths } from "@/lib/strokes";
 import { referenceStrokes } from "@/lib/strokes/judge";
 import { checkStroke, puzzles } from "./missing";
 import { deal, isFinished, turn, type Pair, type PairGame } from "./pairs";
+import { MONEY, prices, sayPrice } from "./till";
 import { findWord, follows, helpWords, lastLetter, loses, rareWords, tamasWord, toChainWords, type ChainWord } from "./shiritori";
 
 describe("missing stroke", () => {
@@ -56,6 +57,33 @@ describe("pairs", () => {
     for (const id of ids.slice(1)) for (const place of placesOf(game, id)) game = turn(game, place);
     expect(isFinished(game)).toBe(true);
     expect(game.turns).toBe(7);
+  });
+});
+
+describe("shop till", () => {
+  it("says prices the way people do", () => {
+    const said: Record<number, string> = {
+      10: "じゅうえん", 90: "きゅうじゅうえん", 100: "ひゃくえん", 110: "ひゃくじゅうえん", 300: "さんびゃくえん", 480: "よんひゃくはちじゅうえん",
+      600: "ろっぴゃくえん", 870: "はっぴゃくななじゅうえん", 1000: "せんえん", 3300: "さんぜんさんびゃくえん", 8000: "はっせんえん",
+      10000: "いちまんえん", 19990: "いちまんきゅうせんきゅうひゃくきゅうじゅうえん",
+    };
+    for (const [yen, reading] of Object.entries(said)) expect(sayPrice(Number(yen))).toBe(reading);
+  });
+
+  it("asks eight different prices that can be paid exactly", () => {
+    for (const [shop, most] of [["small", 1_000], ["big", 20_000]] as const) {
+      const round = prices(shop);
+      expect(new Set(round).size).toBe(8);
+      for (const price of round) {
+        expect(price % 10).toBe(0);
+        expect(price).toBeLessThan(most);
+        expect(price).toBeGreaterThanOrEqual(50);
+        // Within what fits on the tray.
+        let left = price;
+        const pieces = MONEY.map((m) => { const count = Math.floor(left / m); left %= m; return count; });
+        expect(pieces.reduce((a, b) => a + b)).toBeLessThanOrEqual(20);
+      }
+    }
   });
 });
 
