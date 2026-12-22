@@ -1,4 +1,5 @@
 import type { WalkHouse } from "@/components/street/walk/houses";
+import { tamaDoor } from "@/components/street/walk/tama-spots";
 import type { Job, Jobs } from "@/components/street/walk/jobs";
 import { nameOf } from "@/components/street/walk/names";
 import { sizeOf } from "@/components/street/walk/People";
@@ -11,6 +12,7 @@ import { dayOf, didToday, gaveToday, isAngry, isFriend, levelOf, priceFor, PRICE
 import { GIFTS, GOODS, type GoodId } from "@/lib/street/goods";
 import { GATE_X, HOUSES, STALL_X, STATION_X, STREET } from "@/lib/street/street-map";
 import { OUTSIDE, PLACES, TOWN, TOWN_STATION_X, type Place } from "@/lib/street/town";
+import type { FurnitureId } from "@/lib/street/tama-house";
 import { building, fixtureArt, goodArt } from "@/lib/street/town-art";
 import { helloOf, TOWNSFOLK, type TownspersonId } from "@/lib/street/townsfolk";
 import { yen } from "@/lib/practice/till";
@@ -40,6 +42,10 @@ export interface Spot {
   level?: Level;
   /** There is a gift in the bag for them. */
   more?: LookId;
+  /** Furniture that Tama can pick up. */
+  move?: FurnitureId;
+  /** It is wherever Tama is, such as "Put it here". */
+  follow?: boolean;
 }
 
 export type Deed =
@@ -49,6 +55,9 @@ export type Deed =
   | { kind: "putBack" }
   | { kind: "thanked" }
   | { kind: "game" }
+  | { kind: "furniture" }
+  | { kind: "place"; id: FurnitureId }
+  | { kind: "store" }
   | { kind: "talk"; who: TownspersonId }
   | { kind: "buy"; good: GoodId };
 
@@ -70,6 +79,7 @@ export function streetSpots(houses: WalkHouse[]): Spot[] {
   const stallFoot = groundAt(STREET, STALL_X);
   return [
     { id: "gate", x: GATE_X, reach: 15, top: gateFoot - 29, foot: gateFoot, text: "The path", detail: "All 24 stages, in order.", action: "Open the path", href: "/path" },
+    tamaDoor(),
     ...houses.map((house): Spot => {
       const { x, y } = HOUSES.find((h) => h.id === house.id)!;
       return { id: house.id, x, reach: 13, top: y - 27, foot: y, japanese: house.sign, romaji: house.romaji === house.meaning ? undefined : house.romaji, text: house.meaning, detail: house.status, action: "Go in", go: `/street?house=${house.id}` };

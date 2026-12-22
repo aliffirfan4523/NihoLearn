@@ -11,7 +11,6 @@ import { lantern } from "@/lib/street/scenery";
 
 const TOP = 4;
 const EDGE = 3;
-const { width: W } = ROOM;
 
 /** Wall and its lower boards, by house. Warm rooms by day; night is laid over them. */
 const WALLS: Record<ShopArtId, [string, string]> = {
@@ -20,7 +19,7 @@ const WALLS: Record<ShopArtId, [string, string]> = {
 };
 
 /** Earth, walls, floor, lanterns and the door of any room. */
-export function RoomShell({ walls: [wall, boards], children }: { walls: [string, string]; children: ReactNode }) {
+export function RoomShell({ walls: [wall, boards], width: W = ROOM.width, children }: { walls: [string, string]; width?: number; children: ReactNode }) {
   const inside = W - EDGE * 2;
   return (
     <svg aria-hidden viewBox={`0 0 ${W} ${ROOM_DEPTH}`} shapeRendering="crispEdges" style={{ overflow: "visible", height: "100%", width: `calc(var(--u) * ${W})`, display: "block" }}>
@@ -30,7 +29,7 @@ export function RoomShell({ walls: [wall, boards], children }: { walls: [string,
       <path fill={boards} d={`M${EDGE} ${FLOOR - 13}h${inside}v13h-${inside}z`} />
       <path fill="#2A1C18" fillOpacity=".16" d={Array.from({ length: Math.ceil(inside / 8) }, (_, i) => `M${EDGE + 7 + i * 8} ${FLOOR - 12}h1v12h-1z`).join("") + `M${EDGE} ${FLOOR - 13}h${inside}v1h-${inside}z`} />
       <rect className="room-night" x={EDGE} y={TOP} width={inside} height={FLOOR - TOP} fill="#1E1440" />
-      <path fill="#7A4B3A" d={`M${EDGE} ${TOP}h${inside}v2h-${inside}z` + [0, 1, 2, 3, 4, 5, 6].map((i) => `M${EDGE + 1 + i * 32.8} ${TOP}h3v5h-3z`).join("")} />
+      <path fill="#7A4B3A" d={`M${EDGE} ${TOP}h${inside}v2h-${inside}z` + Array.from({ length: Math.floor(inside / 32) + 1 }, (_, i) => `M${EDGE + 1 + (i * (inside - 5.2)) / Math.floor(inside / 32)} ${TOP}h3v5h-3z`).join("")} />
       <rect x={EDGE} y={FLOOR} width={inside} height={4} fill="#C08A5A" />
       <path fill="#7A4B3A" d={`M${EDGE} ${FLOOR + 3}h${inside}v1h-${inside}z` + Array.from({ length: Math.floor(inside / 12) }, (_, i) => `M${EDGE + 9 + i * 12} ${FLOOR}h1v4h-1z`).join("")} />
       <Prop picture={lantern()} x={64} foot={TOP + 13} scale={0.55} className="town-sway" />

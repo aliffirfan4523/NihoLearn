@@ -91,10 +91,10 @@ function tick(ground: Ground, cat: Cat, { way, jump, drop }: Keys, dt: number): 
 const holds = (ledge: Ledge, x: number) => x >= ledge.x - 2 && x <= ledge.x + ledge.width + 2;
 const ledgeAt = (ground: Ground, x: number, y: number) => ground.ledges.find((l) => holds(l, x) && Math.abs(l.y - y) < 0.01);
 
-/** The left edge of what is in view. A place narrower than the view sits in the middle. `past` is how far it may look beyond both ends. */
-export function cameraX(width: number, view: number, x: number, past = 0): number {
-  if (width + past * 2 <= view) return (width - view) / 2;
-  return Math.min(width - view + past, Math.max(0 - past, x - view / 2));
+/** The left edge of what is in view. A place narrower than the view sits in the middle. `past` is how far it may look beyond both ends, `pastStart` beyond the left one. */
+export function cameraX(width: number, view: number, x: number, past = 0, pastStart = past): number {
+  if (width + past + pastStart <= view) return (width - view) / 2;
+  return Math.min(width - view + past, Math.max(0 - pastStart, x - view / 2));
 }
 
 /** The nearest thing within reach. */

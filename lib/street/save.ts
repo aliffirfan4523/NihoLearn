@@ -1,5 +1,6 @@
 import { GOODS, isGood, LIKES, type GoodId } from "@/lib/street/goods";
 import type { LookId } from "@/lib/street/people-art";
+import { cleanHome, type Home } from "@/lib/street/tama-house";
 
 /** Money, friendship and shopping: plain rules without a browser or a database, so both can use them. */
 
@@ -17,9 +18,11 @@ export interface TownSave {
   /** The day `did` is about: most rewards are paid once a day. */
   day: string;
   did: string[];
+  /** The furniture in Tama's house. */
+  home: Home;
 }
 
-export const START: TownSave = { rev: 0, money: 300, letters: 0, friends: {}, bag: {}, wearing: null, from: null, day: "", did: [] };
+export const START: TownSave = { rev: 0, money: 300, letters: 0, friends: {}, bag: {}, wearing: null, from: null, day: "", did: [], home: {} };
 
 export const LETTER_PAY = 50;
 export const PRICE_PAY = 30;
@@ -137,5 +140,6 @@ export function cleanSave(value: unknown): TownSave | null {
     from: typeof save.from === "string" && /^[a-z]{1,20}$/.test(save.from) ? save.from : null,
     day: typeof save.day === "string" && /^\d{4}-\d\d-\d\d$/.test(save.day) ? save.day : "",
     did: Array.isArray(save.did) ? save.did.filter((what): what is string => typeof what === "string" && what.length < 40).slice(0, 200) : [],
+    home: cleanHome(save.home),
   };
 }

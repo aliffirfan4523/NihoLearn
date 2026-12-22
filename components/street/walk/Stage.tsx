@@ -32,7 +32,7 @@ interface Walking { cat: Cat; camera: number; keys: Set<Pad>; jump: boolean; dro
 
 const KEYS: Record<string, Pad> = { ArrowLeft: "left", KeyA: "left", ArrowRight: "right", KeyD: "right", ArrowUp: "jump", KeyW: "jump", Space: "jump", ArrowDown: "drop", KeyS: "drop" };
 
-export function Stage({ ground, view, tallView, depth, startX, spots, act, arrived, label, title, sky, distance, world, play, did, houses, inside, goal, carry, worn, area, purse, more, busy, overlay, children }: {
+export function Stage({ ground, view, tallView, depth, startX, spots, act, arrived, label, title, sky, distance, world, play, did, houses, inside, goal, carry, worn, area, purse, more, busy, overlay, pastStart = 0, children }: {
   ground: Ground;
   /** Height of the picture, in scene units. */
   view: number;
@@ -42,7 +42,8 @@ export function Stage({ ground, view, tallView, depth, startX, spots, act, arriv
   depth: number;
   startX: number;
   spots: Spot[];
-  act: (spot: Spot) => void;
+  /** With the place where Tama is. */
+  act: (spot: Spot, x: number) => void;
   /** The learner walked here from another place, so the keys should work at once. */
   arrived: boolean;
   label: string;
@@ -73,6 +74,8 @@ export function Stage({ ground, view, tallView, depth, startX, spots, act, arriv
   /** A game is open over the room, so nothing else takes a press. */
   busy: boolean;
   overlay?: ReactNode;
+  /** How much of the left end the thumb of a phone player covers, in scene units: the picture goes on that far. */
+  pastStart?: number;
   /** Buttons beside the map. */
   children?: ReactNode;
 }) {
@@ -84,39 +87,40 @@ export function Stage({ ground, view, tallView, depth, startX, spots, act, arriv
   const heading = useRef<HTMLDivElement>(null);
   const mapTama = useRef<SVGGElement>(null);
   const walking = useRef<Walking | null>(null);
-  const wake = useRef<() => void>(() => {});
+  const wake = useRef<(forget?: boolean) => void>(() => {});
   const [first] = useState(() => placeCat(ground, startX));
   const [nearId, setNearId] = useState(() => within(spots, startX)?.id ?? null);
   const near = spots.find((s) => s.id === nearId) ?? null;
 
   const reached = useEffectEvent((spot: Spot) => {
     // A tap on a house goes in. Leaving the street for another page takes a press on the button.
-    if (spot.go !== undefined || spot.say) act(spot);
+    if (spot.go !== undefined || spot.say) act(spot, walking.current!.cat.x);
   });
   const nearest = useEffectEvent((x: number) => within(spots, x));
   const tell = useEffectEvent(did);
   const pressEnter = useEffectEvent(() => {
-    if (near) act(near);
+    if (near) act(near, walking.current!.cat.x);
   });
 
   const pressMore = useEffectEvent(() => {
-    if (near?.more) more(near);
+    if (near?.more || near?.move) more(near);
   });
 
   useEffect(() => {
     const box = stage.current!;
-    const now: Walking = { cat: first, camera: NaN, keys: new Set(), jump: false, drop: false, target: null, travelled: 0 };
+    // Furniture has moved: Tama stays where she is.
+    const now: Walking = { cat: walking.current?.cat ?? first, camera: NaN, keys: new Set(), jump: false, drop: false, target: null, travelled: 0 };
     walking.current = now;
     // A room shows some earth beyond its ends, so the door and whoever is home are clear of the thumbs.
     const past = (unit: number) => (play && !distanceLayer.current ? Math.max(36, THUMBS / unit - 8) : 0);
     let frame = 0;
     let before = 0;
-    let shown = nearest(first.x)?.id ?? null;
+    let shown: string | null | undefined = nearest(now.cat.x)?.id ?? null;
     let hasWalked = false;
 
     function draw(seconds: number) {
       const unit = worldLayer.current!.clientHeight / depth;
-      const goal = cameraX(ground.width, box.clientWidth / unit, now.cat.x, past(unit));
+      const goal = cameraX(ground.width, box.clientWidth / unit, now.cat.x, past(unit), play && pastStart ? pastStart : past(unit));
       const settled = Number.isNaN(now.camera) || Math.abs(goal - now.camera) < 0.05;
       now.camera = settled ? goal : now.camera + (goal - now.camera) * (1 - Math.exp(-9 * seconds));
       const { cat, camera } = now;
@@ -142,7 +146,7 @@ export function Stage({ ground, view, tallView, depth, startX, spots, act, arriv
       // The map and the buttons beside it hold the right one.
       const held = box.querySelector<HTMLElement>("[data-corner]")!;
       const to = top < held.offsetTop + held.offsetHeight ? held.offsetLeft : box.clientWidth;
-      const left = Math.min(box.clientWidth - width - 10, Math.max(from, Math.min(to - width - 10, (spot.x - now.camera) * unit - width / 2)));
+      const left = Math.min(box.clientWidth - width - 10, Math.max(from, Math.min(to - width - 10, ((spot.follow ? now.cat.x : spot.x) - now.camera) * unit - width / 2)));
       note.current.style.transform = `translate(${Math.round(left)}px, ${Math.round(top)}px)`;
       // On a small screen the note may need the place where the sign hangs.
       const sign = heading.current?.firstElementChild as HTMLElement | null | undefined;
@@ -184,7 +188,8 @@ export function Stage({ ground, view, tallView, depth, startX, spots, act, arriv
       if (done) reached(done);
     }
 
-    wake.current = () => {
+    wake.current = (forget) => {
+      if (forget) shown = undefined;
       if (!frame) frame = requestAnimationFrame(step);
     };
 
@@ -239,7 +244,11 @@ export function Stage({ ground, view, tallView, depth, startX, spots, act, arriv
       window.removeEventListener("keyup", keyUp);
       window.removeEventListener("blur", letGo);
     };
-  }, [first, ground, depth, play]);
+  }, [first, ground, depth, play, pastStart]);
+
+  // Something was put down, taken away or picked up: look again at what is near, and let Tama fall if she stood on it.
+  const around = spots.map((s) => s.id).join();
+  useEffect(() => wake.current(true), [around, ground]);
 
   // A new note has a new size, so it is placed again.
   const setNote = useCallback((element: HTMLDivElement | null) => {
@@ -289,7 +298,7 @@ export function Stage({ ground, view, tallView, depth, startX, spots, act, arriv
     const turned = isSideways();
     const x = (turned ? event.clientY - box.top : event.clientX - box.left) / unit + now.camera;
     const y = ((turned ? box.right - event.clientX : event.clientY - box.top) - layer.offsetTop) / unit;
-    const spot = spots.find((s) => Math.abs(s.x - x) <= s.reach && y >= s.top - 2 && y <= s.foot + 2) ?? null;
+    const spot = spots.find((s) => !s.follow && Math.abs(s.x - x) <= s.reach && y >= s.top - 2 && y <= s.foot + 2) ?? null;
     walkTo(spot ? spot.x : x, spot);
   }
 
@@ -334,7 +343,7 @@ export function Stage({ ground, view, tallView, depth, startX, spots, act, arriv
       <div className="walk-title pointer-events-none absolute inset-x-5 top-0 lg:inset-x-16"><div ref={heading} className="mx-auto max-w-[1040px]">{!play && title}</div></div>
 
       <div aria-live="polite">
-        {near && !busy && <Note key={`${near.id} ${near.action} ${near.text}`} ref={setNote} spot={near} act={play ? undefined : () => act(near)} more={() => more(near)} />}
+        {near && !busy && <Note key={`${near.id} ${near.action} ${near.text}`} ref={setNote} spot={near} act={play ? undefined : () => act(near, walking.current!.cat.x)} more={() => more(near)} />}
       </div>
 
       {play && !busy && (
@@ -344,7 +353,7 @@ export function Stage({ ground, view, tallView, depth, startX, spots, act, arriv
             <button
               type="button"
               disabled={!near}
-              onClick={() => near && act(near)}
+              onClick={() => near && act(near, walking.current!.cat.x)}
               className="px-key flex h-16 max-w-32 min-w-16 touch-manipulation items-center justify-center bg-start px-3 pb-1.5 text-[16px] leading-tight font-black text-on-start disabled:bg-tint disabled:text-muted"
             >
               {near?.action ?? "Go in"}
@@ -385,13 +394,13 @@ function Note({ spot, act, more, ref }: { spot: Spot; more: () => void; /** Left
         </p>
         {spot.detail && <p className="text-[15px] leading-snug text-muted">{spot.detail}</p>}
       </div>
-      {(act || spot.more) && <div className="flex gap-2.5">
+      {(act || spot.more || spot.move) && <div className="flex gap-2.5">
         {act && <button type="button" onClick={act} className="px-key inline-flex min-h-11 items-center gap-2 bg-start px-4 pt-1.5 pb-2.5 text-[16px] font-black text-on-start">
           {spot.action}
           <span aria-hidden className="walk-key-hint border-2 border-current px-1 text-[12px] leading-tight">Enter</span>
         </button>}
-        {spot.more && <button type="button" onClick={more} className="px-key inline-flex min-h-11 items-center gap-2 bg-gold px-3 pt-1.5 pb-2.5 text-[16px] font-black text-cocoa">
-          Give
+        {(spot.more || spot.move) && <button type="button" onClick={more} className="px-key inline-flex min-h-11 items-center gap-2 bg-gold px-3 pt-1.5 pb-2.5 text-[16px] font-black text-cocoa">
+          {spot.move ? "Pick up" : "Give"}
           <span aria-hidden className="walk-key-hint border-2 border-current px-1 text-[12px] leading-tight">G</span>
         </button>}
       </div>}

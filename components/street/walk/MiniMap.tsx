@@ -1,6 +1,6 @@
 import type { RefObject } from "react";
 import type { WalkHouse } from "@/components/street/walk/houses";
-import { GATE_X, HOUSES, STALL_X, STATION_X, STREET } from "@/lib/street/street-map";
+import { GATE_X, HOUSES, STALL_X, STATION_X, STREET, TAMA_X } from "@/lib/street/street-map";
 import { PLACES, TOWN, TOWN_STATION_X, type PlaceId } from "@/lib/street/town";
 import { groundAt } from "@/lib/street/walk";
 
@@ -99,6 +99,9 @@ export function MiniMap({ area, houses, inside, tama, goal, walkTo }: {
         <path fill="#FFC2CF" d={steps.map(({ from, y }, i) => `M${from} ${y}H${steps[i + 1]?.from ?? W}v8H${from}z`).join("")} />
         {area === "town" ? <TownPlaces /> : <>
         <path fill="#D63A4F" d={`M${GATE_X - 24} ${gate - 36}h48v8h-48zM${GATE_X - 16} ${gate - 24}h32v4h-32zM${GATE_X - 16} ${gate - 28}h8v28h-8zM${GATE_X + 8} ${gate - 28}h8v28h-8z`} />
+        <path fill="#FFFFFF" d={`M${snap(TAMA_X) - 12} ${gate - 24}h24v24h-24z`} />
+        <path fill="#FF7F5C" d={`M${snap(TAMA_X) - 16} ${gate - 28}h16v8h-16zM${snap(TAMA_X) - 16} ${gate - 36}h8v8h-8z`} />
+        <path fill="#4B2A20" d={`M${snap(TAMA_X)} ${gate - 28}h16v8h-16zM${snap(TAMA_X) + 8} ${gate - 36}h8v8h-8zM${snap(TAMA_X) - 4} ${gate - 12}h8v12h-8z`} />
         {HOUSES.map((house) => {
           const { id, y } = house;
           const x = snap(house.x);

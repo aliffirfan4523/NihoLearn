@@ -21,6 +21,8 @@ export const houseX = (id: ShopArtId) => HOUSES.find((h) => h.id === id)!.x;
 
 const LAST = HOUSES[HOUSES.length - 1].x;
 export const GATE_X = 56;
+/** Tama's own house, before the gate. */
+export const TAMA_X = 22;
 export const STALL_X = LAST + APART;
 
 /** The train to the town leaves from here. */

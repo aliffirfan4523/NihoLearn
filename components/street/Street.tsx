@@ -51,7 +51,10 @@ function HouseList({ street: { next, openCount, shops } }: { street: StreetProgr
             ? "You can look around in every house. Write a row of letters from memory and its house gets its colours, with the sign in your own handwriting."
             : `${openCount} ${openCount === 1 ? "shop" : "shops"} open. The signs are in your own handwriting.`}
         </p>
-        <Button variant="second" href="/progress">Progress</Button>
+        <div className="flex flex-wrap gap-3">
+          <Button variant="second" href="/street?home=tama">Tama&apos;s house</Button>
+          <Button variant="second" href="/progress">Progress</Button>
+        </div>
       </div>
     </>
   );

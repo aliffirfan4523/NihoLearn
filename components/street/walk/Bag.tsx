@@ -45,7 +45,7 @@ export function BagPanel({ save, wear, close }: { save: TownSave; wear: (id: Goo
             </ul>
           )}
           <h3 className="mt-3 text-[16px] font-black">How to earn</h3>
-          <p className="text-[15px] leading-snug">{yen(LETTER_PAY)} for each letter you write from memory, {JOB_PAY} to {yen(FRIEND_JOB_PAY)} for a job on your street, and more from shopkeepers.</p>
+          <p className="text-[15px] leading-snug">{yen(LETTER_PAY)} for each letter you write from memory, {JOB_PAY} to {yen(FRIEND_JOB_PAY)} for a job on your street, and more from shopkeepers. Spend it in the town, or on furniture for Tama&apos;s house.</p>
         </section>
         <section>
           <h3 className="text-[16px] font-black">People you know</h3>
