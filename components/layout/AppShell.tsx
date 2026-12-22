@@ -9,20 +9,22 @@ import { useEffect } from "react";
 
 export function AppShell({
   children,
+  signedIn,
   userMenu,
 }: {
   children: React.ReactNode;
+  signedIn: boolean;
   userMenu?: React.ReactNode;
 }) {
   const pathname = usePathname();
-  const isAuthPage = pathname.startsWith("/login") || pathname.startsWith("/signup");
+  const isBare = !signedIn || pathname.startsWith("/login") || pathname.startsWith("/signup");
 
   useEffect(() => {
     const offset = new Date().getTimezoneOffset();
     document.cookie = `x-timezone-offset=${offset}; path=/; max-age=31536000; SameSite=Lax`;
   }, []);
 
-  if (isAuthPage) {
+  if (isBare) {
     return (
       <div className="min-h-screen bg-[#FAFAF8] text-[#1A1A1A] dark:bg-[#0E1117] dark:text-[#F0F4F8]">
         {children}

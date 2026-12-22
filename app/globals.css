@@ -1,6 +1,66 @@
 @import "tailwindcss";
 
-@variant dark (.dark &);
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ── NihoLearn colours: cocoa, wisteria and coral ──
+   Use these through Tailwind: bg-paper, text-ink, border-line and so on.
+   --mark is only for the teacher's red marks and mistakes. */
+:root {
+  --paper: #FFFFFF;
+  --sheet: #FFFFFF;
+  --ink: #2A1C18;
+  --muted: #66564F;
+  --line: #BCA9D6;
+  --tint: #EDE7F8;
+  --main: #4B2A20;
+  --main-hover: #321A12;
+  --on-main: #FFFFFF;
+  --start: #FF9A7B;
+  --on-start: #2A1C18;
+  --mark: #B5203C;
+  --mark-text: #B5203C;
+  --guide: #DFD5F2;
+  --stroke-right: #7657B8;
+}
+
+.dark {
+  --paper: #1A100D;
+  --sheet: #281A15;
+  --ink: #FBF5F0;
+  --muted: #CDBDB4;
+  --line: #77564A;
+  --tint: #42291F;
+  --main: #FF9A7B;
+  --main-hover: #FFC6B2;
+  --on-main: #2A1C18;
+  --start: #FF9A7B;
+  --on-start: #2A1C18;
+  --mark: #FF8398;
+  --mark-text: #FFA9B7;
+  --guide: #453A66;
+  --stroke-right: #BCA6F2;
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-sheet: var(--sheet);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-tint: var(--tint);
+  --color-main: var(--main);
+  --color-main-hover: var(--main-hover);
+  --color-on-main: var(--on-main);
+  --color-start: var(--start);
+  --color-on-start: var(--on-start);
+  --color-mark: var(--mark);
+  --color-mark-text: var(--mark-text);
+  --color-guide: var(--guide);
+  --color-stroke-right: var(--stroke-right);
+  --font-sans: "Zen Kaku Gothic New", system-ui, sans-serif;
+  --font-serif: "Zen Kaku Gothic New", system-ui, sans-serif;
+  --font-kana: "Klee One", "Zen Kaku Gothic New", cursive;
+}
 
 :root {
   --background: #FAFAF8;
@@ -12,7 +72,6 @@
   --accent-text: color-mix(in srgb, var(--color-vermillion) 80%, black);
   --color-indigo: #2D5F8A;
   --color-forest: #3D7D52;
-  --color-ink: #1A1A1A;
   --color-sumi: #6B6B6B;
   color-scheme: light;
 }
@@ -28,7 +87,6 @@
   --accent-fill: color-mix(in srgb, var(--color-vermillion) 85%, black);
   --color-indigo: #60A5FA;
   --color-forest: #34D399;
-  --color-ink: #F0F4F8;
   --color-sumi: #94A3B8;
   color-scheme: dark;
 }
@@ -117,10 +175,7 @@
   --color-vermillion: var(--color-vermillion, #C84B31);
   --color-indigo: var(--color-indigo, #2D5F8A);
   --color-forest: var(--color-forest, #3D7D52);
-  --color-ink: var(--color-ink, #1A1A1A);
   --color-sumi: var(--color-sumi, #6B6B6B);
-  --font-sans: var(--font-inter), var(--font-noto-sans-jp), system-ui, sans-serif;
-  --font-serif: var(--font-noto-sans-jp), "Hiragino Sans", "Hiragino Kaku Gothic ProN", Meiryo, sans-serif;
 }
 
 * {
@@ -131,7 +186,7 @@ body {
   margin: 0;
   background: var(--background);
   color: var(--foreground);
-  font-family: var(--font-inter), var(--font-noto-sans-jp), "Hiragino Sans", "Hiragino Kaku Gothic ProN", Meiryo, sans-serif;
+  font-family: "Zen Kaku Gothic New", system-ui, sans-serif;
 }
 
 a {
