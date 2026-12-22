@@ -2,23 +2,24 @@ import { Street } from "@/components/street/Street";
 import { Sign } from "@/components/ui/PageHeading";
 import { requireUser } from "@/lib/auth";
 import { buildStreet } from "@/lib/street/progress";
+import { KANJI_SHOPS, KATAKANA_SHOPS } from "@/lib/street/shops";
 import { getTownSave } from "@/lib/street/save-server";
-import { getWrittenRows } from "@/lib/reviews/server";
+import { getWrittenKanji, getWrittenRows } from "@/lib/reviews/server";
 
 export const metadata = {
   title: "Your street | NihoLearn",
-  description: "Walk Tama down a street of ten houses, one for each row of hiragana you can write from memory.",
+  description: "Walk Tama past houses that open as you write hiragana, katakana and kanji from memory, and take the train to the town.",
 };
 
 export default async function StreetPage() {
   const user = await requireUser();
-  const [rows, town] = await Promise.all([getWrittenRows(user.id), getTownSave(user.id)]);
-  const street = buildStreet(rows);
+  const [rows, kanji, town] = await Promise.all([getWrittenRows(user.id), getWrittenKanji(user.id, KANJI_SHOPS.flatMap((shop) => shop.letters)), getTownSave(user.id)]);
+  const streets = { street: buildStreet(rows), katakana: buildStreet(rows, KATAKANA_SHOPS), kanji: buildStreet([{ type: "kanji", letters: kanji }], KANJI_SHOPS) };
 
   // The street is the whole page, so it takes back the room the page keeps under its last line, except for the menu on phones.
   return (
     <div className="-mb-[calc(62px-env(safe-area-inset-bottom,0px))] lg:-mb-14">
-      <Street street={street} owner={user.id} town={town} title={<Sign>Your street</Sign>} />
+      <Street streets={streets} owner={user.id} town={town} title={<Sign>Your street</Sign>} />
     </div>
   );
 }

@@ -6,13 +6,14 @@ export type Ink = [x: number, y: number][][];
 /** One kana row, as `getWrittenRows` in lib/reviews reports it. */
 export interface WrittenRow {
   type: string;
-  letters: { character: string; written: boolean; strokes: Ink | null }[];
+  letters: { character: string; written: boolean; strokes: Ink | null; /** Model strokes, for letters that are not kana. */ model?: string[] }[];
 }
 
 export interface SignLetter {
   character: string;
   /** Own handwriting, or null to fall back to the model strokes. */
   ink: Ink | null;
+  model?: string[];
 }
 
 export interface ShopProgress {
@@ -22,6 +23,8 @@ export interface ShopProgress {
   open: boolean;
   missing: string[];
   sign: SignLetter[];
+  /** Model strokes of the shop's own letters, where they are not kana. */
+  models?: Record<string, string[]>;
 }
 
 export interface StreetProgress {
@@ -35,6 +38,7 @@ export function buildStreet(rows: WrittenRow[], shops: Shop[] = HIRAGANA_SHOPS):
   const written = new Map(
     rows.flatMap((row) => row.letters.filter((l) => l.written).map((l) => [l.character, l.strokes] as const)),
   );
+  const models = new Map(rows.flatMap((row) => row.letters.flatMap((l) => (l.model ? [[l.character, l.model] as const] : []))));
   const progress = shops.map((shop): ShopProgress => {
     const missing = shop.letters.filter((c) => !written.has(c));
     const open = missing.length === 0;
@@ -47,7 +51,9 @@ export function buildStreet(rows: WrittenRow[], shops: Shop[] = HIRAGANA_SHOPS):
       sign: [...shop.sign].map((character) => ({
         character,
         ink: open ? (written.get(character) ?? null) : null,
+        model: models.get(character),
       })),
+      models: Object.fromEntries(shop.letters.flatMap((l) => (models.has(l) ? [[l, models.get(l)!]] : []))),
     };
   });
   return {
