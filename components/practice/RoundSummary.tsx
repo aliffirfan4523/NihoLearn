@@ -1,16 +1,18 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { Button } from "@/components/ui/Button";
 import { RedCircle } from "@/components/ui/Marks";
 
 /** The end of a round: how many were right, what to look at again. */
-export function RoundSummary({ right, total, toReview, onAgain }: {
+export function RoundSummary({ right, total, toReview, toAdd = [], onAgain }: {
   right: number;
   total: number;
   /** What was missed, each as one line. */
   toReview: string[];
+  /** Missed words the learner has not started yet. */
+  toAdd?: { itemId: string; text: string }[];
   /** Starts again in the page. Without it, a new round is loaded. */
   onAgain?: () => void;
 }) {
@@ -43,6 +45,7 @@ export function RoundSummary({ right, total, toReview, onAgain }: {
           </ul>
         </div>
       )}
+      {toAdd.length > 0 && <AddToLessons words={toAdd} />}
       <div className="flex flex-wrap gap-3">
         <Button disabled={loading} onClick={onAgain ?? (() => startLoading(() => router.refresh()))}>
           {loading ? "Loading" : "Go again"}
@@ -52,5 +55,38 @@ export function RoundSummary({ right, total, toReview, onAgain }: {
         </Button>
       </div>
     </section>
+  );
+}
+
+function AddToLessons({ words }: { words: { itemId: string; text: string }[] }) {
+  const [state, setState] = useState<"ready" | "saving" | "added" | "failed">("ready");
+
+  async function add() {
+    setState("saving");
+    try {
+      const responses = await Promise.all(
+        words.map(({ itemId }) =>
+          fetch("/api/reviews", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind: "word", itemId }) }),
+        ),
+      );
+      setState(responses.every((response) => response.ok) ? "added" : "failed");
+    } catch {
+      setState("failed");
+    }
+  }
+
+  const count = words.length === 1 ? "the word" : `the ${words.length} words`;
+  return (
+    <div className="flex flex-col items-start gap-2">
+      {state !== "added" && (
+        <Button variant="second" disabled={state === "saving"} onClick={add}>
+          {state === "saving" ? "Adding" : `Add ${count} you missed to your lessons`}
+        </Button>
+      )}
+      <p role="status">
+        {state === "added" && "Added. They will come up in your daily lesson."}
+        {state === "failed" && "That did not save. Check your connection and try again."}
+      </p>
+    </div>
   );
 }

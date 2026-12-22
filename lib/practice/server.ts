@@ -1,6 +1,10 @@
 import { prisma } from "@/lib/db";
 import { getKanjiStrokes } from "@/lib/learn/kanji";
 import { buildCloze, type StorySentence } from "@/lib/practice/cloze";
+import { orderSentences, type OrderSentence } from "@/lib/everyday/sentences";
+import { everydayParticles } from "@/lib/everyday/particles";
+import { gapStep, orderStep, particleQuestion } from "@/lib/practice/grammar";
+import { kanjiMeaningStep, readingStep, wordReveal, wordStep, type QuizWord, type WordWay } from "@/lib/practice/words";
 import { pickOptions, shuffle, type ChoiceStep, type Step, type WriteStep } from "@/lib/practice/steps";
 import type { JlptLevelSlug } from "@/lib/routes";
 import { canTrace } from "@/lib/strokes";
@@ -66,18 +70,11 @@ export async function getSingleKanji(character: string): Promise<Step[]> {
   return steps.filter((step) => step !== null);
 }
 
-type Word = { id: string; word: string; reading: string; meaning: string };
-
-const randomWords = (count: number) => prisma.$queryRaw<Word[]>`
+const randomWords = (count: number, level = "N5") => prisma.$queryRaw<QuizWord[]>`
   SELECT id, word, reading, meaning FROM "Vocabulary"
-  WHERE level = 'N5' AND word NOT LIKE '%～%' ORDER BY random() LIMIT ${count}`;
+  WHERE level = ${level} AND word NOT LIKE '%～%' ORDER BY random() LIMIT ${count}`;
 
-const wordReveal = (w: Word) => {
-  const [text, reading] = [firstOf(w.word), firstOf(w.reading)];
-  return `${text}${reading === text ? "" : ` (${reading})`} means ${w.meaning.replace(/;\s*/g, ", ")}.`;
-};
-
-function meaningStep(w: Word, others: Word[], change: Partial<ChoiceStep>): ChoiceStep {
+function meaningStep(w: QuizWord, others: QuizWord[], change: Partial<ChoiceStep>): ChoiceStep {
   const answer = firstOf(w.meaning);
   return {
     type: "choice",
@@ -117,6 +114,44 @@ export async function getMixedRound(userId: string): Promise<Step[]> {
   for (const w of words) byId.set(w.id, meaningStep(w, others, { text: firstOf(w.word), save: { kind: "word", itemId: w.id } }));
   return items.flatMap((i) => byId.get(i.itemId) ?? []).slice(0, ROUND);
 }
+
+/** Words of one level. The ones being learned come first, up to half the round, so there is always something new. */
+export async function getWordRound(userId: string, level: string, way: WordWay): Promise<Step[]> {
+  const [items, others] = await Promise.all([weakest(userId, ["word"]), randomWords(60, level)]);
+  const started = await prisma.vocabulary.findMany({ where: { level, id: { in: items.map((i) => i.itemId) } } });
+  const byId = new Map(started.map((w) => [w.id, w]));
+  const learning = items.flatMap((i) => byId.get(i.itemId) ?? []).slice(0, ROUND / 2);
+  const words = [...learning, ...others.filter((w) => !byId.has(w.id))].slice(0, ROUND);
+  return shuffle(words).map((w) => ({
+    ...wordStep(w, others, way),
+    ...(byId.has(w.id) ? { save: { kind: "word" as const, itemId: w.id } } : { offer: { itemId: w.id, text: firstOf(w.word) } }),
+  }));
+}
+
+/** Short N5 words, which fit side by side on a phone. */
+export const getGameWords = async () => (await randomWords(300)).filter((w) => firstOf(w.word).length <= 4).slice(0, 120);
+
+export async function getKanjiMeaningRound(level: string): Promise<Step[]> {
+  const kanji = shuffle(await prisma.kanji.findMany({ where: { jlpt: level }, select: { character: true, meaning: true } }));
+  return kanji.slice(0, ROUND).map((k) => kanjiMeaningStep(k, kanji));
+}
+
+/** Words of the level that are written in kanji. The kanji table's own readings have gaps, the word list's do not. */
+export async function getKanjiReadingRound(level: string): Promise<Step[]> {
+  const words = await prisma.$queryRaw<QuizWord[]>`
+    SELECT id, word, reading, meaning FROM "Vocabulary"
+    WHERE level = ${level} AND word NOT LIKE '%～%' AND word ~ '[一-龠]' ORDER BY random() LIMIT 200`;
+  return words.slice(0, ROUND).map((w) => readingStep(w, words));
+}
+
+export async function getParticleRound(level: OrderSentence["level"]): Promise<Step[]> {
+  const questions =
+    level === "Everyday" ? everydayParticles : (await prisma.particleExercise.findMany({ where: { level } })).map(particleQuestion);
+  return shuffle(questions).slice(0, ROUND).map((question) => gapStep(question));
+}
+
+export const getOrderRound = (level: OrderSentence["level"]): Step[] =>
+  shuffle(orderSentences.filter((sentence) => sentence.level === level)).slice(0, ROUND).map((sentence) => orderStep(sentence));
 
 export async function getClozeRound(): Promise<Step[]> {
   const stories = await prisma.readingStory.findMany({ where: { level: "N5" }, select: { sentences: true } });

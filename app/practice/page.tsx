@@ -12,19 +12,38 @@ export default async function PracticePage() {
   const counts = await getReadyCounts(user.id);
   const groups = [
     {
+      title: "Talk",
+      character: "話",
+      modes: [
+        { name: "Everyday Japanese", detail: "How people really say it", href: "/practice/everyday" },
+        { name: "Particles", detail: "は, が, を, に, で and more", href: "/practice/particles" },
+        { name: "Sentence order", detail: "Build it from pieces", href: "/practice/sentence-scramble" },
+        { name: "Verb forms", detail: "～てる, ～ちゃった, ～なきゃ and more", href: "/practice/conjugation" },
+      ],
+    },
+    {
+      title: "Words",
+      character: "語",
+      modes: [
+        { name: "Word practice", detail: "N5 to N1, both ways", href: "/practice/vocabulary" },
+        { name: "Fill in the word", detail: "N5", href: "/practice/vocab-cloze" },
+      ],
+    },
+    {
+      title: "Letters and kanji",
+      character: "字",
+      modes: [
+        { name: "Kana quiz", detail: "Any rows you like", href: "/practice/kana-quiz" },
+        { name: "Kana speed run", detail: "60 seconds", href: "/practice/kana-speed" },
+        { name: "Kanji quiz", detail: "Meaning or reading, N5 to N1", href: "/practice/kanji-quiz" },
+      ],
+    },
+    {
       title: "Write",
       character: "書",
       modes: [
         { name: "Kana from memory", detail: ready(counts.kana, "letter"), href: "/practice/kana" },
         { name: "Kanji from memory", detail: ready(counts.kanji, "kanji", "kanji"), href: "/practice/kanji" },
-      ],
-    },
-    {
-      title: "Read",
-      character: "読",
-      modes: [
-        { name: "Kana speed run", detail: "60 seconds", href: "/practice/kana-speed" },
-        { name: "Fill in the word", detail: "N5", href: "/practice/vocab-cloze" },
       ],
     },
     {
@@ -35,6 +54,11 @@ export default async function PracticePage() {
         { name: "Dictation", detail: "Hear it, write it", href: "/practice/dictation" },
         { name: "Listening quiz", detail: "N5 words", href: "/practice/listening" },
       ],
+    },
+    {
+      title: "Play",
+      character: "遊",
+      modes: [{ name: "Falling words", detail: "Catch them before they land", href: "/practice/falling-words" }],
     },
   ];
 
@@ -53,7 +77,7 @@ export default async function PracticePage() {
           {counts.mixed > 0 ? "Start" : "Go to your lesson"}
         </Link>
       </section>
-      <div className="grid gap-9 lg:grid-cols-3">
+      <div className="grid gap-9 md:grid-cols-2 xl:grid-cols-3">
         {groups.map((group) => (
           <section key={group.title} className="min-w-0">
             <div className="flex items-center gap-3.5 pb-3.5">

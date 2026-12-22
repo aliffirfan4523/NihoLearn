@@ -1,10 +1,22 @@
-import { FallingWordsEngine } from "@/components/practice/falling-words/FallingWordsEngine";
+import { FallingWords } from "@/components/practice/FallingWords";
+import { PracticeFrame } from "@/components/practice/PracticeFrame";
+import { requireUser } from "@/lib/auth";
+import { prisma } from "@/lib/db";
+import { BASIC_ROWS } from "@/lib/kana-groups";
+import { getGameWords } from "@/lib/practice/server";
 
-export const metadata = {
-  title: "Falling Words Arcade | NihoLearn",
-  description: "Fast-paced Japanese typing arcade game: blast falling words with kana, romaji, or meanings before they reach the ground!",
-};
+export const metadata = { title: "Falling words | NihoLearn" };
 
-export default function FallingWordsPage() {
-  return <FallingWordsEngine />;
+export default async function FallingWordsPage() {
+  await requireUser();
+  const [kana, words] = await Promise.all([
+    prisma.kana.findMany({ where: { row: { in: BASIC_ROWS } }, select: { character: true, romaji: true, type: true, row: true } }),
+    getGameWords(),
+  ]);
+
+  return (
+    <PracticeFrame title="Falling words" intro="Answer before a word lands next to Tama. You have three hearts, and it gets faster.">
+      <FallingWords kana={kana} words={words} />
+    </PracticeFrame>
+  );
 }

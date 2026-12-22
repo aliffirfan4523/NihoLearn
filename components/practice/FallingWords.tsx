@@ -1,0 +1,222 @@
+"use client";
+
+import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { logPractice } from "@/components/practice/log-practice";
+import { RoundSummary } from "@/components/practice/RoundSummary";
+import { Tama } from "@/components/street/Tama";
+import { Button } from "@/components/ui/Button";
+import { Segmented } from "@/components/ui/Segmented";
+import { answer, cardOf, HEARTS, isOver, newGame, target, tick, wave, type Card, type Falling } from "@/lib/practice/falling";
+import { kanaRound, type QuizKana } from "@/lib/practice/kana";
+import { shuffle } from "@/lib/practice/steps";
+import { matchesReading } from "@/lib/practice/typing";
+import { wordStep, type QuizWord } from "@/lib/practice/words";
+import { useStudyTimer } from "@/lib/use-study-timer";
+import { cn } from "@/lib/utils";
+
+type Pool = "hiragana" | "katakana" | "words";
+type Way = "pick" | "type";
+
+const DECK = 60;
+const firstOf = (list: string) => list.split(/;\s*/)[0];
+
+function buildDeck(pool: Pool, kana: QuizKana[], words: QuizWord[]): Card[] {
+  const steps =
+    pool === "words"
+      ? shuffle(words).slice(0, DECK).map((word) => ({ step: wordStep({ ...word, meaning: firstOf(word.meaning) }, words.map((w) => ({ ...w, meaning: firstOf(w.meaning) })), "meaning"), reading: firstOf(word.reading) }))
+      : (() => {
+          const letters = kana.filter((k) => k.type === pool);
+          return kanaRound(letters, letters, "read", DECK).map((step) => ({ step, reading: step.answer }));
+        })();
+  return steps.map(({ step, reading }, i) => ({
+    text: step.text ?? "",
+    reading,
+    options: step.options,
+    answer: step.answer,
+    reveal: step.reveal,
+    // Never the same lane twice in a row, so words don't sit on top of each other.
+    lane: (i * 2) % 3,
+  }));
+}
+
+export function FallingWords({ kana, words }: { kana: QuizKana[]; words: QuizWord[] }) {
+  const [pool, setPool] = useState<Pool>("hiragana");
+  const [way, setWay] = useState<Way>("pick");
+  const [fallTime, setFallTime] = useState(14);
+  const [deck, setDeck] = useState<Card[] | null>(null);
+
+  if (deck) return <Play deck={deck} way={way} fallTime={fallTime} onEnd={() => setDeck(null)} />;
+  return (
+    <div className="flex flex-col items-start gap-4">
+      <Segmented
+        label="What falls"
+        options={[{ label: "Hiragana", value: "hiragana" }, { label: "Katakana", value: "katakana" }, { label: "N5 words", value: "words" }]}
+        value={pool}
+        onChange={setPool}
+      />
+      <Segmented label="How to answer" options={[{ label: "Pick", value: "pick" }, { label: "Type the sound", value: "type" }]} value={way} onChange={setWay} />
+      <Segmented label="Speed" options={[{ label: "Slow", value: 14 }, { label: "Fast", value: 9 }]} value={fallTime} onChange={setFallTime} />
+      <Button onClick={() => setDeck(buildDeck(pool, kana, words))}>Start</Button>
+    </div>
+  );
+}
+
+function Play({ deck, way, fallTime, onEnd }: { deck: Card[]; way: Way; fallTime: number; onEnd: () => void }) {
+  const [game, setGame] = useState(() => newGame(deck, fallTime));
+  const [paused, setPaused] = useState(false);
+  const [typed, setTyped] = useState("");
+  const field = useRef<HTMLInputElement>(null);
+  const studiedMinutes = useStudyTimer();
+  const over = isOver(game);
+  const low = target(game);
+  const asked = low && cardOf(game, low);
+
+  useEffect(() => {
+    if (paused || over) return;
+    let frame = 0;
+    let before = performance.now();
+    const step = (now: number) => {
+      // After a stall the words carry on from where they were.
+      const seconds = Math.min(now - before, 100) / 1000;
+      before = now;
+      setGame((current) => tick(current, seconds));
+      frame = requestAnimationFrame(step);
+    };
+    frame = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(frame);
+  }, [paused, over]);
+
+  useEffect(() => {
+    const hide = () => document.hidden && setPaused(true);
+    document.addEventListener("visibilitychange", hide);
+    return () => document.removeEventListener("visibilitychange", hide);
+  }, []);
+
+  useEffect(() => {
+    if (way === "type" && !paused) field.current?.focus({ preventScroll: true });
+  }, [way, paused]);
+
+  const finish = useEffectEvent(() => {
+    logPractice({ activity: "falling-words", minutes: studiedMinutes(), right: game.caught, total: game.caught + game.missed.length });
+  });
+  useEffect(() => {
+    if (over) finish();
+  }, [over]);
+
+  const give = (word: Falling, right: boolean) => setGame((current) => answer(current, word, right));
+
+  const pressKey = useEffectEvent((event: KeyboardEvent) => {
+    if (way !== "pick" || paused || !low || !asked || event.ctrlKey || event.metaKey || event.altKey) return;
+    const option = asked.options[Number(event.key) - 1];
+    if (option) give(low, option === asked.answer);
+  });
+  useEffect(() => {
+    const listen = (event: KeyboardEvent) => pressKey(event);
+    window.addEventListener("keydown", listen);
+    return () => window.removeEventListener("keydown", listen);
+  }, []);
+
+  function type(value: string, composing: boolean) {
+    const hit = composing ? undefined : [...game.falling].sort((a, b) => b.y - a.y).find((word) => matchesReading(value, cardOf(game, word).reading));
+    if (hit && !paused) give(hit, true);
+    setTyped(hit ? "" : value);
+  }
+
+  if (over) {
+    const again = [...new Set(game.missed.map((card) => card.reveal))];
+    return <RoundSummary right={game.caught} total={game.caught + game.missed.length} toReview={again} onAgain={onEnd} />;
+  }
+
+  return (
+    <div className="flex max-w-[560px] flex-col gap-3.5">
+      <div className="flex items-center justify-between gap-4 text-lg font-bold">
+        <span>{game.caught} caught</span>
+        <span role="img" aria-label={`${game.hearts} of ${HEARTS} hearts left`} className="flex gap-1">
+          {Array.from({ length: HEARTS }, (_, i) => (
+            <Heart key={i} full={i < game.hearts} />
+          ))}
+        </span>
+        <button type="button" onClick={() => setPaused(!paused)} className="min-h-11 text-base text-main underline underline-offset-4">
+          {paused ? "Carry on" : "Pause"}
+        </button>
+      </div>
+
+      <div className="relative h-[38dvh] min-h-52 overflow-hidden border-[1.5px] border-line bg-sheet">
+        {paused ? (
+          <p className="flex h-full items-center justify-center text-xl font-bold">Paused</p>
+        ) : (
+          game.falling.map((word) => {
+            const card = cardOf(game, word);
+            return (
+              <div key={word.id} className="absolute inset-x-0 top-0 bottom-[62px]">
+                <span
+                  lang="ja"
+                  style={{ top: `${word.y * 100}%`, left: `${(card.lane * 2 + 1) * (100 / 6)}%` }}
+                  className={cn(
+                    "absolute -translate-x-1/2 rounded-md border-[1.5px] px-2.5 py-0.5 font-kana text-[26px] font-semibold whitespace-nowrap",
+                    way === "pick" && word.id === low?.id ? "border-main bg-start text-on-start" : "border-line bg-paper",
+                  )}
+                >
+                  {card.text}
+                </span>
+              </div>
+            );
+          })
+        )}
+        <div className="absolute inset-x-0 bottom-0 border-t-[1.5px] border-main bg-tint pl-3">
+          <div className="w-14">
+            <Tama decorative />
+          </div>
+        </div>
+        <span className="absolute right-2.5 bottom-0 text-sm font-bold">Wave {wave(game)}</span>
+      </div>
+
+      {way === "pick" ? (
+        <div role="group" aria-label={asked ? `Answer for ${asked.text}` : "Answers"} className="grid min-h-[122px] grid-cols-2 gap-2.5">
+          {asked?.options.map((option) => (
+            <button
+              key={option}
+              type="button"
+              disabled={paused}
+              onClick={() => low && give(low, option === asked.answer)}
+              className="min-h-14 rounded-[10px] border-[1.5px] border-main bg-sheet px-2 py-1.5 text-base leading-tight font-bold hover:bg-tint"
+            >
+              {option}
+            </button>
+          ))}
+        </div>
+      ) : (
+        <label className="flex flex-col gap-1.5 font-bold">
+          Type the sound of any word
+          <input
+            ref={field}
+            value={typed}
+            disabled={paused}
+            autoCapitalize="none"
+            autoComplete="off"
+            autoCorrect="off"
+            spellCheck={false}
+            onChange={(event) => type(event.target.value, (event.nativeEvent as InputEvent).isComposing)}
+            onCompositionEnd={(event) => type(event.currentTarget.value, false)}
+            className="min-h-14 rounded-md border-[1.5px] border-muted bg-paper px-3.5 text-2xl font-medium"
+          />
+        </label>
+      )}
+      <p role="status" className="min-h-[52px] text-[17px]">
+        {game.last && (
+          <>
+            <strong className={game.last.right ? undefined : "text-mark-text"}>{game.last.right ? "Right." : "Missed."}</strong> {game.last.card.reveal}
+          </>
+        )}
+      </p>
+    </div>
+  );
+}
+
+function Heart({ full }: { full: boolean }) {
+  return (
+    <svg aria-hidden viewBox="0 0 24 24" className="size-6" fill={full ? "var(--mark)" : "none"} stroke="var(--mark)" strokeWidth={2} strokeLinejoin="round">
+      <path d="M12 20S4 15 4 9a4 4 0 0 1 8-1.5A4 4 0 0 1 20 9c0 6-8 11-8 11z" />
+    </svg>
+  );
+}

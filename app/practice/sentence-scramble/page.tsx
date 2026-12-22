@@ -1,10 +1,23 @@
-import { SentenceScrambleEngine } from "@/components/practice/sentence-scramble/SentenceScrambleEngine";
+import { PracticeFrame } from "@/components/practice/PracticeFrame";
+import { Round } from "@/components/practice/Round";
+import { SegmentedLinks } from "@/components/ui/Segmented";
+import { requireUser } from "@/lib/auth";
+import { pick, SENTENCE_LEVELS, sentenceLevelName, type Query } from "@/lib/practice/links";
+import { getOrderRound } from "@/lib/practice/server";
 
-export const metadata = {
-  title: "Sentence Scramble | NihoLearn",
-  description: "Arrange scrambled Japanese word tiles into grammatically correct SOV word order with audio feedback.",
-};
+export const metadata = { title: "Sentence order | NihoLearn" };
 
-export default function SentenceScramblePage() {
-  return <SentenceScrambleEngine />;
+const link = (level: string) => `/practice/sentence-scramble?level=${level}`;
+
+export default async function SentenceOrderPage({ searchParams }: { searchParams: Promise<{ level?: Query }> }) {
+  const user = await requireUser();
+  const level = pick((await searchParams).level, SENTENCE_LEVELS);
+  const steps = getOrderRound(sentenceLevelName(level));
+
+  return (
+    <PracticeFrame title="Sentence order" intro="Build a sentence from its pieces. Often more than one order is right.">
+      <SegmentedLinks label="Kind of sentence" items={SENTENCE_LEVELS.map((l) => ({ label: sentenceLevelName(l), href: link(l) }))} current={link(level)} />
+      <Round key={crypto.randomUUID()} steps={steps} userId={user.id} activity="sentence-scramble" />
+    </PracticeFrame>
+  );
 }
