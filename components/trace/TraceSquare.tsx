@@ -99,7 +99,7 @@ export function TraceSquare({ character, mode = "trace", romaji, strokes, onComp
         <svg
           viewBox={`0 0 ${BOX} ${BOX}`}
           role="img"
-          aria-label={`Writing square for ${character}${romaji ? `, ${romaji}` : ""}`}
+          aria-label={mode === "memory" ? `Writing square for ${romaji ?? "a character from memory"}` : `Writing square for ${character}${romaji ? `, ${romaji}` : ""}`}
           onPointerDown={penDown}
           onPointerMove={penMove}
           onPointerUp={penUp}

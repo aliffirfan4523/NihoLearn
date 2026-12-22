@@ -1,6 +1,6 @@
 import type { MistakeKind, Point } from "@/lib/strokes";
 
-export type ReviewKind = "kana" | "word";
+export type ReviewKind = "kana" | "word" | "kanji";
 
 export interface IncomingAnswer {
   /** Made on the device, so an answer sent twice counts once. */
