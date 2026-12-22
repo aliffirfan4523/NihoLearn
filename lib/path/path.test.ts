@@ -7,6 +7,7 @@ import { beginnerPoints } from "./beginner";
 import { getPoint } from "./points";
 import { buildPath, combinedMark, currentStage, newItems, stageMark, wordGroups, type PathInput } from "./progress";
 import { STAGES } from "./stages";
+import { talks } from "./talks";
 
 const letters = (["hiragana", "katakana"] as const).flatMap((type) =>
   [...BASIC_ROWS, ...DAKUTEN_ROWS].map((row) => ({ id: `${type}_${row}`, character: row, type, row })));
@@ -40,6 +41,17 @@ describe("the stages", () => {
       known += stage.letters!.rows.map((row) => rows[row]).join("");
       for (const word of stage.words) expect([...word.split("/")[1]].filter((c) => !known.includes(c)), word).toEqual([]);
     }
+  });
+
+  it("have patterns, a conversation and words from stage 9 on", () => {
+    for (const stage of STAGES.slice(8)) {
+      expect(stage.patterns.length, stage.title).toBeGreaterThan(0);
+      expect(stage.words.length, stage.title).toBeGreaterThan(0);
+      expect(stage.talk, stage.title).toBeTruthy();
+    }
+    const ids = talks.map((talk) => talk.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(ids.filter((id) => !STAGES.some((s) => s.talk === id))).toEqual([]);
   });
 
   it("have at least two questions for each pattern, each with one gap and no repeated choice", () => {

@@ -19,11 +19,11 @@ export const beginnerPoints: BeginnerPoint[] = [
     use: "Say what you want, then をください. Put the number before ください: 二つください.",
     examples: [
       { japanese: "水をください。", reading: "みずを ください。", english: "Water, please." },
-      { japanese: "コーヒーを二つください。", reading: "こーひーを ふたつ ください。", english: "Two coffees, please." },
+      { japanese: "コーヒーを二つください。", reading: "コーヒーを ふたつ ください。", english: "Two coffees, please." },
     ],
     questions: [
       { text: "すみません、水＿ください。", reading: "すみません、みず＿ ください。", clue: "Excuse me, water, please.", answer: "を", wrong: ["に", "で", "へ"], why: "を marks the thing you are asking for." },
-      { text: "ケーキを一つ＿。", reading: "けーきを ひとつ ＿。", clue: "One cake, please.", answer: "ください", wrong: ["います", "行きます", "あります"], why: "ください asks someone to give you something." },
+      { text: "ケーキを一つ＿。", reading: "ケーキを ひとつ ＿。", clue: "One cake, please.", answer: "ください", wrong: ["います", "行きます", "あります"], why: "ください asks someone to give you something." },
     ],
   },
   {
@@ -32,11 +32,11 @@ export const beginnerPoints: BeginnerPoint[] = [
     meaning: "with this, I'll go with this",
     use: "Say it when you choose, or when you pay. Add お願いします to be polite: カードでお願いします.",
     examples: [
-      { japanese: "カードでお願いします。", reading: "かーどで おねがいします。", english: "By card, please." },
+      { japanese: "カードでお願いします。", reading: "カードで おねがいします。", english: "By card, please." },
       { japanese: "じゃあ、これで。", reading: "じゃあ、これで。", english: "OK, I'll go with this." },
     ],
     questions: [
-      { text: "カード＿お願いします。", reading: "かーど＿ おねがいします。", clue: "I'll pay by card.", answer: "で", wrong: ["が", "に", "へ"], why: "で marks what you do it with." },
+      { text: "カード＿お願いします。", reading: "カード＿ おねがいします。", clue: "I'll pay by card.", answer: "で", wrong: ["が", "に", "へ"], why: "で marks what you do it with." },
       { text: "じゃあ、これ＿。", reading: "じゃあ、これ＿。", clue: "OK, I'll go with this.", answer: "で", wrong: ["が", "へ", "と"], why: "で on its own can settle a choice." },
     ],
   },
@@ -88,7 +88,7 @@ export const beginnerPoints: BeginnerPoint[] = [
     meaning: "there is",
     use: "いる is for people and animals. ある is for everything else. The polite forms are います and あります.",
     examples: [
-      { japanese: "駅の前にコンビニがあります。", reading: "えきの まえに こんびにが あります。", english: "There is a convenience store in front of the station." },
+      { japanese: "駅の前にコンビニがあります。", reading: "えきの まえに コンビニが あります。", english: "There is a convenience store in front of the station." },
       { japanese: "あそこに猫がいる。", reading: "あそこに ねこが いる。", english: "There is a cat over there." },
     ],
     questions: [

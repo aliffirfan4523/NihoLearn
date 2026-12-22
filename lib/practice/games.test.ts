@@ -3,6 +3,10 @@ import { kanaPaths } from "@/lib/strokes";
 import { referenceStrokes } from "@/lib/strokes/judge";
 import { checkStroke, puzzles } from "./missing";
 import { deal, isFinished, turn, type Pair, type PairGame } from "./pairs";
+import { STAGES } from "@/lib/path/stages";
+import { talks } from "@/lib/path/talks";
+import { messages } from "./messages";
+import { dealMessages } from "./quick-reply";
 import { MONEY, prices, sayPrice } from "./till";
 import { findWord, follows, helpWords, lastLetter, loses, rareWords, tamasWord, toChainWords, type ChainWord } from "./shiritori";
 
@@ -84,6 +88,27 @@ describe("shop till", () => {
         expect(pieces.reduce((a, b) => a + b)).toBeLessThanOrEqual(20);
       }
     }
+  });
+});
+
+describe("quick reply", () => {
+  it("has five messages for each casual stage, each with three different replies", () => {
+    for (const stage of STAGES.filter((s) => s.game === "quick-reply")) {
+      expect(messages.filter((m) => m.stage === stage.number), stage.title).toHaveLength(5);
+    }
+    expect(messages).toHaveLength(40);
+    expect(new Set(messages.map((m) => m.text.japanese)).size).toBe(40);
+    for (const m of messages) expect(new Set([m.natural.japanese, m.stiff.japanese, m.wrong.japanese]).size, m.text.japanese).toBe(3);
+  });
+
+  it("writes every reading in kana, with no kanji left in", () => {
+    const said = [...messages.flatMap((m) => [m.text, m.natural, m.stiff, m.wrong]), ...talks.flatMap((t) => t.lines)];
+    for (const { japanese, reading } of said) expect(reading, japanese).not.toMatch(/[一-龯]/);
+  });
+
+  it("keeps a stage's round to that stage, and mixes eight otherwise", () => {
+    expect(dealMessages(19).map((t) => t.message.stage)).toEqual([19, 19, 19, 19, 19]);
+    expect(dealMessages()).toHaveLength(8);
   });
 });
 

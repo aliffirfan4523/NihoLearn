@@ -17,7 +17,7 @@ export interface Stage {
   /** Id of a story in lib/stories. */
   story?: string;
   /** A game made for this stage, besides the ones every stage has. */
-  game?: "shop-till";
+  game?: "shop-till" | "quick-reply";
 }
 
 export const PARTS = [
@@ -188,6 +188,8 @@ export const STAGES: Stage[] = [
     goal: "Say what is happening, or already done.",
     words: words("持つ/もつ 着る/きる 住む/すむ 知る/しる 立つ/たつ 座る/すわる 忘れる/わすれる 消える/きえる 消す/けす つける/つける 開ける/あける 閉める/しめる 写真/しゃしん 撮る/とる 置く/おく 電気/でんき 窓/まど"),
     patterns: ["n5_g010", "talk_teru", "talk_chau", "talk_toku"],
+    talk: "path_now",
+    game: "quick-reply",
   },
   {
     number: 18,
@@ -196,6 +198,8 @@ export const STAGES: Stage[] = [
     goal: "Give a reason to leave, or warn someone.",
     words: words("宿題/しゅくだい 薬/くすり 病気/びょうき 風邪/かぜ お腹/おなか 痛い/いたい 早い/はやい 危ない/あぶない 吸う/すう たばこ/たばこ 疲れる/つかれる 医者/いしゃ 番号/ばんごう 押す/おす"),
     patterns: ["talk_nakya", "talk_chadame", "talk_hougaii", "talk_sugiru"],
+    talk: "path_must",
+    game: "quick-reply",
   },
   {
     number: 19,
@@ -204,6 +208,8 @@ export const STAGES: Stage[] = [
     goal: "Ask for help, and for permission.",
     words: words("貸す/かす 借りる/かりる 見せる/みせる 教える/おしえる 頼む/たのむ 手/て 荷物/にもつ 渡す/わたす 取る/とる 鉛筆/えんぴつ 辞書/じしょ 返す/かえす 切る/きる 作る/つくる 使う/つかう 呼ぶ/よぶ ゆっくりと/ゆっくりと"),
     patterns: ["talk_kureru", "talk_morau", "talk_te_ii"],
+    talk: "path_favour",
+    game: "quick-reply",
   },
   {
     number: 20,
@@ -212,6 +218,8 @@ export const STAGES: Stage[] = [
     goal: "Say what you heard, and ask what you forgot.",
     words: words("言う/いう 話/はなし 新聞/しんぶん 本当/ほんとう 兄/あに 姉/あね 弟/おとうと 妹/いもうと 家族/かぞく 結婚/けっこん 有名/ゆうめい みんな/みんな 雑誌/ざっし 手紙/てがみ 答える/こたえる"),
     patterns: ["talk_tte_said", "talk_tte_topic", "talk_kke", "talk_no"],
+    talk: "path_news",
+    game: "quick-reply",
   },
   {
     number: 21,
@@ -220,6 +228,8 @@ export const STAGES: Stage[] = [
     goal: "Sound less blunt when you are guessing.",
     words: words("多分/たぶん 分かる/わかる 違う/ちがう 同じ/おなじ 若い/わかい 古い/ふるい 暑い/あつい 寒い/さむい 雪/ゆき 空/そら 静か/しずか にぎやか/にぎやか 元気/げんき 色々/いろいろ 大変/たいへん 意味/いみ 質問/しつもん"),
     patterns: ["talk_kamo", "talk_mitai", "talk_ppoi", "talk_omou", "talk_kana"],
+    talk: "path_unsure",
+    game: "quick-reply",
   },
   {
     number: 22,
@@ -228,6 +238,8 @@ export const STAGES: Stage[] = [
     goal: "Keep a chat going.",
     words: words("なぜ/なぜ どうして/どうして もう/もう まだ/まだ とても/とても うるさい/うるさい 嫌/いや 強い/つよい 弱い/よわい 重い/おもい 軽い/かるい 汚い/きたない 暗い/くらい 辛い/からい 甘い/あまい まずい/まずい 悪い/わるい いい/いい"),
     patterns: ["talk_sounanda", "talk_jan", "talk_mon", "talk_nda"],
+    talk: "path_react",
+    game: "quick-reply",
   },
   {
     number: 23,
@@ -236,6 +248,8 @@ export const STAGES: Stage[] = [
     goal: "Swap travel and food stories.",
     words: words("始まる/はじまる 終る/おわる 泳ぐ/およぐ 登る/のぼる 走る/はしる 歩く/あるく 飛行機/ひこうき 外国/がいこく 飛ぶ/とぶ 初めて/はじめて いつも/いつも 時々/ときどき 練習/れんしゅう 覚える/おぼえる 習う/ならう 自転車/じてんしゃ 自動車/じどうしゃ 橋/はし"),
     patterns: ["talk_koto_aru", "talk_temiru", "talk_tara"],
+    talk: "path_tried",
+    game: "quick-reply",
   },
   {
     number: 24,
@@ -244,6 +258,8 @@ export const STAGES: Stage[] = [
     goal: "Say what happened, and why.",
     words: words("でも/でも それから/それから そして/そうして しかし/しかし 去年/きょねん 今年/ことし 来年/らいねん 春/はる 夏/なつ 財布/さいふ 無くす/なくす 困る/こまる 警官/けいかん 交番/こうばん 死ぬ/しぬ 生まれる/うまれる 町/まち 鳥/とり"),
     patterns: ["n5_g014", "talk_kara", "talk_shi", "talk_toka", "talk_bakka", "talk_ndakedo", "talk_flip"],
+    talk: "path_story",
+    game: "quick-reply",
   },
 ];
 

@@ -2,6 +2,7 @@ import { PrismaClient } from "@prisma/client";
 import { expect, test, type Page } from "@playwright/test";
 import { STAGES } from "@/lib/path/stages";
 import { helpWords, lastLetter, toChainWords, typedReading } from "@/lib/practice/shiritori";
+import { messages } from "@/lib/practice/messages";
 import { MONEY, sayPrice, yen } from "@/lib/practice/till";
 import { kanaPaths } from "@/lib/strokes";
 import { referenceStrokes } from "@/lib/strokes/judge";
@@ -183,6 +184,29 @@ test("shop till: the right money is accepted, the wrong money is explained", asy
     await page.keyboard.press("Enter");
   }
   await expect(page.getByRole("heading", { name: "7 of 8 right" })).toBeVisible();
+});
+
+test("quick reply: tells natural, stiff and wrong replies apart", async ({ page }) => {
+  await page.goto("/practice/quick-reply?stage=20");
+  await page.getByRole("button", { name: "Start" }).click();
+  const verdicts = { natural: "Sounds natural.", stiff: "Correct, but stiff.", wrong: "That does not fit." } as const;
+  const plan = ["stiff", "wrong", "natural", "natural", "natural"] as const;
+  for (const [i, kind] of plan.entries()) {
+    await expect(page.getByText(`${i + 1} of 5`)).toBeVisible();
+    const chat = await page.getByRole("region", { name: /^Chat with/ }).innerText();
+    const message = messages.find((m) => chat.includes(m.text.japanese))!;
+    if (i === 0) expect(await axeFailures(page)).toEqual([]);
+    await page.getByRole("region", { name: "Your reply" }).getByText(message[kind].japanese, { exact: true }).click();
+    await expect(page.getByText(verdicts[kind])).toBeVisible();
+    if (kind === "wrong") await expect(page.getByText(message.whyWrong)).toBeVisible();
+    if (kind !== "natural") {
+      await expect(page.getByText(message.natural.japanese, { exact: true })).toBeVisible();
+      expect(await axeFailures(page)).toEqual([]);
+    }
+    await expect(page.getByRole("button", { name: i === 4 ? "Finish" : "Next message" })).toBeFocused();
+    await page.keyboard.press("Enter");
+  }
+  await expect(page.getByRole("heading", { name: "3 of 5 natural, 1 stiff" })).toBeVisible();
 });
 
 test("looking up a word needs an account", async ({ playwright, baseURL }) => {
