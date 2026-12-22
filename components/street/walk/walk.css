@@ -127,12 +127,43 @@
 @media (orientation: landscape) and (max-height: 330px) {
   .walk-game { padding-block: 4px; }
   .walk-game > div { padding-block: 5px 9px; gap: 5px; }
-  .walk-replies { gap: 5px; }
-  .walk-replies button { min-height: 42px; }
-  .walk-said { flex-direction: row; align-items: center; }
-  .walk-said > [role="status"] { flex: 1; padding-inline: 12px; font-size: 16px; }
-  .walk-long button { min-height: 40px; padding-block: 1px 6px; }
+  .walk-box { inset-inline: 8px; bottom: 6px; max-height: 84%; }
+  .walk-box[data-name="left"] .walk-who { margin-right: 0; }
+  .walk-box[data-name="left"] [aria-label="Close"] { margin-left: auto; }
+  .walk-box[data-name="right"] .walk-who { margin-right: 0; margin-left: auto; }
+  .walk-box-inside { padding: 6px 8px 5px; }
+  .walk-unchecked { margin-top: 5px; font-size: 12px; line-height: 1; }
+  .walk-balloon { max-width: calc(100% - 22px); padding-block: 3px 5px; }
+  .walk-balloon [lang="ja"] { font-size: 18px; }
+  .walk-balloon [data-romaji] { font-size: 14px; }
+  .walk-spoken button { min-height: 40px; }
+  .walk-words { display: flex; flex-wrap: wrap; align-items: center; column-gap: 16px; }
+  .walk-replies button { min-height: 44px; padding-inline: 9px; }
+  .walk-said > [role="status"] { padding-inline: 12px; font-size: 16px; }
+  .walk-choice, .walk-box .walk-end { flex-direction: row; align-items: center; gap: 14px; }
+  .walk-choice p { max-width: 190px; }
+  .walk-box .walk-end { justify-content: space-between; }
+  .walk-box .walk-end > :last-child { flex-shrink: 0; margin-left: auto; }
+  .walk-box .walk-sum { font-size: 17px; }
+  .walk-box :has(> .walk-end) { grid-template-columns: 2fr 5fr; }
   .walk-long button span { line-height: 1.12; }
   .walk-long [lang="ja"] { font-size: 16px; }
   .walk-long [data-romaji] { font-size: 12px; }
+}
+@media (orientation: landscape) and (max-height: 330px) and (min-width: 740px) {
+  .walk-countries { grid-template-columns: repeat(7, minmax(0, 1fr)); column-gap: 8px; }
+  .walk-countries button { height: 100%; }
+}
+
+/* A talk: the balloon over the speaker's head, see Conversation. */
+.walk-layer { translate: 0 calc(-1 * var(--lift, 0px)); transition: translate 0.2s steps(5); }
+.still .walk-layer { transition: none; }
+.walk-balloon {
+  --wide: 0px;
+  left: clamp(11px, calc(var(--head-x) - var(--wide) / 2), calc(100% - var(--wide) - 11px));
+  bottom: calc(100% - var(--head-y) + var(--lift, 0px) + 16px);
+}
+.walk-balloon-tail {
+  left: clamp(31px, var(--head-x), calc(100% - 31px));
+  top: calc(var(--head-y) - var(--lift, 0px) - 16px);
 }

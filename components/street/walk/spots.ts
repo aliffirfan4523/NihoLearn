@@ -24,6 +24,8 @@ export interface Spot {
   /** Its top edge: the note sits above it. */
   top: number;
   foot: number;
+  /** The top of their head, when this is someone who talks. */
+  head?: number;
   japanese?: string;
   romaji?: string;
   text: string;
@@ -85,7 +87,7 @@ export function peopleSpots(houses: WalkHouse[], { done, now }: Jobs, answered: 
   return PEOPLE.map((person): Spot => {
     const { id, name, x } = person;
     const foot = groundAt(STREET, x);
-    const at = { id, x, reach: 8, top: foot - PERSON_HEIGHT - 11, foot, ...about(save, id) };
+    const at = { id, x, reach: 8, top: foot - PERSON_HEIGHT - 11, foot, head: foot - PERSON_HEIGHT, ...about(save, id) };
     // Hands are full with a job on.
     if (now) at.more = undefined;
     const friend = isFriend(save, id);
@@ -114,7 +116,7 @@ function townsperson(id: TownspersonId, x: number, foot: number, reach: number, 
   const { rough } = TOWNSFOLK[id];
   const hello = helloOf(isAngry(save, id) ? 0 : levelOf(save, id), rough);
   return {
-    id, x, reach, top: foot - PERSON_HEIGHT * sizeOf(id) - 11, foot, ...about(save, id),
+    id, x, reach, top: foot - PERSON_HEIGHT * sizeOf(id) - 11, foot, head: foot - PERSON_HEIGHT * sizeOf(id), ...about(save, id),
     japanese: hello.japanese, romaji: hello.romaji, text: `says ${nameOf(id)}`,
     detail: isAngry(save, id) ? "Still angry with you." : didToday(save, `talk ${id}`, dayOf()) ? "You have talked today." : undefined,
     action: "Talk", deed: { kind: "talk", who: id },
@@ -180,8 +182,8 @@ export function roomSpots(house: WalkHouse, job: Job | null, save: TownSave): Sp
     }),
     ...(house.storyHref ? [{ id: "story", x: BOOK_X, reach: 11, top: FLOOR - 20, foot: FLOOR, text: "A story", detail: `From ${house.place}.`, action: "Read it", href: house.storyHref }] : []),
     host.game === "till"
-      ? { id: "host", x: HOST_X, reach: 17, top: FLOOR - 24, foot: FLOOR, japanese: "いらっしゃいませ！", romaji: "irasshaimase", text: "welcome!", detail: `Do some shopping for ${host.name}. ${yen(PRICE_PAY)} for each right price.`, action: "Help", deed: { kind: "game" }, ...about(save, hostId) }
-      : { id: "host", x: HOST_X, reach: 17, top: FLOOR - 24, foot: FLOOR, text: capital(host.name), detail: "Wants to talk with you.", action: "Talk", deed: { kind: "game" }, ...about(save, hostId) },
+      ? { id: "host", x: HOST_X, reach: 17, top: FLOOR - 24, foot: FLOOR, head: FLOOR - 24, japanese: "いらっしゃいませ！", romaji: "irasshaimase", text: "welcome!", detail: `Do some shopping for ${host.name}. ${yen(PRICE_PAY)} for each right price.`, action: "Help", deed: { kind: "game" }, ...about(save, hostId) }
+      : { id: "host", x: HOST_X, reach: 17, top: FLOOR - 24, foot: FLOOR, head: FLOOR - 24, text: capital(host.name), detail: "Wants to talk with you.", action: "Talk", deed: { kind: "game" }, ...about(save, hostId) },
   ];
 }
 

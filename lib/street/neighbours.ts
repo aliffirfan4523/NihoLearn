@@ -3,7 +3,7 @@ import type { ShopArtId } from "@/lib/street/pixels";
 
 /** Who is at home in each house: a shopkeeper to pay, or a neighbour to answer. Written by Claude, so the Japanese needs a fluent speaker's check. */
 
-export interface Said { japanese: string; romaji: string; english: string }
+export interface Said { japanese: string; romaji: string; english: string; /** What the voice says instead, where hearing the line would give the answer away. */ spoken?: string }
 export interface Exchange { text: Said; right: Said; wrong: [Said, Said] }
 
 export type Host =

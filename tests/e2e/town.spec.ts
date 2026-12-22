@@ -27,6 +27,16 @@ async function walkRight(page: Page, text: string) {
   await page.keyboard.up("ArrowRight");
   await expect(page.getByTestId("tama")).toHaveAttribute("data-now", "stand");
 }
+/** The words are in a balloon over the speaker's face, and the replies in a box under it. */
+async function talkFits(page: Page) {
+  const balloon = panel(page).locator("[data-balloon]");
+  await expect(balloon).toBeInViewport({ ratio: 1 });
+  await expect(async () => {
+    const [words, box] = [(await balloon.boundingBox())!, (await panel(page).locator(".walk-box-inside").boundingBox())!];
+    // The tail, then at least the face.
+    expect(box.y - (words.y + words.height)).toBeGreaterThan(40);
+  }).toPass({ timeout: 3000 });
+}
 async function allInView(page: Page) {
   for (const button of await panel(page).getByRole("button").all()) await expect(button).toBeInViewport({ ratio: 1 });
 }
@@ -172,11 +182,13 @@ for (const [how, size] of Object.entries(SIZES)) {
     await page.keyboard.press("Enter");
     await expect(panel(page)).toContainText("どこから きましたか。");
     await allInView(page);
+    await talkFits(page);
     await panel(page).getByRole("button", { name: /Malaysia/ }).click();
     await expect(panel(page)).toContainText("マレーシアから きました。");
     await next();
     for (const { right } of TOWNSFOLK.stationWorker.polite) {
       await allInView(page);
+      await talkFits(page);
       await reply(right.japanese);
       await expect(panel(page)).toContainText("That fits.");
       await allInView(page);
@@ -196,7 +208,8 @@ for (const [how, size] of Object.entries(SIZES)) {
     const argue = async (win: boolean) => {
       for (let round = 0; round < NERVE; round++) {
         await allInView(page);
-        const line = await panel(page).locator('[lang="ja"]').first().innerText();
+        await talkFits(page);
+        const line = await panel(page).locator("[data-balloon] [lang='ja']").innerText();
         const { right, wrong } = ARGUMENTS.find(({ text }) => text.japanese === line)!;
         await reply(win ? right.japanese : wrong[0].japanese);
         await allInView(page);

@@ -6,6 +6,7 @@ import type { WalkHouse } from "@/components/street/walk/houses";
 import { MiniMap } from "@/components/street/walk/MiniMap";
 import { Hearts } from "@/components/street/walk/Reward";
 import type { Spot } from "@/components/street/walk/spots";
+import { Tail } from "@/components/street/walk/Tail";
 import { PixelLayers } from "@/components/street/PixelLayers";
 import { tamaStep, WALKER_HEIGHT, WALKER_WIDTH, type TamaStep } from "@/lib/street/room-art";
 import type { Picture } from "@/lib/street/scenery";
@@ -126,7 +127,18 @@ export function Stage({ ground, view, tallView, depth, startX, spots, act, arriv
       catBox.current!.dataset.now = !cat.standing ? "jump" : cat.moving ? (Math.floor(now.travelled / 4) % 2 ? "step" : "stride") : "stand";
       mapTama.current?.setAttribute("transform", `translate(${Math.round(cat.x / 4) * 4} ${Math.round(cat.y / 4) * 4})`);
       placeNote(unit);
+      placeSpeaker(unit);
       return settled;
+    }
+
+    /** Tells the balloon of a talk where the head of whoever Tama stands by is. */
+    function placeSpeaker(unit: number) {
+      const spot = nearest(now.cat.x);
+      if (spot?.head === undefined) return;
+      const top = worldLayer.current!.offsetTop;
+      box.style.setProperty("--head-x", `${Math.round((spot.x - now.camera) * unit)}px`);
+      box.style.setProperty("--head-y", `${Math.round(top + spot.head * unit)}px`);
+      box.style.setProperty("--foot-y", `${Math.round(top + spot.foot * unit)}px`);
     }
 
     function placeNote(unit: number) {
@@ -144,6 +156,7 @@ export function Stage({ ground, view, tallView, depth, startX, spots, act, arriv
       const to = top < held.offsetTop + held.offsetHeight ? held.offsetLeft : box.clientWidth;
       const left = Math.min(box.clientWidth - width - 10, Math.max(from, Math.min(to - width - 10, (spot.x - now.camera) * unit - width / 2)));
       note.current.style.transform = `translate(${Math.round(left)}px, ${Math.round(top)}px)`;
+      note.current.style.setProperty("--tail", `${Math.round(Math.min(width - 20, Math.max(20, (spot.x - now.camera) * unit - left)))}px`);
       // On a small screen the note may need the place where the sign hangs.
       const sign = heading.current?.firstElementChild as HTMLElement | null | undefined;
       if (sign && left < (sign.offsetParent as HTMLElement).offsetLeft + sign.offsetLeft + sign.offsetWidth && top < heading.current!.offsetHeight) box.dataset.walked = "";
@@ -395,6 +408,7 @@ function Note({ spot, act, more, ref }: { spot: Spot; more: () => void; /** Left
           <span aria-hidden className="walk-key-hint border-2 border-current px-1 text-[12px] leading-tight">G</span>
         </button>}
       </div>}
+      {spot.head !== undefined && <Tail className="top-full left-(--tail) text-sheet" />}
     </div>
   );
 }
