@@ -58,7 +58,7 @@ export function RepeatAfterMe({ title, lines }: { title: string; lines: SpokenLi
           {line.japanese}
         </h2>
         {line.reading !== line.japanese && (
-          <p lang="ja" className="font-kana text-xl text-muted">
+          <p lang="ja" className="font-kana text-xl font-semibold text-muted">
             {line.reading}
           </p>
         )}

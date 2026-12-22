@@ -17,7 +17,8 @@ export function AppShell({ children, signedIn }: { children: ReactNode; signedIn
   if (!signedIn || isFullScreen(pathname)) return (
     <div className="min-h-dvh">
       {children}
-      {signedIn && <ConnectionNotice />}
+      {/* Lessons say it themselves when the learner is offline. */}
+      {signedIn && <ConnectionNotice soundOnly />}
     </div>
   );
 

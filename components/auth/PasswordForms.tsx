@@ -33,7 +33,7 @@ export function AskForReset() {
     );
   }
   return (
-    <form onSubmit={submit} className="flex flex-col gap-4">
+    <form method="post" onSubmit={submit} className="flex flex-col gap-4">
       <Field id="email" label="Email" type="email" autoComplete="email" />
       <p role="alert" className="text-mark-text empty:hidden">{error}</p>
       <Button type="submit" disabled={step === "working"}>
@@ -57,7 +57,7 @@ export function NewPassword() {
     );
   }
   return (
-    <form onSubmit={submit} className="flex max-w-[420px] flex-col gap-4">
+    <form method="post" onSubmit={submit} className="flex max-w-[420px] flex-col gap-4">
       <Field id="password" label={`New password, ${SHORTEST_PASSWORD} characters or more`} type="password" autoComplete="new-password" minLength={SHORTEST_PASSWORD} />
       <p role="alert" className="text-mark-text empty:hidden">{error}</p>
       <Button type="submit" disabled={step === "working"}>

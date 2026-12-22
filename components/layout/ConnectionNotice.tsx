@@ -13,8 +13,9 @@ function watchConnection(onChange: () => void) {
 }
 
 /** A bar that says when the learner is offline, or when a sound could not be played. */
-export function ConnectionNotice() {
-  const online = useSyncExternalStore(watchConnection, () => navigator.onLine, () => true);
+export function ConnectionNotice({ soundOnly = false }: { soundOnly?: boolean }) {
+  const connected = useSyncExternalStore(watchConnection, () => navigator.onLine, () => true);
+  const online = connected || soundOnly;
   const [noSound, setNoSound] = useState(false);
 
   useEffect(() => {

@@ -91,6 +91,7 @@ test("logging in never leads to another site", async ({ page }) => {
 test("asking for a reset link says the same for any address", async ({ page }) => {
   await page.goto("/login");
   await page.getByRole("link", { name: "Forgot your password?" }).click();
+  await expect(page.getByRole("heading", { name: "Set a new password" })).toBeVisible();
   await page.getByLabel("Email").fill("nobody@example.test");
   await page.getByRole("button", { name: "Email me a link" }).click();
   await expect(page.getByText("If there is an account for that address")).toBeVisible();
