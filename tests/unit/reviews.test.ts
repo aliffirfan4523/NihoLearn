@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import type { IncomingAnswer } from "@/lib/reviews/server";
+import type { IncomingAnswer } from "@/lib/reviews/types";
 
 // These write to a real database, so they only run against one on this machine.
 try { process.loadEnvFile(); } catch {}

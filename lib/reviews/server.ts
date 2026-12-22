@@ -4,12 +4,11 @@ import { cookies } from "next/headers";
 import { prisma } from "@/lib/db";
 import { BASIC_ROWS } from "@/lib/kana-groups";
 import { getStoryWord } from "@/lib/stories/words";
-import { canTrace, type MistakeKind, type Point } from "@/lib/strokes";
+import { canTrace, type Point } from "@/lib/strokes";
 import { NEW_LETTERS, letterOrder, planLesson, type LessonItem, type LessonPlan, type Letter, type StartingPoint, type WordCard } from "./lesson";
 import { KNOWN_STAGE, addDays, applyAnswer, dayStart, localDay, type Day, type ReviewState } from "./schedule";
+import type { IncomingAnswer, ReviewKind } from "./types";
 import { DAILY_WORDS, findDailyWord, pickDailyWord, type DailyWord } from "./word-of-the-day";
-
-export type ReviewKind = "kana" | "word";
 
 export interface Clock {
   now: Date;
@@ -207,21 +206,6 @@ export async function loadLetter(userId: string, itemId: string, clock: Clock): 
 }
 
 // ─── Saving answers ──────────────────────────────────────────────────────────
-
-export interface IncomingAnswer {
-  /** Made on the device, so an answer sent twice counts once. */
-  clientId: string;
-  kind: ReviewKind;
-  itemId: string;
-  /** trace: over the guide. write: from memory. read: a word card. */
-  mode: "trace" | "write" | "read";
-  correct: boolean;
-  answeredAt: string;
-  /** Answered before it was taught here. */
-  alreadyKnew?: boolean;
-  mistake?: MistakeKind;
-  ink?: Point[][];
-}
 
 const MISTAKES: readonly string[] = ["order", "direction", "shape"];
 const MAX_STROKES = 12;
