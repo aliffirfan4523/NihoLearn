@@ -1,9 +1,21 @@
-import type { ReactNode } from "react";
+"use client";
+
+import { useEffect, type ReactNode } from "react";
 import { Rays } from "@/components/practice/Stall";
 import { BigTama } from "@/components/street/BigTama";
 
 /** Before a game starts: what to choose, the best so far and the start button, with Tama ready to play. */
 export function StartPanel({ children }: { children: ReactNode }) {
+  // Start goes away with this panel. Without this, keyboard and screen reader users are sent back to the top of the page.
+  useEffect(() => () => {
+    requestAnimationFrame(() => {
+      const game = document.querySelector<HTMLElement>("[data-play]");
+      if (!game || document.activeElement !== document.body) return;
+      game.tabIndex = -1;
+      game.focus({ preventScroll: true });
+    });
+  }, []);
+
   return (
     <section className="px relative max-w-[640px] overflow-hidden bg-gold text-cocoa">
       <Rays x={24} y={22} />

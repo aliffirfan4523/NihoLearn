@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { Ja } from "@/components/path/Ja";
 import { TamaAsks, Verdict } from "@/components/street/TamaAsks";
 import { ActionBar } from "@/components/ui/ActionBar";
@@ -19,6 +19,17 @@ export function OrderQuestion({ step, onDone, next }: { step: OrderStep; onDone:
   const usual = step.groups.flat().join("");
   const mine = placed.map((i) => step.tiles[i]);
 
+  // A tapped tile moves to the other box. Keep the keyboard among the tiles, then on Check.
+  const box = useRef<HTMLElement>(null);
+  function move(next: number[]) {
+    setPlaced(next);
+    requestAnimationFrame(() => {
+      if (document.activeElement !== document.body) return;
+      const words = box.current?.querySelector<HTMLElement>('[data-words] button') ?? box.current?.querySelector<HTMLElement>('.action-bar button');
+      words?.focus({ preventScroll: true });
+    });
+  }
+
   function check() {
     const right = isRightOrder(mine, step.groups);
     setCorrect(right);
@@ -26,7 +37,7 @@ export function OrderQuestion({ step, onDone, next }: { step: OrderStep; onDone:
   }
 
   return (
-    <section className="flex flex-col gap-4 playing:gap-3">
+    <section ref={box} className="flex flex-col gap-4 playing:gap-3">
       <TamaAsks right={correct}>
         <h2 className="text-xl font-black playing:text-[17px] sm:text-2xl">Put the words in order</h2>
         <p className="text-[17px]"><Ja>{step.clue}</Ja></p>
@@ -39,7 +50,7 @@ export function OrderQuestion({ step, onDone, next }: { step: OrderStep; onDone:
             type="button"
             lang="ja"
             disabled={correct !== null}
-            onClick={() => setPlaced(placed.filter((_, i) => i !== at))}
+            onClick={() => move(placed.filter((_, i) => i !== at))}
             className={`${TILE} bg-gold text-cocoa`}
           >
             {step.tiles[tile]}
@@ -49,11 +60,11 @@ export function OrderQuestion({ step, onDone, next }: { step: OrderStep; onDone:
       </div>
       {correct === null && (
         <>
-          <div role="group" aria-label="Words to use" className="flex min-h-13 flex-wrap gap-3.5 py-1 playing:gap-2.5">
+          <div data-words role="group" aria-label="Words to use" className="flex min-h-13 flex-wrap gap-3.5 py-1 playing:gap-2.5">
             {step.tiles.map(
               (text, tile) =>
                 !placed.includes(tile) && (
-                  <button key={tile} type="button" lang="ja" onClick={() => setPlaced([...placed, tile])} className={`${TILE} bg-sheet`}>
+                  <button key={tile} type="button" lang="ja" onClick={() => move([...placed, tile])} className={`${TILE} bg-sheet`}>
                     {text}
                   </button>
                 ),
