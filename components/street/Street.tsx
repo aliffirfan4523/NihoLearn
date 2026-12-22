@@ -32,7 +32,7 @@ function StreetRows({ street, perRow, width, className }: { street: StreetProgre
       {rows.map((shops, i) => (
         <div key={shops[0].shop.id} className="border-edge not-first:border-t-[3px]" style={{ background: GROUNDS[i % GROUNDS.length] }}>
           {i === 0 ? <TownScene shops={shops} width={width} /> : <StreetTerrace shops={shops} width={width} at={i} cat={i === buildingRow} />}
-          <ul className="mx-auto grid gap-2 px-3 pt-4 pb-6" style={{ gridTemplateColumns: `repeat(${perRow}, minmax(0, 1fr))`, maxWidth: `${(perRow * 27 * 100) / width + 8}%` }}>
+          <ul className="mx-auto grid gap-4 px-4 pt-4 pb-6" style={{ gridTemplateColumns: `repeat(${perRow}, minmax(0, 1fr))`, maxWidth: `${(perRow * 27 * 100) / width + 8}%` }}>
             {shops.map((s) => <ShopCaption key={s.shop.id} progress={s} />)}
           </ul>
           {i === buildingRow && street.next && <div className="mx-auto max-w-[1040px] px-5 pb-8"><NextLesson next={street.next} /></div>}

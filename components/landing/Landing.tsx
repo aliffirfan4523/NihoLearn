@@ -44,7 +44,7 @@ export function Landing() {
           <div className="relative mx-auto grid max-w-[1240px] gap-8 px-5 pt-4 pb-24 md:grid-cols-[1fr_minmax(0,420px)] md:gap-14 md:px-[4vw] md:pt-8 md:pb-40">
             <div className="flex flex-col items-start gap-5 md:pt-6">
               <h1 className="px bg-white px-5 py-4 font-sign text-[34px] leading-[1.12] text-balance text-cocoa md:px-8 md:py-6 md:text-[62px]">
-                Write Japanese. Build your street.
+                <span className="block">Write Japanese.</span> <span className="block">Build your street.</span>
               </h1>
               <p className="px max-w-[32em] bg-sheet px-5 py-3.5 text-[17px] leading-relaxed md:text-xl">
                 Every letter you can write from memory colours in part of a shop. Trace this one: NihoLearn checks each

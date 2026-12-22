@@ -3,6 +3,7 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { logPractice } from "@/components/practice/log-practice";
 import type { Back } from "@/components/practice/PracticeFrame";
+import { StartPanel } from "@/components/practice/StartPanel";
 import { RoundSummary } from "@/components/practice/RoundSummary";
 import { FallingSky } from "@/components/practice/FallingSky";
 import { BigTama } from "@/components/street/BigTama";
@@ -14,6 +15,7 @@ import { kanaRound, type QuizKana } from "@/lib/practice/kana";
 import { shuffle } from "@/lib/practice/steps";
 import { matchesReading } from "@/lib/practice/typing";
 import { wordStep, type QuizWord } from "@/lib/practice/words";
+import { useScrollHere } from "@/lib/use-scroll-here";
 import { useStudyTimer } from "@/lib/use-study-timer";
 import { cn } from "@/lib/utils";
 
@@ -65,12 +67,12 @@ export function FallingWords({ kana, words, mine, stage, back }: Items & { mine?
 
   if (deck) return <Play back={back} deck={deck} way={way} fallTime={fallTime} onEnd={() => setDeck(null)} />;
   return (
-    <div className="flex flex-col items-start gap-4">
+    <StartPanel>
       {pools.length > 0 && <Segmented label="What falls" options={pools} value={pool} onChange={setPool} />}
       <Segmented label="How to answer" options={[{ label: "Pick", value: "pick" }, { label: "Type the sound", value: "type" }]} value={way} onChange={setWay} />
       <Segmented label="Speed" options={[{ label: "Slow", value: 14 }, { label: "Fast", value: 9 }]} value={fallTime} onChange={setFallTime} />
-      <Button onClick={() => setDeck(buildDeck(pool, pool === "mine" && mine ? mine : { kana, words }))}>Start</Button>
-    </div>
+      <Button variant="start" className="min-h-16 px-8 text-xl" onClick={() => setDeck(buildDeck(pool, pool === "mine" && mine ? mine : { kana, words }))}>Start</Button>
+    </StartPanel>
   );
 }
 
@@ -78,6 +80,7 @@ function Play({ back, deck, way, fallTime, onEnd }: { back: Back; deck: Card[]; 
   const [game, setGame] = useState(() => newGame(deck, fallTime));
   const [paused, setPaused] = useState(false);
   const [typed, setTyped] = useState("");
+  const top = useScrollHere<HTMLDivElement>();
   const field = useRef<HTMLInputElement>(null);
   const studiedMinutes = useStudyTimer();
   const over = isOver(game);
@@ -142,7 +145,7 @@ function Play({ back, deck, way, fallTime, onEnd }: { back: Back; deck: Card[]; 
   }
 
   return (
-    <div className="flex max-w-[560px] flex-col gap-3.5">
+    <div ref={top} className="flex max-w-[560px] scroll-mt-3 flex-col gap-3.5">
       <div className="flex items-center justify-between gap-4 text-lg font-bold">
         <span>{game.caught} caught</span>
         <span role="img" aria-label={`${game.hearts} of ${HEARTS} hearts left`} className="flex gap-1">
@@ -185,7 +188,7 @@ function Play({ back, deck, way, fallTime, onEnd }: { back: Back; deck: Card[]; 
             <BigTama pose={!game.last ? "look" : game.last.right ? "happy" : "sad"} />
           </div>
         </div>
-        <span className="px absolute top-2.5 right-2.5 bg-sheet px-2 text-sm font-black">Wave {wave(game)}</span>
+        <span className="px absolute bottom-2.5 left-2.5 bg-sheet px-2 text-sm font-black">Wave {wave(game)}</span>
       </div>
 
       {way === "pick" ? (

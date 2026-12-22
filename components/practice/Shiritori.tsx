@@ -3,6 +3,7 @@
 import { useRef, useState, type SubmitEvent } from "react";
 import { logPractice } from "@/components/practice/log-practice";
 import type { Back } from "@/components/practice/PracticeFrame";
+import { StartPanel } from "@/components/practice/StartPanel";
 import { RoundSummary } from "@/components/practice/RoundSummary";
 import { TamaAsks } from "@/components/street/TamaAsks";
 import { Button } from "@/components/ui/Button";
@@ -25,15 +26,15 @@ export function Shiritori({ known, all, rare, best, back }: Words & { best: numb
 
   if (chain) return <Play back={back} words={{ known, all, rare }} first={chain} best={record} onResult={(count) => setRecord(Math.max(record, count))} onEnd={() => setChain(null)} />;
   return (
-    <div className="flex flex-col items-start gap-4">
+    <StartPanel>
       {record > 0 && <p className="text-[17px]">Your best: <strong>{wordsCount(record)} without help</strong></p>}
-      <Button onClick={() => {
+      <Button variant="start" className="min-h-16 px-8 text-xl" onClick={() => {
         const word = tamasWord(null, known, all, new Set());
         if (word) setChain([{ ...word, by: "tama" }]);
       }}>
         Start
       </Button>
-    </div>
+    </StartPanel>
   );
 }
 

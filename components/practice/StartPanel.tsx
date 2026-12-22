@@ -1,0 +1,14 @@
+import type { ReactNode } from "react";
+import { Rays } from "@/components/practice/Stall";
+import { BigTama } from "@/components/street/BigTama";
+
+/** Before a game starts: what to choose, the best so far and the start button, with Tama ready to play. */
+export function StartPanel({ children }: { children: ReactNode }) {
+  return (
+    <section className="px relative max-w-[640px] overflow-hidden bg-gold text-cocoa">
+      <Rays x={24} y={22} />
+      <div className="relative flex flex-col items-start gap-5 p-5 pb-36 sm:p-8 sm:pr-56">{children}</div>
+      <BigTama className="absolute right-1 -bottom-1 w-[148px] sm:w-[210px]" />
+    </section>
+  );
+}

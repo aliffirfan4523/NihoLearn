@@ -78,7 +78,7 @@ export function KanaQuiz({ kana, userId }: { kana: QuizKana[]; userId: string })
         );
       })}
       <div className="flex flex-col items-start gap-2">
-        <Button disabled={picked.length === 0} onClick={() => setSteps(kanaRound(picked, kana, ask, COUNT))}>
+        <Button variant="start" className="min-h-16 px-8 text-xl" disabled={picked.length === 0} onClick={() => setSteps(kanaRound(picked, kana, ask, COUNT))}>
           Start
         </Button>
         <p role="status" className="text-muted">

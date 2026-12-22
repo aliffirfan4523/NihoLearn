@@ -176,8 +176,9 @@
   animation-duration: 1.4s;
 }
 @keyframes mark-draw {
-  from { stroke-dashoffset: 1; }
-  to { stroke-dashoffset: 0; }
+  0% { stroke-dashoffset: 1; opacity: 0; }
+  1% { opacity: 1; }
+  100% { stroke-dashoffset: 0; }
 }
 
 .appear-late {

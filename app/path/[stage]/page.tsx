@@ -3,6 +3,7 @@ import { BackLink } from "@/components/learn/BackLink";
 import { Ja } from "@/components/path/Ja";
 import { StageSquare } from "@/components/path/StageSquare";
 import { BigTama } from "@/components/street/BigTama";
+import { TownBand } from "@/components/street/TownBand";
 import { Button } from "@/components/ui/Button";
 import { RedCircle } from "@/components/ui/Marks";
 import { requireUser } from "@/lib/auth";
@@ -33,7 +34,9 @@ export default async function StagePage({ params }: Props) {
   const readyForCheck = state === "current" && !next;
 
   return (
-    <div className="flex max-w-[640px] flex-col gap-6">
+    <div className="flex flex-col gap-6">
+      <div className="bleed relative -mt-6 h-32 overflow-hidden border-b-[3px] border-edge lg:-mt-11 lg:h-44"><TownBand place="station" className="absolute inset-0 size-full" /></div>
+      <div className="flex max-w-[640px] flex-col gap-7">
       <div>
         <BackLink href="/path">Your path</BackLink>
         <div className="mt-2 flex items-center gap-4">
@@ -82,6 +85,7 @@ export default async function StagePage({ params }: Props) {
         </p>
         <Button variant={readyForCheck ? "start" : "second"} href={`/path/${stage.number}/check`}>Take the check</Button>
       </section>
+      </div>
     </div>
   );
 }

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type SubmitEvent } from "react";
 import { logPractice } from "@/components/practice/log-practice";
+import { StartPanel } from "@/components/practice/StartPanel";
 import { RoundSummary } from "@/components/practice/RoundSummary";
 import { Button } from "@/components/ui/Button";
 import { Rails } from "@/components/ui/ProgressBar";
@@ -33,10 +34,10 @@ export function KanaSpeedRun({ kana }: { kana: SpeedKana[] }) {
 
   if (round) return <Run key={round.map((k) => k.character).join("")} letters={round} onEnd={() => setRound(null)} />;
   return (
-    <div className="flex flex-col items-start gap-5">
+    <StartPanel>
       <Segmented label="Which letters" options={options} value={pool} onChange={setPool} />
-      <Button onClick={() => setRound(shuffle(pool === "mine" ? mine : kana.filter((k) => k.type === pool)))}>Start 60 seconds</Button>
-    </div>
+      <Button variant="start" className="min-h-16 px-8 text-xl" onClick={() => setRound(shuffle(pool === "mine" ? mine : kana.filter((k) => k.type === pool)))}>Start 60 seconds</Button>
+    </StartPanel>
   );
 }
 

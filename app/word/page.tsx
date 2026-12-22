@@ -1,6 +1,7 @@
 import { WordAnswer } from "@/components/today/WordAnswer";
 import { SoundButton } from "@/components/lesson/SoundButton";
 import { StreetPicture } from "@/components/street/StreetPicture";
+import { TownBand } from "@/components/street/TownBand";
 import { KanaSquare } from "@/components/ui/KanaSquare";
 import { requireUser } from "@/lib/auth";
 import { longDate } from "@/lib/reviews/copy";
@@ -15,11 +16,12 @@ export default async function WordPage() {
 
   return (
     <div className="flex flex-col gap-5">
+      <div className="bleed relative -mt-6 h-32 overflow-hidden border-b-[3px] border-edge lg:-mt-11 lg:h-44"><TownBand place="market" className="absolute inset-0 size-full" /></div>
       <p className="text-base text-muted">Word of the day, {longDate(localDay(clock.now, clock.offset))}</p>
       <div className="grid gap-6 md:grid-cols-[minmax(0,380px)_minmax(0,1fr)] md:gap-14">
         <div className="mx-auto flex w-full max-w-[380px] flex-col gap-3.5">
           <KanaSquare character={word.word} />
-          <div className="hidden px md:block"><StreetPicture signs={["いえ", "はな"]} catAt={34} /></div>
+          <div className="hidden px md:block"><StreetPicture signs={["いえ", "はな"]} cat /></div>
         </div>
         <div className="flex min-w-0 flex-col gap-5">
           <div className="flex items-center gap-5">

@@ -3,6 +3,7 @@
 import { useEffect, useEffectEvent, useState } from "react";
 import { logPractice } from "@/components/practice/log-practice";
 import type { Back } from "@/components/practice/PracticeFrame";
+import { StartPanel } from "@/components/practice/StartPanel";
 import { RoundSummary } from "@/components/practice/RoundSummary";
 import { BOX, usePen } from "@/components/trace/usePen";
 import { TamaAsks } from "@/components/street/TamaAsks";
@@ -10,6 +11,7 @@ import { Button } from "@/components/ui/Button";
 import { Rails } from "@/components/ui/ProgressBar";
 import { checkStroke, puzzles, type Puzzle } from "@/lib/practice/missing";
 import { useStore } from "@/lib/store";
+import { useScrollHere } from "@/lib/use-scroll-here";
 import { inkToPath, kanaPaths } from "@/lib/strokes";
 import type { Message } from "@/lib/strokes/messages";
 
@@ -24,14 +26,15 @@ export function MissingStroke({ letters, best, back }: { letters: { character: s
 
   if (round) return <Run back={back} round={round} best={record} onResult={(found) => setRecord(Math.max(record, found))} onEnd={() => setRound(null)} />;
   return (
-    <div className="flex flex-col items-start gap-4">
+    <StartPanel>
       {record > 0 && <p className="text-[17px]">Your best: <strong>{record} found</strong></p>}
-      <Button onClick={() => setRound(puzzles(letters))}>Start 60 seconds</Button>
-    </div>
+      <Button variant="start" className="min-h-16 px-8 text-xl" onClick={() => setRound(puzzles(letters))}>Start 60 seconds</Button>
+    </StartPanel>
   );
 }
 
 function Run({ back, round, best, onResult, onEnd }: { back: Back; round: Puzzle[]; best: number; onResult: (found: number) => void; onEnd: () => void }) {
+  const top = useScrollHere<HTMLDivElement>();
   const strictness = useStore((state) => state.strokeChecking);
   const [startedAt] = useState(() => Date.now());
   const [record] = useState(best);
@@ -114,7 +117,7 @@ function Run({ back, round, best, onResult, onEnd }: { back: Back; round: Puzzle
   }
 
   return (
-    <div className="flex max-w-[400px] flex-col gap-3.5">
+    <div ref={top} className="flex max-w-[400px] scroll-mt-3 flex-col gap-3.5">
       <div className="flex items-center justify-between gap-4 text-lg font-bold">
         <button type="button" onClick={() => setStopped(true)} className="min-h-11 text-base text-main underline underline-offset-4">Stop</button>
         <span>{found} found</span>
