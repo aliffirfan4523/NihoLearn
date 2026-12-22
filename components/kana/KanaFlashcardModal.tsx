@@ -254,55 +254,6 @@ export function KanaFlashcardModal({ item, onClose }: { item: KanaCharacter; onC
           </div>
         </div>
 
-        {/* Progress & Accuracy Stats */}
-        <div className="mt-6 border-t border-black/10 pt-5 dark:border-white/10">
-          <div className="grid grid-cols-2 text-center">
-            <div>
-              <div className="text-xs font-bold uppercase tracking-wider text-[#6B6B6B] dark:text-[#A0A0A0]">
-                Accuracy
-              </div>
-              <div className="mt-1 text-2xl md:text-3xl font-bold text-[#C84B31] dark:text-[#E85C40]">
-                {item.status === "mastered"
-                  ? `${item.accuracy ?? 100}%`
-                  : item.status === "reviewing"
-                  ? `${item.accuracy ?? 75}%`
-                  : item.accuracy != null
-                  ? `${item.accuracy}%`
-                  : "0%"}
-              </div>
-              <div className="mt-1 text-xs text-[#6B6B6B] dark:text-[#A0A0A0]">
-                {item.status === "mastered"
-                  ? `${item.correctAnswers ?? 5}/${item.totalAnswers ?? 5} total`
-                  : item.status === "reviewing"
-                  ? `${item.correctAnswers ?? 3}/${item.totalAnswers ?? 4} total`
-                  : item.totalAnswers != null
-                  ? `${item.correctAnswers ?? 0}/${item.totalAnswers} total`
-                  : "0/0 total"}
-              </div>
-            </div>
-
-            <div>
-              <div className="text-xs font-bold uppercase tracking-wider text-[#6B6B6B] dark:text-[#A0A0A0]">
-                Streak
-              </div>
-              <div className="mt-1 text-2xl md:text-3xl font-bold text-[#C84B31] dark:text-[#E85C40]">
-                {item.status === "mastered"
-                  ? (item.streak ?? 5)
-                  : item.status === "reviewing"
-                  ? (item.streak ?? 2)
-                  : (item.streak ?? 0)}
-              </div>
-              <div className="mt-1 text-xs text-[#6B6B6B] dark:text-[#A0A0A0]">
-                Best:{" "}
-                {item.status === "mastered"
-                  ? (item.bestStreak ?? 10)
-                  : item.status === "reviewing"
-                  ? (item.bestStreak ?? 5)
-                  : (item.bestStreak ?? 0)}
-              </div>
-            </div>
-          </div>
-        </div>
       </div>
     </div>
   );

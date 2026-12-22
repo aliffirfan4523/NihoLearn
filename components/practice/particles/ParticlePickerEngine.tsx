@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { playJapaneseAudio } from "@/lib/audio";
 import { HowToPlay } from "@/components/practice/HowToPlay";
+import { useStudyTimer } from "@/lib/use-study-timer";
 
 type LevelFilter = "ALL" | "N5" | "N4" | "N3";
 
@@ -63,7 +64,7 @@ export function ParticlePickerEngine() {
   const [isFinished, setIsFinished] = useState(false);
   const [sessionResults, setSessionResults] = useState<SessionResultItem[]>([]);
   const [onlyMissedMode, setOnlyMissedMode] = useState(false);
-  const [startTime, setStartTime] = useState<number>(Date.now());
+  const studyMinutes = useStudyTimer();
 
   // Initialize questions based on level filter
   const startQuiz = useCallback(
@@ -82,7 +83,6 @@ export function ParticlePickerEngine() {
       setMaxStreak(0);
       setIsFinished(false);
       setSessionResults([]);
-      setStartTime(Date.now());
     },
     [allExercises]
   );
@@ -215,29 +215,13 @@ export function ParticlePickerEngine() {
   useEffect(() => {
     if (isFinished && quizPool.length > 0 && !loggedRef.current) {
       loggedRef.current = true;
-      const durationMin = Math.max(1, Math.round((Date.now() - startTime) / 60000));
       const accuracy = Math.round((score / quizPool.length) * 100);
 
-      // 1. Batch grammar log
-      const grammarBatch = quizPool.map((q) => ({
-        grammarId: `particle_${q.id}`,
-        level: q.level,
-        status: (score / quizPool.length >= 0.7 ? "mastered" : "reviewing") as "mastered" | "reviewing",
-        notes: `Particle picker: ${q.correctParticle}`,
-      }));
-
-      fetch("/api/grammar", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ batch: grammarBatch }),
-      }).catch(() => {});
-
-      // 2. Study session log
       fetch("/api/sessions", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          durationMinutes: durationMin,
+          durationMinutes: studyMinutes(),
           level: levelFilter === "ALL" ? "N5" : levelFilter,
           activities: ["particles", "grammar"],
           wordsReviewed: quizPool.length,
@@ -256,7 +240,7 @@ export function ParticlePickerEngine() {
     if (!isFinished) {
       loggedRef.current = false;
     }
-  }, [isFinished, quizPool, score, levelFilter, maxStreak, startTime]);
+  }, [isFinished, quizPool, score, levelFilter, maxStreak, studyMinutes]);
 
   // While the exercise pool is being fetched
   if (loading) {
@@ -491,7 +475,6 @@ export function ParticlePickerEngine() {
           "Toggle furigana and the English translation with the eye buttons if you need help reading.",
           "Filter by JLPT level (ALL / N5 / N4 / N3) at the top; correct streaks build your score, and results are shown at the end.",
         ]}
-        note="Tip: at 70%+ accuracy the drill marks these particles as mastered in your grammar progress."
       />
 
       {/* Main Question Card */}

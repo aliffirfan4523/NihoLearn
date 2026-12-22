@@ -24,6 +24,7 @@ import {
 } from "lucide-react";
 import { playJapaneseAudio } from "@/lib/audio";
 import { HowToPlay } from "@/components/practice/HowToPlay";
+import { useStudyTimer } from "@/lib/use-study-timer";
 
 type KeigoTargetType = "sonkeigo" | "kenjougo" | "polite";
 type AppMode = "quiz" | "flashcards";
@@ -72,7 +73,7 @@ export function KeigoConverterEngine() {
   const [maxStreak, setMaxStreak] = useState(0);
   const [isFinished, setIsFinished] = useState(false);
   const [sessionResults, setSessionResults] = useState<SessionResultItem[]>([]);
-  const [startTime, setStartTime] = useState<number>(Date.now());
+  const studyMinutes = useStudyTimer();
 
   // Flashcards state
   const [searchQuery, setSearchQuery] = useState("");
@@ -149,7 +150,6 @@ export function KeigoConverterEngine() {
       setMaxStreak(0);
       setIsFinished(false);
       setSessionResults([]);
-      setStartTime(Date.now());
     },
     [allExercises]
   );
@@ -257,32 +257,16 @@ export function KeigoConverterEngine() {
   useEffect(() => {
     if (isFinished && questions.length > 0 && !loggedRef.current) {
       loggedRef.current = true;
-      const durationMin = Math.max(1, Math.round((Date.now() - startTime) / 60000));
       const accuracy = Math.round((score / questions.length) * 100);
 
-      // 1. Batch grammar log
-      const grammarBatch = questions.map((q) => ({
-        grammarId: `keigo_${q.id}`,
-        level: "N3",
-        status: (score / questions.length >= 0.7 ? "mastered" : "reviewing") as "mastered" | "reviewing",
-        notes: `Keigo conversion: ${q.promptText} -> ${q.correctAnswer}`,
-      }));
-
-      fetch("/api/grammar", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ batch: grammarBatch }),
-      }).catch(() => {});
-
-      // 2. Study session log
       fetch("/api/sessions", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          durationMinutes: durationMin,
+          durationMinutes: studyMinutes(),
           level: "N3",
           activities: ["keigo-converter", "grammar", "politeness"],
-          wordsReviewed: questions.length * 3,
+          wordsReviewed: questions.length,
           notes: JSON.stringify({
             mode: "keigo-converter",
             targetType: selectedTargetType,
@@ -298,7 +282,7 @@ export function KeigoConverterEngine() {
     if (!isFinished) {
       loggedRef.current = false;
     }
-  }, [isFinished, questions, score, selectedTargetType, maxStreak, startTime]);
+  }, [isFinished, questions, score, selectedTargetType, maxStreak, studyMinutes]);
 
   // Filtered flashcards list
   const filteredFlashcards = useMemo(() => {

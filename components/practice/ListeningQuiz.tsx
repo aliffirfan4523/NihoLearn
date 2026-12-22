@@ -6,6 +6,7 @@ import { Headphones, Volume2, CheckCircle2, XCircle, ArrowRight, Trophy, Flame, 
 
 import { playJapaneseAudio } from "@/lib/audio";
 import { HowToPlay } from "@/components/practice/HowToPlay";
+import { useStudyTimer } from "@/lib/use-study-timer";
 
 function playAudio(text: string) {
   playJapaneseAudio(text);
@@ -20,6 +21,7 @@ interface ListeningQuestion {
 }
 
 export function ListeningQuiz() {
+  const studyMinutes = useStudyTimer();
   const [questions, setQuestions] = useState<ListeningQuestion[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [selectedOption, setSelectedOption] = useState<string | null>(null);
@@ -118,7 +120,7 @@ export function ListeningQuiz() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          durationMinutes: Math.max(1, Math.round((questions.length * 8) / 60)),
+          durationMinutes: studyMinutes(),
           level: "N5",
           activities: ["listening", "vocabulary"],
           wordsReviewed: questions.length,
@@ -126,7 +128,7 @@ export function ListeningQuiz() {
         }),
       }).catch(() => {});
     }
-  }, [isFinished, questions.length, score]);
+  }, [isFinished, questions.length, score, studyMinutes]);
 
   if (questions.length === 0) {
     return <div className="p-8 text-center text-gray-500">Preparing listening quiz...</div>;

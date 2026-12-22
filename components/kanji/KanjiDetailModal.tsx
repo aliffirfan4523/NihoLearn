@@ -20,8 +20,6 @@ export interface KanjiDetailData {
   description?: string | null;
   status: ProgressStatus;
   notes?: string | null;
-  practiceCount?: number;
-  successRate?: number;
 }
 
 const statusDisplayNames: Record<ProgressStatus, string> = {
@@ -238,22 +236,6 @@ export function KanjiDetailModal({
                   {statusDisplayNames[kanji.status] || "Not learned"}
                 </div>
               </button>
-
-              {/* Practice Count */}
-              <div className="rounded-xl border border-black/5 bg-white p-3.5 text-center dark:border-white/10 dark:bg-[#161B22]">
-                <div className="text-xs text-[#6B6B6B] dark:text-[#A0A0A0]">Practice Count</div>
-                <div className="mt-1 text-lg font-bold text-[#1A1A1A] dark:text-[#F0F4F8]">
-                  {kanji.practiceCount ?? 0}
-                </div>
-              </div>
-
-              {/* Success Rate */}
-              <div className="rounded-xl border border-black/5 bg-white p-3.5 text-center dark:border-white/10 dark:bg-[#161B22]">
-                <div className="text-xs text-[#6B6B6B] dark:text-[#A0A0A0]">Success Rate</div>
-                <div className="mt-1 text-lg font-bold text-[#3D7D52] dark:text-[#34D399]">
-                  {kanji.successRate ?? (kanji.status === "mastered" ? 100 : kanji.status === "reviewing" ? 60 : 0)}%
-                </div>
-              </div>
             </div>
           </div>
         </div>

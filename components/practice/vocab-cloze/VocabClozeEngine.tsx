@@ -24,6 +24,7 @@ import { playJapaneseAudio } from "@/lib/audio";
 import { JapaneseLoader } from "@/components/ui/JapaneseLoader";
 import { HowToPlay } from "@/components/practice/HowToPlay";
 import type { ProgressStatus } from "@/types";
+import { useStudyTimer } from "@/lib/use-study-timer";
 
 interface ClozeQuestion {
   id: string;
@@ -68,6 +69,7 @@ interface ClozeApiItem {
 }
 
 export function VocabClozeEngine() {
+  const studyMinutes = useStudyTimer();
   // Configuration
   const [level, setLevel] = useState<string>("N5");
   const [questionCount, setQuestionCount] = useState<number>(10);
@@ -319,7 +321,7 @@ export function VocabClozeEngine() {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        durationMinutes: Math.max(1, Math.round(questions.length * 0.4)),
+        durationMinutes: studyMinutes(),
         level,
         activities: JSON.stringify(["vocabulary", "reading"]),
         wordsReviewed: questions.length,

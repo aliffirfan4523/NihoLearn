@@ -91,7 +91,7 @@ export function KanaProgressView({ stats, kana }: { stats?: KanaProgressStats; k
             Kana Progress
           </h1>
           <p className="mt-1 text-sm text-[#6B6B6B] dark:text-[#A0A0A0]">
-            Track accuracy and drill Hiragana, Katakana, Dakuten, and Combination rows.
+            See and drill hiragana and katakana, row by row.
           </p>
         </div>
 

@@ -27,6 +27,7 @@ import { VOCAB_THEMES, type VocabTheme } from "@/lib/vocab-themes";
 import { JapaneseLoader } from "@/components/ui/JapaneseLoader";
 import { HowToPlay } from "@/components/practice/HowToPlay";
 import type { ProgressStatus } from "@/types";
+import { useStudyTimer } from "@/lib/use-study-timer";
 
 export type PracticeMode = "flashcard" | "quiz" | "typing" | "listening";
 
@@ -42,6 +43,7 @@ interface VocabItem {
 }
 
 export function VocabPracticeEngine() {
+  const studyMinutes = useStudyTimer();
   // Config state
   const [selectedLevel, setSelectedLevel] = useState<string>("N5");
   const [selectedTheme, setSelectedTheme] = useState<string>("all");
@@ -254,7 +256,7 @@ export function VocabPracticeEngine() {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        durationMinutes: Math.max(1, Math.round(vocabPool.length * 0.3)),
+        durationMinutes: studyMinutes(),
         level: selectedLevel,
         activities: JSON.stringify(["vocabulary"]),
         wordsReviewed: vocabPool.length,

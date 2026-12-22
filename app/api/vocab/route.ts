@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
+import { withWordIds } from "@/lib/services/word-ids";
 import type { ProgressStatus } from "@/types";
 
 const statuses: ProgressStatus[] = ["unlearned", "reviewing", "mastered"];
@@ -154,7 +155,9 @@ export async function POST(request: NextRequest) {
     };
 
     if (body.batch && Array.isArray(body.batch)) {
-      const updates = body.batch.filter((item) => item.wordId && item.level && statuses.includes(item.status));
+      const updates = await withWordIds(
+        body.batch.filter((item) => item.wordId && item.level && statuses.includes(item.status))
+      );
       await Promise.all(
         updates.map((item) =>
           prisma.vocabProgress.upsert({

@@ -26,6 +26,7 @@ import {
 import { playJapaneseAudio } from "@/lib/audio";
 import { JapaneseLoader } from "@/components/ui/JapaneseLoader";
 import { HowToPlay } from "@/components/practice/HowToPlay";
+import { useStudyTimer } from "@/lib/use-study-timer";
 
 interface KanjiContextSnippet {
   id: string;
@@ -58,6 +59,7 @@ interface KanjiContextSnippet {
 }
 
 export function KanjiContextEngine() {
+  const studyMinutes = useStudyTimer();
   // Config
   const [level, setLevel] = useState<string>("ALL");
   const [questionCount, setQuestionCount] = useState<number>(5);
@@ -212,7 +214,7 @@ export function KanjiContextEngine() {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        durationMinutes: Math.max(1, Math.round(snippets.length * 0.5)),
+        durationMinutes: studyMinutes(),
         level,
         activities: JSON.stringify(["kanji", "reading"]),
         kanjiReviewed: snippets.length,

@@ -70,39 +70,17 @@ export const getCachedVocabDictionary = (level: string = "N5", limit: number = 1
     }
   )();
 
-/**
- * Caches user's vocabulary progress map.
- */
-export const getCachedUserVocabProgress = (userId: string) =>
-  unstable_cache(
-    async (): Promise<Record<string, { status: ProgressStatus; notes?: string | null }>> => {
-      try {
-        const rows = await prisma.vocabProgress.findMany({
-          where: { userId },
-          select: { wordId: true, status: true, notes: true },
-        });
-
-        const map: Record<string, { status: ProgressStatus; notes?: string | null }> = {};
-        for (const r of rows) {
-          map[r.wordId] = {
-            status: r.status as ProgressStatus,
-            notes: r.notes,
-          };
-        }
-        return map;
-      } catch {
-        return {};
-      }
-    },
-    [`vocab-user-progress-${userId}`],
-    {
-      revalidate: 30,
-      tags: [`user-data-${userId}`],
-    }
-  )();
+/** A learner's own progress, read fresh so that new answers show at once. */
+async function getUserVocabProgress(userId: string) {
+  const rows = await prisma.vocabProgress.findMany({
+    where: { userId },
+    select: { wordId: true, status: true, notes: true },
+  });
+  return new Map(rows.map((row) => [row.wordId, row]));
+}
 
 /**
- * Returns merged Vocabulary list with user progress in < 5ms.
+ * Returns the words of a level with the learner's progress.
  */
 export async function getVocabWithProgress(
   userId?: string | null,
@@ -111,21 +89,15 @@ export async function getVocabWithProgress(
 ): Promise<VocabProgressItem[]> {
   const [dict, userMap] = await Promise.all([
     getCachedVocabDictionary(level, limit),
-    userId
-      ? getCachedUserVocabProgress(userId)
-      : Promise.resolve({} as Record<string, { status: ProgressStatus; notes?: string | null }>),
+    userId ? getUserVocabProgress(userId) : new Map(),
   ]);
 
   return dict.map((w) => {
-    const prog = userMap[w.id] || { status: "unlearned" };
+    const progress = userMap.get(w.id);
     return {
       ...w,
-      status: prog.status,
-      notes: prog.notes || null,
-      reviews: prog.status === "mastered" ? 8 : prog.status === "reviewing" ? 3 : 0,
-      successRate: prog.status === "mastered" ? 100 : prog.status === "reviewing" ? 75 : 0,
-      lastReviewed: prog.status !== "unlearned" ? "2d ago" : "—",
-      nextReview: prog.status === "reviewing" ? "Tomorrow" : "—",
+      status: (progress?.status ?? "unlearned") as ProgressStatus,
+      notes: progress?.notes ?? null,
     };
   });
 }

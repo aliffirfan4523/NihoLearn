@@ -1,3 +1,5 @@
+import { cookies } from "next/headers";
+import { dailyActivity } from "@/lib/activity";
 import { prisma } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
 import { WeeklyActivity } from "@/components/dashboard/WeeklyActivity";
@@ -9,18 +11,13 @@ export default async function StatsPage() {
     orderBy: { date: "asc" },
   });
 
-  const days: { day: string; minutes: number }[] = [];
-  const dayNames = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-  for (let i = 6; i >= 0; i--) {
-    const d = new Date();
-    d.setDate(d.getDate() - i);
-    const dayName = dayNames[d.getDay()];
-    const dayStr = d.toDateString();
-    const minutes = sessions
-      .filter((s) => new Date(s.date).toDateString() === dayStr)
-      .reduce((sum, s) => sum + s.durationMinutes, 0);
-    days.push({ day: dayName, minutes });
-  }
+  const tzOffset = Number((await cookies()).get("x-timezone-offset")?.value) || 0;
+  const days = dailyActivity(sessions, { weeks: 2, tzOffset })
+    .slice(-7)
+    .map(({ date, minutes }) => ({
+      day: new Date(`${date}T00:00:00Z`).toLocaleDateString("en", { weekday: "short", timeZone: "UTC" }),
+      minutes,
+    }));
 
   const totalMinutes = sessions.reduce((sum, s) => sum + s.durationMinutes, 0);
   const totalSessions = sessions.length;
