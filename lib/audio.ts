@@ -28,6 +28,9 @@ export function cleanJapaneseText(raw: string): string {
   return text || raw.trim();
 }
 
+/** Sent to the window when neither the device nor the online voices could play a sound. */
+export const NO_SOUND_EVENT = "niholearn:no-sound";
+
 let activeAudioElement: HTMLAudioElement | null = null;
 let lastPlayTimestamp = 0;
 let lastPlayText = "";
@@ -108,7 +111,9 @@ export function playJapaneseAudio(
             options?.onEnd?.();
           };
           fallbackAudio.play().catch(() => {
-            if (activeAudioElement === fallbackAudio) activeAudioElement = null;
+            if (activeAudioElement !== fallbackAudio) return;
+            activeAudioElement = null;
+            window.dispatchEvent(new Event(NO_SOUND_EVENT));
           });
         } catch {
           activeAudioElement = null;
@@ -128,7 +133,9 @@ export function playJapaneseAudio(
           const fallbackAudio = new Audio(secondaryUrl);
           activeAudioElement = fallbackAudio;
           fallbackAudio.play().catch(() => {
-            if (activeAudioElement === fallbackAudio) activeAudioElement = null;
+            if (activeAudioElement !== fallbackAudio) return;
+            activeAudioElement = null;
+            window.dispatchEvent(new Event(NO_SOUND_EVENT));
           });
         } catch {
           activeAudioElement = null;

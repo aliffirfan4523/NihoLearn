@@ -107,6 +107,11 @@
   }
 }
 
+/* Settings, Show romaji: hides romaji that only helps with reading. */
+[data-hide-romaji] [data-romaji] {
+  display: none;
+}
+
 /* The teacher's pen, drawing a circle or a flower */
 .mark-draw {
   stroke-dasharray: 1;
@@ -118,6 +123,13 @@
 @keyframes mark-draw {
   from { stroke-dashoffset: 1; }
   to { stroke-dashoffset: 0; }
+}
+
+.appear-late {
+  animation: appear 0.2s 0.35s both;
+}
+@keyframes appear {
+  from { opacity: 0; }
 }
 
 @keyframes stroke-draw {

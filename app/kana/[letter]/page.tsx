@@ -78,7 +78,7 @@ export default async function LetterPage({ params }: Props) {
                         {word.word}
                       </span>
                       <span className="flex-1 text-[17px]">
-                        <strong>{word.wordRomaji}</strong> <span className="text-muted">{tidyMeaning(word.meaning).toLowerCase()}</span>
+                        <strong data-romaji>{word.wordRomaji}</strong> <span className="text-muted">{tidyMeaning(word.meaning).toLowerCase()}</span>
                       </span>
                       <SoundButton small text={word.word} />
                     </li>

@@ -29,6 +29,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
                   var night = saved.appearance === 'night' ||
                     (saved.appearance !== 'day' && matchMedia('(prefers-color-scheme: dark)').matches);
                   document.documentElement.classList.toggle('dark', night);
+                  document.documentElement.toggleAttribute('data-hide-romaji', saved.showRomaji === false);
                 } catch (e) {}
               })();
             `,

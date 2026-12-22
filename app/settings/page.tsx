@@ -1,12 +1,33 @@
+import { DailyAmountSetting, DeviceSettings, LogOut } from "@/components/settings/SettingControls";
+import { SettingRow } from "@/components/settings/SettingRow";
+import { Button } from "@/components/ui/Button";
+import { PageHeading } from "@/components/ui/PageHeading";
 import { requireUser } from "@/lib/auth";
-import { ProfileSettingsView } from "@/components/profile/ProfileSettingsView";
 
-export const metadata = {
-  title: "Settings | NihoLearn",
-  description: "Configure your daily study targets, review JLPT levels, and preferences.",
-};
+export const metadata = { title: "Settings | NihoLearn" };
 
 export default async function SettingsPage() {
   const user = await requireUser();
-  return <ProfileSettingsView user={user} />;
+  return (
+    <div className="flex flex-col gap-6">
+      <PageHeading>Settings</PageHeading>
+      <div>
+        <DailyAmountSetting initial={user.dailyVocabGoal} />
+        <DeviceSettings />
+        <SettingRow title="Sources and licences" detail="KanjiVG stroke data, word lists, dictionary data">
+          <Button variant="second" href="/sources">
+            Open
+          </Button>
+        </SettingRow>
+        <SettingRow title="Your data" detail="Download or delete what we store about you">
+          <Button variant="second" href="/settings/data">
+            Manage
+          </Button>
+        </SettingRow>
+        <SettingRow title="Account" detail={`Signed in as ${user.email}`}>
+          <LogOut />
+        </SettingRow>
+      </div>
+    </div>
+  );
 }
