@@ -1,12 +1,9 @@
-import { BackLink } from "@/components/learn/BackLink";
 import { StatusPicker } from "@/components/learn/StatusPicker";
-import { BigTama } from "@/components/street/BigTama";
-import { Button } from "@/components/ui/Button";
-import { Notice } from "@/components/ui/Notice";
 import { PageHeading } from "@/components/ui/PageHeading";
 import { SoundButton } from "@/components/ui/SoundButton";
 import { requireUser } from "@/lib/auth";
-import { n5Grammar } from "@/lib/data/n5-grammar";
+import { ExamNote } from "@/components/exam/ExamNote";
+import { grammarByLevel } from "@/lib/data/grammar";
 import { readLevel } from "@/lib/learn/levels";
 import { getGrammarMarks } from "@/lib/learn/server";
 
@@ -20,32 +17,14 @@ export default async function GrammarPage({ params }: Props) {
   const { slug, label } = readLevel((await params).level);
   const user = await requireUser();
 
-  if (slug !== "n5") {
-    return (
-      <div className="flex flex-col gap-6">
-        <BackLink href={`/${slug}`}>Back to {label}</BackLink>
-        <Notice
-          headingLevel="h1"
-          picture={<BigTama pose="sad" />}
-          title={`${label} grammar is not written yet`}
-          action={
-            <Button variant="second" href={`/${slug}/kanji`}>
-              Go to {label} kanji
-            </Button>
-          }
-        >
-          {label} kanji and words are ready. Grammar will appear here when it is done.
-        </Notice>
-      </div>
-    );
-  }
-
+  const points = grammarByLevel[slug];
   const marks = await getGrammarMarks(user.id);
   return (
     <div className="flex flex-col gap-6">
-      <PageHeading place="market" back={{ label: "Back to N5", href: "/n5" }} intro={`${n5Grammar.length} points, each with sentences you can hear.`}>N5 grammar</PageHeading>
+      <PageHeading place="market" back={{ label: `Back to ${label}`, href: `/${slug}` }} intro={`${points.length} points, each with sentences you can hear.`}>{label} grammar</PageHeading>
+      <ExamNote />
       <div className="flex flex-col gap-5">
-        {n5Grammar.map((point) => (
+        {points.map((point) => (
           <article key={point.id} id={point.id} className="flex scroll-mt-6 flex-col gap-4 px bg-sheet p-5 lg:p-7">
             <div className="flex flex-col gap-1">
               <h2 lang="ja" className="font-kana text-[28px] leading-tight font-semibold">
@@ -56,6 +35,7 @@ export default async function GrammarPage({ params }: Props) {
                 Pattern: <span lang="ja">{point.structure}</span>
               </p>
             </div>
+            {point.spoken && <p className="px bg-tint px-4 py-2.5">{point.spoken}</p>}
             <ul className="flex flex-col gap-3">
               {point.examples.map((example) => (
                 <li key={example.japanese} className="flex items-center gap-4">

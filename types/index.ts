@@ -50,6 +50,8 @@ export interface GrammarPoint {
     english: string;
   }>;
   status?: ProgressStatus;
+  /** How friends say it. */
+  spoken?: string;
   notes?: string;
 }
 

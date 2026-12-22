@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/Button";
 import { PageHeading } from "@/components/ui/PageHeading";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { requireUser } from "@/lib/auth";
-import { n5Grammar } from "@/lib/data/n5-grammar";
+import { grammarByLevel } from "@/lib/data/grammar";
 import { prisma } from "@/lib/db";
 import { readLevel } from "@/lib/learn/levels";
 import { getGrammarMarks, getStatusLookup } from "@/lib/learn/server";
@@ -37,7 +37,7 @@ export default async function LevelPage({ params }: Props) {
   ]);
   const kanjiLeft = kanji.filter((k) => kanjiStatus(k.character) !== "known").map((k) => k.character);
   const wordsLeft = words.filter((w) => wordStatus(w.id) !== "known").map((w) => w.word.split(/;\s*/)[0]);
-  const grammar = slug === "n5" ? n5Grammar : [];
+  const grammar = grammarByLevel[slug];
   const grammarLeft = grammar.filter((g) => learnStatus({ marked: grammarMarks.get(g.id) }) !== "known");
 
   return (
@@ -67,24 +67,18 @@ export default async function LevelPage({ params }: Props) {
         <Button variant="second" href={`/${slug}/vocabulary`}>See {label} words</Button>
         <Button variant="quiet" href={`/practice/vocabulary?level=${slug}`}>Practise {label} words</Button>
       </Section>
-      {grammar.length > 0 ? (
-        <Section
-          title="Grammar"
-          picture={(grammarLeft[0] ?? grammar[0]).title.replace(/[〜～]/g, "").slice(0, 1)}
-          next={grammarLeft[0] && `${grammarLeft[0].title}, ${grammarLeft[0].meaning}`}
-          known={grammar.length - grammarLeft.length}
-          total={grammar.length}
-        >
-          <Button variant="second" href={`/${slug}/grammar${grammarLeft[0] ? `#${grammarLeft[0].id}` : ""}`}>
-            Read {grammarLeft[0] ? "the next point" : "the points again"}
-          </Button>
-        </Section>
-      ) : (
-        <div className="flex flex-col items-start gap-3 px bg-sheet p-5">
-          <p className="text-muted">{label} grammar is not written yet. Everyday Japanese covers what people say when they talk, at any level.</p>
-          <Button variant="second" href="/everyday">Go to Everyday Japanese</Button>
-        </div>
-      )}
+      <Section
+        title="Grammar"
+        picture={(grammarLeft[0] ?? grammar[0]).title.replace(/[〜～]/g, "").slice(0, 1)}
+        next={grammarLeft[0] && `${grammarLeft[0].title}, ${grammarLeft[0].meaning}`}
+        known={grammar.length - grammarLeft.length}
+        total={grammar.length}
+      >
+        <Button variant="second" href={`/${slug}/grammar${grammarLeft[0] ? `#${grammarLeft[0].id}` : ""}`}>
+          Read {grammarLeft[0] ? "the next point" : "the points again"}
+        </Button>
+      </Section>
+      <Button variant="second" href={`/practice/exam/${slug}`} className="self-start">Practise for the {label} test</Button>
     </div>
   );
 }
