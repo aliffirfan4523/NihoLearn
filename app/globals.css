@@ -21,6 +21,13 @@
   --mark-text: #B5203C;
   --guide: #DFD5F2;
   --stroke-right: #7657B8;
+  --mark-soft: #FBE6EA;
+  --start-soft: #FFE3D8;      /* a letter still being learned */
+  --letter-soft: #7B6B8E;     /* a letter not started */
+  --right: #5F4B8B;           /* a correct answer, where a red circle does not fit */
+  --right-soft: #EDE7F8;
+  --nav: #4B2A20;
+  --focus: #C2502C;           /* 3:1 on paper and on cocoa */
 }
 
 .dark {
@@ -39,6 +46,13 @@
   --mark-text: #FFA9B7;
   --guide: #453A66;
   --stroke-right: #BCA6F2;
+  --mark-soft: #4A1F28;
+  --start-soft: #5A2F20;
+  --letter-soft: #AE95C9;
+  --right: #C9B8F0;
+  --right-soft: #3B2C48;
+  --nav: #281A15;
+  --focus: #FF9A7B;
 }
 
 @theme inline {
@@ -57,140 +71,49 @@
   --color-mark-text: var(--mark-text);
   --color-guide: var(--guide);
   --color-stroke-right: var(--stroke-right);
-  --font-sans: "Zen Kaku Gothic New", system-ui, sans-serif;
-  --font-serif: "Zen Kaku Gothic New", system-ui, sans-serif;
+  --color-mark-soft: var(--mark-soft);
+  --color-start-soft: var(--start-soft);
+  --color-letter-soft: var(--letter-soft);
+  --color-right: var(--right);
+  --color-right-soft: var(--right-soft);
+  --color-nav: var(--nav);
+  --font-sans: "Zen Kaku Gothic New", "Hiragino Sans", "Noto Sans JP", Meiryo, system-ui, sans-serif;
   --font-kana: "Klee One", "Zen Kaku Gothic New", cursive;
 }
 
-:root {
-  --background: #FAFAF8;
-  --foreground: #1A1A1A;
-  --color-washi: #FFFFFF;
-  --color-surface: #F4F4F0;
-  --color-vermillion: #C84B31;
-  /* AA: vermillion-as-text on #FAFAF8 needs ≥4.5:1 (#C84B31 itself is 4.46) */
-  --accent-text: color-mix(in srgb, var(--color-vermillion) 80%, black);
-  --color-indigo: #2D5F8A;
-  --color-forest: #3D7D52;
-  --color-sumi: #6B6B6B;
-  color-scheme: light;
+@layer base {
+  :root {
+    color-scheme: light;
+  }
+  .dark {
+    color-scheme: dark;
+  }
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-weight: 500;
+  }
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+  }
 }
 
-.dark {
-  /* Eye-friendly, soothing Japanese Sumi Ink / Charcoal palette */
-  --background: #0E1117;
-  --foreground: #F0F4F8;
-  --color-washi: #161B22;
-  --color-surface: #1E232B;
-  --color-vermillion: #E85C40;
-  /* AA: white text on vermillion fills needs ≥4.5:1 (#E85C40 gives 3.48) */
-  --accent-fill: color-mix(in srgb, var(--color-vermillion) 85%, black);
-  --color-indigo: #60A5FA;
-  --color-forest: #34D399;
-  --color-sumi: #94A3B8;
-  color-scheme: dark;
+/* The teacher's pen, drawing a circle or a flower */
+.mark-draw {
+  stroke-dasharray: 1;
+  animation: mark-draw 0.5s ease-out both;
 }
-
-/* ── Dynamic Accent Theme Color Overrides ── */
-[data-theme-color="crimson"] {
-  --color-vermillion: #C84B31;
+.mark-draw-slow {
+  animation-duration: 1.4s;
 }
-.dark[data-theme-color="crimson"], [data-theme-color="crimson"] .dark {
-  --color-vermillion: #E85C40;
-}
-
-[data-theme-color="sakura"] {
-  --color-vermillion: #E11D48;
-}
-.dark[data-theme-color="sakura"], [data-theme-color="sakura"] .dark {
-  --color-vermillion: #FB7185;
-}
-
-[data-theme-color="fuji"] {
-  --color-vermillion: #2563EB;
-}
-.dark[data-theme-color="fuji"], [data-theme-color="fuji"] .dark {
-  --color-vermillion: #60A5FA;
-}
-
-[data-theme-color="matcha"] {
-  --color-vermillion: #059669;
-}
-.dark[data-theme-color="matcha"], [data-theme-color="matcha"] .dark {
-  --color-vermillion: #34D399;
-}
-
-[data-theme-color="murasaki"] {
-  --color-vermillion: #7C3AED;
-}
-.dark[data-theme-color="murasaki"], [data-theme-color="murasaki"] .dark {
-  --color-vermillion: #A78BFA;
-}
-
-[data-theme-color="amber"] {
-  --color-vermillion: #D97706;
-}
-.dark[data-theme-color="amber"], [data-theme-color="amber"] .dark {
-  --color-vermillion: #FBBF24;
-}
-
-[data-theme-color="sumi"] {
-  --color-vermillion: #475569;
-}
-.dark[data-theme-color="sumi"], [data-theme-color="sumi"] .dark {
-  --color-vermillion: #94A3B8;
-}
-
-/* Dynamic theme color bridge across all existing vermillion utility classes */
-[class*="text-[#C84B31]"] {
-  color: var(--accent-text) !important;
-}
-.dark [class*="dark:text-[#E85C40]"] {
-  color: var(--color-vermillion) !important;
-}
-
-[class*="bg-[#C84B31]"] {
-  background-color: var(--color-vermillion) !important;
-}
-.dark [class*="dark:bg-[#E85C40]"] {
-  background-color: var(--accent-fill) !important;
-}
-
-[class*="border-[#C84B31]"] {
-  border-color: var(--color-vermillion) !important;
-}
-.dark [class*="dark:border-[#E85C40]"] {
-  border-color: var(--color-vermillion) !important;
-}
-
-[class*="ring-[#C84B31]"] {
-  --tw-ring-color: var(--color-vermillion) !important;
-}
-
-@theme {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --color-washi: var(--color-washi, #FAFAF8);
-  --color-surface: var(--color-surface, #FFFFFF);
-  --color-vermillion: var(--color-vermillion, #C84B31);
-  --color-indigo: var(--color-indigo, #2D5F8A);
-  --color-forest: var(--color-forest, #3D7D52);
-  --color-sumi: var(--color-sumi, #6B6B6B);
-}
-
-* {
-  box-sizing: border-box;
-}
-
-body {
-  margin: 0;
-  background: var(--background);
-  color: var(--foreground);
-  font-family: "Zen Kaku Gothic New", system-ui, sans-serif;
-}
-
-a {
-  text-decoration: none;
+@keyframes mark-draw {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
 }
 
 @keyframes stroke-draw {
@@ -212,4 +135,13 @@ a {
 .stroke-draw {
   stroke-dasharray: 0 1000;
   animation: stroke-draw 1.5s ease-out forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
