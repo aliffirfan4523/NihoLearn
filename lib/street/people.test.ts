@@ -46,7 +46,7 @@ describe("townspeople", () => {
     expect(askFor(findThing("いか")!.thing)).toEqual({ japanese: "いかを ください。", romaji: "ika o kudasai", spoken: "いかをください。" });
     expect(askFor(findThing("いぬ")!.thing)).toMatchObject({ japanese: "いぬは どこですか。", romaji: "inu wa doko desu ka", spoken: "犬はどこですか。" });
     expect(askFor(findThing("いぬ")!.thing, true).japanese).toBe("いぬは どこ？");
-    expect(askFor(findThing("いか")!.thing, true).japanese).toBe("いか、ちょうだい！");
+    expect(askFor(findThing("いか")!.thing, true).japanese).toBe("いかを ちょうだい！");
   });
 });
 

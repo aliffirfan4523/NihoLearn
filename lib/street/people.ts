@@ -45,7 +45,7 @@ export function askFor({ word, romaji }: Thing, friend = false): Request {
       : { japanese: `${word}は どこですか。`, romaji: `${romaji} wa doko desu ka`, spoken: `${spelled}はどこですか。` };
   }
   return friend
-    ? { japanese: `${word}、ちょうだい！`, romaji: `${romaji}, choudai!`, spoken: `${spelled}、ちょうだい！` }
+    ? { japanese: `${word}を ちょうだい！`, romaji: `${romaji} o choudai!`, spoken: `${spelled}をちょうだい！` }
     : { japanese: `${word}を ください。`, romaji: `${romaji} o kudasai`, spoken: `${spelled}をください。` };
 }
 

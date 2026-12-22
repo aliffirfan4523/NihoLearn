@@ -90,7 +90,7 @@ export const HOSTS: Record<ShopArtId, Host> = {
     polite: [
       { text: say("なにを よんでいますか。", "nani o yonde imasu ka", "What are you reading?"), right: say("ねこの ほんです。", "neko no hon desu", "It's a book about cats."), wrong: [say("ねこの みずです。", "neko no mizu desu", "It's the cat's water."), say("ねこの くつです。", "neko no kutsu desu", "They're the cat's shoes.")] },
       { text: say("おもしろいですか。", "omoshiroi desu ka", "Is it interesting?"), right: say("はい、おもしろいです。", "hai, omoshiroi desu", "Yes, it's interesting."), wrong: [say("はい、おいしいです。", "hai, oishii desu", "Yes, it's tasty."), say("はい、さむいです。", "hai, samui desu", "Yes, it's cold.")] },
-      { text: say("かして くれませんか。", "kashite kuremasen ka", "Would you lend it to me?"), right: say("はい、どうぞ。", "hai, douzo", "Yes, here you are."), wrong: [say("はい、ただいま。", "hai, tadaima", "Yes, I'm home."), politeNight] },
+      { text: say("かして くれませんか。", "kashite kuremasen ka", "Would you lend it to me?"), right: say("はい、どうぞ。", "hai, douzo", "Yes, here you are."), wrong: [say("はい、にちようびです。", "hai, nichiyoubi desu", "Yes, it's Sunday."), politeNight] },
     ],
     casual: [
       { text: say("なに よんでるの？", "nani yonderu no?", "What are you reading?"), right: say("ねこの ほん。", "neko no hon", "A book about cats."), wrong: [say("ねこの みず。", "neko no mizu", "The cat's water."), say("ねこの くつ。", "neko no kutsu", "The cat's shoes.")] },

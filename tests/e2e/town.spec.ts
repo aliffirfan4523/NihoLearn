@@ -88,7 +88,7 @@ test("buying a gift, giving it and finding both on another device", async ({ pag
   await expect(panel(page)).toContainText("+4 friendship");
   await expect(panel(page)).toContainText("ともだち");
   await panel(page).getByRole("button", { name: "Done" }).click();
-  await expect(note(page)).toContainText("やあ、たま！");
+  await expect(note(page)).toContainText("あ、たま！");
 
   // Friends speak casually.
   await page.keyboard.press("Enter");

@@ -27,7 +27,7 @@ export function BossPanel({ level, angry, greeted, argued, close }: {
 }) {
   const [way, setWay] = useState<"greet" | "argue" | null>(null);
   const [mood] = useState({ level, angry });
-  const hello = mood.angry ? APOLOGY.text : helloOf(mood.level, true);
+  const hello = mood.angry ? APOLOGY.text : helloOf(mood.level, { rough: true });
   useEffect(() => {
     if (!way) playJapaneseAudio(hello.japanese, { onError: () => {} });
   }, [way, hello]);

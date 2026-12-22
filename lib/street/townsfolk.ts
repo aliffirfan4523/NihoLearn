@@ -16,6 +16,8 @@ export interface Townsperson {
   casual: Exchange[];
   /** Says hello like a gangster. */
   rough?: boolean;
+  /** Stays polite, even with a good friend. */
+  formal?: boolean;
 }
 
 const say = (japanese: string, romaji: string, english: string): Said => ({ japanese, romaji, english });
@@ -54,7 +56,7 @@ export const TOWNSFOLK: Record<TownspersonId, Townsperson> = {
     polite: [
       ex(say("にほんは はじめてですか。", "nihon wa hajimete desu ka", "Is this your first time in Japan?"), say("はい、はじめてです。", "hai, hajimete desu", "Yes, it's my first time."), say("はい、はちじです。", "hai, hachiji desu", "Yes, it's eight o'clock."), say("はい、さかなです。", "hai, sakana desu", "Yes, it's a fish.")),
       ex(say("にほんへ ようこそ！", "nihon e youkoso!", "Welcome to Japan!"), thankYou, beforeEating, goodNight),
-      ex(say("きを つけて。", "ki o tsukete", "Take care."), say("はい、いってきます。", "hai, ittekimasu", "Yes, I'm off."), imHome, afterEating),
+      ex(say("おきを つけて。", "oki o tsukete", "Take care."), say("はい、いってきます。", "hai, ittekimasu", "Yes, I'm off."), imHome, afterEating),
     ],
     casual: [
       ex(say("おっ、たま！どこ いくの？", "o, tama! doko iku no?", "Oh, Tama! Where are you going?"), say("がっこうに いくよ。", "gakkou ni iku yo", "I'm going to school."), say("がっこうを たべるよ。", "gakkou o taberu yo", "I'm eating the school."), say("くじだよ。", "kuji da yo", "It's nine o'clock.")),
@@ -99,7 +101,7 @@ export const TOWNSFOLK: Record<TownspersonId, Townsperson> = {
     casual: [
       ex(say("たま、みて！むし！", "tama, mite! mushi!", "Tama, look! A bug!"), say("わあ、おおきい！", "waa, ookii!", "Wow, it's big!"), say("わあ、おやすみ！", "waa, oyasumi!", "Wow, good night!"), say("わあ、ただいま！", "waa, tadaima!", "Wow, I'm home!")),
       ex(say("かくれんぼ しよう！", "kakurenbo shiyou!", "Let's play hide and seek!"), say("いいよ、しよう！", "ii yo, shiyou!", "OK, let's!"), say("うん、にくだよ！", "un, niku da yo!", "Yes, it's meat!"), say("うん、たかいね！", "un, takai ne!", "Yes, it's expensive!")),
-      ex(say("もう いいかい？", "mou ii kai?", "Ready or not?"), say("まあだだよ！", "maada da yo!", "Not yet!"), say("どういたしまして！", "dou itashimashite!", "You're welcome!"), offIGo),
+      ex(say("もう いいかい？", "mou ii kai?", "Can I come and find you yet?"), say("まあだだよ！", "maada da yo!", "Not yet!"), say("どういたしまして！", "dou itashimashite!", "You're welcome!"), offIGo),
     ],
   },
   sam: {
@@ -111,12 +113,13 @@ export const TOWNSFOLK: Record<TownspersonId, Townsperson> = {
     ],
     casual: [
       ex(say("たま！ひさしぶり！", "tama! hisashiburi!", "Tama! Long time no see!"), say("ひさしぶり！げんき？", "hisashiburi! genki?", "Long time no see! How are you?"), say("はじめまして！", "hajimemashite!", "Nice to meet you!"), say("おやすみ！", "oyasumi!", "Good night!")),
-      ex(say("なっとう、たべた？", "nattou, tabeta?", "Have you eaten natto?"), say("うん、たべたよ。", "un, tabeta yo", "Yes, I've eaten it."), say("うん、あした たべた。", "un, ashita tabeta", "Yes, I ate it tomorrow."), say("うん、およいだよ。", "un, oyoida yo", "Yes, I swam.")),
+      ex(say("なっとう、たべた？", "nattou, tabeta?", "Did you try the natto?"), say("うん、たべたよ。", "un, tabeta yo", "Yes, I ate it."), say("うん、あした たべた。", "un, ashita tabeta", "Yes, I ate it tomorrow."), say("うん、およいだよ。", "un, oyoida yo", "Yes, I swam.")),
       ex(say("にほんは たのしいね。", "nihon wa tanoshii ne", "Japan is fun, isn't it?"), say("うん、たのしいね！", "un, tanoshii ne!", "Yes, it's fun!"), say("うん、いたいね！", "un, itai ne!", "Yes, it hurts!"), say("うん、からいね！", "un, karai ne!", "Yes, it's spicy!")),
     ],
   },
   teacher: {
     name: "Yamada, the teacher",
+    formal: true,
     polite: [
       ex(goodMorning, say("せんせい、おはよう ございます。", "sensei, ohayou gozaimasu", "Good morning, teacher."), goodNight, beforeEating),
       ex(say("きょうかしょは ありますか。", "kyoukasho wa arimasu ka", "Do you have your textbook?"), say("はい、あります。", "hai, arimasu", "Yes, I have it."), say("はい、いきます。", "hai, ikimasu", "Yes, I'm going."), say("はい、あいます。", "hai, aimasu", "Yes, I'm meeting someone.")),
@@ -132,7 +135,7 @@ export const TOWNSFOLK: Record<TownspersonId, Townsperson> = {
   satou: {
     name: "Satou, the shop assistant",
     polite: [
-      ex(say("おべんとう、あたためますか。", "obentou, atatamemasu ka", "Shall I warm up your lunch?"), yesPlease, say("はい、さむいです。", "hai, samui desu", "Yes, I'm cold."), say("はい、ただいま。", "hai, tadaima", "Yes, I'm home.")),
+      ex(say("おべんとう、あたためますか。", "obentou, atatamemasu ka", "Shall I warm up your lunch?"), yesPlease, say("はい、さむいです。", "hai, samui desu", "Yes, I'm cold."), say("はい、にちようびです。", "hai, nichiyoubi desu", "Yes, it's Sunday.")),
       ex(say("ふくろは いりますか。", "fukuro wa irimasu ka", "Do you need a bag?"), say("いいえ、だいじょうぶです。", "iie, daijoubu desu", "No, I'm fine."), say("いいえ、ふくろうです。", "iie, fukurou desu", "No, it's an owl."), say("いいえ、たまごです。", "iie, tamago desu", "No, it's an egg.")),
       ex(say("おはしは いりますか。", "ohashi wa irimasu ka", "Do you need chopsticks?"), yesPlease, say("はい、はしります。", "hai, hashirimasu", "Yes, I'll run."), say("はい、はれです。", "hai, hare desu", "Yes, it's sunny.")),
     ],
@@ -158,13 +161,13 @@ export const TOWNSFOLK: Record<TownspersonId, Townsperson> = {
   mori: {
     name: "Mori, who sells clothes",
     polite: [
-      ex(say("なにを おさがしですか。", "nani o osagashi desu ka", "What are you looking for?"), say("ぼうしを さがしています。", "boushi o sagashite imasu", "I'm looking for a hat."), say("ぼうしを たべています。", "boushi o tabete imasu", "I'm eating a hat."), say("ぼうしに のります。", "boushi ni norimasu", "I'm riding a hat.")),
-      ex(say("おおきさは どうですか。", "ookisa wa dou desu ka", "How is the size?"), say("ちょっと ちいさいです。", "chotto chiisai desu", "It's a little small."), say("ちょっと からいです。", "chotto karai desu", "It's a little spicy."), say("ちょっと とおいです。", "chotto tooi desu", "It's a little far.")),
+      ex(say("なにか おさがしですか。", "nanika osagashi desu ka", "Are you looking for something?"), say("ぼうしを さがしています。", "boushi o sagashite imasu", "I'm looking for a hat."), say("ぼうしを たべています。", "boushi o tabete imasu", "I'm eating a hat."), say("ぼうしに のります。", "boushi ni norimasu", "I'm riding a hat.")),
+      ex(say("サイズは いかがですか。", "saizu wa ikaga desu ka", "How is the size?"), say("ちょっと ちいさいです。", "chotto chiisai desu", "It's a little small."), say("ちょっと からいです。", "chotto karai desu", "It's a little spicy."), say("ちょっと とおいです。", "chotto tooi desu", "It's a little far.")),
       ex(say("よく おにあいですね！", "yoku oniai desu ne!", "It looks good on you!"), thankYou, getWell, say("いってきます。", "ittekimasu", "I'm off.")),
     ],
     casual: [
       ex(say("あたらしい ふく、みた？", "atarashii fuku, mita?", "Have you seen the new clothes?"), say("まだ！みせて！", "mada! misete!", "Not yet! Show me!"), say("まだ！にげて！", "mada! nigete!", "Not yet! Run away!"), say("まだ！おきて！", "mada! okite!", "Not yet! Wake up!")),
-      ex(say("あかと あお、どっちが いい？", "aka to ao, dotchi ga ii?", "Red or blue, which is better?"), say("あかが いい！", "aka ga ii!", "Red is better!"), say("あさが いい！", "asa ga ii!", "Morning is better!"), say("あしが いい！", "ashi ga ii!", "The foot is better!")),
+      ex(say("あかと あお、どっちが いい？", "aka to ao, docchi ga ii?", "Red or blue, which is better?"), say("あかが いい！", "aka ga ii!", "Red is better!"), say("あさが いい！", "asa ga ii!", "Morning is better!"), say("あしが いい！", "ashi ga ii!", "The foot is better!")),
       ex(say("それ、かわいい！", "sore, kawaii!", "That's cute!"), say("でしょ？", "desho?", "Isn't it?"), say("だれ？", "dare?", "Who?"), say("いつ？", "itsu?", "When?")),
     ],
   },
@@ -251,8 +254,14 @@ export const BOSS_WINS = say("ふん、でなおして こい。", "fun, denaosh
 const HELLOS: [Said, Said, Said, Said] = [
   say("こんにちは。", "konnichiwa", "Hello."),
   say("たまさん、こんにちは。", "tama-san, konnichiwa", "Hello, Tama."),
-  say("やあ、たま！", "yaa, tama!", "Hi, Tama!"),
+  say("あ、たま！", "a, tama!", "Oh, Tama!"),
   say("たま、まってたよ！", "tama, matteta yo!", "Tama, I was waiting for you!"),
+];
+const FORMAL_HELLOS: [Said, Said, Said, Said] = [
+  HELLOS[0],
+  HELLOS[1],
+  say("たまさん、おげんきですか。", "tama-san, ogenki desu ka", "How are you, Tama?"),
+  say("たまさん、まっていましたよ。", "tama-san, matte imashita yo", "I was waiting for you, Tama."),
 ];
 const ROUGH_HELLOS: [Said, Said, Said, Said] = [
   say("おい。", "oi", "Hey."),
@@ -260,12 +269,12 @@ const ROUGH_HELLOS: [Said, Said, Said, Said] = [
   say("おう、たま！", "ou, tama!", "Hey there, Tama!"),
   say("たま、まってたぞ！", "tama, matteta zo!", "Tama, I was waiting for you!"),
 ];
-export const helloOf = (level: Level, rough = false): Said => (rough ? ROUGH_HELLOS : HELLOS)[level];
+export const helloOf = (level: Level, { rough = false, formal = false } = {}): Said => (rough ? ROUGH_HELLOS : formal ? FORMAL_HELLOS : HELLOS)[level];
 
 export const HERE_YOU_ARE = say("どうぞ。", "douzo", "Here you are.");
 /** What someone says about a gift, or about a job done. */
 export function thanksFor(friend: boolean, { loved = false, rough = false } = {}): Said {
-  if (rough) return loved ? say("おっ、だいすきなんだ！ありがとよ！", "o, daisuki nan da! arigato yo!", "Oh, I love this! Thanks!") : say("おう、ありがとよ。", "ou, arigato yo", "Hey, thanks.");
-  if (loved) return friend ? say("わあ、だいすき！ありがとう！", "waa, daisuki! arigatou!", "Wow, I love it! Thank you!") : say("わあ、だいすきです！ありがとう ございます！", "waa, daisuki desu! arigatou gozaimasu!", "Wow, I love it! Thank you very much!");
+  if (rough) return loved ? say("おっ、これ だいすきなんだ！ありがとよ！", "o, kore daisuki nan da! arigato yo!", "Oh, I love this! Thanks!") : say("おう、ありがとよ。", "ou, arigato yo", "Hey, thanks.");
+  if (loved) return friend ? say("わあ、これ だいすき！ありがとう！", "waa, kore daisuki! arigatou!", "Wow, I love it! Thank you!") : say("わあ、これ だいすきなんです！ありがとう ございます！", "waa, kore daisuki nan desu! arigatou gozaimasu!", "Wow, I love it! Thank you very much!");
   return friend ? say("ありがとう！", "arigatou!", "Thank you!") : thankYou;
 }
