@@ -1,0 +1,119 @@
+import { centroid, distance, pathLength, pathToPoints, resample, SAMPLES, type Point } from "./geometry";
+import { kanaPaths } from "./kana-paths";
+
+/** "trace" follows a pale guide; "memory" is a blank square. */
+export type TraceMode = "trace" | "memory";
+
+export type Verdict =
+  | { kind: "ok" }
+  | { kind: "order"; drawn: number }
+  | { kind: "direction" }
+  | { kind: "shape"; detail: "short" | "long" | "place" | "form" };
+
+// Limits in units of the 109-wide box, set by the measurements in judge.test.ts.
+const MAX_FORM_GAP = 6;
+const FORM_GAP_PER_LENGTH = 0.09;
+const MAX_PLACE_GAP = 20;
+const MIN_LENGTH_RATIO = 0.5;
+const MAX_LENGTH_RATIO = 1.9;
+/** Another reading of the stroke must fit this much better before we name it. */
+const CLEARLY_BETTER = 0.72;
+
+const cache = new Map<string, Point[][]>();
+
+export function referenceStrokes(character: string): Point[][] {
+  let strokes = cache.get(character);
+  if (!strokes) {
+    strokes = (kanaPaths[character] ?? []).map((d) => resample(pathToPoints(d)));
+    cache.set(character, strokes);
+  }
+  return strokes;
+}
+
+type Input = {
+  ink: Point[];
+  references: Point[][];
+  /** Which stroke is expected, from 0. */
+  index: number;
+  mode: TraceMode;
+  /** The learner's accepted strokes so far; shows where and how big they write. */
+  accepted: Point[][];
+};
+
+const averageGap = (a: Point[], b: Point[]) => a.reduce((sum, point, i) => sum + distance(point, b[i]), 0) / a.length;
+
+function centred(points: Point[]) {
+  const [cx, cy] = centroid(points);
+  return points.map(([x, y]): Point => [x - cx, y - cy]);
+}
+
+const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));
+
+/** Maps the learner's writing onto the reference letter: one size and one shift, no rotation. */
+function letterFit(from: Point[], to: Point[]): (point: Point) => Point {
+  const [fx, fy] = centroid(from);
+  const [tx, ty] = centroid(to);
+  const a = centred(from);
+  const b = centred(to);
+  // Pull towards actual size: one short stroke says little about the size of the letter.
+  const steady = SAMPLES * 150;
+  const dot = (p: Point[], q: Point[]) => p.reduce((sum, [x, y], i) => sum + x * q[i][0] + y * q[i][1], 0);
+  const scale = clamp((dot(a, b) + steady) / (dot(a, a) + steady), 0.65, 1.7);
+  return ([x, y]) => [tx + (x - fx) * scale, ty + (y - fy) * scale];
+}
+
+type Fit = { form: number; place: number; total: number };
+
+function compare(ink: Point[], reference: Point[]): Fit {
+  // Hands vary a lot in how long they make a line, so forgive about half of that.
+  const stretch = Math.sqrt(clamp(pathLength(reference) / pathLength(ink), 0.5, 2));
+  const form = averageGap(centred(ink).map(([x, y]): Point => [x * stretch, y * stretch]), centred(reference));
+  const place = distance(centroid(ink), centroid(reference));
+  return { form, place, total: form + 0.4 * place };
+}
+
+const isLoop = (points: Point[]) => distance(points[0], points[points.length - 1]) < 0.2 * pathLength(points);
+
+/** A small circle may start anywhere and go either way round. */
+function compareLoop(ink: Point[], reference: Point[]): Fit {
+  const ways = [ink, [...ink].reverse()].flatMap((way) =>
+    way.map((_, i) => compare([...way.slice(i), ...way.slice(0, i)], reference))
+  );
+  return ways.reduce((best, fit) => (fit.total < best.total ? fit : best));
+}
+
+export function judgeStroke({ ink, references, index, mode, accepted }: Input): Verdict {
+  const reference = references[index];
+  let drawn = resample(ink);
+  if (mode === "memory" && index > 0) {
+    drawn = drawn.map(letterFit(accepted.flatMap((s) => resample(s)), references.slice(0, index).flat()));
+  }
+  const backwards = [...drawn].reverse();
+  // On a blank square the first stroke decides where the letter goes.
+  const placeLimit = mode === "memory" && index === 0 ? MAX_PLACE_GAP * 1.5 : MAX_PLACE_GAP;
+
+  const formLimit = (stroke: Point[]) => MAX_FORM_GAP * 0.5 + FORM_GAP_PER_LENGTH * pathLength(stroke);
+  const fits = (fit: Fit, stroke: Point[]) => fit.form <= formLimit(stroke) && fit.place <= placeLimit;
+
+  const loop = isLoop(reference);
+  const forward = loop ? compareLoop(drawn, reference) : compare(drawn, reference);
+  const reverse = loop ? forward : compare(backwards, reference);
+
+  let other = { index, total: Math.min(forward.total, reverse.total) * CLEARLY_BETTER };
+  references.forEach((stroke, i) => {
+    if (i <= index) return;
+    for (const fit of [compare(drawn, stroke), compare(backwards, stroke)]) {
+      if (fit.total < other.total && fits(fit, stroke)) other = { index: i, total: fit.total };
+    }
+  });
+  if (other.index !== index) return { kind: "order", drawn: other.index };
+
+  if (reverse.total < forward.total * CLEARLY_BETTER && fits(reverse, reference)) return { kind: "direction" };
+
+  const lengthRatio = pathLength(drawn) / pathLength(reference);
+  if (lengthRatio < MIN_LENGTH_RATIO) return { kind: "shape", detail: "short" };
+  if (lengthRatio > MAX_LENGTH_RATIO) return { kind: "shape", detail: "long" };
+  if (forward.form > formLimit(reference)) return { kind: "shape", detail: "form" };
+  if (forward.place > placeLimit) return { kind: "shape", detail: "place" };
+  return { kind: "ok" };
+}
