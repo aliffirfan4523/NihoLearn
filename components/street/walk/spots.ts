@@ -3,6 +3,7 @@ import { tamaDoor } from "@/components/street/walk/tama-spots";
 import type { Job, Jobs } from "@/components/street/walk/jobs";
 import { nameOf } from "@/components/street/walk/names";
 import { sizeOf } from "@/components/street/walk/People";
+import { countFound, TILE_HEIGHT, type HiddenLetter } from "@/lib/street/hidden";
 import { HOSTS } from "@/lib/street/neighbours";
 import { askable, askFor, findThing, lettersBefore, nextWant, PEOPLE, type PersonId } from "@/lib/street/people";
 import { PERSON_HEIGHT, type LookId } from "@/lib/street/people-art";
@@ -17,6 +18,7 @@ import { OUTSIDE, PLACES, TOWN, TOWN_STATION_X, type Place } from "@/lib/street/
 import type { FurnitureId } from "@/lib/street/tama-house";
 import { building, fixtureArt, goodArt } from "@/lib/street/town-art";
 import { helloOf, TOWNSFOLK, type TownspersonId } from "@/lib/street/townsfolk";
+import { kanaToRomaji } from "@/lib/japanese-utils";
 import { yen } from "@/lib/practice/till";
 import { groundAt } from "@/lib/street/walk";
 
@@ -25,6 +27,8 @@ export interface Spot {
   id: string;
   x: number;
   reach: number;
+  /** Tama has to stand at this height to reach it, such as on a roof. */
+  stand?: number;
   /** Its top edge: the note sits above it. */
   top: number;
   foot: number;
@@ -64,7 +68,8 @@ export type Deed =
   | { kind: "store" }
   | { kind: "talk"; who: TownspersonId }
   | { kind: "buy"; good: GoodId }
-  | { kind: "train" };
+  | { kind: "train" }
+  | { kind: "letter"; letter: HiddenLetter };
 
 /** What someone says once Tama has brought them something. */
 export interface Answered { who: PersonId; asked: string; given: string; gain: Gain | null }
@@ -134,6 +139,18 @@ export function peopleSpots(street: StreetId, houses: WalkHouse[], { done, now }
     if (!word) return { ...hello, detail: `Write ${lettersBefore(person)} from memory, then come back for a job.` };
     const { japanese, kana, romaji } = askFor(findThing(word)!.thing, friend);
     return { ...at, japanese, kana, romaji, text: `says ${name}`, detail: `Can you find it in ${findThing(word)!.place}?`, action: "Yes", deed: { kind: "ask", who: id, word } };
+  });
+}
+
+/** Letters that hide here today. One the learner can write already is only named by its sound. */
+export function letterSpots(hidden: HiddenLetter[], known: string[], save: TownSave): Spot[] {
+  return hidden.map((letter): Spot => {
+    const { place, character, x, y, stand } = letter;
+    const romaji = kanaToRomaji(character);
+    const { found, all } = countFound(save);
+    const at = { id: `letter-${place}`, x, reach: 8, stand, top: y, foot: y + TILE_HEIGHT, deed: { kind: "letter", letter } as const, detail: `${found} of ${all} found so far.` };
+    if (known.includes(character)) return { ...at, text: `This one says ${romaji}. Can you still write it?`, action: `Write ${romaji}` };
+    return { ...at, japanese: character, romaji, text: "a hidden letter!", action: "Write it" };
   });
 }
 

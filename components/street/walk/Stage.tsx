@@ -90,14 +90,14 @@ export function Stage({ ground, view, tallView, depth, startX, spots, act, arriv
   const walking = useRef<Walking | null>(null);
   const wake = useRef<(forget?: boolean) => void>(() => {});
   const [first] = useState(() => placeCat(ground, startX));
-  const [nearId, setNearId] = useState(() => within(spots, startX)?.id ?? null);
+  const [nearId, setNearId] = useState(() => within(spots, first.x, first.y)?.id ?? null);
   const near = spots.find((s) => s.id === nearId) ?? null;
 
   const reached = useEffectEvent((spot: Spot) => {
     // A tap on a house goes in. Leaving the street for another page takes a press on the button.
     if (spot.go !== undefined || spot.say || spot.deed?.kind === "train") act(spot, walking.current!.cat.x);
   });
-  const nearest = useEffectEvent((x: number) => within(spots, x));
+  const nearest = useEffectEvent(({ x, y }: Cat) => within(spots, x, y));
   const tell = useEffectEvent(did);
   const pressEnter = useEffectEvent(() => {
     if (near) act(near, walking.current!.cat.x);
@@ -116,7 +116,7 @@ export function Stage({ ground, view, tallView, depth, startX, spots, act, arriv
     const past = (unit: number) => (play && !distanceLayer.current ? Math.max(36, THUMBS / unit - 8) : 0);
     let frame = 0;
     let before = 0;
-    let shown: string | null | undefined = nearest(now.cat.x)?.id ?? null;
+    let shown: string | null | undefined = nearest(first)?.id ?? null;
     let hasWalked = false;
 
     function draw(seconds: number) {
@@ -135,7 +135,7 @@ export function Stage({ ground, view, tallView, depth, startX, spots, act, arriv
     }
 
     function placeNote(unit: number) {
-      const spot = nearest(now.cat.x);
+      const spot = nearest(now.cat);
       if (!note.current || !spot) return;
       const { offsetWidth: width, offsetHeight: height } = note.current;
       const top = Math.max(10, worldLayer.current!.offsetTop + Math.min(spot.top, now.cat.y - CAT_HEIGHT - (catBox.current!.dataset.carries ? CARRY : 0)) * unit - height - 10);
@@ -179,7 +179,7 @@ export function Stage({ ground, view, tallView, depth, startX, spots, act, arriv
         tell("walk");
       }
 
-      const spot = nearest(now.cat.x)?.id ?? null;
+      const spot = nearest(now.cat)?.id ?? null;
       if (spot !== shown) setNearId((shown = spot));
       const settled = draw(seconds);
       frame = 0;
@@ -267,7 +267,11 @@ export function Stage({ ground, view, tallView, depth, startX, spots, act, arriv
       // The stick is gone without being let go.
       walking.current?.keys.clear();
       if (walking.current) walking.current.target = null;
-    } else if (wasBusy.current) stage.current!.focus({ preventScroll: true });
+    } else if (wasBusy.current) {
+      stage.current!.focus({ preventScroll: true });
+      // Whatever Tama stood by may be gone.
+      wake.current();
+    }
     wasBusy.current = busy;
   }, [busy]);
 
