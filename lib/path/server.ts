@@ -69,12 +69,14 @@ export async function loadPath(user: { id: string; knowsKana: boolean }, items?:
   });
 }
 
+/** A stage's words. In the letter stages they are written in kana, which is all the learner can read. */
 export async function getStageWords(stage: Stage): Promise<QuizWord[]> {
   const ids = await getPathWordIds();
-  return prisma.vocabulary.findMany({
+  const words = await prisma.vocabulary.findMany({
     where: { id: { in: stage.words.flatMap((word) => ids.get(word) ?? []) } },
     select: { id: true, word: true, reading: true, meaning: true },
   });
+  return stage.letters ? words.map((w) => ({ ...w, word: w.reading })) : words;
 }
 
 /** The letters of a stage, combined ones included. */
@@ -87,7 +89,6 @@ export async function getStageKana(stage: Stage) {
   });
 }
 
-const firstOf = (list: string) => list.split(/;\s*/)[0];
 const WRITTEN_IN_CHECK = 5;
 
 /** Ten questions on one stage. Answers count for reviews only for items the learner has started. */
@@ -114,11 +115,9 @@ export async function getStageCheck(userId: string, stage: Stage): Promise<Step[
   });
 
   const room = CHECK_QUESTIONS - write.length - read.length - patterns.length;
-  const wordSteps = shuffle(words).slice(0, room).map((w, i): Step => {
-    // In the letter stages a word is shown the way the learner can read it.
-    const shown = stage.letters ? { ...w, word: firstOf(w.reading) } : w;
-    return { ...wordStep(shown, others, i % 2 && !stage.letters ? "japanese" : "meaning"), save: save("word", w.id) };
-  });
+  const wordSteps = shuffle(words).slice(0, room).map((w, i): Step => ({
+    ...wordStep(w, others, i % 2 && !stage.letters ? "japanese" : "meaning"), save: save("word", w.id),
+  }));
   return [...write, ...shuffle([...read, ...patterns, ...wordSteps])];
 }
 
