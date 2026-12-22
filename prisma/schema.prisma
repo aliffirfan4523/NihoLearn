@@ -9,25 +9,28 @@ datasource db {
 }
 
 model User {
-  id               String             @id @default(cuid())
-  email            String             @unique
-  name             String?
-  avatarUrl        String?
-  provider         String             @default("email")
-  createdAt        DateTime           @default(now())
-  updatedAt        DateTime           @updatedAt
-  kanaProgress     KanaProgress[]
-  vocabProgress    VocabProgress[]
-  kanjiProgress    KanjiProgress[]
-  grammarProgress  GrammarProgress[]
-  studySessions    StudySession[]
+  id              String            @id @default(cuid())
+  email           String            @unique
+  name            String?
+  avatarUrl       String?
+  provider        String            @default("email")
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+  kanaProgress    KanaProgress[]
+  vocabProgress   VocabProgress[]
+  kanjiProgress   KanjiProgress[]
+  grammarProgress GrammarProgress[]
+  studySessions   StudySession[]
+  reviewItems     ReviewItem[]
+  answers         Answer[]
+  kanaWritings    KanaWriting[]
 
   // Customization fields
-  knowsKana        Boolean            @default(false)
-  dailyVocabGoal   Int                @default(5)
-  dailyGrammarGoal Int                @default(2)
-  japaneseLevel    String             @default("Complete Beginner")
-  profileCompleted Boolean            @default(false)
+  knowsKana        Boolean @default(false)
+  dailyVocabGoal   Int     @default(5)
+  dailyGrammarGoal Int     @default(2)
+  japaneseLevel    String  @default("Complete Beginner")
+  profileCompleted Boolean @default(false)
 }
 
 model Kana {
@@ -38,6 +41,7 @@ model Kana {
   row       String
 
   progress KanaProgress[]
+  writings KanaWriting[]
 }
 
 model KanaProgress {
@@ -55,16 +59,16 @@ model KanaProgress {
 }
 
 model Kanji {
-  id            String   @id
-  character     String   @unique
+  id            String  @id
+  character     String  @unique
   strokes       Int?
   radicalNumber Int?
   frequency     Int?
-  jlpt          String   // "N5", "N4", "N3", "N2", "N1"
+  jlpt          String // "N5", "N4", "N3", "N2", "N1"
   meaning       String
-  onyomi        String?  // JSON array string e.g. '["ジン", "ニン"]'
-  kunyomi       String?  // JSON array string e.g. '["ひと", "-り"]'
-  examples      String?  // JSON array string of example compound words
+  onyomi        String? // JSON array string e.g. '["ジン", "ニン"]'
+  kunyomi       String? // JSON array string e.g. '["ひと", "-り"]'
+  examples      String? // JSON array string of example compound words
   begins        Int?
   usedIn        Int?
   componentIn   Int?
@@ -76,12 +80,12 @@ model Kanji {
 }
 
 model Vocabulary {
-  id              String   @id
+  id              String  @id
   word            String
   reading         String
   romaji          String?
   meaning         String
-  level           String   // "N5", "N4", "N3", "N2", "N1"
+  level           String // "N5", "N4", "N3", "N2", "N1"
   partOfSpeech    String?
   exampleSentence String?
   tags            String?
@@ -112,14 +116,14 @@ model VocabProgress {
 }
 
 model KanjiProgress {
-  id          String    @id @default(cuid())
-  userId      String
-  kanjiId     String
-  level       String
-  status      String    @default("unlearned")
-  notes       String?
-  masteredAt  DateTime?
-  updatedAt   DateTime  @updatedAt
+  id         String    @id @default(cuid())
+  userId     String
+  kanjiId    String
+  level      String
+  status     String    @default("unlearned")
+  notes      String?
+  masteredAt DateTime?
+  updatedAt  DateTime  @updatedAt
 
   user  User   @relation(fields: [userId], references: [id], onDelete: Cascade)
   kanji Kanji? @relation(fields: [kanjiId], references: [character], onDelete: Cascade)
@@ -227,13 +231,13 @@ model WordPair {
 }
 
 model FuriganaPassage {
-  id                    String @id
-  level                 String
-  title                 String
-  category              String
-  readTime              String
-  summary               String
-  sentences             String // JSON sentence[]
+  id                     String @id
+  level                  String
+  title                  String
+  category               String
+  readTime               String
+  summary                String
+  sentences              String // JSON sentence[]
   comprehensionQuestions String // JSON question[]
 
   @@index([level])
@@ -291,8 +295,8 @@ model ReadingStory {
   pixelArtEmoji String
   category      String
   isLocked      Boolean @default(false)
-  sentences     String  // JSON StorySentence[]
-  questions     String  // JSON StoryQuizQuestion[]
+  sentences     String // JSON StorySentence[]
+  questions     String // JSON StoryQuizQuestion[]
 
   @@index([level])
 }
@@ -331,14 +335,14 @@ model DailyBankItem {
 }
 
 model GrammarProgress {
-  id          String    @id @default(cuid())
-  userId      String
-  grammarId   String
-  level       String
-  status      String    @default("unlearned")
-  notes       String?
-  masteredAt  DateTime?
-  updatedAt   DateTime  @updatedAt
+  id         String    @id @default(cuid())
+  userId     String
+  grammarId  String
+  level      String
+  status     String    @default("unlearned")
+  notes      String?
+  masteredAt DateTime?
+  updatedAt  DateTime  @updatedAt
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -359,4 +363,56 @@ model StudySession {
   updatedAt       DateTime @updatedAt
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// One thing a learner is remembering, and when to ask about it again.
+model ReviewItem {
+  id             String    @id @default(cuid())
+  userId         String
+  kind           String // "kana" | "word" | "kanji"
+  itemId         String // Kana.id, Vocabulary.id or Kanji.character
+  stage          Int       @default(0)
+  dueAt          DateTime  @default(now())
+  learnedAt      DateTime? // first time it was produced from memory
+  lastReviewedAt DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, kind, itemId])
+  @@index([userId, dueAt])
+}
+
+// Every answer given, right or wrong. Accuracy and activity are counted from here.
+model Answer {
+  id        String   @id @default(cuid())
+  userId    String
+  kind      String // same values as ReviewItem.kind
+  itemId    String
+  mode      String // "trace" | "write" | "read"
+  correct   Boolean
+  mistake   String? // "order" | "direction" | "shape"
+  clientId  String? // made on the device, so an answer sent twice counts once
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, clientId])
+  @@index([userId, createdAt])
+  @@index([userId, kind, itemId])
+}
+
+// The learner's own handwriting, used for the shop signs.
+model KanaWriting {
+  id        String   @id @default(cuid())
+  userId    String
+  kanaId    String
+  strokes   Json // [[[x, y], ...], ...] in the 109 x 109 KanjiVG square
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kana Kana @relation(fields: [kanaId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, kanaId])
 }
