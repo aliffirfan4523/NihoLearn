@@ -2,9 +2,14 @@
 
 import Link from "next/link";
 import { BookOpen, ArrowRight, ArrowLeft, RotateCw, CheckCircle2, Trophy, BarChart2 } from "lucide-react";
+import type { ConjugationFormResults } from "@/lib/conjugation-results";
 import { conjugationFormsList } from "@/lib/data/conjugation";
 
-export function ConjugationProgressView() {
+export function ConjugationProgressView({ results }: { results: ConjugationFormResults }) {
+  const answers = Object.values(results);
+  const asked = answers.reduce((sum, [, count]) => sum + count, 0);
+  const correct = answers.reduce((sum, [count]) => sum + count, 0);
+
   return (
     <div className="space-y-8">
       {/* Top Header */}
@@ -45,30 +50,38 @@ export function ConjugationProgressView() {
           <h2 className="text-lg font-bold text-[#1A1A1A] dark:text-[#FAFAFA]">Progress by Form</h2>
 
           <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4">
-            {conjugationFormsList.map((form) => (
-              <Link
-                key={form.key}
-                href="/practice/conjugation"
-                className="group relative flex flex-col justify-between rounded-2xl border border-black/10 bg-white p-4 shadow-xs transition hover:-translate-y-0.5 hover:border-[#C84B31] dark:border-white/15 dark:bg-[#1A1A1A] dark:hover:border-[#E85C40]"
-              >
-                <div className="flex items-start justify-between">
-                  <h3 className="text-sm font-bold text-[#1A1A1A] transition group-hover:text-[#C84B31] dark:text-[#FAFAFA] dark:group-hover:text-[#E85C40]">
-                    {form.label}
-                  </h3>
-                  <ArrowRight
-                    size={14}
-                    className="text-gray-300 transition group-hover:translate-x-1 group-hover:text-[#C84B31] dark:text-gray-600 dark:group-hover:text-[#E85C40]"
-                  />
-                </div>
-
-                <div className="mt-6">
-                  <span className="text-[11px] text-gray-400">Mastered in drills</span>
-                  <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-black/5 dark:bg-white/10">
-                    <div className="h-full w-1/4 rounded-full bg-[#C84B31] dark:bg-[#E85C40]" />
+            {conjugationFormsList.map((form) => {
+              const [formCorrect, formAsked] = results[form.key] ?? [0, 0];
+              return (
+                <Link
+                  key={form.key}
+                  href="/practice/conjugation"
+                  className="group relative flex flex-col justify-between rounded-2xl border border-black/10 bg-white p-4 shadow-xs transition hover:-translate-y-0.5 hover:border-[#C84B31] dark:border-white/15 dark:bg-[#1A1A1A] dark:hover:border-[#E85C40]"
+                >
+                  <div className="flex items-start justify-between">
+                    <h3 className="text-sm font-bold text-[#1A1A1A] transition group-hover:text-[#C84B31] dark:text-[#FAFAFA] dark:group-hover:text-[#E85C40]">
+                      {form.label}
+                    </h3>
+                    <ArrowRight
+                      size={14}
+                      className="text-gray-300 transition group-hover:translate-x-1 group-hover:text-[#C84B31] dark:text-gray-600 dark:group-hover:text-[#E85C40]"
+                    />
                   </div>
-                </div>
-              </Link>
-            ))}
+
+                  <div className="mt-6">
+                    <span className="text-[11px] text-muted">
+                      {formAsked > 0 ? `${formCorrect} of ${formAsked} correct` : "Not practised yet"}
+                    </span>
+                    <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-black/5 dark:bg-white/10">
+                      <div
+                        className="h-full rounded-full bg-main"
+                        style={{ width: `${formAsked > 0 ? (formCorrect / formAsked) * 100 : 0}%` }}
+                      />
+                    </div>
+                  </div>
+                </Link>
+              );
+            })}
           </div>
         </div>
 
@@ -80,13 +93,15 @@ export function ConjugationProgressView() {
             <div className="my-6 flex flex-col items-center justify-center">
               <div className="relative flex h-32 w-32 items-center justify-center rounded-full border-8 border-purple-500/20">
                 <div className="text-center">
-                  <div className="text-3xl font-bold text-purple-600 dark:text-purple-400">85%</div>
+                  <div className="text-3xl font-bold text-purple-600 dark:text-purple-400">
+                    {asked > 0 ? `${Math.round((correct / asked) * 100)}%` : "–"}
+                  </div>
                   <div className="text-[10px] text-gray-400">Accuracy</div>
                 </div>
               </div>
             </div>
             <div className="text-center text-xs text-[#6B6B6B] dark:text-[#A0A0A0]">
-              Based on your last 50 conjugation drill responses.
+              {asked > 0 ? `From your ${asked} saved answers.` : "Your accuracy shows here after your first drill."}
             </div>
           </div>
 
@@ -95,13 +110,16 @@ export function ConjugationProgressView() {
             <h3 className="text-sm font-bold text-[#1A1A1A] dark:text-[#FAFAFA]">Verb Groups Guide</h3>
             <div className="space-y-2 text-xs text-[#6B6B6B] dark:text-[#A0A0A0]">
               <div className="rounded-xl bg-[#FAFAF8] p-2.5 dark:bg-[#2A2A2A]">
-                <strong className="text-[#1A1A1A] dark:text-[#FAFAFA]">Group 1 (Godan):</strong> Ends in u, ku, su, tsu, nu, mu, ru, bu, gu.
+                <strong className="text-[#1A1A1A] dark:text-[#FAFAFA]">Group 1 (Godan):</strong> Ends in u, ku, su, tsu,
+                nu, mu, ru, bu, gu.
               </div>
               <div className="rounded-xl bg-[#FAFAF8] p-2.5 dark:bg-[#2A2A2A]">
-                <strong className="text-[#1A1A1A] dark:text-[#FAFAFA]">Group 2 (Ichidan):</strong> Ends in -iru or -eru. Drop る + form.
+                <strong className="text-[#1A1A1A] dark:text-[#FAFAFA]">Group 2 (Ichidan):</strong> Ends in -iru or -eru.
+                Drop る + form.
               </div>
               <div className="rounded-xl bg-[#FAFAF8] p-2.5 dark:bg-[#2A2A2A]">
-                <strong className="text-[#1A1A1A] dark:text-[#FAFAFA]">Group 3 (Irregular):</strong> する (to do) & 来る (to come).
+                <strong className="text-[#1A1A1A] dark:text-[#FAFAFA]">Group 3 (Irregular):</strong> する (to do) & 来る
+                (to come).
               </div>
             </div>
           </div>

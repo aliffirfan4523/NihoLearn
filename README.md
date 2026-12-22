@@ -1,53 +1,52 @@
-# NihoLearn (日本語トラッカー) — Level Up Your Japanese Learning
+# NihoLearn
 
-NihoLearn combines everything you need to master Japanese in one place. It is a full-stack web app that helps learners track their JLPT study progress from beginner to advanced, plus hiragana and katakana mastery.
+NihoLearn helps you learn Japanese: hiragana and katakana, then the words, kanji and grammar of the JLPT levels. Live at [niholearn.chiai.my](https://niholearn.chiai.my).
 
-We feature a structured, data-driven approach to efficient vocabulary and grammar retention, complete JLPT content from N5 to N1, an interactive kana system that brings learning to life, comprehensive progress tracking for kana, vocabulary, grammar, and kanji, and a learning roadmap that guides you from beginner to advanced.
+## What is inside
 
-Built by a learner, for learners — designed to include the features we always wished existed.
+- Hiragana and katakana charts with stroke order, sound and quizzes
+- 7,972 words and 2,136 kanji from N5 to N1, and 15 N5 grammar lessons
+- Practice drills for listening, reading, verb forms, particles and more
+- Progress that comes only from your own answers. When there is nothing to show yet, the page says so.
 
-## ✨ Key Features
+## How it is built
 
-- **Complete JLPT content (N5 → N1)** — vocabulary, grammar, and kanji across all five levels.
-- **Interactive kana system** — hiragana and katakana charts with custom SVG stroke-order tracing, Japanese SpeechSynthesis pronunciation, and mnemonic flashcards.
-- **Comprehensive progress tracking** — per-level progress for kana, vocabulary, grammar, and kanji, with a clear visual language (unlearned → reviewing → mastered).
-- **Learning roadmap** — a guided path from beginner to advanced, so you always know what to study next.
-- **Gamified experience** — progress dashboards and streak tracking keep you motivated to level up.
-- **Responsive light-theme UI** — collapsible sidebar, Noto Serif JP typography, and a clean Japanese-stationery aesthetic.
+| Part | Tool |
+|------|------|
+| App | Next.js (App Router), React, TypeScript |
+| Styling | Tailwind CSS |
+| Database | Postgres on Supabase, through Prisma |
+| Sign-in | Supabase Auth |
+| Tests | Vitest and Playwright |
 
-## 🛠️ Tech Stack
+## Run it
 
-| Layer       | Technology                                      |
-|-------------|-------------------------------------------------|
-| Framework   | Next.js (App Router) + TypeScript               |
-| Styling     | Tailwind CSS                                    |
-| Database    | SQLite via Prisma ORM                           |
-| State       | Zustand                                         |
-| Charts      | Recharts                                        |
-| Fonts       | Noto Serif JP + Inter                           |
-
-## 🚀 Getting Started
+1. Copy these into `.env`: `DATABASE_URL`, `DIRECT_URL`, `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY`.
+2. Install, prepare the database and start:
 
 ```bash
 npm install
-npx prisma migrate dev
+npx prisma migrate deploy
+npm run db:seed                                # kana
+psql "$DIRECT_URL" -f prisma/content-seed.sql  # lessons, stories and drills
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+`scripts/import-vocab.ts` and `scripts/import-kanji.mjs` fill in the word and kanji lists. They read source files from `data/`, which are not in this repository.
 
-## 📈 Roadmap
+## Test it
 
-- [x] Project scaffold + database schema + kana pages
-- [x] Interactive kana system (stroke tracing, pronunciation, flashcards)
-- [ ] N5 vocabulary, kanji, and grammar trackers
-- [ ] Dashboard with progress stats and streak tracking
-- [ ] Study-session logging
-- [ ] Statistics charts
-- [ ] SRS-style review and practice games
-- [ ] Full N4 → N1 content
+```bash
+npm test          # logic
+npm run build     # needed before the browser tests
+npm run test:e2e  # in a browser, at phone and desktop size
+```
 
-## 📂 Project Docs
+The browser tests use a stand-in for Supabase Auth and refuse to run against a database that is not on your own machine.
 
-- `PLANNING.md` — full design and architecture planning document
-- `PROMPT.md` — the complete build prompt / specification
+## How accounts stay separate
+
+- The server works out who you are from the verified Supabase token (`lib/auth.ts`), never from a header or a request body.
+- Every query for personal data is filtered by that account.
+- Row level security is on for every table, so the public Supabase key cannot read or change rows directly.
+- Shared content, such as kana, cannot be changed through the app.

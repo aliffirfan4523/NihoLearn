@@ -1,5 +1,5 @@
 /**
- * Kana row grouping shared by dashboard / roadmap / progress pages.
+ * Kana row grouping shared by home / progress pages.
  * The DB Kana table carries the same `row` values, replacing the old
  * static-seed array slicing (slice(0,46) basic, slice(46,71) dakuten, etc.).
  */

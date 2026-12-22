@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Volume2, CheckCircle2, XCircle, ArrowRight, Trophy, Flame, RotateCcw } from "lucide-react";
 import {
   verbsDatabase,
@@ -11,6 +11,8 @@ import {
 import type { ConjugationDrillConfig } from "@/components/practice/ConjugationDrillSetup";
 
 import { playJapaneseAudio } from "@/lib/audio";
+import type { ConjugationFormResults } from "@/lib/conjugation-results";
+import { useStudyTimer } from "@/lib/use-study-timer";
 
 function playAudio(text: string) {
   playJapaneseAudio(text);
@@ -31,6 +33,7 @@ export function ConjugationDrillGame({
   config: ConjugationDrillConfig;
   onExit: () => void;
 }) {
+  const studyMinutes = useStudyTimer();
   const [questions, setQuestions] = useState<ConjugationQuestion[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [selectedAnswer, setSelectedAnswer] = useState<string | null>(null);
@@ -39,6 +42,7 @@ export function ConjugationDrillGame({
   const [streak, setStreak] = useState(0);
   const [maxStreak, setMaxStreak] = useState(0);
   const [isFinished, setIsFinished] = useState(false);
+  const formResults = useRef<ConjugationFormResults>({});
 
   useEffect(() => {
     const filteredVerbs = verbsDatabase.filter((v) => {
@@ -75,6 +79,7 @@ export function ConjugationDrillGame({
     setStreak(0);
     setMaxStreak(0);
     setIsFinished(false);
+    formResults.current = {};
   }, []);
 
   const currentQ = questions[currentIndex];
@@ -84,36 +89,19 @@ export function ConjugationDrillGame({
     if (isFinished && questions.length > 0) {
       const accuracy = Math.round((score / questions.length) * 100);
 
-      // 1. Batch update grammar progress for the practiced conjugation forms
-      const grammarBatch = config.selectedForms.map((formKey) => ({
-        grammarId: `${config.level.toLowerCase()}_conjugation_${formKey}`,
-        level: config.level,
-        status: accuracy >= 70 ? ("mastered" as const) : ("reviewing" as const),
-        notes: `Conjugation drill: ${accuracy}% accuracy`,
-      }));
-
-      if (grammarBatch.length > 0) {
-        fetch("/api/grammar", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ batch: grammarBatch }),
-        }).catch(() => {});
-      }
-
-      // 2. Log study session
       fetch("/api/sessions", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          durationMinutes: Math.max(1, Math.round((questions.length * 8) / 60)),
+          durationMinutes: studyMinutes(),
           level: config.level,
           activities: ["conjugation", "grammar"],
           wordsReviewed: questions.length,
-          notes: JSON.stringify({ score, total: questions.length, accuracy, forms: config.selectedForms }),
+          notes: JSON.stringify({ score, total: questions.length, accuracy, formResults: formResults.current }),
         }),
       }).catch(() => {});
     }
-  }, [isFinished, questions.length, score, config.level, config.selectedForms]);
+  }, [isFinished, questions.length, score, config.level, studyMinutes]);
 
   if (questions.length === 0) {
     return <div className="p-8 text-center text-gray-500">Preparing conjugation drill...</div>;
@@ -124,6 +112,8 @@ export function ConjugationDrillGame({
     setSelectedAnswer(answer);
 
     const isCorrect = answer === currentQ.correctAnswer;
+    const [correct, asked] = formResults.current[currentQ.targetForm] ?? [0, 0];
+    formResults.current[currentQ.targetForm] = [correct + (isCorrect ? 1 : 0), asked + 1];
     if (isCorrect) {
       setStatus("correct");
       setScore((s) => s + 1);

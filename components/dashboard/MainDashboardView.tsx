@@ -3,73 +3,32 @@
 import { useState } from "react";
 import Link from "next/link";
 import { ChevronDown, ChevronUp } from "lucide-react";
+import { ActivityGrid } from "@/components/progress/ActivityGrid";
+import type { DayActivity } from "@/lib/activity";
+import type { AuthedUser } from "@/lib/auth";
+import type { LevelProgress } from "@/lib/services/level-progress";
+import type { CalculatedUserStats } from "@/lib/stats-calc";
 
 interface MainDashboardViewProps {
-  user: {
-    id: string;
-    email: string;
-    name: string | null;
-  };
-  stats: {
-    kanaMastered: number;
-    kanaTotal: number;
-    vocabCount: number;
-    kanjiCount: number;
-    grammarCount: number;
-    sessionCount: number;
-    totalMinutes: number;
-    streak: number;
-    kanaReviews: number;
-    kanaAttempts: number;
-    kanaAnswers: number;
-    kanaAccuracy: number;
-    hiraMastered: number;
-    kataMastered: number;
-    basicHiraCount: number;
-    dakutenHiraCount: number;
-    combiHiraCount: number;
-    jlpt: Array<{
-      level: string;
-      vocabMastered: number;
-      vocabTotal: number;
-      kanjiMastered: number;
-      kanjiTotal: number;
-      grammarMastered: number;
-      grammarTotal: number;
-    }>;
-    currentStep: {
-      step: number;
-      title: string;
-      subtitle: string;
-      href: string;
-    };
+  user: AuthedUser;
+  activity: DayActivity[];
+  stats: CalculatedUserStats & {
+    jlpt: LevelProgress[];
+    kanaPercent: Record<"hiragana" | "katakana" | "basic" | "dakuten" | "combinations", number>;
   };
 }
 
 const VERMILLION = "text-[#C84B31] dark:text-[#E85C40]";
 
-export function MainDashboardView({ user, stats }: MainDashboardViewProps) {
+export function MainDashboardView({ user, activity, stats }: MainDashboardViewProps) {
   const [activeTab, setActiveTab] = useState<"kana" | "vocab" | "grammar" | "conjugation">("kana");
   const [jlptExpanded, setJlptExpanded] = useState(true);
 
   const initials = (user.name ?? user.email).slice(0, 2).toUpperCase();
 
-  // Heatmap months
-  const months = ["Mar", "Apr", "May", "Jun", "Jul", "Aug"];
-  const weeks: number[][] = Array.from({ length: 24 }, (_, w) =>
-    Array.from({ length: 7 }, (_, d) => {
-      if (stats.streak > 0 && w === 23 && d === 6) return 2;
-      if (w === 1 && (d === 2 || d === 3)) return 2;
-      return 0;
-    })
-  );
-
-  const hiraPercent = Math.round((stats.hiraMastered / 104) * 100) || 0;
-  const kataPercent = Math.round((stats.kataMastered / 104) * 100) || 0;
-
-  const basicHiraPct = Math.round((stats.basicHiraCount / 46) * 100) || 0;
-  const dakutenHiraPct = Math.round((stats.dakutenHiraCount / 25) * 100) || 0;
-  const combiHiraPct = Math.round((stats.combiHiraCount / 33) * 100) || 0;
+  const { hiragana: hiraPercent, katakana: kataPercent } = stats.kanaPercent;
+  const { basic: basicHiraPct, dakuten: dakutenHiraPct, combinations: combiHiraPct } = stats.kanaPercent;
+  const n5 = stats.jlpt.find((row) => row.level === "N5");
 
   return (
     <div className="grid gap-8 lg:grid-cols-12">
@@ -83,12 +42,12 @@ export function MainDashboardView({ user, stats }: MainDashboardViewProps) {
             </div>
             <div>
               <h2 className="font-serif text-xl font-bold text-[#1A1A1A] dark:text-[#FAFAFA]">
-                {user.name ?? "Aekou"}
+                {user.name ?? user.email}
               </h2>
               <div className="mt-1 text-xs text-[#6B6B6B] dark:text-[#A0A0A0]">
-                {stats.totalMinutes >= 60
-                  ? `${Math.floor(stats.totalMinutes / 60)}h ${stats.totalMinutes % 60}m`
-                  : `${stats.totalMinutes}m`}{" "}
+                {stats.totalStudiedMinutes >= 60
+                  ? `${Math.floor(stats.totalStudiedMinutes / 60)}h ${stats.totalStudiedMinutes % 60}m`
+                  : `${stats.totalStudiedMinutes}m`}{" "}
                 studied
               </div>
             </div>
@@ -100,64 +59,12 @@ export function MainDashboardView({ user, stats }: MainDashboardViewProps) {
               Activity
             </div>
 
-            <div className="grid grid-cols-6 text-center text-xs text-[#6B6B6B] dark:text-[#A0A0A0]">
-              {months.map((m) => (
-                <span key={m}>{m}</span>
-              ))}
-            </div>
-
-            <div className="grid grid-cols-[repeat(24,minmax(0,1fr))] gap-0.5 sm:gap-1 w-full pb-1">
-              {weeks.map((week, wIdx) => (
-                <div key={wIdx} className="flex flex-col gap-0.5 sm:gap-1">
-                  {week.map((val, dIdx) => {
-                    let bg = "bg-[#F4F4F0] dark:bg-[#1E232B]";
-                    if (val === 2) bg = "bg-[#C84B31] dark:bg-[#E85C40]";
-                    return <div key={dIdx} className={`w-full aspect-square rounded-[2px] ${bg}`} />;
-                  })}
-                </div>
-              ))}
-            </div>
-
-            <div className="flex items-center justify-end gap-1.5 text-xs text-[#6B6B6B] dark:text-[#A0A0A0]">
-              <span>Less</span>
-              <div className="h-2 w-2 rounded-[2px] bg-[#F4F4F0] dark:bg-[#1E232B]" />
-              <div className="h-2 w-2 rounded-[2px] bg-[#C84B31]/30 dark:bg-[#E85C40]/30" />
-              <div className="h-2 w-2 rounded-[2px] bg-[#C84B31]/60 dark:bg-[#E85C40]/60" />
-              <div className="h-2 w-2 rounded-[2px] bg-[#C84B31] dark:bg-[#E85C40]" />
-              <span>More</span>
-            </div>
+            <ActivityGrid days={activity} />
           </div>
         </section>
 
-        {/* Current Step Banner — kept as the one primary interactive card */}
-        <Link
-          href={stats.currentStep.href}
-          className="group block rounded-2xl border border-[#C84B31]/30 bg-[#C84B31]/10 p-5 transition hover:border-[#C84B31]/50 dark:border-[#E85C40]/30 dark:bg-[#E85C40]/15 dark:hover:border-[#E85C40]/50"
-        >
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#C84B31] font-serif text-lg font-bold text-white dark:bg-[#E85C40]">
-                {stats.currentStep.step === 0 ? "あ" : `${stats.currentStep.step}`}
-              </div>
-              <div>
-                <div className="text-xs font-bold uppercase tracking-widest text-[#C84B31] dark:text-[#E85C40]">
-                  {stats.currentStep.step === 0 ? "Start Here" : "Current Stage"}
-                </div>
-                <div className="mt-1 text-sm font-bold text-[#1A1A1A] dark:text-[#FAFAFA]">
-                  STEP {stats.currentStep.step} · {stats.currentStep.title.toUpperCase()}
-                </div>
-                <div className="text-xs text-[#6B6B6B] dark:text-[#A0A0A0]">{stats.currentStep.subtitle}</div>
-              </div>
-            </div>
-
-            <span className="flex items-center gap-1 rounded-xl bg-[#C84B31] px-3.5 py-2 text-xs font-bold text-white transition group-hover:opacity-90 dark:bg-[#E85C40]">
-              Go →
-            </span>
-          </div>
-        </Link>
-
-        {/* 3 Stats — inline text, no boxes */}
-        <div className="grid grid-cols-3 gap-4 border-b border-black/5 pb-5 dark:border-white/10">
+        {/* Stats — inline text, no boxes */}
+        <div className="grid grid-cols-2 gap-4 border-b border-black/5 pb-5 dark:border-white/10">
           <div>
             <div className="text-xs font-semibold uppercase tracking-widest text-[#6B6B6B] dark:text-[#A0A0A0]">
               Streak
@@ -170,20 +77,12 @@ export function MainDashboardView({ user, stats }: MainDashboardViewProps) {
 
           <div>
             <div className="text-xs font-semibold uppercase tracking-widest text-[#6B6B6B] dark:text-[#A0A0A0]">
-              Kanas
+              Kana
             </div>
             <div className="mt-1 flex items-baseline gap-1.5 text-xl font-bold text-[#1A1A1A] dark:text-[#FAFAFA]">
-              <span>{stats.kanaReviews}</span>
-              <span className="text-xs font-normal text-[#6B6B6B] dark:text-[#A0A0A0]">reviews</span>
+              <span>{stats.kanaAnswers}</span>
+              <span className="text-xs font-normal text-[#6B6B6B] dark:text-[#A0A0A0]">answers</span>
             </div>
-          </div>
-
-          <div>
-            <div className={`text-xs font-semibold uppercase tracking-widest text-[#6B6B6B] dark:text-[#A0A0A0]`}>
-              Favorite
-            </div>
-            <div className="mt-1 font-serif text-xl font-bold text-[#1A1A1A] dark:text-[#FAFAFA]">あ</div>
-            <div className="text-xs text-[#6B6B6B] dark:text-[#A0A0A0]">kana</div>
           </div>
         </div>
 
@@ -226,9 +125,11 @@ export function MainDashboardView({ user, stats }: MainDashboardViewProps) {
                       <span>
                         Kanji: {row.kanjiMastered}/{row.kanjiTotal}
                       </span>
-                      <span>
-                        Grammar: {row.grammarMastered}/{row.grammarTotal}
-                      </span>
+                      {row.grammarTotal > 0 && (
+                        <span>
+                          Grammar: {row.grammarMastered}/{row.grammarTotal}
+                        </span>
+                      )}
                     </div>
                   </div>
                 );
@@ -249,9 +150,6 @@ export function MainDashboardView({ user, stats }: MainDashboardViewProps) {
             <span className="text-base">あア</span>
             <span>Practice Kanas</span>
           </div>
-          <span className="rounded-full bg-white/20 px-3 py-1 font-mono text-xs font-bold">
-            0/5
-          </span>
         </Link>
 
         {/* Master Kanas First — flat section, hairlines, no card */}
@@ -346,7 +244,7 @@ export function MainDashboardView({ user, stats }: MainDashboardViewProps) {
                   Accuracy
                 </div>
                 <div className={`mt-1 text-2xl font-bold ${VERMILLION}`}>
-                  {stats.kanaAccuracy.toFixed(1)}%
+                  {stats.kanaAccuracy === null ? "–" : `${stats.kanaAccuracy}%`}
                 </div>
               </div>
             </div>
@@ -442,11 +340,11 @@ export function MainDashboardView({ user, stats }: MainDashboardViewProps) {
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="border-t border-black/5 pt-3 dark:border-white/10">
                 <div className="text-xs text-[#6B6B6B] dark:text-[#A0A0A0]">Total N5 Words</div>
-                <div className="mt-1 text-2xl font-bold text-[#1A1A1A] dark:text-[#FAFAFA]">697 words</div>
+                <div className="mt-1 text-2xl font-bold text-[#1A1A1A] dark:text-[#FAFAFA]">{n5?.vocabTotal ?? 0} words</div>
               </div>
               <div className="border-t border-black/5 pt-3 dark:border-white/10">
                 <div className="text-xs text-[#6B6B6B] dark:text-[#A0A0A0]">Daily Study Target</div>
-                <div className="mt-1 text-2xl font-bold text-[#1A1A1A] dark:text-[#FAFAFA]">5 words / day</div>
+                <div className="mt-1 text-2xl font-bold text-[#1A1A1A] dark:text-[#FAFAFA]">{user.dailyVocabGoal} words / day</div>
               </div>
             </div>
           </div>
@@ -471,12 +369,12 @@ export function MainDashboardView({ user, stats }: MainDashboardViewProps) {
 
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="border-t border-black/5 pt-3 dark:border-white/10">
-                <div className="text-xs text-[#6B6B6B] dark:text-[#A0A0A0]">N5 Grammar Points</div>
-                <div className="mt-1 text-2xl font-bold text-[#1A1A1A] dark:text-[#FAFAFA]">146 points</div>
+                <div className="text-xs text-[#6B6B6B] dark:text-[#A0A0A0]">N5 Grammar Lessons</div>
+                <div className="mt-1 text-2xl font-bold text-[#1A1A1A] dark:text-[#FAFAFA]">{n5?.grammarTotal ?? 0} lessons</div>
               </div>
               <div className="border-t border-black/5 pt-3 dark:border-white/10">
                 <div className="text-xs text-[#6B6B6B] dark:text-[#A0A0A0]">Daily Grammar Target</div>
-                <div className="mt-1 text-2xl font-bold text-[#1A1A1A] dark:text-[#FAFAFA]">2 points / day</div>
+                <div className="mt-1 text-2xl font-bold text-[#1A1A1A] dark:text-[#FAFAFA]">{user.dailyGrammarGoal} / day</div>
               </div>
             </div>
           </div>

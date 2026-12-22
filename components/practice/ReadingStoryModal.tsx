@@ -5,6 +5,7 @@ import { X, Volume2, CheckCircle2, XCircle, ArrowRight, HelpCircle, Trophy, Book
 import type { ReadingStory, StoryWordToken } from "@/lib/data/stories";
 
 import { playJapaneseAudio } from "@/lib/audio";
+import { useStudyTimer } from "@/lib/use-study-timer";
 
 export function ReadingStoryModal({
   story,
@@ -13,6 +14,7 @@ export function ReadingStoryModal({
   story: ReadingStory;
   onClose: () => void;
 }) {
+  const studyMinutes = useStudyTimer();
   const [selectedToken, setSelectedToken] = useState<StoryWordToken | null>(null);
   const [currentTab, setCurrentTab] = useState<"story" | "quiz">("story");
   const [selectedAnswers, setSelectedAnswers] = useState<Record<number, number>>({});
@@ -269,7 +271,7 @@ export function ReadingStoryModal({
                       method: "POST",
                       headers: { "Content-Type": "application/json" },
                       body: JSON.stringify({
-                        durationMinutes: 5,
+                        durationMinutes: studyMinutes(),
                         level: story.level,
                         activities: ["reading", "comprehension"],
                         wordsReviewed: storyTokens.length || 10,

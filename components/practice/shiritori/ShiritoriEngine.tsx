@@ -27,6 +27,7 @@ import {
 import { playJapaneseAudio } from "@/lib/audio";
 import { romajiToHiragana, normalizeJapanese, katakanaToHiragana, sfx } from "@/lib/japanese-utils";
 import { HowToPlay } from "@/components/practice/HowToPlay";
+import { useStudyTimer } from "@/lib/use-study-timer";
 
 interface ChainEntry {
   word: string;
@@ -76,6 +77,7 @@ async function fetchShiritoriCandidates(
 }
 
 export function ShiritoriEngine() {
+  const studyMinutes = useStudyTimer();
   const [selectedOpponent, setSelectedOpponent] = useState<OpponentProfile>(OPPONENTS[0]);
   const [gameState, setGameState] = useState<"idle" | "playing" | "gameover">("idle");
   const [gameResult, setGameResult] = useState<"win" | "lose" | null>(null);
@@ -120,7 +122,7 @@ export function ShiritoriEngine() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          durationMinutes: Math.max(1, Math.round(chain.length / 4)),
+          durationMinutes: studyMinutes(),
           level: selectedOpponent.level === "Beginner" ? "N5" : selectedOpponent.level === "Intermediate" ? "N4" : "N3",
           activities: ["shiritori", "vocabulary-recall", "word-chain"],
           wordsReviewed: chain.length,
@@ -132,7 +134,7 @@ export function ShiritoriEngine() {
         }),
       }).catch(() => {});
     }
-  }, [gameState, chain.length, maxChainRecord, gameResult, selectedOpponent]);
+  }, [gameState, chain.length, maxChainRecord, gameResult, selectedOpponent, studyMinutes]);
 
   // Target starting kana required for player
   const lastEntry = chain[chain.length - 1];

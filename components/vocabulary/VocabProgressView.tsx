@@ -53,10 +53,6 @@ export interface VocabProgressItem {
   tags?: string | null;
   status: ProgressStatus;
   notes?: string | null;
-  reviews?: number;
-  successRate?: number;
-  lastReviewed?: string | null;
-  nextReview?: string | null;
   theme?: VocabTheme;
 }
 
@@ -110,9 +106,11 @@ function getThemeIcon(iconName: string) {
 
 export function VocabProgressView({
   initialWords = [],
+  levelTotals,
   initialLevel = "all",
 }: {
   initialWords?: VocabProgressItem[];
+  levelTotals: Array<{ level: string; mastered: number; total: number }>;
   initialLevel?: string;
 }) {
   const [selectedLevel, setSelectedLevel] = useState<string>(initialLevel);
@@ -168,11 +166,6 @@ export function VocabProgressView({
           ...w,
           status: w.status || "unlearned",
           theme: getThemeForWord(w.word, w.reading, w.meaning),
-          reviews: w.reviews ?? (w.status === "mastered" ? 8 : w.status === "reviewing" ? 3 : 0),
-          successRate:
-            w.successRate ?? (w.status === "mastered" ? 100 : w.status === "reviewing" ? 75 : 0),
-          lastReviewed: w.lastReviewed ?? (w.status !== "unlearned" ? "2d ago" : "Never"),
-          nextReview: w.nextReview ?? (w.status === "reviewing" ? "Tomorrow" : "—"),
         }));
 
         cacheRef.current[selectedLevel] = loaded;
@@ -204,13 +197,6 @@ export function VocabProgressView({
                 ...w,
                 status: w.status || "unlearned",
                 theme: getThemeForWord(w.word, w.reading, w.meaning),
-                reviews:
-                  w.reviews ?? (w.status === "mastered" ? 8 : w.status === "reviewing" ? 3 : 0),
-                successRate:
-                  w.successRate ??
-                  (w.status === "mastered" ? 100 : w.status === "reviewing" ? 75 : 0),
-                lastReviewed: w.lastReviewed ?? (w.status !== "unlearned" ? "2d ago" : "Never"),
-                nextReview: w.nextReview ?? (w.status === "reviewing" ? "Tomorrow" : "—"),
               }));
             }
           })
@@ -255,8 +241,6 @@ export function VocabProgressView({
     } else if (sortOption === "status") {
       const order = { mastered: 0, reviewing: 1, unlearned: 2 };
       result.sort((a, b) => (order[a.status] ?? 2) - (order[b.status] ?? 2));
-    } else if (sortOption === "reviews") {
-      result.sort((a, b) => (b.reviews ?? 0) - (a.reviews ?? 0));
     }
 
     return result;
@@ -321,12 +305,10 @@ export function VocabProgressView({
 
   const struggleWords = useMemo(() => {
     return items
-      .filter((w) => w.status === "reviewing" || (w.reviews ?? 0) > 0)
+      .filter((w) => w.status === "reviewing")
       .slice(0, 4);
   }, [items]);
 
-  const masteredCount = items.filter((i) => i.status === "mastered").length;
-  const learningCount = items.filter((i) => i.status === "reviewing").length;
 
   return (
     <div className="space-y-6">
@@ -462,7 +444,6 @@ export function VocabProgressView({
                   <option value="status">Learned Status</option>
                   <option value="word">Word (A-Z)</option>
                   <option value="reading">Reading (Kana)</option>
-                  <option value="reviews">Most Reviewed</option>
                 </select>
                 <ChevronDown
                   size={14}
@@ -579,9 +560,7 @@ export function VocabProgressView({
                         <th className="px-3 py-3.5">Reading</th>
                         <th className="px-3 py-3.5">Meaning</th>
                         <th className="px-2 py-3.5 text-center">Audio</th>
-                        <th className="px-2 py-3.5 text-center">Success</th>
-                        <th className="px-2 py-3.5 text-center">Reviews</th>
-                        <th className="px-2 py-3.5 text-center">Last</th>
+                        <th className="px-2 py-3.5 text-center">Status</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-black/5 dark:divide-white/5">
@@ -650,20 +629,10 @@ export function VocabProgressView({
                                 {item.status === "unlearned"
                                   ? "○ Not Started"
                                   : item.status === "reviewing"
-                                  ? "● Learning (75%)"
-                                  : "★ Mastered (100%)"}
+                                  ? "● Learning"
+                                  : "★ Mastered"}
                               </span>
                             </button>
-                          </td>
-
-                          {/* Reviews */}
-                          <td className="px-2 py-3 text-center text-[#64748B] dark:text-[#94A3B8]">
-                            {item.status === "unlearned" ? "0/0" : `${item.reviews ?? 0}/${item.reviews ?? 0}`}
-                          </td>
-
-                          {/* Last */}
-                          <td className="px-2 py-3 text-center text-[11px] text-[#64748B] dark:text-[#94A3B8]">
-                            {item.lastReviewed || "Never"}
                           </td>
                         </tr>
                       ))}
@@ -671,7 +640,7 @@ export function VocabProgressView({
                       {paginatedItems.length === 0 && (
                         <tr>
                           <td
-                            colSpan={9}
+                            colSpan={7}
                             className="py-12 text-center text-sm text-[#64748B] dark:text-[#94A3B8]"
                           >
                             No vocabulary words found matching your criteria.
@@ -730,21 +699,15 @@ export function VocabProgressView({
                 Knowledge by Level
               </h3>
               <span className="text-[11px] font-bold text-[var(--color-vermillion)]">
-                {masteredCount} Mastered
+                {levelTotals.reduce((sum, level) => sum + level.mastered, 0)} Mastered
               </span>
             </div>
 
             <div className="space-y-3">
-              {[
-                { lvl: "N5", total: 718, mastered: Math.min(masteredCount, 718) },
-                { lvl: "N4", total: 668, mastered: 0 },
-                { lvl: "N3", total: 2139, mastered: 0 },
-                { lvl: "N2", total: 1748, mastered: 0 },
-                { lvl: "N1", total: 2699, mastered: 0 },
-              ].map((stat) => (
-                <div key={stat.lvl} className="space-y-1.5">
+              {levelTotals.map((stat) => (
+                <div key={stat.level} className="space-y-1.5">
                   <div className="flex items-center justify-between text-xs font-semibold">
-                    <span className="text-[#1A1A1A] dark:text-[#F0F4F8]">{stat.lvl}</span>
+                    <span className="text-[#1A1A1A] dark:text-[#F0F4F8]">{stat.level}</span>
                     <span className="text-[#64748B] dark:text-[#94A3B8]">
                       {stat.mastered} / {stat.total}
                     </span>
@@ -762,37 +725,12 @@ export function VocabProgressView({
             </div>
           </div>
 
-          {/* Card 2: This week */}
-          <div className="rounded-3xl border border-black/10 bg-white p-5 shadow-xs dark:border-white/10 dark:bg-[#161B22] space-y-3">
-            <h3 className="text-sm font-bold text-[#1A1A1A] dark:text-[#F0F4F8]">This Week</h3>
-            <div className="grid grid-cols-2 gap-2.5 pt-1">
-              <div className="rounded-2xl border border-black/5 bg-[#FAFAF8] p-3.5 text-center dark:border-white/5 dark:bg-[#1E232B]">
-                <div className="text-[11px] text-[#64748B] dark:text-[#94A3B8]">Learned</div>
-                <div className="mt-1 text-xl font-bold text-[#1A1A1A] dark:text-[#F0F4F8]">
-                  {learningCount + masteredCount}
-                </div>
-                <div className="text-[10px] text-emerald-600 dark:text-emerald-400">words</div>
-              </div>
-
-              <div className="rounded-2xl border border-black/5 bg-[#FAFAF8] p-3.5 text-center dark:border-white/5 dark:bg-[#1E232B]">
-                <div className="text-[11px] text-[#64748B] dark:text-[#94A3B8]">Reviews</div>
-                <div className="mt-1 text-xl font-bold text-[#1A1A1A] dark:text-[#F0F4F8]">
-                  {masteredCount * 3 + learningCount * 2}
-                </div>
-                <div className="text-[10px] text-blue-600 dark:text-blue-400">drills</div>
-              </div>
-            </div>
-          </div>
-
-          {/* Card 3: Words you struggle with */}
+          {/* Card 2: Words being learned */}
           <div className="rounded-3xl border border-black/10 bg-white p-5 shadow-xs dark:border-white/10 dark:bg-[#161B22] space-y-3">
             <div className="flex items-center justify-between border-b border-black/5 pb-2.5 dark:border-white/10">
               <h3 className="text-sm font-bold text-[#1A1A1A] dark:text-[#F0F4F8]">
-                Words you struggle with
+                Words you are learning
               </h3>
-              <span className="rounded-md bg-rose-500/10 px-1.5 py-0.5 text-[10px] font-bold text-rose-600 dark:text-rose-400">
-                SRS Queue
-              </span>
             </div>
 
             {struggleWords.length > 0 ? (
@@ -829,7 +767,7 @@ export function VocabProgressView({
               </div>
             ) : (
               <p className="py-4 text-center text-xs text-[#64748B] dark:text-[#94A3B8] italic">
-                No struggle items yet! Keep practicing to track SRS weaknesses.
+                Words you mark as Learning show here.
               </p>
             )}
           </div>

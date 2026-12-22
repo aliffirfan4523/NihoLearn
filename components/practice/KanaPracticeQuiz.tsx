@@ -6,6 +6,7 @@ import type { KanaPracticeConfig, PracticeMode } from "@/components/practice/Kan
 import type { KanaCharacter } from "@/types";
 
 import { playJapaneseAudio } from "@/lib/audio";
+import { useStudyTimer } from "@/lib/use-study-timer";
 
 function playKanaAudio(text: string) {
   playJapaneseAudio(text);
@@ -24,6 +25,7 @@ export function KanaPracticeQuiz({
   config: KanaPracticeConfig;
   onExit: () => void;
 }) {
+  const studyMinutes = useStudyTimer();
   // All kana of the configured type, fetched from the database on mount
   const [pool, setPool] = useState<Omit<KanaCharacter, "status">[]>([]);
 
@@ -152,7 +154,7 @@ export function KanaPracticeQuiz({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          durationMinutes: Math.max(1, Math.round((questions.length * 5) / 60)),
+          durationMinutes: studyMinutes(),
           level: "Kana",
           activities: ["kana-practice", "reading"],
           wordsReviewed: questions.length,
@@ -166,7 +168,7 @@ export function KanaPracticeQuiz({
         }),
       }).catch(() => {});
     }
-  }, [isFinished, questions.length, score, config.type]);
+  }, [isFinished, questions.length, score, config.type, studyMinutes]);
 
   const handleAnswer = (answer: string) => {
     if (status !== "idle" || !currentQ) return;
