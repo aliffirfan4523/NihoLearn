@@ -131,6 +131,10 @@
   button:not(:disabled) {
     cursor: pointer;
   }
+  /* Given focus by the page, only so that the next Tab starts here. */
+  [data-play]:focus {
+    outline: none;
+  }
   :focus-visible {
     outline: 3px solid var(--focus);
     outline-offset: 2px;
@@ -172,6 +176,14 @@
   .font-sign { font-weight: 900; font-synthesis: none; }
   /* Runs to both edges of the page. */
   .bleed { width: 100cqw; margin-inline: calc(50% - 50cqw); }
+}
+
+/* Windows contrast themes remove shadows, which draw every edge here, and backgrounds, which show what is chosen. */
+@media (forced-colors: active) {
+  .px, .px-key, .px-field, .board { border: 2px solid; }
+  .px-key:disabled { border-color: GrayText; }
+  [aria-pressed="true"], [aria-current="page"], [aria-checked="true"], .px-key:has(:checked) { forced-color-adjust: none; }
+  [role="progressbar"], [role="switch"] { forced-color-adjust: none; }
 }
 
 @media (width < 48rem) {
