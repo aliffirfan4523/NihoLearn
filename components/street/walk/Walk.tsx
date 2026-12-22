@@ -46,6 +46,7 @@ export function Walk({ houses, start, title, sky, distance, street }: {
     if (spot.go !== undefined) {
       // Going in teaches itself, even before the learner has tried to jump.
       if (spot.go && learning) setStep(LESSONS.indexOf("look"));
+      if (spot.go === null && learning && lesson === "look") saveTutorial(true);
       go(spot.go);
     }
     else if (spot.say) playJapaneseAudio(spot.say);

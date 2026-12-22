@@ -70,6 +70,8 @@ export function Stage({ ground, view, startX, spots, act, arrived, label, title,
     const box = stage.current!;
     const now: Walking = { cat: first, camera: NaN, keys: new Set(), jump: false, target: null, travelled: 0 };
     walking.current = now;
+    // A room shows some wall beyond its ends, so the door is clear of the joystick.
+    const past = play && !distanceLayer.current ? 36 : 0;
     let frame = 0;
     let before = 0;
     let shown = nearest(first.x)?.id ?? null;
@@ -77,7 +79,7 @@ export function Stage({ ground, view, startX, spots, act, arrived, label, title,
 
     function draw(seconds: number) {
       const unit = box.clientHeight / view;
-      const goal = cameraX(ground.width, box.clientWidth / unit, now.cat.x);
+      const goal = cameraX(ground.width, box.clientWidth / unit, now.cat.x, past);
       const settled = Number.isNaN(now.camera) || Math.abs(goal - now.camera) < 0.05;
       now.camera = settled ? goal : now.camera + (goal - now.camera) * (1 - Math.exp(-9 * seconds));
       const { cat, camera } = now;
@@ -145,7 +147,9 @@ export function Stage({ ground, view, startX, spots, act, arrived, label, title,
     function keyDown(event: KeyboardEvent) {
       if (event.ctrlKey || event.metaKey || event.altKey) return;
       const on = event.target instanceof Element ? event.target : null;
-      if (on?.closest("input, textarea, select, [contenteditable], [role=dialog]")) return;
+      if (on?.closest("input, textarea, select, [contenteditable]")) return;
+      const dialog = on?.closest("[role=dialog]");
+      if (dialog && !dialog.contains(box)) return;
       const control = on?.closest("a, button, summary");
       const seen = box.getBoundingClientRect();
       // Further down the page the arrows and the space bar scroll, as anywhere else.

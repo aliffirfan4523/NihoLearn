@@ -67,6 +67,7 @@ it("keeps the camera inside the map and centres a small room", () => {
   expect(cameraX(500, 200, 20)).toBe(0);
   expect(cameraX(500, 200, 490)).toBe(300);
   expect(cameraX(100, 200, 20)).toBe(-50);
+  expect(cameraX(500, 200, 20, 30)).toBe(-30);
 });
 
 it("finds the nearest thing within reach", () => {

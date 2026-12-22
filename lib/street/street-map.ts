@@ -7,7 +7,8 @@ import type { Ground, Ledge } from "@/lib/street/walk";
 export const VIEW = 92;
 const BASE = 72;
 export const BLOCK = 4;
-const FIRST = 86;
+/** Both ends leave room for the thumbs on a phone. */
+const FIRST = 110;
 const APART = 46;
 
 /** How many blocks up the hill each house stands. */
@@ -17,7 +18,7 @@ export const HOUSES = HIRAGANA_SHOPS.map((shop, i) => ({ id: shop.id, x: FIRST +
 export const houseX = (id: ShopArtId) => HOUSES.find((h) => h.id === id)!.x;
 
 const LAST = HOUSES[HOUSES.length - 1].x;
-export const GATE_X = 32;
+export const GATE_X = 56;
 export const STALL_X = LAST + APART;
 
 type Kind = "crate" | "plank" | "roof";
@@ -35,4 +36,4 @@ all.forEach(({ x, y }, i) => {
   if (i % 3 === 1) ledges.push({ kind: "plank", x: x + 18, width: 11, y: Math.min(y, all[i + 1].y) - 26 });
 });
 
-export const STREET = { width: STALL_X + 34, steps, ledges };
+export const STREET = { width: STALL_X + 62, steps, ledges };

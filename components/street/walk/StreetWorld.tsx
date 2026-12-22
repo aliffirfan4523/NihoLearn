@@ -56,7 +56,9 @@ export function StreetWorld({ shops }: { shops: ShopProgress[] }) {
     <svg aria-hidden viewBox={`0 0 ${W} ${VIEW}`} style={{ ...frame, width: `calc(var(--u) * ${W})` }}>
       {HOUSES.map(({ x }, i) => <Prop key={x} picture={tree(TREES[i % 5])} x={x + 12} foot={floor(x + 19)} scale={i % 2 ? 1.1 : 0.95} />)}
       <Prop picture={tree("blossom")} x={-8} foot={floor(0)} scale={1.1} />
-      <Prop picture={tree("maple")} x={W - 20} foot={floor(W)} scale={1.1} />
+      <Prop picture={tree("ginkgo")} x={16} foot={floor(20)} scale={0.9} />
+      <Prop picture={tree("wisteria")} x={W - 46} foot={floor(W)} scale={0.9} />
+      <Prop picture={tree("maple")} x={W - 24} foot={floor(W)} scale={1.1} />
       <Prop picture={torii()} x={GATE_X - 17} foot={floor(GATE_X)} scale={0.85} />
       {HOUSES.map(({ id, x, y }) => {
         const progress = shops.find((s) => s.shop.id === id)!;
