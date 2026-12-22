@@ -1,10 +1,23 @@
-import { ParticlePickerEngine } from "@/components/practice/particles/ParticlePickerEngine";
+import { PracticeFrame } from "@/components/practice/PracticeFrame";
+import { Round } from "@/components/practice/Round";
+import { SegmentedLinks } from "@/components/ui/Segmented";
+import { requireUser } from "@/lib/auth";
+import { pick, SENTENCE_LEVELS, sentenceLevelName, type Query } from "@/lib/practice/links";
+import { getParticleRound } from "@/lib/practice/server";
 
-export const metadata = {
-  title: "Particle Picker | NihoLearn",
-  description: "Master Japanese particles (は, が, を, に, で, へ, と, から) with real contextual sentence drills.",
-};
+export const metadata = { title: "Particles | NihoLearn" };
 
-export default function ParticlePickerPage() {
-  return <ParticlePickerEngine />;
+const link = (level: string) => `/practice/particles?level=${level}`;
+
+export default async function ParticlesPage({ searchParams }: { searchParams: Promise<{ level?: Query }> }) {
+  const user = await requireUser();
+  const level = pick((await searchParams).level, SENTENCE_LEVELS);
+  const steps = await getParticleRound(sentenceLevelName(level));
+
+  return (
+    <PracticeFrame title="Particles" intro="Pick the small word that holds the sentence together: は, が, を, に, で and more.">
+      <SegmentedLinks label="Kind of sentence" items={SENTENCE_LEVELS.map((l) => ({ label: sentenceLevelName(l), href: link(l) }))} current={link(level)} />
+      <Round key={crypto.randomUUID()} steps={steps} userId={user.id} activity="particles" />
+    </PracticeFrame>
+  );
 }

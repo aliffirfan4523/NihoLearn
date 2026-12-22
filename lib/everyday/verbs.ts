@@ -1,0 +1,58 @@
+export interface Verb {
+  word: string;
+  reading: string;
+  /** 1 = る verbs (ichidan), 5 = う verbs (godan), and the two irregular ones. */
+  type: "1" | "5" | "suru" | "kuru";
+  english: string;
+}
+
+export const verbs: Verb[] = [
+  { word: "食べる", reading: "たべる", type: "1", english: "to eat" },
+  { word: "飲む", reading: "のむ", type: "5", english: "to drink" },
+  { word: "見る", reading: "みる", type: "1", english: "to see, to watch" },
+  { word: "行く", reading: "いく", type: "5", english: "to go" },
+  { word: "来る", reading: "くる", type: "kuru", english: "to come" },
+  { word: "する", reading: "する", type: "suru", english: "to do" },
+  { word: "買う", reading: "かう", type: "5", english: "to buy" },
+  { word: "待つ", reading: "まつ", type: "5", english: "to wait" },
+  { word: "話す", reading: "はなす", type: "5", english: "to speak" },
+  { word: "聞く", reading: "きく", type: "5", english: "to listen, to ask" },
+  { word: "読む", reading: "よむ", type: "5", english: "to read" },
+  { word: "書く", reading: "かく", type: "5", english: "to write" },
+  { word: "寝る", reading: "ねる", type: "1", english: "to sleep" },
+  { word: "起きる", reading: "おきる", type: "1", english: "to get up" },
+  { word: "帰る", reading: "かえる", type: "5", english: "to go home" },
+  { word: "入る", reading: "はいる", type: "5", english: "to go in" },
+  { word: "出る", reading: "でる", type: "1", english: "to go out" },
+  { word: "会う", reading: "あう", type: "5", english: "to meet" },
+  { word: "使う", reading: "つかう", type: "5", english: "to use" },
+  { word: "作る", reading: "つくる", type: "5", english: "to make" },
+  { word: "休む", reading: "やすむ", type: "5", english: "to rest" },
+  { word: "遊ぶ", reading: "あそぶ", type: "5", english: "to play, to hang out" },
+  { word: "乗る", reading: "のる", type: "5", english: "to get on" },
+  { word: "歩く", reading: "あるく", type: "5", english: "to walk" },
+  { word: "走る", reading: "はしる", type: "5", english: "to run" },
+  { word: "急ぐ", reading: "いそぐ", type: "5", english: "to hurry" },
+  { word: "泳ぐ", reading: "およぐ", type: "5", english: "to swim" },
+  { word: "開ける", reading: "あける", type: "1", english: "to open" },
+  { word: "閉める", reading: "しめる", type: "1", english: "to close" },
+  { word: "忘れる", reading: "わすれる", type: "1", english: "to forget" },
+  { word: "覚える", reading: "おぼえる", type: "1", english: "to memorise" },
+  { word: "教える", reading: "おしえる", type: "1", english: "to teach, to tell" },
+  { word: "手伝う", reading: "てつだう", type: "5", english: "to help" },
+  { word: "呼ぶ", reading: "よぶ", type: "5", english: "to call" },
+  { word: "選ぶ", reading: "えらぶ", type: "5", english: "to choose" },
+  { word: "持つ", reading: "もつ", type: "5", english: "to hold, to have" },
+  { word: "立つ", reading: "たつ", type: "5", english: "to stand" },
+  { word: "座る", reading: "すわる", type: "5", english: "to sit" },
+  { word: "洗う", reading: "あらう", type: "5", english: "to wash" },
+  { word: "払う", reading: "はらう", type: "5", english: "to pay" },
+  { word: "送る", reading: "おくる", type: "5", english: "to send" },
+  { word: "切る", reading: "きる", type: "5", english: "to cut" },
+  { word: "着る", reading: "きる", type: "1", english: "to wear" },
+  { word: "借りる", reading: "かりる", type: "1", english: "to borrow" },
+  { word: "調べる", reading: "しらべる", type: "1", english: "to look up" },
+  { word: "勉強する", reading: "べんきょうする", type: "suru", english: "to study" },
+  { word: "電話する", reading: "でんわする", type: "suru", english: "to phone" },
+  { word: "予約する", reading: "よやくする", type: "suru", english: "to book" },
+];

@@ -30,9 +30,21 @@ export interface ChoiceStep {
   /** The word and what it means, shown afterwards. */
   reveal: string;
   save?: SaveTo;
+  /** A word the learner has not started. If it is missed, they can add it to their lessons. */
+  offer?: { itemId: string; text: string };
 }
 
-export type Step = WriteStep | ChoiceStep;
+/** Tiles to put in order. Which orders are right is decided by isRightOrder. */
+export interface OrderStep {
+  type: "order";
+  groups: string[][];
+  tiles: string[];
+  clue: string;
+  reading: string;
+  reveal: string;
+}
+
+export type Step = WriteStep | ChoiceStep | OrderStep;
 
 export function shuffle<T>(items: readonly T[], random = Math.random): T[] {
   const result = [...items];

@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { logPractice } from "@/components/practice/log-practice";
+import { OrderQuestion } from "@/components/practice/OrderQuestion";
 import { RoundSummary } from "@/components/practice/RoundSummary";
 import { TraceSquare } from "@/components/trace/TraceSquare";
 import { Button } from "@/components/ui/Button";
@@ -17,7 +18,13 @@ import { useStudyTimer } from "@/lib/use-study-timer";
 import { cn } from "@/lib/utils";
 
 /** Asks the steps one at a time, saves the answers and shows how it went. */
-export function Round({ steps, userId, activity }: { steps: Step[]; userId: string; activity: string }) {
+export function Round({ steps, userId, activity, onAgain }: {
+  steps: Step[];
+  userId: string;
+  activity: string;
+  /** Starts again in the page. Without it, a new round is loaded. */
+  onAgain?: () => void;
+}) {
   const [index, setIndex] = useState(0);
   const [results, setResults] = useState<boolean[]>([]);
   const studiedMinutes = useStudyTimer();
@@ -30,7 +37,7 @@ export function Round({ steps, userId, activity }: { steps: Step[]; userId: stri
   function record(correct: boolean, trace?: TraceResult) {
     const next = [...results, correct];
     setResults(next);
-    if (step.save) {
+    if (step.type !== "order" && step.save) {
       const { kind, itemId } = step.save;
       outbox?.add(
         trace
@@ -47,6 +54,8 @@ export function Round({ steps, userId, activity }: { steps: Step[]; userId: stri
       <RoundSummary
         right={results.filter(Boolean).length}
         total={steps.length}
+        onAgain={onAgain}
+        toAdd={steps.flatMap((s, i) => (!results[i] && s.type === "choice" && s.offer ? [s.offer] : []))}
         toReview={steps.filter((_, i) => !results[i]).map((s) => (s.type === "write" ? `${s.character} is ${s.prompt}.` : s.reveal))}
       />
     );
@@ -58,6 +67,8 @@ export function Round({ steps, userId, activity }: { steps: Step[]; userId: stri
       <ProgressBar label="Question" value={Math.min(index + 1, steps.length)} total={steps.length} />
       {step.type === "write" ? (
         <WriteQuestion key={index} step={step} answered={answered} onDone={(result) => record(result.passed, result)} next={next} />
+      ) : step.type === "order" ? (
+        <OrderQuestion key={index} step={step} onDone={(correct) => record(correct)} next={next} />
       ) : (
         <ChoiceQuestion key={index} step={step} onDone={(correct) => record(correct)} next={next} />
       )}
@@ -116,7 +127,7 @@ function ChoiceQuestion({ step, onDone, next }: { step: ChoiceStep; onDone: (cor
 
   return (
     <section className="flex flex-col gap-4">
-      <h2 className="text-2xl font-bold">{step.question}</h2>
+      <h2 className="text-2xl font-bold break-keep">{step.question}</h2>
       {step.sound && (
         <div className="flex items-center gap-4">
           <SoundButton text={step.sound} label="Play it again" />

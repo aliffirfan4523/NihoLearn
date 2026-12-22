@@ -1,3 +1,5 @@
+import { kanaToRomaji, romajiToHiragana } from "@/lib/japanese-utils";
+
 /** Other common ways to type a sound: the Kunrei and keyboard spellings. */
 const ALSO: Record<string, string[]> = {
   shi: ["si"], chi: ["ti"], tsu: ["tu"], fu: ["hu"], ji: ["zi"], dji: ["di", "ji"], dzu: ["du", "zu"], wo: ["o"], n: ["nn"],
@@ -24,4 +26,13 @@ export function soundsOf(text: string): string {
 export function matchesSentence(typed: string, sentence: { japanese: string; reading: string }): boolean {
   const text = soundsOf(typed);
   return text !== "" && (text === soundsOf(sentence.japanese) || text === soundsOf(sentence.reading));
+}
+
+/** Whether what was typed is this reading, in kana or in the usual spellings with Latin letters. */
+export function matchesReading(typed: string, reading: string): boolean {
+  const text = tidy(typed);
+  if (!text) return false;
+  if (/^[a-z]+$/.test(reading)) return matchesKana(text, { romaji: reading, character: "" });
+  const sound = soundsOf(reading);
+  return soundsOf(text) === sound || romajiToHiragana(text) === sound || text === kanaToRomaji(sound);
 }

@@ -3,9 +3,12 @@ import { signUp } from "../support/account";
 import { axeFailures } from "../support/axe";
 
 const SIGNED_IN = [
-  "/", "/start", "/lesson", "/lesson?row=ka", "/word", "/kana", "/kana/katakana", "/kana/ぬ", "/n5", "/n5/kanji", "/n5/kanji/日", "/n5/vocabulary", "/n5/grammar", "/n4/grammar",
+  "/", "/start", "/lesson", "/lesson?row=ka", "/word", "/kana", "/kana/katakana", "/kana/ぬ", "/n5", "/n5/kanji", "/n5/kanji?q=water", "/n5/kanji?q=zzz", "/n5/kanji/日", "/n5/vocabulary", "/n5/grammar", "/n4/grammar", "/n4", "/everyday",
   "/practice", "/practice/kana", "/practice/kanji?kanji=日", "/practice/mixed", "/practice/listening", "/practice/vocab-cloze", "/practice/kana-speed",
   "/practice/dictation", "/practice/shadowing", "/practice/shadowing?lines=story_tama_me",
+  "/practice/vocabulary", "/practice/vocabulary?level=n1&way=japanese", "/practice/kanji-quiz", "/practice/kanji-quiz?level=n2&ask=reading", "/practice/kana-quiz",
+  "/practice/everyday", "/practice/everyday?group=short", "/practice/particles", "/practice/particles?level=n3", "/practice/sentence-scramble", "/practice/conjugation",
+  "/practice/conjugation?forms=next", "/practice/falling-words",
   "/street", "/stories", "/stories/story_tama_me", "/progress", "/settings", "/settings/data", "/settings/password", "/sources", "/no/such/page",
 ];
 const SIGNED_OUT = ["/login", "/login?error=oauth", "/login?error=link", "/login/reset", "/signup", "/sources", "/terms", "/privacy"];
@@ -29,7 +32,7 @@ for (const colorScheme of ["light", "dark"] as const) {
 
 test("put-away pages lead somewhere useful", async ({ page }) => {
   await signUp(page.request);
-  for (const [from, to] of [["/stats", "/progress"], ["/profile/settings", "/settings"], ["/practice/particles", "/practice"], ["/practice/reading", "/stories"], ["/roadmap", "/"]]) {
+  for (const [from, to] of [["/stats", "/progress"], ["/profile/settings", "/settings"], ["/practice/shiritori", "/practice"], ["/practice/words", "/practice/vocabulary"], ["/practice/reverse-translation", "/practice/vocabulary"], ["/practice/reading", "/stories"], ["/roadmap", "/"]]) {
     await page.goto(from);
     expect(new URL(page.url()).pathname).toBe(to);
   }
