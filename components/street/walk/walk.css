@@ -35,11 +35,10 @@
 .walk-cat[data-now="step"] [data-step="step"],
 .walk-cat[data-now="stride"] [data-step="stride"],
 .walk-cat[data-now="jump"] [data-step="jump"] { visibility: visible; }
-.walk-prompt, .walk-touch-hint { display: none; }
+.walk-prompt { display: none; }
 @media (hover: none), (pointer: coarse) {
   .walk-prompt { display: flex; }
   .walk-help { display: none; }
-  .walk-touch-hint { display: inline; }
   .walk-key-hint { display: none; }
 }
 @media (max-height: 480px) {
@@ -54,10 +53,6 @@
 .still .walk-open { animation: none; }
 .room-night { opacity: 0; }
 .dark .room-night { opacity: 0.35; }
-@media (max-width: 480px) {
-  /* Room for the map beside it. */
-  .walk-title { scale: 0.76; transform-origin: 0 0; }
-}
 .walk-title { transition: translate 0.35s steps(7); }
 .walk[data-walked] .walk-title { translate: 0 -200px; }
 @media (orientation: landscape) {

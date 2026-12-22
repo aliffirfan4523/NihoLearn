@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import type { WalkHouse } from "@/components/street/walk/houses";
 import { Room } from "@/components/street/walk/Room";
+import { HousesPanel } from "@/components/street/walk/HousesPanel";
 import { roomSpots, streetSpots, type Spot } from "@/components/street/walk/spots";
 import { fillScreen, PlayScreen } from "@/components/street/walk/PlayScreen";
 import { Stage, type Did } from "@/components/street/walk/Stage";
@@ -15,7 +16,7 @@ import { DOOR_X, ROOM, ROOM_DEPTH, ROOM_VIEW } from "@/lib/street/rooms";
 import { DEPTH, GATE_X, houseX, STREET, VIEW } from "@/lib/street/street-map";
 
 /** The street Tama walks along, and the houses she goes into. Which house she is in lives in the address, so Back works. */
-export function Walk({ houses, start, title, sky, distance, street }: {
+export function Walk({ houses, start, title, sky, distance, street, list }: {
   houses: WalkHouse[];
   /** The house Tama starts next to. */
   start: string | null;
@@ -23,6 +24,8 @@ export function Walk({ houses, start, title, sky, distance, street }: {
   sky: ReactNode;
   distance: ReactNode;
   street: ReactNode;
+  /** Every house and the next lesson, for the panel. */
+  list: ReactNode;
 }) {
   const router = useRouter();
   const param = useSearchParams().get("house");
@@ -61,6 +64,7 @@ export function Walk({ houses, start, title, sky, distance, street }: {
   );
   const buttons = (
     <>
+        {!play && !house && <HousesPanel>{list}</HousesPanel>}
         {!learning && <CornerButton label="How to play" className={play ? "" : "walk-help"} onClick={() => { setStep(house ? LESSONS.indexOf("look") : 0); saveTutorial(false); }}>?</CornerButton>}
         {play && <CornerButton label="Leave the full screen" onClick={() => setPlay(false)}>{"\u00d7"}</CornerButton>}
     </>
@@ -95,7 +99,8 @@ export function Walk({ houses, start, title, sky, distance, street }: {
       spots={streetSpots(houses)}
       {...shared}
       label="Your street"
-      title={title}
+      // On a phone the map and the button need the room; the menu says where this is.
+      title={<div className="max-[480px]:sr-only">{title}</div>}
       sky={sky}
       distance={distance}
       world={street}

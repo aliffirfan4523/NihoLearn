@@ -7,7 +7,7 @@ import { MiniMap } from "@/components/street/walk/MiniMap";
 import type { Spot } from "@/components/street/walk/spots";
 import { PixelLayers } from "@/components/street/PixelLayers";
 import { tamaStep, WALKER_HEIGHT, WALKER_WIDTH, type TamaStep } from "@/lib/street/room-art";
-import { cameraX, groundAt, moveCat, placeCat, within, type Cat, type Ground } from "@/lib/street/walk";
+import { cameraX, moveCat, placeCat, within, type Cat, type Ground } from "@/lib/street/walk";
 
 const STEPS: TamaStep[] = ["stand", "step", "stride", "jump"];
 const CAT_SCALE = 0.86;
@@ -100,7 +100,7 @@ export function Stage({ ground, view, tallView, depth, startX, spots, act, arriv
       if (distanceLayer.current) distanceLayer.current.style.transform = `translate3d(${-camera * unit * DISTANCE}px, 0, 0)`;
       catBox.current!.style.transform = `translate3d(${(cat.x - CAT_WIDTH / 2) * unit}px, ${(cat.y - CAT_HEIGHT + 0.6) * unit}px, 0) scaleX(${cat.facing})`;
       catBox.current!.dataset.now = !cat.standing ? "jump" : cat.moving ? (Math.floor(now.travelled / 4) % 2 ? "step" : "stride") : "stand";
-      mapTama.current?.setAttribute("transform", `translate(${cat.x} ${cat.y})`);
+      mapTama.current?.setAttribute("transform", `translate(${Math.round(cat.x / 4) * 4} ${Math.round(cat.y / 4) * 4})`);
       placeNote(unit);
       return settled;
     }
@@ -163,6 +163,8 @@ export function Stage({ ground, view, tallView, depth, startX, spots, act, arriv
     };
 
     function keyDown(event: KeyboardEvent) {
+      // The list of houses is open.
+      if (document.querySelector("dialog[open]")) return;
       if (event.ctrlKey || event.metaKey || event.altKey) return;
       const on = event.target instanceof Element ? event.target : null;
       if (on?.closest("input, textarea, select, [contenteditable]")) return;
@@ -180,8 +182,6 @@ export function Stage({ ground, view, tallView, depth, startX, spots, act, arriv
       }
       const pad = KEYS[event.code];
       if (!pad || (event.code === "Space" && control)) return;
-      // On the ground the down arrow scrolls to the list of houses.
-      if (event.code === "ArrowDown" && now.cat.y >= groundAt(ground, now.cat.x) - 0.01) return;
       event.preventDefault();
       if (pad === "jump" || pad === "drop") {
         if (!event.repeat) now[pad] = true;
@@ -242,7 +242,7 @@ export function Stage({ ground, view, tallView, depth, startX, spots, act, arriv
 
   function tap(event: MouseEvent<HTMLDivElement>) {
     const now = walking.current;
-    if (!now || (event.target as Element).closest("a, button, [data-note], [data-tutorial], [data-controls], [data-corner]")) return;
+    if (!now || (event.target as Element).closest("a, button, [data-note], [data-tutorial], [data-controls], [data-corner], dialog")) return;
     const box = event.currentTarget.getBoundingClientRect();
     const layer = worldLayer.current!;
     const unit = layer.clientHeight / depth;

@@ -3,7 +3,7 @@ import { STREET } from "@/lib/street/street-map";
 import { signUp } from "../support/account";
 import { axeFailures } from "../support/axe";
 
-/** The note next to Tama. The list of houses further down has links with similar names. */
+/** The note next to Tama. The list of houses has links with similar names. */
 const note = (page: Page) => page.locator("[data-note]");
 
 /** Presses the map where something stands on the street, and waits until Tama is there. */
@@ -140,7 +140,18 @@ test("the keyboard tutorial follows what the learner does and shows once", async
 
 test("every house can be reached from the list", async ({ page }) => {
   await page.goto("/street");
-  await page.getByRole("link", { name: "Go in to the bath house" }).click();
+  await page.getByRole("button", { name: "Houses", exact: true }).click();
+  const panel = page.getByRole("dialog", { name: "All the houses" });
+  await expect(panel.getByRole("link", { name: "Write あ" })).toBeVisible();
+  expect(await axeFailures(page)).toEqual([]);
+  // Keys do not move Tama behind the panel.
+  await page.keyboard.press("ArrowUp");
+  await expect(page.getByTestId("tama")).toHaveAttribute("data-now", "stand");
+  await page.keyboard.press("Escape");
+  await expect(panel).toBeHidden();
+  await page.getByRole("button", { name: "Houses", exact: true }).click();
+  await panel.getByRole("link", { name: "Go in to the bath house" }).click();
+  await expect(panel).toBeHidden();
   await expect(page.getByRole("heading", { level: 1 })).toContainText("the bath house");
   await expect(note(page)).toBeInViewport();
   expect(await axeFailures(page)).toEqual([]);
@@ -175,6 +186,9 @@ test("the street fills the page, and a press on the map walks there", async ({ p
   expect(stage.x + stage.width).toBe(width);
   // Down to the bottom of the window, or to the menu on a phone. The chosen item stands a little above the menu.
   expect(Math.abs(stage.height - (isMobile ? menu.y : height))).toBeLessThan(12);
+
+  // And nothing below it.
+  expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight)).toBeLessThanOrEqual(0);
 
   await walkOnMap(page, 56);
   await expect(note(page)).toContainText("The path");
