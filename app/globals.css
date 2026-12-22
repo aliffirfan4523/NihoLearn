@@ -18,7 +18,7 @@
   --start: #FF7F5C;
   --on-start: #2A1C18;
   --mark: #B5203C;
-  --mark-text: #B5203C;
+  --mark-text: #8F1430;
   --guide: #D8C9FA;
   --stroke-right: #7657B8;
   --mark-soft: #FBE6EA;
@@ -158,6 +158,8 @@
   .board > li > a, .board > li:not(:has(> a)) { padding-inline: 16px; }
   .board > li > a { transition: background 120ms, padding 120ms; }
   .board > li > a:hover { background: var(--tint); padding-left: 22px; }
+  /* Dela Gothic One is loaded for Latin letters only. Japanese in a heading uses the heaviest Zen Kaku. */
+  .font-sign { font-weight: 900; font-synthesis: none; }
   /* Runs to both edges of the page. */
   .bleed { width: 100cqw; margin-inline: calc(50% - 50cqw); }
 }

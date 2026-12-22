@@ -69,7 +69,7 @@ test("falling words can be played, paused and lost", async ({ page }) => {
   const word = page.locator("main span[lang=ja]").first();
   await expect(word).toBeInViewport({ ratio: 1 });
   // Tama sits on the ground and leaves the sky free.
-  expect((await page.locator("main svg[viewBox='0 -1 14 11']").boundingBox())!.width).toBeLessThan(70);
+  expect((await page.locator("main svg[viewBox='-6 0 42 38']").boundingBox())!.width).toBeLessThan(80);
   await page.getByRole("button", { name: "Pause" }).click();
   await expect(page.getByText("Paused")).toBeVisible();
   await expect(page.getByRole("group", { name: /^Answer for/ }).getByRole("button").first()).toBeDisabled();

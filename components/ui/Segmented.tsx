@@ -14,15 +14,17 @@ export function SegmentedLinks({
   items,
   current,
   itemClassName,
+  className,
 }: {
   label: string;
   items: { label: string; href: string }[];
   itemClassName?: string;
+  className?: string;
   /** href of the page being shown. */
   current: string;
 }) {
   return (
-    <nav aria-label={label} className={GROUP}>
+    <nav aria-label={label} className={cn(GROUP, className)}>
       {items.map((item) => (
         <Link
           key={item.href}
