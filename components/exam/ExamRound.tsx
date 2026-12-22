@@ -11,7 +11,8 @@ import { Verdict } from "@/components/street/TamaAsks";
 import { ActionBar } from "@/components/ui/ActionBar";
 import { Button } from "@/components/ui/Button";
 import { ProgressBar } from "@/components/ui/ProgressBar";
-import type { ExamQuestion } from "@/lib/exam/types";
+import { markSeen } from "@/lib/exam/saved-test";
+import type { ExamQuestion, ExamSlug } from "@/lib/exam/types";
 import { useStudyTimer } from "@/lib/use-study-timer";
 
 export interface PracticeQuestion extends ExamQuestion {
@@ -24,7 +25,7 @@ export interface PracticeQuestion extends ExamQuestion {
 export const reviewLine = (q: ExamQuestion) => `${q.options[q.answer]}. ${q.why}`;
 
 /** Short practice: every answer is explained straight away. */
-export function ExamRound({ questions, activity, back }: { questions: PracticeQuestion[]; activity: string; back: Back }) {
+export function ExamRound({ questions, exam, userId, activity, back }: { questions: PracticeQuestion[]; exam: ExamSlug; userId: string; activity: string; back: Back }) {
   const [index, setIndex] = useState(0);
   const [picks, setPicks] = useState<number[]>([]);
   const minutes = useStudyTimer();
@@ -47,6 +48,7 @@ export function ExamRound({ questions, activity, back }: { questions: PracticeQu
   function pick(option: number) {
     const next = [...picks, option];
     setPicks(next);
+    markSeen(window.localStorage, userId, exam, [question.id]);
     if (next.length === questions.length) logPractice({ activity, minutes: minutes(), right: next.filter((p, i) => p === questions[i].answer).length, total: next.length });
   }
 

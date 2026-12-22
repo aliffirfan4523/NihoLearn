@@ -3,10 +3,10 @@ export type Part = "vocab" | "grammar" | "reading" | "listening";
 
 /** What a question asks for. Each belongs to one part. */
 export type QuestionType =
-  | "reading-word" | "writing" | "context" | "same" | "usage"
-  | "form" | "order" | "talk"
+  | "reading-word" | "writing" | "formation" | "context" | "same" | "usage"
+  | "form" | "order" | "cloze" | "talk"
   | "passage" | "notice"
-  | "task" | "point" | "say" | "reply";
+  | "task" | "point" | "gist" | "say" | "reply";
 
 export interface ScriptLine {
   /** Narrator, a woman or a man. */
@@ -35,13 +35,14 @@ export interface ExamQuestion {
   script?: ScriptLine[];
   /** The choices are only heard: the screen shows their numbers until it is answered. */
   heardOptions?: boolean;
+  /** Kept for the timed test, so short practice does not give it away. */
+  testOnly?: boolean;
 }
 
 export interface Section {
   name: string;
-  parts: Part[];
-  /** How many questions of each part the test takes. */
-  counts: Partial<Record<Part, number>>;
+  /** How many questions of each kind the test takes, in the order it asks them. */
+  counts: Partial<Record<QuestionType, number>>;
   /** Minutes for this section. Left out when the whole test shares one clock. */
   minutes?: number;
 }

@@ -1,4 +1,4 @@
-import { g, h, l, r, v } from "./build";
+import { c, g, h, l, r, v } from "./build";
 
 export const n4 = [
   v("reading-word", "駅の近くは家賃が高くて【不便】ではない。", "ふべん|ふびん|ぶべん|ふうべん", "便 is べん here, as in 便利, べんり. In 郵便, mail, it is びん.", "不便"),
@@ -58,4 +58,12 @@ export const n4 = [
   h("reply", "m:すみません、ここ、空いていますか。", "ええ、どうぞ。|いいえ、開けていません。|はい、空きました。", "He asks whether the seat is free, so you say please, go ahead."),
   h("reply", "f:お子さん、大きくなりましたね。", "ええ、もう小学生なんです。|ええ、大きい声ですね。|いいえ、小さくしてください。", "She says your child has grown, so you say how old the child is now."),
   h("reply", "m:レポート、もう出した？", "まだなんだ。今晩書くつもり。|うん、明日出すよ。|ううん、もう出したよ。", "Not yet, I will write it tonight. The other two contradict themselves."),
+
+  // Added later. New questions go at the end, see arrange().
+  ...c("私の部屋の窓から、大きな木が見えます。春になると、白い花が（1）。去年の秋、台風でその木の枝が折れて（2）。私は、もう花は見られないだろうと思いました。でも、近所のおじいさんが、折れた所をきれいに切って、毎日水を（3）。今年の春、花は前より少なかったですが、ちゃんと咲きました。おじいさんは「木は人が思う（4）強いんだよ」と笑っていました。", [
+    ["咲きます|咲かせます|咲いてあります|咲いておきます", "Flowers bloom by themselves: 咲く. 咲かせる is to make them bloom and takes を."],
+    ["しまいました|おきました|みました|あげました", "Something sad that cannot be undone: 〜てしまう."],
+    ["やっていました|もらっていました|くれられました|いただいていました", "Giving water to plants or animals is 水をやる."],
+    ["より|まで|なら|しか", "Stronger than people think: 〜より."],
+  ]),
 ];

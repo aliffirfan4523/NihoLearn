@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { EXAMS } from "@/lib/exam/exams";
 import { drawTest } from "@/lib/exam/paper";
-import { newTest, readTest, saveTest, startSection } from "@/lib/exam/saved-test";
+import { markSeen, newTest, readSeen, readTest, saveTest, startSection } from "@/lib/exam/saved-test";
 
 function memory(): Storage {
   const items = new Map<string, string>();
@@ -21,7 +21,7 @@ describe("a saved test", () => {
   });
 
   it("gives each JLPT section its own clock, and JFT-Basic one", () => {
-    expect(test.endsAt).toBe(10 * 60_000);
+    expect(test.endsAt).toBe(20 * 60_000);
     expect(startSection(EXAMS.jft, newTest(drawTest(EXAMS.jft), 0), 0).endsAt).toBe(60 * 60_000);
   });
 
@@ -33,6 +33,19 @@ describe("a saved test", () => {
     expect(readTest(storage, "a", exam)).toBeNull();
     saveTest(storage, "a", exam, { ...test, section: 9 });
     expect(readTest(storage, "a", exam)).toBeNull();
+  });
+});
+
+describe("questions already seen", () => {
+  it("are counted for each learner and exam, and damage is ignored", () => {
+    const storage = memory();
+    markSeen(storage, "a", "n5", ["x", "y"]);
+    markSeen(storage, "a", "n5", ["x"]);
+    expect(readSeen(storage, "a", "n5")).toEqual({ x: 2, y: 1 });
+    expect(readSeen(storage, "b", "n5")).toEqual({});
+    expect(readSeen(storage, "a", "n4")).toEqual({});
+    storage.setItem("exam-seen:a:n5", "{oops");
+    expect(readSeen(storage, "a", "n5")).toEqual({});
   });
 });
 

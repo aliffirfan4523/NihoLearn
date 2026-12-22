@@ -1,4 +1,4 @@
-import { g, h, l, r, v } from "./build";
+import { c, g, h, k, l, r, v } from "./build";
 
 export const n3 = [
   v("reading-word", "この商品は【評判】がいい。", "ひょうばん|へいばん|ひょうはん|ひょばん", "評 is ひょう and 判 becomes ばん here: reputation.", "評判"),
@@ -63,4 +63,15 @@ export const n3 = [
   h("reply", "m:お忙しいところ、すみません。", "いいえ、どうかなさいましたか。|はい、忙しくしてください。|いいえ、遠いところですよ。", "It is a polite way to interrupt. You answer by asking what you can do."),
   h("reply", "f:昨日の試合、惜しかったね。", "うん、あと一点だったのに。|うん、簡単に勝てたね。|うん、おいしかったね。", "惜しい means they nearly won. おいしかった only sounds similar."),
   h("reply", "m:明日の飲み会、来られそう？", "仕事次第かな。|うん、もう来たよ。|おいしそうだね。", "He asks whether you can come. It depends on work, 仕事次第."),
+
+  // Added later. New questions go at the end, see arrange().
+  ...c("駅前の古い喫茶店が、今月で店を閉める（1）。五十年も続いた店だ。私は学生のころ、試験の（2）ここで勉強した。コーヒー一杯で何時間もいたのに、店の人に嫌な顔をされたことは一度もなかった。昨日、久しぶりに行ってみると、店は客でいっぱいだった。みんな、閉まると聞いて来たのだろう。「いつもこんなに込んでいれば、閉め（3）すんだんですけどね」と主人は笑った。大切な場所は、なくなると（4）、その大切さに気がつく（5）。", [
+    ["ことになった|ことにした|つもりだ|ところだった", "It has been decided, and not by the writer: ことになった."],
+    ["たびに|うちに|かわりに|おかげで", "Every time there was an exam: 〜のたびに."],
+    ["なくて|なければ|ないと|なくなって", "〜なくてすむ is to get by without having to do something."],
+    ["知って初めて|知るまで|知っても|知らずに", "Only once you know it will be gone: 〜て初めて."],
+    ["ものだ|べきだ|はずだった|わけではない", "What people are generally like: 〜ものだ."],
+  ]),
+  k("店で、放送が流れています。", "f: 本日はご来店いただき、ありがとうございます。お客様にお知らせいたします。ただいま、三階の子ども服売り場で、青いシャツを着た三歳ぐらいの男の子をお預かりしております。お名前は、けんた君とおっしゃいます。お心当たりのお客様は、三階のカウンターまでお越しください。", "何のための放送ですか。", "子どもの家族を呼ぶため|子どもの服を売るため|忘れ物を知らせるため|三階の場所を教えるため", "A lost boy is waiting on the third floor, and they are looking for his family."),
+  k("会社で、女の人が話しています。", "f: 皆さん、机の上の植物に気がつきましたか。先月から、一人に一つずつ、小さな植物を置いてみたんです。水やりは各自でお願いしています。最初は面倒だという声もあったんですが、最近は「誰の葉が大きくなった」とか、部署の違う人同士で話しているのをよく見かけます。仕事の話しかしなかった人たちが、ですよ。", "女の人は、植物を置いてどうなったと言っていますか。", "社員同士がよく話すようになった|社員の仕事が速くなった|社員が植物に詳しくなった|社員が面倒だと言うようになった", "People from different sections now chat about their plants."),
 ];

@@ -10,7 +10,7 @@ import { ActionBar } from "@/components/ui/ActionBar";
 import { Button } from "@/components/ui/Button";
 import { countOf, minutesOf } from "@/lib/exam/about";
 import { drawTest, resultOf, sectionQuestions } from "@/lib/exam/paper";
-import { newTest, readTest, saveTest, startSection, type SavedTest } from "@/lib/exam/saved-test";
+import { markSeen, newTest, readSeen, readTest, saveTest, startSection, type SavedTest } from "@/lib/exam/saved-test";
 import type { Exam } from "@/lib/exam/types";
 
 /** A timed test. It is kept on this device, so a closed page can be opened again. The clock keeps running. */
@@ -30,6 +30,13 @@ export function ExamTest({ exam, userId }: { exam: Exam; userId: string }) {
     setNow(Date.now());
     saveTest(window.localStorage, userId, exam, next);
     setTest(next);
+  }
+
+  function start() {
+    const paper = drawTest(exam, readSeen(window.localStorage, userId, exam.slug));
+    markSeen(window.localStorage, userId, exam.slug, paper.flat());
+    resetPlays();
+    update(startSection(exam, newTest(paper)));
   }
 
   const running = test && test !== "none" && test.endsAt !== undefined && !test.done ? test : null;
@@ -69,7 +76,7 @@ export function ExamTest({ exam, userId }: { exam: Exam; userId: string }) {
     return (
       <StartPanel>
         <p className="text-lg font-bold">{countOf(exam)} questions in {minutesOf(exam)} minutes. No help until the end.</p>
-        <Button onClick={() => { resetPlays(); update(startSection(exam, newTest(drawTest(exam)))); }}>Start the test</Button>
+        <Button onClick={start}>Start the test</Button>
       </StartPanel>
     );
   }

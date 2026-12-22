@@ -55,7 +55,7 @@ export default function SourcesPage() {
       <section>
         <h2>Exam practice</h2>
         <p>
-          The exam questions and grammar lessons were written for NihoLearn. None are copied from past papers. The test times were checked in December 2026 in the{" "}
+          The exam questions and grammar lessons were written for NihoLearn. None are copied from past papers. The test times and the number of questions in each section were checked in December 2026 in the{" "}
           <Out href="https://sydney.jpf.go.jp/jpf/jpfmedia/JLPT_December_2026_Australia_Test_Guide.pdf">December 2026 JLPT guide</Out> of the Japan Foundation, on the{" "}
           <Out href="https://nat-test.jp/en/level.html">NAT-TEST</Out> site and on the <Out href="https://www.jpf.go.jp/jft-basic/e/about/index.html">JFT-Basic</Out> site.
         </p>

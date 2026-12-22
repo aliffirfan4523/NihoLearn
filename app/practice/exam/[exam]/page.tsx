@@ -24,7 +24,7 @@ export default async function ExamPracticePage({ params, searchParams }: Props) 
   return (
     <PracticeFrame art="quiz" title={`${exam.name} practice`} intro="Take your time. Every answer is explained." back={back}>
       <div className="playing:hidden"><SegmentedLinks label="Part of the test" items={exam.parts.map((p) => ({ label: p.name, href: link(p.part) }))} current={link(part)} /></div>
-      <ExamRound key={crypto.randomUUID()} questions={await getPractice(user.id, exam, part)} activity={`practise-${exam.slug}-${part}`} back={back} />
+      <ExamRound key={crypto.randomUUID()} questions={await getPractice(user.id, exam, part)} exam={exam.slug} userId={user.id} activity={`practise-${exam.slug}-${part}`} back={back} />
     </PracticeFrame>
   );
 }

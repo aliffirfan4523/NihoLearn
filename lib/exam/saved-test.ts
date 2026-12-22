@@ -1,4 +1,4 @@
-import { sectionQuestions, type Answers, type Paper } from "@/lib/exam/paper";
+import { sectionQuestions, type Answers, type Paper, type Seen } from "@/lib/exam/paper";
 import type { Exam } from "@/lib/exam/types";
 
 /** A test on this device, under way or finished. */
@@ -41,5 +41,27 @@ export function readTest(storage: Storage, userId: string, exam: Exam): SavedTes
     return whole ? test : null;
   } catch {
     return null;
+  }
+}
+
+const seenKey = (userId: string, exam: string) => `exam-seen:${userId}:${exam}`;
+
+/** Which questions this learner has had on this device, in tests and in short practice. */
+export function readSeen(storage: Storage, userId: string, exam: string): Seen {
+  try {
+    const seen: unknown = JSON.parse(storage.getItem(seenKey(userId, exam)) ?? "{}");
+    return seen && typeof seen === "object" ? (seen as Seen) : {};
+  } catch {
+    return {};
+  }
+}
+
+export function markSeen(storage: Storage, userId: string, exam: string, ids: string[]) {
+  const seen = { ...readSeen(storage, userId, exam) };
+  for (const id of ids) seen[id] = (seen[id] ?? 0) + 1;
+  try {
+    storage.setItem(seenKey(userId, exam), JSON.stringify(seen));
+  } catch {
+    // Full or blocked storage: a later test may repeat questions.
   }
 }

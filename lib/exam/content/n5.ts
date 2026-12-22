@@ -1,4 +1,4 @@
-import { g, h, l, r, v } from "./build";
+import { c, g, h, l, r, v } from "./build";
 
 export const n5 = [
   v("reading-word", "【毎朝】、パンを食べます。", "まいあさ|まいばん|まいにち|まえあさ", "毎 is まい, every, and 朝 is あさ, morning. まいばん is every evening and まいにち is every day.", "毎朝"),
@@ -51,4 +51,12 @@ export const n5 = [
   h("reply", "m:お国はどちらですか。", "マレーシアです。|あちらです。|きれいですよ。", "お国はどちら asks which country you are from."),
   h("reply", "f:いつ日本へ来ましたか。", "先週です。|飛行機で来ました。|友だちと来ました。", "いつ asks when. The others answer how and with whom."),
   h("reply", "m:コーヒー、もう一杯いかがですか。", "ありがとうございます。いただきます。|はい、どういたしまして。|いいえ、一杯です。", "It is an offer of more coffee, so you thank them and accept."),
+
+  // Added later. New questions go at the end, see arrange().
+  ...c("私は毎朝六時に起きます。まず、窓を（1）、外を見ます。天気がいい日は、公園を散歩します。公園には犬（2）います。白くて小さい犬です。名前はわかりませんが、私はとても好きです。家に帰って（3）、朝ご飯を食べます。ご飯のあとは、コーヒーを飲み（4）新聞を読みます。", [
+    ["開けて|開ける|開けた|開け", "One action after another is joined with the て-form."],
+    ["が|を|で|へ", "〜に〜がいます: there is a dog in the park."],
+    ["から|まで|より|など", "帰ってから: after going home."],
+    ["ながら|ましょう|たい|ません", "飲みながら: reading the paper while drinking coffee."],
+  ]),
 ];

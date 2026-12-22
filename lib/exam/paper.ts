@@ -5,12 +5,21 @@ import { shuffle } from "@/lib/practice/steps";
 export type Paper = string[][];
 export type Answers = Record<string, number>;
 
-/** Picks the questions of a test. They stay in the order they were written, so a text keeps its questions together. */
-export function drawTest(exam: Exam, random = Math.random): Paper {
+/** How often this learner has had each question, by id. */
+export type Seen = Record<string, number>;
+
+/**
+ * Picks the questions of a test, kind by kind. Questions the learner has had least often come first, so a second test
+ * repeats as few as possible. A text keeps its questions together, except the last one picked when not all of them fit.
+ */
+export function drawTest(exam: Exam, seen: Seen = {}, random = Math.random): Paper {
   return exam.sections.map((section) =>
-    section.parts.flatMap((part) => {
-      const all = exam.questions.filter((q) => q.part === part);
-      const picked = new Set(shuffle(all, random).slice(0, section.counts[part]));
+    Object.entries(section.counts).flatMap(([type, count]) => {
+      const all = exam.questions.filter((q) => q.type === type);
+      const groups = new Map<string, ExamQuestion[]>();
+      for (const q of all) groups.set(q.passage ?? q.id, [...(groups.get(q.passage ?? q.id) ?? []), q]);
+      const times = (group: ExamQuestion[]) => Math.max(...group.map((q) => seen[q.id] ?? 0));
+      const picked = new Set(shuffle([...groups.values()], random).sort((a, b) => times(a) - times(b)).flat().slice(0, count));
       return all.filter((q) => picked.has(q)).map((q) => q.id);
     }),
   );

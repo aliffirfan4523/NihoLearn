@@ -24,7 +24,7 @@ export default async function ExamPage({ searchParams }: { searchParams: Promise
 
   const modes: Mode[] = exam.parts.map(({ part, name }) => ({
     name,
-    detail: `${Math.min(10, exam.questions.filter((q) => q.part === part).length)} questions, each explained`,
+    detail: `${Math.min(10, exam.questions.filter((q) => q.part === part && !q.testOnly).length)} questions, each explained`,
     href: `/practice/exam/${exam.slug}?part=${part}`,
     art: ART[part],
   }));
@@ -39,7 +39,7 @@ export default async function ExamPage({ searchParams }: { searchParams: Promise
         <SegmentedLinks label="Which exam" items={EXAM_SLUGS.map((slug) => ({ label: slug === "jft" ? "JFT-Basic" : slug.toUpperCase(), href: link(slug) }))} current={link(exam.slug)} />
         <p>
           {jlpt
-            ? "This is a half-length test, with half the time of the real sections. "
+            ? "This is a full-length test, with the times of the real sections. "
             : "JFT-Basic is a test of everyday Japanese for people who live and work in Japan. This one has 48 questions and the real 60 minutes. "}
           {last && <strong>Last time you had {last.right} of {last.total} right.</strong>}
         </p>
