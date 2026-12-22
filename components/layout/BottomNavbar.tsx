@@ -26,8 +26,7 @@ export function BottomNavbar() {
   const isProgress = pathname.startsWith("/progress") || pathname.startsWith("/stats");
   const isMore =
     pathname.startsWith("/sessions") ||
-    pathname.startsWith("/profile") ||
-    pathname.startsWith("/data");
+    pathname.startsWith("/profile");
 
   const navItems = [
     {
@@ -164,22 +163,6 @@ export function BottomNavbar() {
                     <div>
                       <div className="font-semibold text-[#1A1A1A] dark:text-[#F0F4F8]">Study Sessions</div>
                       <div className="text-xs text-[#6B6B6B] dark:text-[#A0A0A0]">Practice timer & study log history</div>
-                    </div>
-                  </div>
-                  <ChevronRight size={18} aria-hidden="true" className="text-[#6B6B6B] dark:text-[#A0A0A0]" />
-                </Link>
-
-                <Link
-                  href="/data"
-                  prefetch={true}
-                  onClick={() => setMoreOpen(false)}
-                  className="flex items-center justify-between rounded-2xl p-3.5 transition hover:bg-black/5 dark:hover:bg-white/5"
-                >
-                  <div className="flex items-center gap-3">
-                    <span aria-hidden="true" className="w-6 text-center font-serif text-lg font-bold text-[#1A1A1A] dark:text-[#F0F4F8]">集</span>
-                    <div>
-                      <div className="font-semibold text-[#1A1A1A] dark:text-[#F0F4F8]">Data Editor</div>
-                      <div className="text-xs text-[#6B6B6B] dark:text-[#A0A0A0]">Edit Kana & JLPT learning data</div>
                     </div>
                   </div>
                   <ChevronRight size={18} aria-hidden="true" className="text-[#6B6B6B] dark:text-[#A0A0A0]" />
