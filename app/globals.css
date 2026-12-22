@@ -110,8 +110,8 @@
   --color-gold: var(--gold);
   --color-pink: var(--pink);
   --color-edge: var(--edge);
-  --font-sign: "Dela Gothic One", "Zen Kaku Gothic New", sans-serif;
-  --font-sans: "Zen Kaku Gothic New", "Hiragino Sans", "Noto Sans JP", Meiryo, system-ui, sans-serif;
+  --font-sign: "Dela Gothic One", "Zen Kaku Latin", "Zen Kaku Gothic New", sans-serif;
+  --font-sans: "Zen Kaku Latin", "Zen Kaku Gothic New", "Hiragino Sans", "Noto Sans JP", Meiryo, system-ui, sans-serif;
   --font-kana: "Klee One", "Zen Kaku Gothic New", cursive;
 }
 

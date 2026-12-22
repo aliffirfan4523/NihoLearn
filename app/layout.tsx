@@ -2,11 +2,8 @@ import type { Metadata } from "next";
 import { AppShell } from "@/components/layout/AppShell";
 import { isSignedIn } from "@/lib/auth";
 import { SpeedInsights } from "@vercel/speed-insights/next";
-import "@fontsource/zen-kaku-gothic-new/500.css";
-import "@fontsource/zen-kaku-gothic-new/700.css";
-import "@fontsource/zen-kaku-gothic-new/900.css";
-import "@fontsource/klee-one/600.css";
 import "@fontsource/dela-gothic-one/latin-400.css";
+import "./latin-fonts.css";
 import "./globals.css";
 
 export const metadata: Metadata = {
