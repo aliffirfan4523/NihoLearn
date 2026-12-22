@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { NothingDue } from "@/components/lesson/NothingDue";
 import { BigTama } from "@/components/street/BigTama";
+import { MovementNote } from "@/components/street/MovementNote";
 import { ShopDrawing } from "@/components/street/ShopDrawing";
 import { TownScene } from "@/components/street/TownScene";
 import { SyncAnswers } from "@/components/today/SyncAnswers";
@@ -42,6 +43,7 @@ export async function Today({ user }: { user: AuthedUser }) {
           </div>
         )}
       </div>
+      <MovementNote />
       <NextShop street={street} />
       <div className="grid gap-x-9 gap-y-10 lg:grid-cols-2">
         <Week week={data.week} />

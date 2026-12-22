@@ -12,6 +12,7 @@ export function AppShell({ children, signedIn }: { children: ReactNode; signedIn
   const pathname = usePathname();
   useTimezoneCookie();
   useNightMode();
+  useMovement();
   useRomajiSetting();
 
   if (!signedIn || isFullScreen(pathname)) return (
@@ -60,6 +61,21 @@ function useNightMode() {
     device.addEventListener("change", apply);
     return () => device.removeEventListener("change", apply);
   }, [appearance]);
+}
+
+function useMovement() {
+  const movement = useStore((state) => state.movement);
+  useEffect(() => {
+    const device = matchMedia("(prefers-reduced-motion: reduce)");
+    const apply = () => {
+      const ask = movement === "auto" && device.matches;
+      document.documentElement.classList.toggle("still", ask || movement === "off");
+      document.documentElement.toggleAttribute("data-ask-movement", ask);
+    };
+    apply();
+    device.addEventListener("change", apply);
+    return () => device.removeEventListener("change", apply);
+  }, [movement]);
 }
 
 function useRomajiSetting() {

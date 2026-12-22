@@ -12,8 +12,6 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .showMe {
-    animation: none;
-  }
+:global(.still) .showMe {
+  animation: none;
 }
