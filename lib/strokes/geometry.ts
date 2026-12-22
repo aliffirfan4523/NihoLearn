@@ -15,12 +15,13 @@ export const centroid = (points: Point[]): Point => [
   points.reduce((sum, [, y]) => sum + y, 0) / points.length,
 ];
 
-/** Follows an SVG path made of M, C and c, which is all the kana data uses. */
+/** Follows an SVG path made of M, C, c, S and s, which is all KanjiVG uses here. */
 export function pathToPoints(d: string): Point[] {
   const tokens = d.match(/[A-Za-z]|-?(?:\d+\.?\d*|\.\d+)/g) ?? [];
   const points: Point[] = [];
   let command = "";
   let here: Point = [0, 0];
+  let lastBend: Point | null = null;
   let i = 0;
   const take = (): Point => [Number(tokens[i++]), Number(tokens[i++])];
   while (i < tokens.length) {
@@ -28,9 +29,16 @@ export function pathToPoints(d: string): Point[] {
     if (command === "M") {
       here = take();
       points.push(here);
-    } else if (command === "C" || command === "c") {
-      const origin: Point = command === "c" ? here : [0, 0];
-      const [a, b, end] = [take(), take(), take()].map(([x, y]): Point => [x + origin[0], y + origin[1]]);
+    } else if (/[CcSs]/.test(command)) {
+      const origin: Point = /[cs]/.test(command) ? here : [0, 0];
+      const next = (): Point => {
+        const [x, y] = take();
+        return [x + origin[0], y + origin[1]];
+      };
+      const mirrored: Point = lastBend ? [2 * here[0] - lastBend[0], 2 * here[1] - lastBend[1]] : here;
+      const a = /[Ss]/.test(command) ? mirrored : next();
+      const b = next();
+      const end = next();
       for (let step = 1; step < STEPS_PER_CURVE; step++) {
         const t = step / STEPS_PER_CURVE;
         const u = 1 - t;
@@ -40,6 +48,7 @@ export function pathToPoints(d: string): Point[] {
       }
       points.push(end);
       here = end;
+      lastBend = b;
     } else {
       throw new Error(`Unsupported path command ${command}`);
     }

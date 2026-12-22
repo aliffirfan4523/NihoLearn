@@ -9,6 +9,7 @@ import { requireUser } from "@/lib/auth";
 import { kanaMnemonicMap } from "@/lib/data/kana-mnemonics";
 import { prisma } from "@/lib/db";
 import { getStatusLookup } from "@/lib/learn/server";
+import { tidyHint, tidyMeaning } from "@/lib/reviews/server";
 import { STATUS_LABEL } from "@/lib/learn/status";
 import { canTrace, kanaPaths } from "@/lib/strokes";
 
@@ -39,7 +40,7 @@ export default async function LetterPage({ params }: Props) {
           ) : (
             <div className="grid grid-cols-2">
               {parts.map((part, i) => (
-                <KanaSquare key={part} character={part} className={i > 0 ? "-ml-[1.5px] w-[calc(100%+1.5px)]" : undefined} />
+                <KanaSquare key={part} character={part} className={i > 0 ? "border-l-0" : undefined} />
               ))}
             </div>
           )}
@@ -66,7 +67,7 @@ export default async function LetterPage({ params }: Props) {
             <>
               <section className="flex flex-col gap-1.5">
                 <h2 className="text-xl font-bold">Remember it</h2>
-                <p className="text-[17px] leading-relaxed">{example.mnemonic}</p>
+                <p className="text-[17px] leading-relaxed">{tidyHint(example.mnemonic)}</p>
               </section>
               <section className="flex flex-col gap-1.5">
                 <h2 className="text-xl font-bold">You will see it in</h2>
@@ -77,7 +78,7 @@ export default async function LetterPage({ params }: Props) {
                         {word.word}
                       </span>
                       <span className="flex-1 text-[17px]">
-                        <strong>{word.wordRomaji}</strong> <span className="text-muted">{word.meaning}</span>
+                        <strong>{word.wordRomaji}</strong> <span className="text-muted">{tidyMeaning(word.meaning).toLowerCase()}</span>
                       </span>
                       <SoundButton small text={word.word} />
                     </li>
@@ -96,7 +97,7 @@ export default async function LetterPage({ params }: Props) {
                 </div>
               ) : (
                 <p key={part}>
-                  The small <span lang="ja">{part}</span> is written like the full-size letter, half as tall.
+                  The small <span lang="ja">{part}</span> is written like the full-size letter, only smaller.
                 </p>
               ),
             )}

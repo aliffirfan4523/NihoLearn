@@ -2,8 +2,7 @@
 
 import { useRef, useState, type PointerEvent } from "react";
 import { cn } from "@/lib/utils";
-import { inkToPath, kanaPaths, type Point, type TraceMode, type TraceResult } from "@/lib/strokes";
-import { referenceStrokes } from "@/lib/strokes/judge";
+import { inkToPath, type Point, type TraceMode, type TraceResult } from "@/lib/strokes";
 import { addStroke, isGuided, showStroke, startSession, toResult } from "@/lib/strokes/session";
 import styles from "./TraceSquare.module.css";
 
@@ -14,6 +13,8 @@ type Props = {
   /** "trace" shows a pale guide; "memory" is a blank square. */
   mode?: TraceMode;
   romaji?: string;
+  /** For anything but kana: KanjiVG paths in writing order, in a 109 x 109 box. */
+  strokes?: string[];
   /** Called once each time the letter is finished. */
   onComplete?: (result: TraceResult) => void;
 };
@@ -22,20 +23,19 @@ type Props = {
  * A square to write one kana in, checked stroke by stroke.
  * To move to another letter or mode, change the `key`.
  */
-export function TraceSquare({ character, mode = "trace", romaji, onComplete }: Props) {
-  const [session, setSession] = useState(() => startSession(character, mode, romaji));
+export function TraceSquare({ character, mode = "trace", romaji, strokes, onComplete }: Props) {
+  const [session, setSession] = useState(() => startSession(character, mode, romaji, strokes));
   /** The stroke under the pen, or the wrong one just drawn. */
   const [live, setLive] = useState<Point[]>([]);
   const [drawing, setDrawing] = useState(false);
   const [showing, setShowing] = useState(0);
   const pen = useRef<{ id: number; points: Point[] } | null>(null);
 
-  const paths = kanaPaths[character];
-  const { index, status, message, ink } = session;
+  const { index, status, message, ink, paths, references } = session;
   const done = status === "done";
   const guided = isGuided(session) && !done;
   const wrongWay = status === "mistake" && guided && session.mistakes.at(-1)?.kind === "direction";
-  const start = done ? null : referenceStrokes(character)[index][0];
+  const start = done ? null : references[index][0];
 
   function pointsFrom(event: PointerEvent<SVGSVGElement>): Point[] {
     const box = event.currentTarget.getBoundingClientRect();
@@ -87,7 +87,7 @@ export function TraceSquare({ character, mode = "trace", romaji, onComplete }: P
   }
 
   function startAgain() {
-    setSession(startSession(character, mode, romaji));
+    setSession(startSession(character, mode, romaji, strokes));
     setLive([]);
     setShowing(0);
   }
@@ -140,7 +140,7 @@ export function TraceSquare({ character, mode = "trace", romaji, onComplete }: P
           {guided && start && (
             <circle cx={start[0]} cy={start[1]} r={3.8} className="fill-start stroke-on-start" strokeWidth={0.9} />
           )}
-          {wrongWay && <DirectionArrow stroke={referenceStrokes(character)[index]} />}
+          {wrongWay && <DirectionArrow stroke={references[index]} />}
 
           {live.length > 0 && (
             <path

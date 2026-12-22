@@ -1,4 +1,4 @@
-import { StatusTile } from "@/components/learn/StatusTile";
+import { StatusTextTile, StatusTile } from "@/components/learn/StatusTile";
 import type { LearnStatus } from "@/lib/learn/status";
 
 export interface ChartLetter {
@@ -38,8 +38,9 @@ export function KanaChart({ title, rows, letters, glides = false }: { title: str
               // ん has no vowel. It sits in the empty middle of the w row.
               const letter = inRow.find((l) => l !== n && l.romaji.endsWith(vowel)) ?? (vowel === "u" ? n : undefined);
               if (!letter) return <span key={vowel} />;
+              const Tile = glides ? StatusTextTile : StatusTile;
               return (
-                <StatusTile
+                <Tile
                   key={vowel}
                   character={letter.character}
                   name={letter.romaji}

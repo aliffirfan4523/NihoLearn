@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/db";
-import { getTimezoneOffset } from "@/lib/timezone";
+import { learnerClock } from "@/lib/reviews/server";
 import { learnStatus, type LearnStatus, type Marked } from "@/lib/learn/status";
 
 export type LearnKind = "kana" | "kanji" | "word";
@@ -22,7 +22,7 @@ export async function getStatusLookup(userId: string, kind: LearnKind): Promise<
 
 /** On how many different days, in the learner's time zone, each item was recalled correctly. */
 async function getDaysRecalled(userId: string, kind: LearnKind): Promise<Map<string, number>> {
-  const offset = await getTimezoneOffset();
+  const { offset } = await learnerClock();
   const rows = await prisma.$queryRaw<{ itemId: string; days: number }[]>`
     SELECT "itemId", count(DISTINCT ("createdAt" - make_interval(mins => ${offset}::int))::date)::int AS days
     FROM "Answer"
