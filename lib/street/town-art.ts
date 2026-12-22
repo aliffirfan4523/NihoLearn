@@ -106,6 +106,27 @@ export const trafficLight = () =>
     [BLUE, DARK_GOLD, RED].forEach((c, i) => g.rect(7 + i * 4, 5, 2, 2, c));
   });
 
+/** Five roofs, far away behind the kanji town. */
+export const pagoda = () =>
+  picture("pagoda", 26, 38, (g) => {
+    g.rect(12, 0, 2, 5, DARK_GOLD);
+    for (let i = 0; i < 5; i++) {
+      const wide = 12 + i * 3 - (i % 2);
+      g.rect(13 - Math.floor(wide / 2), 5 + i * 6, wide, 2, DARK_WISTERIA).rect(12 - Math.floor(wide / 2), 6 + i * 6, wide + 2, 1, DARK_WISTERIA).rect(16 - Math.floor(wide / 2), 7 + i * 6, wide - 6, 4, i % 2 ? RED : DARK_CORAL);
+    }
+    g.rect(3, 35, 20, 3, DARK_STONE);
+  });
+
+export const stoneLantern = () =>
+  picture("stone-lantern", 10, 17, (g) => {
+    g.rect(4, 1, 2, 2, STONE).rect(2, 3, 6, 2, STONE).rect(1, 5, 8, 1, STONE).rect(3, 6, 4, 4, STONE).rect(2, 10, 6, 1, STONE).rect(4, 11, 2, 4, STONE).rect(2, 15, 6, 2, STONE).outline(INK).rect(4, 7, 2, 2, GOLD).rect(5, 11, 1, 4, DARK_STONE);
+  });
+
+export const streetLamp = () =>
+  picture("street-lamp", 10, 30, (g) => {
+    g.rect(4, 6, 2, 22, DARK_STONE).rect(3, 28, 4, 2, INK).rect(2, 1, 6, 5, GOLD).outline(INK).rect(4, 2, 2, 3, WHITE).rect(3, 14, 4, 4, CORAL);
+  });
+
 /** The boss's long black car. */
 export const bossCar = () =>
   picture("boss-car", 44, 15, (g) => {

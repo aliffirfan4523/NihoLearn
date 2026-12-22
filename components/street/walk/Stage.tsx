@@ -9,6 +9,7 @@ import type { Spot } from "@/components/street/walk/spots";
 import { PixelLayers } from "@/components/street/PixelLayers";
 import { tamaStep, WALKER_HEIGHT, WALKER_WIDTH, type TamaStep } from "@/lib/street/room-art";
 import type { Picture } from "@/lib/street/scenery";
+import type { AreaId } from "@/lib/street/shops";
 import { cameraX, moveCat, placeCat, within, type Cat, type Ground } from "@/lib/street/walk";
 
 const STEPS: TamaStep[] = ["stand", "step", "stride", "jump"];
@@ -65,7 +66,7 @@ export function Stage({ ground, view, tallView, depth, startX, spots, act, arriv
   /** What Tama has on, drawn over her. */
   worn: Picture | null;
   /** Which map belongs here. */
-  area: "street" | "town";
+  area: AreaId;
   /** Under the map. */
   purse: ReactNode;
   /** The second thing to do at a spot. */
@@ -91,7 +92,7 @@ export function Stage({ ground, view, tallView, depth, startX, spots, act, arriv
 
   const reached = useEffectEvent((spot: Spot) => {
     // A tap on a house goes in. Leaving the street for another page takes a press on the button.
-    if (spot.go !== undefined || spot.say) act(spot);
+    if (spot.go !== undefined || spot.say || spot.deed?.kind === "train") act(spot);
   });
   const nearest = useEffectEvent((x: number) => within(spots, x));
   const tell = useEffectEvent(did);
@@ -379,6 +380,7 @@ function Note({ spot, act, more, ref }: { spot: Spot; more: () => void; /** Left
       <div>
         <p className="text-[17px] leading-snug font-black">
           {spot.japanese && <span lang="ja" className="block font-kana text-[28px] leading-tight font-semibold">{spot.japanese}</span>}
+          {spot.kana && <span lang="ja" className="walk-kana block font-kana text-[16px] leading-tight font-semibold">{spot.kana}</span>}
           {spot.romaji && <span data-romaji>{spot.romaji}{/[!?]$/.test(spot.romaji) ? " " : ", "}</span>}
           {spot.text}
           {spot.level !== undefined && <span className="ml-2 inline-block align-middle"><Hearts level={spot.level} /></span>}

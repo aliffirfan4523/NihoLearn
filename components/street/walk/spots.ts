@@ -6,10 +6,12 @@ import { HOSTS } from "@/lib/street/neighbours";
 import { askable, askFor, findThing, lettersBefore, nextWant, PEOPLE, type PersonId } from "@/lib/street/people";
 import { PERSON_HEIGHT, type LookId } from "@/lib/street/people-art";
 import { thingArt } from "@/lib/street/room-art";
-import { BOARD_TOP, BOARD_X, BOOK_X, DOOR_X, FLOOR, HOST_X, ROOM_THINGS, thingFoot, THINGS_X } from "@/lib/street/rooms";
+import { BOARD_TOP, BOARD_X, BOOK_X, DOOR_X, FLOOR, HOST_X, lettersIn, readingOf, ROOM_THINGS, thingFoot, THINGS_X } from "@/lib/street/rooms";
 import { dayOf, didToday, gaveToday, isAngry, isFriend, levelOf, priceFor, PRICE_PAY, type Gain, type Level, type TownSave } from "@/lib/street/save";
 import { GIFTS, GOODS, type GoodId } from "@/lib/street/goods";
-import { GATE_X, HOUSES, STALL_X, STATION_X, STREET } from "@/lib/street/street-map";
+import { addressOf } from "@/lib/street/line";
+import type { StreetId } from "@/lib/street/shops";
+import { GATE_X, MAPS, STALL_X, STREET } from "@/lib/street/street-map";
 import { OUTSIDE, PLACES, TOWN, TOWN_STATION_X, type Place } from "@/lib/street/town";
 import { building, fixtureArt, goodArt } from "@/lib/street/town-art";
 import { helloOf, TOWNSFOLK, type TownspersonId } from "@/lib/street/townsfolk";
@@ -25,6 +27,8 @@ export interface Spot {
   top: number;
   foot: number;
   japanese?: string;
+  /** The same in kana, when there is kanji in it. */
+  kana?: string;
   romaji?: string;
   text: string;
   detail?: string;
@@ -50,7 +54,8 @@ export type Deed =
   | { kind: "thanked" }
   | { kind: "game" }
   | { kind: "talk"; who: TownspersonId }
-  | { kind: "buy"; good: GoodId };
+  | { kind: "buy"; good: GoodId }
+  | { kind: "train" };
 
 /** What someone says once Tama has brought them something. */
 export interface Answered { who: PersonId; asked: string; given: string; gain: Gain | null }
@@ -61,30 +66,43 @@ export const about = (save: TownSave, who: LookId): Pick<Spot, "level" | "more">
   more: GIFTS.some((id) => save.bag[id]) && !gaveToday(save, who, dayOf()) ? who : undefined,
 });
 
-const station = (x: number, foot: number, text: string, detail: string, go: string): Spot => ({
-  id: "station", x, reach: 17, top: foot - building("station").picture.height, foot, japanese: "えき", romaji: "eki", text, detail, action: "Take the train", go,
+const station = (x: number, foot: number): Spot => ({
+  id: "station", x, reach: 17, top: foot - building("station").picture.height, foot, japanese: "えき", romaji: "eki", text: "station", detail: "The train stops at four places.", action: "Take the train", deed: { kind: "train" },
 });
 
-export function streetSpots(houses: WalkHouse[]): Spot[] {
+const BOARDS = {
+  katakana: { text: "The katakana board", detail: "Every katakana letter in one table.", action: "Read it", href: "/kana/katakana" },
+  kanji: { text: "The kanji board", detail: "Every N5 kanji in one list.", action: "Read it", href: "/n5/kanji" },
+};
+
+/** What stands on a street: its houses, its station and what is at its ends. */
+export function streetSpots(street: StreetId, houses: WalkHouse[]): Spot[] {
+  const { houses: places, ground, stationX, boardX } = MAPS[street];
   const gateFoot = groundAt(STREET, GATE_X);
   const stallFoot = groundAt(STREET, STALL_X);
+  const doors = houses.map((house): Spot => {
+    const { x, y } = places.find((h) => h.id === house.id)!;
+    return { id: house.id, x, reach: 13, top: y - 27, foot: y, japanese: house.sign, kana: house.reading, romaji: house.romaji === house.meaning ? undefined : house.romaji, text: house.meaning, detail: house.status, action: "Go in", go: `/street?house=${house.id}` };
+  });
+  const train = station(stationX, groundAt(ground, stationX));
+  if (street !== "street") {
+    const foot = groundAt(ground, boardX!);
+    return [train, { id: "board", x: boardX!, reach: 15, top: foot - 27, foot, ...BOARDS[street] }, ...doors];
+  }
   return [
     { id: "gate", x: GATE_X, reach: 15, top: gateFoot - 29, foot: gateFoot, text: "The path", detail: "All 24 stages, in order.", action: "Open the path", href: "/path" },
-    ...houses.map((house): Spot => {
-      const { x, y } = HOUSES.find((h) => h.id === house.id)!;
-      return { id: house.id, x, reach: 13, top: y - 27, foot: y, japanese: house.sign, romaji: house.romaji === house.meaning ? undefined : house.romaji, text: house.meaning, detail: house.status, action: "Go in", go: `/street?house=${house.id}` };
-    }),
+    ...doors,
     { id: "stall", x: STALL_X, reach: 16, top: stallFoot - 30, foot: stallFoot, text: "The games stall", detail: "Play with what you know.", action: "Play a game", href: "/practice" },
-    station(STATION_X, groundAt(STREET, STATION_X), "station", "One stop to the town.", "/street?at=town"),
+    train,
   ];
 }
 
-/** Everyone on the street. With a job on, only the person it is for has something to say about it. */
-export function peopleSpots(houses: WalkHouse[], { done, now }: Jobs, answered: Answered | null, save: TownSave): Spot[] {
+/** Everyone on one street. With a job on, only the person it is for has something to say about it. */
+export function peopleSpots(street: StreetId, houses: WalkHouse[], { done, now }: Jobs, answered: Answered | null, save: TownSave): Spot[] {
   const words = askable(houses);
-  return PEOPLE.map((person): Spot => {
+  return PEOPLE.filter((person) => person.street === street).map((person): Spot => {
     const { id, name, x } = person;
-    const foot = groundAt(STREET, x);
+    const foot = groundAt(MAPS[street].ground, x);
     const at = { id, x, reach: 8, top: foot - PERSON_HEIGHT - 11, foot, ...about(save, id) };
     // Hands are full with a job on.
     if (now) at.more = undefined;
@@ -104,8 +122,8 @@ export function peopleSpots(houses: WalkHouse[], { done, now }: Jobs, answered: 
     if (now) return { ...hello, detail: "You have a job to finish first." };
     const word = nextWant(person, words, done);
     if (!word) return { ...hello, detail: `Write ${lettersBefore(person)} from memory, then come back for a job.` };
-    const { japanese, romaji } = askFor(findThing(word)!.thing, friend);
-    return { ...at, japanese, romaji, text: `says ${name}`, detail: `Can you find it in ${findThing(word)!.place}?`, action: "Yes", deed: { kind: "ask", who: id, word } };
+    const { japanese, kana, romaji } = askFor(findThing(word)!.thing, friend);
+    return { ...at, japanese, kana, romaji, text: `says ${name}`, detail: `Can you find it in ${findThing(word)!.place}?`, action: "Yes", deed: { kind: "ask", who: id, word } };
   });
 }
 
@@ -123,7 +141,7 @@ function townsperson(id: TownspersonId, x: number, foot: number, reach: number, 
 
 export function townSpots(save: TownSave): Spot[] {
   return [
-    station(TOWN_STATION_X, groundAt(TOWN, TOWN_STATION_X), "station", "One stop back to your street.", "/street"),
+    station(TOWN_STATION_X, groundAt(TOWN, TOWN_STATION_X)),
     ...PLACES.map(({ id, x, sign, romaji, meaning, detail }): Spot => {
       const foot = groundAt(TOWN, x);
       const { width, height } = building(id).picture;
@@ -158,11 +176,11 @@ export function roomSpots(house: WalkHouse, job: Job | null, save: TownSave): Sp
   const host = HOSTS[house.id];
   const missing = house.letters.filter((l) => !l.written).map((l) => l.character);
   return [
-    { id: "door", x: DOOR_X, reach: 12, top: FLOOR - 26, foot: FLOOR, text: "The door", action: "Go outside", go: "/street" },
+    { id: "door", x: DOOR_X, reach: 12, top: FLOOR - 26, foot: FLOOR, text: "The door", action: "Go outside", go: addressOf(house.street) },
     {
       id: "board", x: BOARD_X, reach: 17, top: BOARD_TOP, foot: FLOOR,
-      text: missing.length === 0 ? "You can write this row" : `${house.letters.length - missing.length} of ${house.letters.length} letters written`,
-      detail: missing.length === 0 ? "Practise it again any time." : "Write the pale ones from memory.",
+      text: missing.length === 0 ? (house.street === "kanji" ? "You can write these kanji" : "You can write this row") : `${house.letters.length - missing.length} of ${house.letters.length} ${house.street === "kanji" ? "kanji" : "letters"} written`,
+      detail: missing.length === 0 ? "Practise again any time." : "Write the pale ones from memory.",
       action: missing.length === 0 ? "Practise" : `Write ${missing[0]}`,
       href: house.lessonHref,
     },
@@ -173,13 +191,15 @@ export function roomSpots(house: WalkHouse, job: Job | null, save: TownSave): Sp
       if (job) {
         const take = { ...at, text: thing.meaning, action: "Take it", deed: { kind: "take", word: thing.word } as const };
         // A word the learner can write is asked for by its meaning. A new one is found by its letters.
-        return house.known.includes(thing.word) ? take : { ...take, japanese: thing.word, romaji: thing.romaji };
+        return house.known.includes(thing.word) ? take : { ...take, japanese: thing.word, kana: thing.reading, romaji: thing.romaji };
       }
-      if (house.known.includes(thing.word)) return { ...at, japanese: thing.word, romaji: thing.romaji, text: thing.meaning, action: "Listen", say: thing.word };
-      return { ...at, text: "What could this be?", detail: `Learn to write ${[...new Set(thing.word)].join("")} and it gets its colours.`, action: "Learn the letters", href: house.lessonHref };
+      if (house.known.includes(thing.word)) return { ...at, japanese: thing.word, kana: thing.reading, romaji: thing.romaji, text: thing.meaning, action: "Listen", say: readingOf(thing) };
+      return { ...at, text: "What could this be?", detail: `Learn to write ${lettersIn(thing.word).join("")} and it gets its colours.`, action: house.street === "kanji" ? "Learn the kanji" : "Learn the letters", href: house.lessonHref };
     }),
     ...(house.storyHref ? [{ id: "story", x: BOOK_X, reach: 11, top: FLOOR - 20, foot: FLOOR, text: "A story", detail: `From ${house.place}.`, action: "Read it", href: house.storyHref }] : []),
-    host.game === "till"
+    host.game === "read"
+      ? { id: "host", x: HOST_X, reach: 17, top: FLOOR - 24, foot: FLOOR, text: capital(host.name), detail: "Asks how these kanji are read.", action: "Answer", deed: { kind: "game" }, ...about(save, hostId) }
+    : host.game === "till"
       ? { id: "host", x: HOST_X, reach: 17, top: FLOOR - 24, foot: FLOOR, japanese: "いらっしゃいませ！", romaji: "irasshaimase", text: "welcome!", detail: `Do some shopping for ${host.name}. ${yen(PRICE_PAY)} for each right price.`, action: "Help", deed: { kind: "game" }, ...about(save, hostId) }
       : { id: "host", x: HOST_X, reach: 17, top: FLOOR - 24, foot: FLOOR, text: capital(host.name), detail: "Wants to talk with you.", action: "Talk", deed: { kind: "game" }, ...about(save, hostId) },
   ];

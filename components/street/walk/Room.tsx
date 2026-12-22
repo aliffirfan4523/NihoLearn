@@ -17,6 +17,10 @@ const { width: W } = ROOM;
 const WALLS: Record<ShopArtId, [string, string]> = {
   house: ["#FFF3DC", "#E9C99F"], persimmon: ["#FFE0C2", "#E3A66F"], sushi: ["#F1E4FF", "#B79AE8"], clock: ["#E4ECFA", "#A9B8DC"], butcher: ["#FFE3E6", "#E5A3B0"],
   flower: ["#FFF0E0", "#F2B9A4"], riceCake: ["#F8E6CF", "#CFA277"], bath: ["#E6F0FA", "#9FBBE0"], bird: ["#FFE6D8", "#EFA98C"], book: ["#EAE0FA", "#A98BEB"],
+  wear: ["#FFE9EC", "#F2A7B8"], cake: ["#FFF3DC", "#FFC2CF"], iceCream: ["#EAF1FF", "#9DB9F2"], steak: ["#F3D9C6", "#B5603F"], tennis: ["#F4EAFF", "#B79AE8"],
+  coffee: ["#F3E2CC", "#A9805F"], phone: ["#FFFFFF", "#A9B8DC"], tyre: ["#EFE8E9", "#B8ADB0"], hotel: ["#FBEFF5", "#C9A4D8"], tower: ["#FFFFFF", "#E58A95"],
+  dumplings: ["#FFE9C4", "#D9A875"], mountain: ["#F2DDBD", "#B98A5C"], pottery: ["#F6E3D6", "#D08F6E"], moon: ["#E4DAF6", "#8E74C9"], photo: ["#FFF3DC", "#C9A27C"],
+  school: ["#FBE8CB", "#C08A5A"], trains: ["#EBDAD2", "#B5735A"], bank: ["#F1ECEE", "#B8ADB0"], castle: ["#FFF8E6", "#E0B04E"],
 };
 
 /** Earth, walls, floor, lanterns and the door of any room. */
@@ -52,7 +56,7 @@ export function Room({ house, away }: { house: WalkHouse; /** The thing Tama is 
       <rect x={boardLeft - 2.6} y={BOARD_TOP} width={letterWidth * house.letters.length + 5.2} height={letterWidth + 5.2} fill="#2A1C18" />
       <rect x={boardLeft - 1.6} y={BOARD_TOP + 1} width={letterWidth * house.letters.length + 3.2} height={letterWidth + 3.2} fill="#FFFFFF" />
       {house.letters.map(({ character, written, paths }, i) => (
-        <g key={character} shapeRendering="auto" transform={`translate(${boardLeft + i * letterWidth} ${BOARD_TOP + 2.6}) scale(${letterWidth / 109})`} fill="none" stroke={written ? "#2A1C18" : "#CDB9F5"} strokeWidth={written ? 9 : 7} strokeLinecap="round" strokeLinejoin="round">
+        <g key={character} shapeRendering="auto" transform={`translate(${boardLeft + i * letterWidth} ${BOARD_TOP + 2.6}) scale(${letterWidth / 109})`} fill="none" stroke={written ? "#2A1C18" : "#CDB9F5"} strokeWidth={(written ? 9 : 7) * (house.street === "kanji" ? 0.75 : 1)} strokeLinecap="round" strokeLinejoin="round">
           {paths.map((d) => <path key={d} d={d} />)}
         </g>
       ))}

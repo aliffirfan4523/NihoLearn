@@ -4,9 +4,11 @@ import { ShopDrawing } from "@/components/street/ShopDrawing";
 import { Ledges, Soil, Structure } from "@/components/street/walk/pieces";
 import { UNBUILT_EDGE } from "@/lib/street/pixels";
 import type { ShopProgress } from "@/lib/street/progress";
-import { gamesStall } from "@/lib/street/room-art";
+import { gamesStall, letterBoard } from "@/lib/street/room-art";
 import { cloud, fuji, postbox, sun, torii, train, tree, vending, type TreeKind } from "@/lib/street/scenery";
-import { DEPTH, GATE_X, HOUSES, STALL_X, STATION_X, STREET, VIEW } from "@/lib/street/street-map";
+import type { AreaId, StreetId } from "@/lib/street/shops";
+import { DEPTH, GATE_X, HOUSES, MAPS, STALL_X, STATION_X, STREET, VIEW } from "@/lib/street/street-map";
+import { pagoda, powerPole, stoneLantern, streetLamp } from "@/lib/street/town-art";
 import { groundAt } from "@/lib/street/walk";
 
 const TREES: TreeKind[] = ["blossom", "ginkgo", "blossom", "maple", "wisteria"];
@@ -31,8 +33,20 @@ export function StreetSky() {
   );
 }
 
-/** Clouds, the train and the woods: they go by more slowly than the street. */
-export function StreetDistance() {
+/** Tall buildings with some windows lit, all along the back. */
+function City() {
+  const blocks = Array.from({ length: Math.ceil(W / 17) }, (_, i) => ({ x: i * 17 - 3, width: 11 + ((i * 7) % 5), top: 34 + ((i * 11) % 6) * 3 }));
+  return (
+    <>
+      <path fill="var(--scene-far)" d={blocks.map(({ x, width, top }) => `M${x} ${top}h${width}V72h-${width}z`).join("")} />
+      <path fill="var(--scene-hill)" d={blocks.map(({ x, width, top }) => `M${x + 5} ${top + 13}h${width}V72h-${width}z`).join("")} />
+      <path fill="#FFD98A" d={blocks.flatMap(({ x, top }, i) => [0, 1, 2, 3].flatMap((row) => [0, 1].flatMap((column) => ((i + row * 2 + column) % 3 ? [] : [`M${x + 2 + column * 4} ${top + 3 + row * 4}h2v2h-2z`])))).join("")} />
+    </>
+  );
+}
+
+/** Clouds, the train and what lies behind the street: they go by more slowly. */
+export function StreetDistance({ behind = "street" }: { behind?: AreaId }) {
   return (
     <svg aria-hidden viewBox={`0 0 ${W} ${DEPTH}`} style={{ ...frame, width: `calc(var(--u) * ${W})` }}>
       <g className="street-day">
@@ -44,7 +58,9 @@ export function StreetDistance() {
       <path fill="var(--scene-kerb)" d={`M0 57h${W}v1h-${W}z` + across(W / 18, (i) => `M${6 + i * 18} 61h3v31h-3z`)} />
       <path fill="var(--scene-far)" d={`M0 58h${W}v3h-${W}z`} />
       <path fill="var(--scene-hill)" d={across(W / 12, (i) => `M${i * 12} ${62 + ((i * 5) % 4) * 2}h12v80h-12z`)} />
-      {Array.from({ length: Math.ceil(W / 30) }, (_, i) => <Prop key={i} picture={tree(TREES[(i * 2) % 5])} x={i * 30 - 4} foot={70} scale={0.72} />)}
+      {behind === "katakana" && <City />}
+      {behind === "kanji" && [70, 215, 360].map((x) => <Prop key={x} picture={pagoda()} x={x} foot={70} />)}
+      {behind !== "katakana" && Array.from({ length: Math.ceil(W / 30) }, (_, i) => <Prop key={i} picture={tree(TREES[(i * 2) % 5])} x={i * 30 - 4} foot={70} scale={0.72} />)}
     </svg>
   );
 }
@@ -60,15 +76,49 @@ export function StreetWorld({ shops }: { shops: ShopProgress[] }) {
       <Prop picture={tree("wisteria")} x={W - 36} foot={floor(W)} scale={0.9} />
       <Prop picture={tree("maple")} x={W - 20} foot={floor(W)} scale={1.1} />
       <Prop picture={torii()} x={GATE_X - 17} foot={floor(GATE_X)} scale={0.85} />
-      {HOUSES.map(({ id, x, y }) => {
-        const progress = shops.find((s) => s.shop.id === id)!;
-        return <g key={id} transform={`translate(${x - 12} ${y - 27})`} shapeRendering="auto"><g data-shop={id}><ShopDrawing progress={progress} />{progress.written === 0 && <path fill={UNBUILT_EDGE} d="M8 27v-7h8v7h-1v-6h-2.6v6h-.8v-6h-2.6v6z" />}</g></g>;
-      })}
+      <Houses street="street" shops={shops} />
       <Prop picture={gamesStall()} x={STALL_X - 15} foot={floor(STALL_X)} />
       <Structure id="station" x={STATION_X} foot={floor(STATION_X)} sign="えき" />
       <Ledges ledges={ledges} />
-      {HOUSES.flatMap(({ x }, i) => (i % 4 === 2 ? [<Prop key={x} picture={vending()} x={x + 14} foot={floor(x + 19)} scale={0.75} />] : i % 4 === 0 ? [<Prop key={x} picture={postbox()} x={x + 14} foot={floor(x + 19)} scale={0.75} />] : []))}
+      <Machines street="street" />
       <Soil ground={STREET} />
+    </svg>
+  );
+}
+
+/** The houses of one street, coloured as far as they are built. */
+function Houses({ street, shops }: { street: StreetId; shops: ShopProgress[] }) {
+  return MAPS[street].houses.map(({ id, x, y }) => {
+    const progress = shops.find((s) => s.shop.id === id)!;
+    return <g key={id} transform={`translate(${x - 12} ${y - 27})`} shapeRendering="auto"><g data-shop={id}><ShopDrawing progress={progress} />{progress.written === 0 && <path fill={UNBUILT_EDGE} d="M8 27v-7h8v7h-1v-6h-2.6v6h-.8v-6h-2.6v6z" />}</g></g>;
+  });
+}
+
+function Machines({ street }: { street: StreetId }) {
+  const { houses, ground } = MAPS[street];
+  return houses.flatMap(({ x }, i) => (i % 2 ? [] : [<Prop key={x} picture={i % 4 ? vending() : postbox()} x={x + 14} foot={groundAt(ground, x + 19)} scale={0.75} />]));
+}
+
+/** A street further down the line: its station, the letter board and its houses. */
+export function FarStreetWorld({ street, shops }: { street: Exclude<StreetId, "street">; shops: ShopProgress[] }) {
+  const { houses, ground, stationX, boardX } = MAPS[street];
+  const { width } = ground;
+  const floor = (x: number) => groundAt(ground, Math.max(0, Math.min(width, x)));
+  const kinds: TreeKind[] = street === "kanji" ? ["maple", "blossom", "wisteria"] : ["ginkgo", "blossom"];
+  // Lamps and lanterns stand in the gaps that have no machine.
+  const gaps = houses.filter((_, i) => i % 2 === 1).map(({ x }) => x + 17);
+  return (
+    <svg aria-hidden viewBox={`0 0 ${width} ${DEPTH}`} style={{ ...frame, width: `calc(var(--u) * ${width})` }}>
+      {houses.map(({ x }, i) => <Prop key={x} picture={tree(kinds[i % kinds.length])} x={x + 12} foot={floor(x + 19)} scale={i % 2 ? 0.8 : 0.95} />)}
+      {[-6, 22, width - 34, width - 18].map((x, i) => <Prop key={x} picture={tree(kinds[i % kinds.length])} x={x} foot={floor(x + 12)} scale={i % 2 ? 0.9 : 1.1} />)}
+      {street === "katakana" && houses.filter((_, i) => i % 3 === 2).map(({ x }) => <Prop key={x} picture={powerPole()} x={x + 13} foot={floor(x + 22)} />)}
+      <Structure id="station" x={stationX} foot={floor(stationX)} sign="えき" />
+      <Prop picture={letterBoard()} x={boardX! - 15} foot={floor(boardX!)} />
+      <Houses street={street} shops={shops} />
+      {gaps.map((x) => <Prop key={x} picture={street === "kanji" ? stoneLantern() : streetLamp()} x={x - 5} foot={floor(x)} />)}
+      <Ledges ledges={ground.ledges} />
+      <Machines street={street} />
+      <Soil ground={ground} />
     </svg>
   );
 }

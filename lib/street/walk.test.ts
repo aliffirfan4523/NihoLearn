@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { cameraX, groundAt, moveCat, placeCat, within, type Cat, type Ground, type Keys } from "./walk";
-import { STREET, houseX } from "./street-map";
-import { HIRAGANA_SHOPS } from "./shops";
+import { MAPS, STREET } from "./street-map";
+import { STREET_IDS } from "./shops";
 
 const flat: Ground = { width: 200, steps: [{ from: 0, y: 50 }, { from: 100, y: 46 }, { from: 150, y: 30 }], ledges: [{ x: 40, width: 10, y: 38 }] };
 
@@ -47,14 +47,17 @@ describe("moving the cat", () => {
 
 describe("the street", () => {
   it("can be walked from one end to the other without jumping", () => {
-    const end = run(STREET, placeCat(STREET, 6), { way: 1, jump: false }, STREET.width / 40);
-    expect(end.x).toBe(STREET.width - 5);
+    for (const id of STREET_IDS) {
+      const { ground } = MAPS[id];
+      expect(run(ground, placeCat(ground, 6), { way: 1, jump: false }, ground.width / 40).x, id).toBe(ground.width - 5);
+      expect(run(ground, placeCat(ground, ground.width - 6), { way: -1, jump: false }, ground.width / 40).x, id).toBe(5);
+    }
   });
 
   it("puts every house on level ground", () => {
-    for (const shop of HIRAGANA_SHOPS) {
-      const x = houseX(shop.id);
-      expect(groundAt(STREET, x - 12)).toBe(groundAt(STREET, x + 12));
+    for (const { houses, ground, stationX } of Object.values(MAPS)) {
+      for (const { x } of houses) expect(groundAt(ground, x - 12)).toBe(groundAt(ground, x + 12));
+      expect(groundAt(ground, stationX - 21)).toBe(groundAt(ground, stationX + 21));
     }
   });
 

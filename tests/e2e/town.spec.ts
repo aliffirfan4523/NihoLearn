@@ -44,12 +44,15 @@ test.beforeEach(async ({ page }) => {
 test("the train goes to the town and back, and shops open their doors", async ({ page }) => {
   await page.goto("/street?at=town");
   await expect(page.getByRole("heading", { level: 1 })).toContainText("the town");
-  await expect(note(page)).toContainText("One stop back to your street.");
+  await expect(note(page)).toContainText("The train stops at four places.");
   expect(await axeFailures(page)).toEqual([]);
   await page.keyboard.press("Enter");
+  await expect(panel(page).getByRole("button", { name: /You are here/ })).toBeDisabled();
+  await panel(page).getByRole("button", { name: /Hiragana/ }).click();
   await expect(page).toHaveURL(/\/street$/);
-  await expect(note(page)).toContainText("One stop to the town.");
+  await expect(note(page)).toContainText("The train stops at four places.");
   await page.keyboard.press("Enter");
+  await panel(page).getByRole("button", { name: /town square|The town/i }).click();
   await expect(page).toHaveURL(/at=town/);
   await walkOnMap(page, 192, "convenience store");
   await page.keyboard.press("Enter");

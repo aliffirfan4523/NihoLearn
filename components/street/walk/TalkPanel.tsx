@@ -125,12 +125,12 @@ function Spoken({ line, open }: { line: Said; /** Whether its meaning is shown. 
   const [hint, setHint] = useState(false);
   useEffect(() => {
     // The line is on the screen too, so no message is needed when there is no sound.
-    playJapaneseAudio(line.japanese, { onError: () => {} });
+    playJapaneseAudio(line.spoken ?? line.japanese, { onError: () => {} });
   }, [line]);
   return (
     <div className="flex flex-col items-start gap-1">
       <div className="flex items-center gap-3">
-        <SoundButton small text={line.japanese} label="Hear it again" />
+        <SoundButton small text={line.spoken ?? line.japanese} label="Hear it again" />
         <Line said={line} />
       </div>
       {open || hint ? <p className="text-[16px] leading-snug">{line.english}</p> : <button type="button" onClick={() => setHint(true)} className="min-h-11 text-[16px] font-bold text-main underline underline-offset-4">What does it mean?</button>}

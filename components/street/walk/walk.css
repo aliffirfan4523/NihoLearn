@@ -45,6 +45,7 @@
 @media (max-height: 480px) {
   .walk-note { max-width: min(430px, calc(100% - 20px)); flex-direction: row; gap: 14px; padding-block: 6px 8px; }
   .walk-note [lang="ja"] { font-size: 24px; }
+  .walk-note .walk-kana { font-size: 14px; }
 }
 /* Walking in through a door: the new place opens from the middle. */
 .walk-open { animation: walk-open 0.45s steps(9) both; }

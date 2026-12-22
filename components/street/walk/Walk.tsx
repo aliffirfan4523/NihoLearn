@@ -20,37 +20,41 @@ import { BuyPanel, GiftPanel } from "@/components/street/walk/ShopPanels";
 import { peopleSpots, placeSpots, roomSpots, streetSpots, townSpots, type Answered, type Deed, type Spot } from "@/components/street/walk/spots";
 import { Stage, type Did } from "@/components/street/walk/Stage";
 import { TalkPanel } from "@/components/street/walk/TalkPanel";
+import { TrainPanel } from "@/components/street/walk/TrainPanel";
 import { makeTownStore, useTown } from "@/components/street/walk/town-store";
 import { LESSONS, saveTutorial, Tutorial, useTutorialDone, type Lesson } from "@/components/street/walk/Tutorial";
 import { playJapaneseAudio } from "@/lib/audio";
 import { yen } from "@/lib/practice/till";
 import type { GoodId } from "@/lib/street/goods";
-import { HOSTS } from "@/lib/street/neighbours";
-import { askable, askFor, findThing, nextWant, PEOPLE } from "@/lib/street/people";
+import { addressOf, areaOf, stopOf } from "@/lib/street/line";
+import { HOSTS, readingTalk } from "@/lib/street/neighbours";
+import { askable, askFor, findThing, nextWant, PEOPLE, personOf } from "@/lib/street/people";
 import type { LookId } from "@/lib/street/people-art";
 import { thingArt } from "@/lib/street/room-art";
 import { DOOR_X, ROOM, ROOM_DEPTH, ROOM_VIEW } from "@/lib/street/rooms";
 import { argueBoss, buy, dayOf, didToday, finishErrand, finishJob, finishTalk, greetBoss, isAngry, isFriend, LETTER_PAY, levelOf, payLetters, type Gain, type Outcome, type TownSave } from "@/lib/street/save";
-import { DEPTH, GATE_X, houseX, STATION_X, STREET, VIEW } from "@/lib/street/street-map";
+import type { AreaId, StreetId } from "@/lib/street/shops";
+import { DEPTH, GATE_X, houseX, MAPS, VIEW } from "@/lib/street/street-map";
 import { OUTSIDE, placeOf, TOWN, TOWN_STATION_X } from "@/lib/street/town";
 import { wornArt } from "@/lib/street/town-art";
 import { thanksFor, TOWNSFOLK, type TownspersonId } from "@/lib/street/townsfolk";
 
 /** What is open over the picture. */
-type Panel = { kind: "game" } | { kind: "talk"; who: TownspersonId } | { kind: "buy"; good: GoodId } | { kind: "gift"; who: LookId } | { kind: "bag" };
+type Panel = { kind: "game" } | { kind: "talk"; who: TownspersonId } | { kind: "buy"; good: GoodId } | { kind: "gift"; who: LookId } | { kind: "bag" } | { kind: "train" };
 
-/** The street Tama walks along, the town down the line and every room in them. Where she is lives in the address, so Back works. */
-export function Walk({ houses, start, title, sky, distance, street, town, list, owner, account }: {
+/** The streets Tama walks along, the town between them and every room in them. Where she is lives in the address, so Back works. */
+export function Walk({ houses, start, title, sky, distances, worlds, lists, owner, account }: {
+  /** The houses of every street. */
   houses: WalkHouse[];
-  /** The house Tama starts next to. */
+  /** The house Tama starts next to on the first street. */
   start: string | null;
   title: ReactNode;
   sky: ReactNode;
-  distance: ReactNode;
-  street: ReactNode;
-  town: ReactNode;
-  /** Every house and the next lesson, for the panel. */
-  list: ReactNode;
+  /** What goes by behind each place. */
+  distances: Record<AreaId, ReactNode>;
+  worlds: Record<AreaId, ReactNode>;
+  /** Every house of a street and its next lesson, for the panel. */
+  lists: Record<StreetId, ReactNode>;
   owner: string | null;
   /** The town save as the account has it. */
   account: TownSave | null;
@@ -59,21 +63,18 @@ export function Walk({ houses, start, title, sky, distance, street, town, list, 
   const params = useSearchParams();
   const house = houses.find((h) => h.id === params.get("house")) ?? null;
   const shop = house ? null : placeOf(params.get("place"));
-  const area = shop || (!house && params.get("at") === "town") ? "town" : "street";
+  const area: AreaId = house?.street ?? (shop ? "town" : areaOf(params.get("at")));
+  const street = area === "town" ? null : area;
   // One name for wherever Tama is.
   const here = house?.id ?? shop?.id ?? area;
   // Coming out again, Tama stands at the door she went in by; coming by train, at the station.
-  const [last, setLast] = useState({ here, area, streetDoor: house?.id as string | undefined, townDoor: shop?.id as string | undefined, moved: false });
+  const [last, setLast] = useState<{ here: string; area: AreaId; doors: Partial<Record<AreaId, string>>; moved: boolean }>({ here, area, doors: { [area]: house?.id ?? shop?.id }, moved: false });
   // What just came in is said once, not again in the next place.
   const [news, setNews] = useState<{ text: string; id: number } | null>(null);
   if (last.here !== here) {
     setNews(null);
-    const byTrain = last.area !== area;
-    setLast({
-      here, area, moved: true,
-      streetDoor: house?.id ?? (byTrain && area === "street" ? "station" : last.streetDoor),
-      townDoor: shop?.id ?? (byTrain && area === "town" ? "station" : last.townDoor),
-    });
+    const door = house?.id ?? shop?.id ?? (last.area !== area ? "station" : last.doors[area]);
+    setLast({ here, area, moved: true, doors: { ...last.doors, [area]: door } });
   }
   // Turning a phone sideways is enough to play. Leaving holds until it is turned back.
   const sideways = useSideways();
@@ -117,7 +118,7 @@ export function Walk({ houses, start, title, sky, distance, street, town, list, 
     if (newly <= 0) return;
     store.update((now) => payLetters(now, written));
     // eslint-disable-next-line react-hooks/set-state-in-effect -- the purse lives outside React and has just changed
-    setNews({ text: `+${yen(newly * LETTER_PAY)} for ${newly} ${newly === 1 ? "letter" : "letters"}`, id: 1 });
+    setNews({ text: `+${yen(newly * LETTER_PAY)} for writing ${newly} new ${newly === 1 ? "letter" : "letters"}`, id: 1 });
   }, [store, written]);
 
   const jobs = useJobs();
@@ -159,6 +160,7 @@ export function Walk({ houses, start, title, sky, distance, street, town, list, 
       case "game":
       case "talk":
       case "buy":
+      case "train":
         show(deed);
         break;
     }
@@ -170,25 +172,39 @@ export function Walk({ houses, start, title, sky, distance, street, town, list, 
       // Going in teaches itself, even before the learner has tried to jump.
       if (spot.id === "door") {
         if (learning && lesson === "look") saveTutorial(true);
-      } else if (spot.id !== "station" && learning) setStep(LESSONS.indexOf("look"));
+      } else if (learning) setStep(LESSONS.indexOf("look"));
       go(spot.go);
     }
     else if (spot.say) playJapaneseAudio(spot.say);
     else if (spot.href) router.push(spot.href);
   };
 
-  const wanted = job && (job.carrying ? PEOPLE.find((p) => p.id === job.who)!.x : houseX(findThing(job.word)!.house));
-  // From the town every job leads back to the train.
-  const goal = wanted !== null && area === "town" ? TOWN_STATION_X : wanted;
-  const words = askable(houses);
+  // Everyone asks for something from their own street. From anywhere else the job leads back to the train.
+  const jobHere = job && personOf(job.who).street === area ? job : null;
+  const stationX = street ? MAPS[street].stationX : TOWN_STATION_X;
+  const goal = !job ? null : !jobHere ? stationX : job.carrying ? personOf(job.who).x : houseX(findThing(job.word)!.house);
+  const neighbours = houses.filter((h) => h.street === area);
+  const words = askable(neighbours);
   const marked: LookId[] = area === "town"
     ? OUTSIDE.filter(({ id }) => !didToday(save, `talk ${id}`, dayOf())).map(({ id }) => id)
     : job
       ? PEOPLE.filter((p) => p.id === job.who && job.carrying).map((p) => p.id)
-      : PEOPLE.filter((p) => p.id !== answered?.who && nextWant(p, words, jobs.done)).map((p) => p.id);
+      : PEOPLE.filter((p) => p.street === area && p.id !== answered?.who && nextWant(p, words, jobs.done)).map((p) => p.id);
 
   function openPanel(): ReactNode {
     switch (panel?.kind) {
+      case "train":
+        return (
+          <TrainPanel
+            here={area}
+            houses={houses}
+            close={close}
+            ride={(to) => {
+              if (learning) setStep(LESSONS.indexOf("enter"));
+              go(addressOf(to));
+            }}
+          />
+        );
       case "bag":
         return <BagPanel save={save} wear={(id) => store!.update((now) => ({ ...now, wearing: id }))} close={close} />;
       case "gift":
@@ -228,7 +244,9 @@ export function Walk({ houses, start, title, sky, distance, street, town, list, 
         const host = HOSTS[house!.id];
         const who = `host-${house!.id}` as const;
         if (host.game === "till") return <RoomTill house={house!} finish={(right) => settle((now) => finishErrand(now, who, right, dayOf()))} close={close} />;
-        return <TalkPanel look={who} name={host.name} talk={isFriend(save, who) ? host.casual : host.polite} activity="street-chat" href="/practice/quick-reply" finish={(right) => settle((now) => finishTalk(now, who, right, dayOf()))} close={close} />;
+        const friend = isFriend(save, who);
+        const talk = host.game === "read" ? readingTalk(house!.id, friend) : friend ? host.casual : host.polite;
+        return <TalkPanel look={who} name={host.name} talk={talk} activity="street-chat" href={host.game === "read" ? "/practice/kanji-quiz" : "/practice/quick-reply"} finish={(right) => settle((now) => finishTalk(now, who, right, dayOf()))} close={close} />;
       }
       default:
         return null;
@@ -237,14 +255,14 @@ export function Walk({ houses, start, title, sky, distance, street, town, list, 
 
   const overlay = panel ? openPanel() : (
     <>
-      {job && area === "street" && <JobTag key={`${job.who} ${job.word}`} job={job} friend={isFriend(save, job.who)} stop={() => saveJobs({ ...jobs, now: null })} />}
+      {jobHere && job && <JobTag key={`${job.who} ${job.word}`} job={job} friend={isFriend(save, job.who)} stop={() => saveJobs({ ...jobs, now: null })} />}
       {learning && !job && <Tutorial lesson={lesson} touch={play} />}
       {!play && <PlayPrompt start={() => { setPressed(true); void fillScreen({ lock: true }); }} />}
     </>
   );
   const buttons = (
     <>
-        {!play && here === "street" && <HousesPanel>{list}</HousesPanel>}
+        {!play && here === street && <HousesPanel key={street}>{lists[street]}</HousesPanel>}
         {!learning && <CornerButton label="How to play" className={play ? "" : "walk-help"} onClick={() => { setStep(house || shop ? LESSONS.indexOf("look") : 0); saveTutorial(false); }}>?</CornerButton>}
         {play && <CornerButton label="Leave the full screen" onClick={leave}>{"\u00d7"}</CornerButton>}
     </>
@@ -258,18 +276,19 @@ export function Walk({ houses, start, title, sky, distance, street, town, list, 
     arrived: last.moved || play,
   } as const;
   const indoors = { ground: ROOM, view: ROOM_VIEW, tallView: 96, depth: ROOM_DEPTH, startX: DOOR_X + 8 };
-  const outdoors = { view: VIEW, tallView: 118, depth: DEPTH, inside: null, sky, distance };
+  const outdoors = { view: VIEW, tallView: 118, depth: DEPTH, inside: null, sky, distance: distances[area] };
 
-  const doorX = last.streetDoor === "station" ? STATION_X : houses.find((h) => h.id === (last.streetDoor ?? start)) ? houseX((last.streetDoor ?? start) as WalkHouse["id"]) : GATE_X;
+  const door = last.doors[area] ?? (area === "street" ? start : "station");
+  const doorX = door === "station" ? stationX : neighbours.some((h) => h.id === door) ? houseX(door as WalkHouse["id"]) : GATE_X;
   const stage = house ? (
     <Stage
       key={house.id}
       {...indoors}
       inside={houseX(house.id)}
-      spots={roomSpots(house, job, save)}
+      spots={roomSpots(house, jobHere, save)}
       {...shared}
       label={`Inside ${house.place}`}
-      title={<RoomSign sign={house.sign} place={house.place} hidden={job !== null} />}
+      title={<RoomSign sign={house.sign} place={house.place} hidden={jobHere !== null} />}
       world={<Room house={house} away={job?.carrying ?? null} />}
     />
   ) : shop ? (
@@ -283,30 +302,30 @@ export function Walk({ houses, start, title, sky, distance, street, town, list, 
       title={<RoomSign sign={shop.sign} place={`the ${shop.meaning}`} />}
       world={<PlaceRoom place={shop} />}
     />
-  ) : area === "town" ? (
+  ) : !street ? (
     <Stage
       key="town"
       {...outdoors}
       ground={TOWN}
-      startX={placeOf(last.townDoor ?? null)?.x ?? TOWN_STATION_X}
+      startX={placeOf(last.doors.town ?? null)?.x ?? TOWN_STATION_X}
       spots={townSpots(save)}
       {...shared}
       label="The town"
       title={<RoomSign sign="まち" place="the town" />}
-      world={<>{town}<People people={OUTSIDE} ground={TOWN} marked={marked} /></>}
+      world={<>{worlds.town}<People people={OUTSIDE} ground={TOWN} marked={marked} /></>}
     />
   ) : (
     <Stage
-      key="street"
+      key={street}
       {...outdoors}
-      ground={STREET}
+      ground={MAPS[street].ground}
       startX={doorX}
-      spots={[...streetSpots(houses), ...peopleSpots(houses, jobs, answered, save)]}
+      spots={[...streetSpots(street, neighbours), ...peopleSpots(street, neighbours, jobs, answered, save)]}
       {...shared}
-      label="Your street"
+      label={street === "street" ? "Your street" : `The ${stopOf(street).name.toLowerCase()}`}
       // On a phone the map and the button need the room; the menu says where this is.
-      title={<div className={job ? "sr-only" : "max-[480px]:sr-only"}>{title}</div>}
-      world={<>{street}<People people={PEOPLE} ground={STREET} marked={marked} /></>}
+      title={<div className={jobHere ? "sr-only" : "max-[480px]:sr-only"}>{street === "street" ? title : <RoomSign sign={stopOf(street).sign} place={`the ${stopOf(street).name.toLowerCase()}`} />}</div>}
+      world={<>{worlds[street]}<People people={PEOPLE.filter((p) => p.street === street)} ground={MAPS[street].ground} marked={marked} /></>}
     />
   );
   return play ? <PlayScreen opened={pressed} close={leave}>{stage}</PlayScreen> : stage;
