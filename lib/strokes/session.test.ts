@@ -1,0 +1,87 @@
+import { describe, expect, test } from "vitest";
+import { inkToPath } from "./ink";
+import { referenceStrokes } from "./judge";
+import { addStroke, canTrace, showStroke, startSession, toResult, type Session } from "./session";
+
+const い = referenceStrokes("い");
+const backwards = [...い[0]].reverse();
+const draw = (session: Session, ...strokes: Parameters<typeof addStroke>[1][]) => strokes.reduce(addStroke, session);
+
+test("only single kana with stroke data can be traced", () => {
+  expect(["あ", "ン", "ぽ"].every(canTrace)).toBe(true);
+  expect(["きゃ", "日", "", "a", "constructor"].some(canTrace)).toBe(false);
+});
+
+describe("tracing", () => {
+  test("two right strokes finish い with no mistakes", () => {
+    const done = draw(startSession("い", "trace"), い[0], い[1]);
+    expect(done.status).toBe("done");
+    expect(toResult(done)).toMatchObject({ character: "い", mode: "trace", passed: true, helpUsed: false, mistakes: [] });
+    expect(toResult(done).ink).toHaveLength(2);
+  });
+
+  test("a mistake is explained, recorded, and leaves you on the same stroke", () => {
+    const wrong = draw(startSession("い", "trace"), backwards);
+    expect(wrong).toMatchObject({ status: "mistake", index: 0, mistakes: [{ stroke: 0, kind: "direction" }] });
+    expect(wrong.message.title).toBe("Right line, wrong way");
+    expect(draw(wrong, い[0])).toMatchObject({ status: "drawing", index: 1 });
+  });
+
+  test("order, direction and shape each get their own message", () => {
+    const messages = [い[1], backwards, い[0].slice(0, 7)].map((ink) => draw(startSession("い", "trace"), ink).message);
+    expect(new Set(messages.map((m) => m.title)).size).toBe(3);
+    expect(new Set(messages.map((m) => m.text)).size).toBe(3);
+  });
+
+  test("an accidental tap changes nothing", () => {
+    const start = startSession("い", "trace");
+    expect(addStroke(start, [[50, 50], [51, 50]])).toBe(start);
+    expect(addStroke(start, [])).toBe(start);
+  });
+
+  test("strokes after the end change nothing", () => {
+    const done = draw(startSession("く", "trace"), referenceStrokes("く")[0]);
+    expect(addStroke(done, referenceStrokes("く")[0])).toBe(done);
+  });
+});
+
+describe("writing from memory", () => {
+  test("one slip still passes", () => {
+    expect(toResult(draw(startSession("い", "memory"), backwards, い[0], い[1])).passed).toBe(true);
+  });
+
+  test("missing the same stroke twice does not pass", () => {
+    expect(toResult(draw(startSession("い", "memory"), backwards, backwards, い[0], い[1])).passed).toBe(false);
+  });
+
+  test("the third miss shows the stroke, which counts as help", () => {
+    const stuck = draw(startSession("い", "memory"), backwards, backwards, backwards);
+    expect(stuck).toMatchObject({ revealed: true, helpUsed: true });
+    const next = draw(stuck, い[0]);
+    expect(next.revealed).toBe(false);
+    expect(toResult(draw(next, い[1])).passed).toBe(false);
+  });
+
+  test("asking to be shown counts as help", () => {
+    const shown = showStroke(startSession("い", "memory"));
+    expect(shown).toMatchObject({ revealed: true, helpUsed: true });
+    expect(toResult(draw(shown, い[0], い[1])).passed).toBe(false);
+  });
+
+  test("messages never mention a dot that isn't on screen", () => {
+    const start = startSession("い", "memory");
+    for (const session of [start, draw(start, い[1]), draw(start, backwards), draw(start, い[0].slice(0, 7))]) {
+      expect(`${session.message.title} ${session.message.text}`).not.toMatch(/dot|pale/);
+    }
+  });
+});
+
+test("being shown a stroke while tracing doesn't stop you passing", () => {
+  const shown = showStroke(startSession("い", "trace"));
+  expect(toResult(draw(shown, い[0], い[1]))).toMatchObject({ passed: true, helpUsed: true });
+});
+
+test("ink becomes an SVG path", () => {
+  expect(inkToPath([[1, 2], [3.14159, 4]])).toBe("M1 2L3.1 4");
+  expect(inkToPath([])).toBe("");
+});
