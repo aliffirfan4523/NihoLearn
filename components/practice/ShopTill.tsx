@@ -7,6 +7,7 @@ import { RoundSummary } from "@/components/practice/RoundSummary";
 import { StartPanel } from "@/components/practice/StartPanel";
 import { Pixels } from "@/components/street/Pixels";
 import { TamaAsks, Verdict } from "@/components/street/TamaAsks";
+import { ActionBar } from "@/components/ui/ActionBar";
 import { Button } from "@/components/ui/Button";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { Segmented } from "@/components/ui/Segmented";
@@ -91,7 +92,7 @@ function Play({ back, round, best, onResult, onEnd }: { back: Back; round: numbe
   }
 
   return (
-    <div className="flex max-w-[560px] flex-col gap-4">
+    <div data-play className="flex max-w-[560px] flex-col gap-4 playing:gap-2.5">
       <ProgressBar ride label="Price" value={index + 1} total={round.length} />
       <TamaAsks right={paid ? right : null}>
         <div className="flex flex-wrap items-center gap-2.5">
@@ -105,7 +106,7 @@ function Play({ back, round, best, onResult, onEnd }: { back: Back; round: numbe
 
       <section aria-label="On the tray" className="px bg-[#C08A5A] p-2 text-cocoa">
         <p className="flex justify-between gap-4 bg-[#FFF3DC] px-3 py-1.5 text-lg font-bold"><span>On the tray</span><span>{yen(total)}</span></p>
-        <ul className="flex min-h-16 flex-wrap items-center gap-2.5 p-2.5">
+        <ul className="flex min-h-16 flex-wrap items-center gap-2.5 p-2.5 playing:min-h-14 playing:p-1.5">
           {tray.map((money, i) => (
             <li key={i}>
               <Piece small money={money} label={`Take back ${yen(money)}`} disabled={paid} onClick={() => setTray(tray.filter((_, at) => at !== i))} />
@@ -118,7 +119,7 @@ function Play({ back, round, best, onResult, onEnd }: { back: Back; round: numbe
       {!paid && (
         <>
           <section aria-label="Your money">
-            <ul className="flex flex-wrap items-center gap-3">
+            <ul className="flex flex-wrap items-center gap-3 playing:gap-2.5">
               {MONEY.map((money) => (
                 <li key={money}>
                   <Piece money={money} label={`Put down ${yen(money)}`} disabled={tray.length === MOST_PIECES} onClick={() => setTray([...tray, money].sort((a, b) => b - a))} />
@@ -133,7 +134,7 @@ function Play({ back, round, best, onResult, onEnd }: { back: Back; round: numbe
         <strong>{right ? "Right." : "Not quite."}</strong>{" "}
         {right ? `It was ${yen(price)}.` : `It was ${yen(price)}. You paid ${yen(total)}.`}
       </Verdict>
-      {paid && <Button full ref={next} onClick={goOn}>{index + 1 === round.length ? "Finish" : "Next price"}</Button>}
+      {paid && <ActionBar><Button full ref={next} onClick={goOn}>{index + 1 === round.length ? "Finish" : "Next price"}</Button></ActionBar>}
     </div>
   );
 }

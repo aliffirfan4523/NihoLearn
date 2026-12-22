@@ -6,6 +6,7 @@ import { TamaAsks, Verdict } from "@/components/street/TamaAsks";
 import { OrderQuestion } from "@/components/practice/OrderQuestion";
 import { RoundSummary } from "@/components/practice/RoundSummary";
 import { TraceSquare } from "@/components/trace/TraceSquare";
+import { ActionBar } from "@/components/ui/ActionBar";
 import { Button } from "@/components/ui/Button";
 import { RedCircle } from "@/components/ui/Marks";
 import { ProgressBar } from "@/components/ui/ProgressBar";
@@ -19,7 +20,7 @@ import { useStudyTimer } from "@/lib/use-study-timer";
 import { cn } from "@/lib/utils";
 
 /** Asks the steps one at a time, saves the answers and shows how it went. */
-export function Round({ steps, userId, activity, onAgain, onFinish, actions }: {
+export function Round({ steps, userId, activity, onAgain, onFinish, actions, play = true }: {
   steps: Step[];
   userId: string;
   activity: string;
@@ -29,6 +30,8 @@ export function Round({ steps, userId, activity, onAgain, onFinish, actions }: {
   onFinish?: (right: number) => void;
   /** What to do next, in place of "Go again" and "Back to practice". */
   actions?: ReactNode;
+  /** False while the questions wait behind something to read. */
+  play?: boolean;
 }) {
   const [index, setIndex] = useState(0);
   const [results, setResults] = useState<boolean[]>([]);
@@ -38,6 +41,12 @@ export function Round({ steps, userId, activity, onAgain, onFinish, actions }: {
 
   const step = steps[index];
   const answered = results.length > index;
+
+  // A question starts at its top, also when "Start" or the last answer was further down.
+  const top = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (top.current && top.current.getBoundingClientRect().top < 0) top.current.scrollIntoView({ block: "start" });
+  }, [index]);
 
   function record(correct: boolean, trace?: TraceResult) {
     const next = [...results, correct];
@@ -73,7 +82,7 @@ export function Round({ steps, userId, activity, onAgain, onFinish, actions }: {
 
   const next = <NextButton last={index + 1 === steps.length} onClick={() => setIndex(index + 1)} />;
   return (
-    <div className="flex max-w-[560px] flex-col gap-6">
+    <div ref={top} data-play={play || undefined} className="flex max-w-[560px] scroll-mt-3 flex-col gap-6 playing:scroll-mt-16 playing:gap-2.5">
       <ProgressBar ride label="Question" value={Math.min(index + 1, steps.length)} total={steps.length} />
       {step.type === "write" ? (
         <WriteQuestion key={index} step={step} answered={answered} onDone={(result) => record(result.passed, result)} next={next} />
@@ -93,7 +102,7 @@ function NextButton({ last, onClick }: { last: boolean; onClick: () => void }) {
     button.current?.scrollIntoView({ block: "nearest" });
   }, []);
   return (
-    <div ref={button} className="scroll-mb-24">
+    <div ref={button} className="scroll-mb-24 playing:scroll-mb-0">
       <Button full onClick={onClick}>
         {last ? "See how it went" : "Next"}
       </Button>
@@ -104,7 +113,7 @@ function NextButton({ last, onClick }: { last: boolean; onClick: () => void }) {
 function WriteQuestion({ step, answered, onDone, next }: { step: WriteStep; answered: boolean; onDone: (result: TraceResult) => void; next: ReactNode }) {
   const [passed, setPassed] = useState<boolean | null>(null);
   return (
-    <section className="flex flex-col gap-4">
+    <section className="flex flex-col gap-4 playing:gap-3 playing:[--square:max(200px,calc(100svh-355px))]">
       <TamaAsks right={passed}><h2 className="flex items-center gap-3 text-2xl font-black">
         {step.mode === "trace" ? "Trace" : "Write"} {step.prompt}
         {passed && step.mode === "memory" && <RedCircle label="Right from memory" animate className="size-8" />}
@@ -123,8 +132,12 @@ function WriteQuestion({ step, answered, onDone, next }: { step: WriteStep; answ
           }}
         />
       </div>
-      {passed === false && <p role="status">You needed some help with this one, so it will come up again.</p>}
-      {answered && next}
+      {answered && (
+        <ActionBar className="playing:gap-2.5">
+          {passed === false && <p role="status">You needed some help with this one, so it will come up again.</p>}
+          {next}
+        </ActionBar>
+      )}
     </section>
   );
 }
@@ -136,9 +149,9 @@ function ChoiceQuestion({ step, onDone, next }: { step: ChoiceStep; onDone: (cor
   }, [step.sound]);
 
   return (
-    <section className="flex flex-col gap-4">
+    <section className="flex flex-col gap-4 playing:gap-3">
       <TamaAsks right={picked === null ? null : picked === step.answer}>
-      <h2 className="text-xl leading-snug font-black break-keep sm:text-2xl">{step.question}</h2>
+      <h2 className="text-xl leading-snug font-black break-keep playing:text-[17px] sm:text-2xl">{step.question}</h2>
       {step.sound && (
         <div className="flex items-center gap-4">
           <SoundButton text={step.sound} label="Play it again" />
@@ -146,13 +159,13 @@ function ChoiceQuestion({ step, onDone, next }: { step: ChoiceStep; onDone: (cor
         </div>
       )}
       {step.text && (
-        <p lang="ja" className="font-kana text-[32px] leading-snug font-semibold">
+        <p lang="ja" className="font-kana text-[32px] leading-snug font-semibold playing:text-[26px]">
           {step.text}
         </p>
       )}
       {step.clue && <p className="text-[17px]">{step.clue}</p>}
       </TamaAsks>
-      <div className="flex flex-col gap-4 pt-1">
+      <div className={cn("flex flex-col gap-4 pt-1 playing:gap-3", step.options.every((o) => o.length <= (step.optionsAreJapanese ? 4 : 8)) && "playing:grid playing:grid-cols-2")}>
         {step.options.map((option) => {
           const right = picked !== null && option === step.answer;
           const wrong = picked === option && option !== step.answer;
@@ -167,8 +180,8 @@ function ChoiceQuestion({ step, onDone, next }: { step: ChoiceStep; onDone: (cor
                 onDone(option === step.answer);
               }}
               className={cn(
-                "flex min-h-14 items-center justify-between gap-3 px-key bg-sheet px-4 pt-2.5 pb-3.5 text-left text-lg font-bold",
-                step.optionsAreJapanese && "font-kana text-2xl font-semibold",
+                "flex min-h-14 items-center justify-between gap-3 px-key bg-sheet px-4 pt-2.5 pb-3.5 text-left text-lg font-bold playing:min-h-13 playing:pt-1.5 playing:pb-3 playing:text-[17px] playing:leading-tight",
+                step.optionsAreJapanese && "font-kana text-2xl font-semibold playing:text-xl",
                 right && "bg-gold text-cocoa",
                 wrong && "bg-mark-soft",
               )}
@@ -180,10 +193,12 @@ function ChoiceQuestion({ step, onDone, next }: { step: ChoiceStep; onDone: (cor
           );
         })}
       </div>
-      <Verdict right={picked === null ? null : picked === step.answer}>
-        <strong>{picked === step.answer ? "Right." : "Not this one."}</strong> {step.reveal}
-      </Verdict>
-      {picked !== null && next}
+      <ActionBar className="playing:gap-3">
+        <Verdict right={picked === null ? null : picked === step.answer}>
+          <strong>{picked === step.answer ? "Right." : "Not this one."}</strong> {step.reveal}
+        </Verdict>
+        {picked !== null && next}
+      </ActionBar>
     </section>
   );
 }

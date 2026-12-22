@@ -11,7 +11,7 @@ interface Goto {
 }
 
 /** A round that belongs to a stage, and saves that it was finished or passed. */
-export function PathRound({ steps, userId, stage, part, pass, next, back }: {
+export function PathRound({ steps, userId, stage, part, pass, next, back, play }: {
   steps: Step[];
   userId: string;
   stage: number;
@@ -22,6 +22,7 @@ export function PathRound({ steps, userId, stage, part, pass, next, back }: {
   /** Where to go once it is passed. */
   next: Goto;
   back: Goto;
+  play?: boolean;
 }) {
   const [right, setRight] = useState<number | null>(null);
   const [state, setState] = useState<"saving" | "saved" | "failed">("saving");
@@ -46,6 +47,7 @@ export function PathRound({ steps, userId, stage, part, pass, next, back }: {
       steps={steps}
       userId={userId}
       activity="path"
+      play={play}
       onFinish={(count) => {
         setRight(count);
         if (count >= (pass ?? 0)) void save();

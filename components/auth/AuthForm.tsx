@@ -84,7 +84,7 @@ export function AuthForm({ kind, next, problem }: {
       <FormError>{error}</FormError>
       <Button variant="second" full disabled={busy} onClick={withGoogle}>Continue with Google</Button>
       {/* "post" keeps the password out of the address if the button is pressed before the page is ready. */}
-      <form method="post" onSubmit={withEmail} className="flex flex-col gap-[18px]">
+      <form method="post" onSubmit={withEmail} className="flex flex-col gap-[18px] max-md:gap-3">
         <Field id="email" label="Email" type="email" autoComplete="email" />
         <Field
           id="password"

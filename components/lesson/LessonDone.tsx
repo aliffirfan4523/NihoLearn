@@ -1,6 +1,7 @@
 "use client";
 
 import { BigTama } from "@/components/street/BigTama";
+import { ActionBar } from "@/components/ui/ActionBar";
 import { Button } from "@/components/ui/Button";
 import { KanaSquare } from "@/components/ui/KanaSquare";
 import { FlowerMark, RedCircle } from "@/components/ui/Marks";
@@ -80,13 +81,13 @@ export function LessonDone({ outcomes, tomorrow, waiting, unsaved, onPractise, s
         )}
       </div>
 
-      <div className="flex flex-col gap-3 sm:flex-row">
+      <ActionBar className="gap-3 max-md:gap-2 sm:flex-row">
         <Button href="/">Finish</Button>
         {missedLetter && (
           <Button variant="second" onClick={() => onPractise(missedLetter)}>Practise <span lang="ja">{missedLetter.character}</span> now</Button>
         )}
         {stage && <Button variant={missedLetter ? "quiet" : "second"} href={`/path/${stage.number}`}>Stage {stage.number}: {stage.title}</Button>}
-      </div>
+      </ActionBar>
     </div>
   );
 }

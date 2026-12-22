@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { PathRound } from "@/components/path/PathRound";
+import { ReadThenTry } from "@/components/path/ReadThenTry";
 import { PracticeFrame } from "@/components/practice/PracticeFrame";
 import { SoundButton } from "@/components/ui/SoundButton";
 import { requireUser } from "@/lib/auth";
@@ -48,7 +49,7 @@ export default async function PathLessonPage({ params }: Props) {
     const [ki, small, whole, example] = stage.letters.script === "hiragana" ? ["き", "ゃ", "きゃ", "しゃしん"] : ["キ", "ャ", "キャ", "シャツ"];
     return (
       <PracticeFrame {...frame} intro={<>A small second letter joins the first: <span lang="ja">{ki}</span> ki and small <span lang="ja">{small}</span> make <span lang="ja">{whole}</span> kya. You see it in <span lang="ja">{example}</span>.</>}>
-        <PathRound key={crypto.randomUUID()} {...round} steps={await getCombinedRound(stage)} pass={CHECK_PASS} next={next} />
+        <ReadThenTry key={crypto.randomUUID()} {...round} steps={await getCombinedRound(stage)} pass={CHECK_PASS} next={next} />
       </PracticeFrame>
     );
   }
@@ -57,21 +58,21 @@ export default async function PathLessonPage({ params }: Props) {
   if (!point) notFound();
   return (
     <PracticeFrame title={point.title} back={back} intro={<><strong>{point.meaning}.</strong> {point.use}</>}>
-      {point.instead && <p className="text-muted">Textbook: <span lang="ja">{point.instead}</span></p>}
-      <ul className="flex max-w-[560px] flex-col gap-3 px bg-sheet p-4">
-        {point.examples.map((example) => (
-          <li key={example.japanese} className="flex items-center gap-4">
-            <SoundButton small text={example.japanese} />
-            <div>
-              <p lang="ja" className="font-kana text-xl font-semibold">{example.japanese}</p>
-              <p lang="ja" className="text-muted">{example.reading}</p>
-              <p>{example.english}</p>
-            </div>
-          </li>
-        ))}
-      </ul>
-      <h2 className="font-sign text-[22px] leading-tight lg:text-[26px]">Try it</h2>
-      <PathRound key={crypto.randomUUID()} {...round} steps={shuffle(point.questions).slice(0, 3).map((question) => gapStep(question))} next={next} />
+      <ReadThenTry key={crypto.randomUUID()} {...round} steps={shuffle(point.questions).slice(0, 3).map((question) => gapStep(question))} next={next}>
+        {point.instead && <p className="text-muted">Textbook: <span lang="ja">{point.instead}</span></p>}
+        <ul className="flex max-w-[560px] flex-col gap-3 px bg-sheet p-4">
+          {point.examples.map((example) => (
+            <li key={example.japanese} className="flex items-center gap-4">
+              <SoundButton small text={example.japanese} />
+              <div>
+                <p lang="ja" className="font-kana text-xl font-semibold">{example.japanese}</p>
+                <p lang="ja" className="text-muted">{example.reading}</p>
+                <p>{example.english}</p>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </ReadThenTry>
     </PracticeFrame>
   );
 }

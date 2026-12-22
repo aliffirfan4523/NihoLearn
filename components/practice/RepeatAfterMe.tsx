@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { logPractice } from "@/components/practice/log-practice";
 import { BigTama } from "@/components/street/BigTama";
 import { TamaAsks } from "@/components/street/TamaAsks";
+import { ActionBar } from "@/components/ui/ActionBar";
 import { Button } from "@/components/ui/Button";
 import { FlowerMark } from "@/components/ui/Marks";
 import { ProgressBar } from "@/components/ui/ProgressBar";
@@ -52,7 +53,7 @@ export function RepeatAfterMe({ title, lines }: { title: string; lines: SpokenLi
   }
 
   return (
-    <div className="flex max-w-[640px] flex-col gap-6">
+    <div data-play className="flex max-w-[640px] flex-col gap-6 playing:gap-3.5">
       <ProgressBar ride label="Line" value={index + 1} total={lines.length} />
       <TamaAsks>
         {line.speaker && <p className="font-bold">{line.speaker}</p>}
@@ -73,9 +74,9 @@ export function RepeatAfterMe({ title, lines }: { title: string; lines: SpokenLi
         </Button>
       </div>
       <Recorder key={index} />
-      <Button onClick={next} variant="second" full>
+      <ActionBar><Button onClick={next} variant="second" full>
         {index + 1 === lines.length ? "Finish" : "Next line"}
-      </Button>
+      </Button></ActionBar>
     </div>
   );
 }
@@ -123,7 +124,7 @@ function Recorder() {
   }
 
   return (
-    <section aria-labelledby="your-turn" className="flex flex-col px gap-3 bg-sheet p-5">
+    <section aria-labelledby="your-turn" className="flex flex-col px gap-3 bg-sheet p-5 playing:p-4">
       <h3 id="your-turn" className="text-xl font-bold">
         Your turn
       </h3>

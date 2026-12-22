@@ -117,7 +117,7 @@ function Run({ back, round, best, onResult, onEnd }: { back: Back; round: Puzzle
   }
 
   return (
-    <div ref={top} className="flex max-w-[400px] scroll-mt-3 flex-col gap-3.5">
+    <div ref={top} data-play="game" className="flex max-w-[400px] scroll-mt-3 flex-col gap-3.5 playing:gap-2">
       <div className="flex items-center justify-between gap-4 text-lg font-bold">
         <button type="button" onClick={() => setStopped(true)} className="min-h-11 text-base text-main underline underline-offset-4">Stop</button>
         <span>{found} found</span>
@@ -134,7 +134,7 @@ function Run({ back, round, best, onResult, onEnd }: { back: Back; round: Puzzle
         role="img"
         aria-label={`Writing square for ${puzzle.romaji}, one stroke missing`}
         {...pen.handlers}
-        className="block aspect-square w-full cursor-crosshair touch-none px bg-sheet select-none"
+        className="mx-auto block aspect-square w-full max-w-[max(200px,calc(100svh-290px))] cursor-crosshair touch-none px bg-sheet select-none"
         fill="none"
         strokeLinecap="round"
         strokeLinejoin="round"
