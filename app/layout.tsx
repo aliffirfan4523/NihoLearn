@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { AppShell } from "@/components/layout/AppShell";
-import { UserMenu } from "@/components/auth/UserMenu";
 import { getCurrentUser } from "@/lib/auth";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import "@fontsource/zen-kaku-gothic-new/500.css";
@@ -26,17 +25,10 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
             __html: `
               (function() {
                 try {
-                  var storage = localStorage.getItem('niholearn-storage');
-                  if (storage) {
-                    var parsed = JSON.parse(storage);
-                    if (parsed && parsed.state && parsed.state.darkMode) {
-                      document.documentElement.classList.add('dark');
-                    }
-                  }
-                  var themeColor = localStorage.getItem('niholearn-theme-color');
-                  if (themeColor) {
-                    document.documentElement.setAttribute('data-theme-color', themeColor);
-                  }
+                  var saved = JSON.parse(localStorage.getItem('niholearn-storage') || '{}').state || {};
+                  var night = saved.appearance === 'night' ||
+                    (saved.appearance !== 'day' && matchMedia('(prefers-color-scheme: dark)').matches);
+                  document.documentElement.classList.toggle('dark', night);
                 } catch (e) {}
               })();
             `,
@@ -44,7 +36,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         />
       </head>
       <body>
-        <AppShell signedIn={signedIn} userMenu={<UserMenu />}>{children}</AppShell>
+        <AppShell signedIn={signedIn}>{children}</AppShell>
         <SpeedInsights />
       </body>
     </html>
