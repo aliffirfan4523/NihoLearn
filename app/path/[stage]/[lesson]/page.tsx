@@ -58,7 +58,7 @@ export default async function PathLessonPage({ params }: Props) {
   return (
     <PracticeFrame title={point.title} back={back} intro={<><strong>{point.meaning}.</strong> {point.use}</>}>
       {point.instead && <p className="text-muted">Textbook: <span lang="ja">{point.instead}</span></p>}
-      <ul className="flex max-w-[560px] flex-col gap-3 border-y-[1.5px] border-line py-4">
+      <ul className="flex max-w-[560px] flex-col gap-3 px bg-sheet p-4">
         {point.examples.map((example) => (
           <li key={example.japanese} className="flex items-center gap-4">
             <SoundButton small text={example.japanese} />
@@ -70,7 +70,7 @@ export default async function PathLessonPage({ params }: Props) {
           </li>
         ))}
       </ul>
-      <h2 className="text-2xl font-bold">Try it</h2>
+      <h2 className="font-sign text-[22px] leading-tight lg:text-[26px]">Try it</h2>
       <PathRound key={crypto.randomUUID()} {...round} steps={shuffle(point.questions).slice(0, 3).map((question) => gapStep(question))} next={next} />
     </PracticeFrame>
   );

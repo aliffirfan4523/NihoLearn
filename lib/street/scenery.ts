@@ -34,7 +34,7 @@ function picture(id: string, width: number, height: number, draw: (g: PixelGrid)
 }
 
 /** Tama close up, 34 x 36. The raised paw is drawn apart, so it can wave. */
-export type BigTamaPose = "wave" | "happy" | "sleep" | "sad";
+export type BigTamaPose = "look" | "wave" | "happy" | "sleep" | "sad";
 export function bigTama(pose: BigTamaPose): Picture {
   return picture(`tama-${pose}`, 36, 38, (g) => {
     if (pose === "sleep") {
@@ -83,6 +83,12 @@ export const tamaPaw = () =>
   picture("paw", 9, 13, (g) => {
     g.rect(2, 1, 5, 11, WHITE).rect(1, 2, 7, 4, WHITE).outline(INK);
     g.rect(3, 3, 1, 1, DEEP_PINK).rect(5, 3, 1, 1, DEEP_PINK).rect(3, 5, 3, 1, DEEP_PINK);
+  });
+
+export const pawPrint = () =>
+  picture("paw-print", 14, 13, (g) => {
+    g.rect(4, 7, 6, 5, WHITE).rect(3, 8, 8, 3, WHITE);
+    for (const [x, y] of [[0, 4], [3, 1], [8, 1], [11, 4]]) g.rect(x, y, 3, 4, WHITE);
   });
 
 /** Blossom, maple and ginkgo: no green, on purpose. */

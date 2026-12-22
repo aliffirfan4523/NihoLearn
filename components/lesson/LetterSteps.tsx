@@ -57,13 +57,13 @@ export function MeetLetter({ letter, onNext }: { letter: Letter; onNext: () => v
       </div>
       {hint && (
         <section className="flex flex-col gap-1.5">
-          <h2 className="text-xl font-bold">Remember it</h2>
+          <h2 className="font-sign text-xl leading-tight">Remember it</h2>
           <p className="text-[17px] leading-relaxed">{hint}</p>
         </section>
       )}
       {example && (
         <section className="flex flex-col gap-1.5">
-          <h2 className="text-xl font-bold">You will see it in</h2>
+          <h2 className="font-sign text-xl leading-tight">You will see it in</h2>
           <p className="flex flex-wrap items-baseline gap-x-3 text-[17px]">
             <span lang="ja" className="font-kana text-[32px] leading-tight font-semibold">{example.word}</span>
             <span><span data-romaji>{example.romaji}, </span>{example.meaning.toLowerCase()}</span>

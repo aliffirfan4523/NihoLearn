@@ -19,7 +19,7 @@ export function Stall({ title, character, awning, modes, tile = 0 }: { title: st
   const wide = modes.length > 3;
   return (
     <section className={cn("min-w-0", wide && "lg:col-span-2")}>
-      <Awning colour={awning} />
+      <Awning colour={awning} className="relative z-10 -mx-1.5 -mb-5 h-14 w-[calc(100%+12px)]" />
       <div className="px bg-[#C08A5A] px-3 pt-9 pb-5 lg:px-6">
         <h2 className="px mx-auto mb-5 w-fit bg-white px-5 py-1.5 font-sign text-xl text-cocoa">
           <span aria-hidden lang="ja" className="mr-2 font-kana font-semibold">{character}</span>{title}
@@ -59,10 +59,11 @@ export function GoldBand({ title, text, children }: { title: ReactNode; text: Re
   );
 }
 
-function Awning({ colour }: { colour: string }) {
+/** A striped roof, its edge moving a little in the wind. */
+export function Awning({ colour, stripes = 12, className }: { colour: string; stripes?: number; className?: string }) {
   return (
-    <svg aria-hidden viewBox="0 0 120 12" preserveAspectRatio="none" shapeRendering="crispEdges" className="relative z-10 -mx-1.5 -mb-5 block h-14 w-[calc(100%+12px)]">
-      {Array.from({ length: 12 }, (_, i) => (
+    <svg aria-hidden viewBox={`0 0 ${stripes * 10} 12`} preserveAspectRatio="none" shapeRendering="crispEdges" className={cn("block", className)}>
+      {Array.from({ length: stripes }, (_, i) => (
         <g key={i} className="awning" style={{ animationDelay: `${i * 0.12}s` }}>
           <path fill="var(--edge)" d={`M${i * 10} 0h10v11h-1v1h-8v-1h-1z`} />
           <path fill={i % 2 ? "#FFFFFF" : colour} d={`M${i * 10} .7h10v9.6h-1v1h-8v-1h-1z`} />

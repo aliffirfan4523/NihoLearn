@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { FormError } from "@/components/auth/AuthForm";
+import { BigTama } from "@/components/street/BigTama";
 import { Button } from "@/components/ui/Button";
 import { KanaSquare } from "@/components/ui/KanaSquare";
 import type { StartingPoint } from "@/lib/reviews/lesson";
@@ -40,22 +41,23 @@ export function StartQuestion({ current, first }: { current: StartingPoint; firs
 
   return (
     <form onSubmit={save} className="flex flex-col gap-[18px]">
-      <h1 id="question" className="text-[32px] leading-[1.15] font-black text-balance md:text-[40px]">What can you read today?</h1>
+      <BigTama className="-mb-2 w-[132px]" />
+      <h1 id="question" className="font-sign text-[32px] leading-[1.1] text-balance md:text-[44px]">What can you read today?</h1>
       <p className="text-[17px] leading-relaxed text-muted">One question, then your {first ? "first" : "next"} lesson. You can change this later.</p>
       <div role="radiogroup" aria-labelledby="question" className="flex flex-col gap-[18px]">
         {CHOICES.map(({ value, character, title, text }) => (
           <label
             key={value}
             className={cn(
-              "flex min-h-21 cursor-pointer items-center gap-4 rounded-md border-2 p-3 has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-start",
-              choice === value ? "border-main bg-tint" : "border-line bg-paper hover:bg-tint",
+              "px-key flex min-h-21 cursor-pointer items-center gap-4 p-4 pb-5 has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-start",
+              choice === value ? "bg-gold text-cocoa" : "bg-sheet",
             )}
           >
             <input type="radio" name="start" value={value} checked={choice === value} onChange={() => setChoice(value)} className="sr-only" />
             <KanaSquare character={character} label="" className="w-15 shrink-0" />
             <span className="flex flex-col gap-0.5">
-              <span className="text-lg leading-snug font-bold">{title}</span>
-              <span className="text-[15px] leading-snug text-muted">{text}</span>
+              <span className="text-lg leading-snug font-black">{title}</span>
+              <span className="text-[15px] leading-snug">{text}</span>
             </span>
           </label>
         ))}

@@ -5,7 +5,9 @@ import { logPractice } from "@/components/practice/log-practice";
 import type { Back } from "@/components/practice/PracticeFrame";
 import { RoundSummary } from "@/components/practice/RoundSummary";
 import { BOX, usePen } from "@/components/trace/usePen";
+import { TamaAsks } from "@/components/street/TamaAsks";
 import { Button } from "@/components/ui/Button";
+import { Rails } from "@/components/ui/ProgressBar";
 import { checkStroke, puzzles, type Puzzle } from "@/lib/practice/missing";
 import { useStore } from "@/lib/store";
 import { inkToPath, kanaPaths } from "@/lib/strokes";
@@ -117,17 +119,19 @@ function Run({ back, round, best, onResult, onEnd }: { back: Back; round: Puzzle
         <button type="button" onClick={() => setStopped(true)} className="min-h-11 text-base text-main underline underline-offset-4">Stop</button>
         <span>{found} found</span>
       </div>
-      <h2 className="text-2xl font-bold">Which stroke is missing?</h2>
+      <TamaAsks right={state === "found" ? true : state === "missed" ? false : null}>
+      <h2 className="text-xl leading-tight font-black">Which stroke is missing?</h2>
       <p role="status" className="min-h-[52px] text-[17px]">
         {message?.title && <strong className="text-mark-text">{message.title}. </strong>}
         {message ? message.text : <>This is <strong>{puzzle.romaji}</strong>. Draw the stroke that is gone.</>}
       </p>
+      </TamaAsks>
       <svg
         viewBox={`0 0 ${BOX} ${BOX}`}
         role="img"
         aria-label={`Writing square for ${puzzle.romaji}, one stroke missing`}
         {...pen.handlers}
-        className="block aspect-square w-full cursor-crosshair touch-none border-[1.5px] border-line bg-sheet select-none"
+        className="block aspect-square w-full cursor-crosshair touch-none px bg-sheet select-none"
         fill="none"
         strokeLinecap="round"
         strokeLinejoin="round"
@@ -147,9 +151,7 @@ function Run({ back, round, best, onResult, onEnd }: { back: Back; round: Puzzle
           />
         )}
       </svg>
-      <div aria-hidden className="h-2 bg-tint">
-        <div className="h-full bg-start transition-[width] duration-300 ease-linear" style={{ width: `${(left / SECONDS) * 100}%` }} />
-      </div>
+      <div aria-hidden className="relative h-9"><Rails percent={((SECONDS - left) / SECONDS) * 100} /></div>
       <div className="flex items-center justify-between gap-4">
         <span className="text-muted">{left} seconds left</span>
         <button type="button" disabled={state !== "drawing"} onClick={giveUp} className="min-h-11 font-bold text-main underline underline-offset-4 disabled:opacity-50">

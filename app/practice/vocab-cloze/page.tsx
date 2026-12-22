@@ -9,7 +9,7 @@ export default async function ClozePage() {
   const user = await requireUser();
   const steps = await getClozeRound();
   return (
-    <PracticeFrame title="Fill in the word" intro="Sentences from the N5 stories, each with one word missing.">
+    <PracticeFrame art="gap" title="Fill in the word" intro="Sentences from the N5 stories, each with one word missing.">
       <Round key={crypto.randomUUID()} steps={steps} userId={user.id} activity="fill-in-word" />
     </PracticeFrame>
   );

@@ -18,7 +18,7 @@ export default async function MissingStrokePage({ searchParams }: { searchParams
   const back = backFrom(asked);
 
   return (
-    <PracticeFrame title="Missing stroke" intro="Each letter has lost one stroke. Draw it back, in the right place and the right direction." back={back}>
+    <PracticeFrame art="missing" title="Missing stroke" intro="Each letter has lost one stroke. Draw it back, in the right place and the right direction." back={back}>
       <MissingStroke back={back} letters={letters} best={mostRight(results)} />
     </PracticeFrame>
   );

@@ -136,7 +136,7 @@ export function StoryReader({
       <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-x-11">
         <div className="flex min-w-0 flex-col gap-5">
           <header className="flex flex-col gap-3">
-            <h1 lang="ja" className="text-[30px] font-black leading-[1.5] lg:text-[40px]">
+            <h1 lang="ja" className="font-kana text-[32px] font-semibold leading-[1.5] lg:text-[40px]">
               <StoryText tokens={story.title} {...textProps} onSelect={(word, el) => setSelected({ word, button: el })} />
             </h1>
             <p className="text-[17px]">
@@ -146,13 +146,13 @@ export function StoryReader({
                 : `${newCount} ${newCount === 1 ? "word" : "words"} here ${newCount === 1 ? "is" : "are"} new to you.`}
             </p>
             {!story.checkedBy && (
-              <p className="border-l-4 border-start bg-tint px-4 py-3 text-[15px]">
+              <p className="px bg-start-soft px-4 py-3 text-[15px]">
                 This story has not been checked by a fluent speaker yet, so a reading or meaning may be wrong.
               </p>
             )}
           </header>
 
-          <div className="border-[1.5px] border-line lg:hidden">{picture}</div>
+          <div className="px lg:hidden">{picture}</div>
 
           <div className="flex flex-wrap items-center gap-3">
             <Segmented label="Voice speed" options={SPEED_OPTIONS} value={speed} onChange={setSpeed} />
@@ -169,7 +169,7 @@ export function StoryReader({
             {soundFailed && "We could not play the sound. You can still read the story, or try the line again."}
           </p>
 
-          <ol>
+          <ol className="board">
             {story.lines.map((line, i) => {
               const open = openLines.has(i);
               const isPlaying = playing === i;
@@ -179,7 +179,7 @@ export function StoryReader({
                   ref={(el) => {
                     lineRefs.current[i] = el;
                   }}
-                  className="flex items-start gap-3 border-t-[1.5px] border-line py-3.5"
+                  className={`flex items-start gap-4 py-4 transition-colors ${isPlaying ? "bg-pink" : ""}`}
                 >
                   <button
                     type="button"
@@ -189,8 +189,8 @@ export function StoryReader({
                       setRepeat(null);
                       play(i);
                     }}
-                    className={`mt-2 flex h-11 w-11 flex-none cursor-pointer items-center justify-center rounded-full border-[1.5px] border-main ${
-                      isPlaying ? "bg-main text-on-main" : "bg-paper text-main"
+                    className={`mt-2 flex h-11 w-11 flex-none cursor-pointer items-center justify-center px-key pb-1 ${
+                      isPlaying ? "bg-start text-on-start" : "bg-gold text-cocoa"
                     }`}
                   >
                     {isPlaying ? <Square size={16} fill="currentColor" /> : <Play size={18} fill="currentColor" />}
@@ -226,7 +226,7 @@ export function StoryReader({
                       </button>
                     )}
                     {repeat?.line === i && repeat.phase === "speak" && (
-                      <div className="mt-3 flex flex-wrap items-center gap-3 bg-tint p-4">
+                      <div className="mt-3 flex flex-wrap items-center gap-3 px bg-tint p-4">
                         <p role="status" className="w-full text-[17px] font-bold">
                           Your turn. Say it out loud.
                         </p>
@@ -249,14 +249,14 @@ export function StoryReader({
         </div>
 
         <div className="contents lg:sticky lg:top-11 lg:flex lg:flex-col lg:gap-6 lg:self-start">
-          <div className="hidden border-[1.5px] border-line lg:block">{picture}</div>
+          <div className="px hidden lg:block">{picture}</div>
           {/* On a phone the card stays above the navigation, next to the word that was tapped. */}
           <section
             ref={cardRef}
             aria-label="Word"
             aria-live="polite"
-            className={`flex-col gap-3 bg-tint p-4 lg:static lg:flex lg:border-0 lg:p-[22px] ${
-              selected ? "sticky bottom-[calc(3.75rem+env(safe-area-inset-bottom))] z-10 flex border-t-[3px] border-main" : "hidden"
+            className={`px slip flex-col gap-3 bg-sheet p-4 lg:static lg:flex lg:p-[22px] ${
+              selected ? "sticky bottom-[calc(3.75rem+env(safe-area-inset-bottom))] z-10 flex" : "hidden"
             }`}
           >
             {selected ? (
@@ -283,7 +283,7 @@ export function StoryReader({
         </div>
       </div>
 
-      <div className="mt-10 border-t-[1.5px] border-line pt-8">
+      <div className="px mt-12 bg-sheet p-5 lg:p-8">
         <StoryQuiz story={story} />
       </div>
     </div>

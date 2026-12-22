@@ -144,6 +144,20 @@
   }
   .px-key:hover { filter: brightness(1.05); }
   .px-key:active { --lip: 0px; translate: 0 4px; }
+  /* A place to type. Its line stays visible at night. */
+  .px-field {
+    box-shadow: 0 -3px 0 var(--muted), 0 3px 0 var(--muted), -3px 0 0 var(--muted), 3px 0 0 var(--muted), inset 0 4px 0 rgb(42 28 24 / 0.08);
+  }
+  /* A notice board: rows on one panel. */
+  .board {
+    background: var(--sheet);
+    box-shadow: 0 -3px 0 var(--edge), 0 3px 0 var(--edge), -3px 0 0 var(--edge), 3px 0 0 var(--edge), 0 9px 0 var(--edge);
+    margin-bottom: 9px;
+  }
+  .board > li + li { border-top: 3px solid var(--tint); }
+  .board > li > a, .board > li:not(:has(> a)) { padding-inline: 16px; }
+  .board > li > a { transition: background 120ms, padding 120ms; }
+  .board > li > a:hover { background: var(--tint); padding-left: 22px; }
   /* Runs to both edges of the page. */
   .bleed { width: 100cqw; margin-inline: calc(50% - 50cqw); }
 }

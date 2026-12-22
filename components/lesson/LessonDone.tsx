@@ -56,7 +56,7 @@ export function LessonDone({ outcomes, tomorrow, waiting, unsaved, onPractise, s
             {item.kind === "kana" ? (
               <KanaSquare character={item.character} weight={7} />
             ) : (
-              <span lang="ja" className="flex aspect-square w-full items-center justify-center border-[1.5px] border-line bg-sheet p-1 text-center font-kana text-lg leading-tight font-semibold break-all">{item.text}</span>
+              <span lang="ja" className="flex aspect-square w-full items-center justify-center px bg-sheet p-1 text-center font-kana text-lg leading-tight font-semibold break-all">{item.text}</span>
             )}
             {correct ? <RedCircle label="From memory" animate /> : <span className="text-[15px] font-bold text-mark-text">Again</span>}
           </li>
@@ -76,7 +76,7 @@ export function LessonDone({ outcomes, tomorrow, waiting, unsaved, onPractise, s
           <p>{tomorrow > 0 ? `Tomorrow: ${plural(tomorrow, "review")}, about ${plural(Math.max(1, Math.round(tomorrow / 4)), "minute")}.` : "Nothing is due tomorrow."}</p>
         )}
         {unsaved && (
-          <p role="status" className="border-[1.5px] border-line bg-tint p-4">{unsaved === "offline" ? "You are offline." : "We can't reach our server."} This lesson is kept on this device and will be saved when you reconnect.</p>
+          <p role="status" className="px bg-sheet p-4">{unsaved === "offline" ? "You are offline." : "We can't reach our server."} This lesson is kept on this device and will be saved when you reconnect.</p>
         )}
       </div>
 

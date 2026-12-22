@@ -4,7 +4,7 @@ import { useRef, useState, type SubmitEvent } from "react";
 import { logPractice } from "@/components/practice/log-practice";
 import type { Back } from "@/components/practice/PracticeFrame";
 import { RoundSummary } from "@/components/practice/RoundSummary";
-import { Tama } from "@/components/street/Tama";
+import { TamaAsks } from "@/components/street/TamaAsks";
 import { Button } from "@/components/ui/Button";
 import { SoundButton } from "@/components/ui/SoundButton";
 import { findWord, follows, helpWords, isKana, lastLetter, lettersAfter, loses, tamasWord, toChainWords, typedReading, WORDS_TO_WIN, type ChainWord } from "@/lib/practice/shiritori";
@@ -127,15 +127,18 @@ function Play({ back, words, first, best, onResult, onEnd }: { back: Back; words
         <button type="button" onClick={() => finish("stopped", chain)} className="min-h-11 text-base text-main underline underline-offset-4">Stop</button>
         <span>{mine.length} of {WORDS_TO_WIN} words</span>
       </div>
-      <div aria-live="polite" className="flex items-center gap-4 rounded-md bg-tint p-4 sm:p-5">
-        <div className="w-16 shrink-0"><Tama decorative /></div>
-        <div className="min-w-0 flex-1">
+      <div aria-live="polite">
+        <TamaAsks key={tama.reading}>
+        <div className="flex items-center gap-3">
+        <div className="slip min-w-0 flex-1">
           <p className="font-bold">Tama says</p>
           <p lang="ja" className={cn("font-kana leading-tight font-semibold", tama.word.length > 5 ? "text-2xl" : "text-3xl")}>{tama.word}</p>
           {!isKana(tama) && <p lang="ja" className="text-lg">{tama.reading}</p>}
           <p>{tama.meaning}</p>
         </div>
         <SoundButton small text={tama.reading} />
+        </div>
+        </TamaAsks>
       </div>
       <form onSubmit={submit} className="flex flex-col gap-3">
         <label className="flex flex-col gap-1.5 text-lg font-bold">
@@ -149,7 +152,7 @@ function Play({ back, words, first, best, onResult, onEnd }: { back: Back; words
             spellCheck={false}
             placeholder="In kana, or in Latin letters"
             onChange={(event) => { setTyped(event.target.value); setProblem(""); }}
-            className="min-h-14 rounded-md border-[1.5px] border-muted bg-paper px-3.5 text-xl font-medium placeholder:text-base placeholder:text-muted"
+            className="min-h-14 px-field bg-sheet px-3.5 text-xl font-medium placeholder:text-base placeholder:text-muted"
           />
         </label>
         <p role="status" className="min-h-7 text-[17px]">{problem}</p>
@@ -159,9 +162,9 @@ function Play({ back, words, first, best, onResult, onEnd }: { back: Back; words
         </div>
       </form>
       {help.length > 0 && (
-        <div role="group" aria-label="Words you could say" className="grid gap-2.5">
+        <div role="group" aria-label="Words you could say" className="grid gap-4">
           {help.map((word) => (
-            <button key={word.reading} type="button" onClick={() => say(word, true)} className="flex min-h-14 flex-wrap items-baseline gap-x-3 rounded-[10px] border-[1.5px] border-main bg-sheet px-4 py-2.5 text-left hover:bg-tint">
+            <button key={word.reading} type="button" onClick={() => say(word, true)} className="flex min-h-14 flex-wrap items-baseline gap-x-3 px-key bg-sheet px-4 pt-2.5 pb-3.5 text-left">
               <span lang="ja" className="font-kana text-xl font-semibold">{isKana(word) ? word.word : word.reading}</span>
               <span>{word.meaning}</span>
             </button>
@@ -171,7 +174,7 @@ function Play({ back, words, first, best, onResult, onEnd }: { back: Back; words
       {chain.length > 1 && (
         <div>
           <p className="font-bold">Words so far</p>
-          <span lang="ja" className="flex flex-wrap gap-x-4 gap-y-1 font-kana text-lg font-semibold">{chain.map((w, i) => <ChainLink key={w.reading} word={w} last={i === chain.length - 1} />)}</span>
+          <span lang="ja" className="flex flex-wrap gap-x-3 gap-y-3 pt-2 font-kana text-lg font-semibold">{chain.map((w, i) => <ChainLink key={w.reading} word={w} last={i === chain.length - 1} />)}</span>
         </div>
       )}
     </div>
@@ -184,9 +187,9 @@ function ChainLink({ word, last }: { word: Said; last: boolean }) {
   // A small ゃ or a long mark belongs to the letter before it.
   const from = text.length - (/[ゃゅょャュョー]$/.test(text) ? 2 : 1);
   return (
-    <span>
+    <span className="px bg-sheet px-2.5 py-1">
       {text.slice(0, from)}
-      <span className={cn("border-b-[3px]", last ? "border-start" : "border-line")}>{text.slice(from)}</span>
+      <span className={cn("border-b-[3px]", last ? "border-start" : "border-gold")}>{text.slice(from)}</span>
     </span>
   );
 }

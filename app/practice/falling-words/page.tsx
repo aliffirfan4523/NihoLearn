@@ -17,7 +17,7 @@ export default async function FallingWordsPage({ searchParams }: { searchParams:
   const back = backFrom(pool);
   if (stage) {
     return (
-      <PracticeFrame title="Falling words" intro={`Only what stage ${stage.number} teaches. Answer before it lands next to Tama.`} back={back}>
+      <PracticeFrame art="falling" title="Falling words" intro={`Only what stage ${stage.number} teaches. Answer before it lands next to Tama.`} back={back}>
         <FallingWords {...mine} stage={stage.letters ? stage.letters.script : "words"} back={back} />
       </PracticeFrame>
     );
@@ -28,7 +28,7 @@ export default async function FallingWordsPage({ searchParams }: { searchParams:
   ]);
 
   return (
-    <PracticeFrame title="Falling words" intro="Answer before a word lands next to Tama. You have three hearts, and it gets faster." back={back}>
+    <PracticeFrame art="falling" title="Falling words" intro="Answer before a word lands next to Tama. You have three hearts, and it gets faster." back={back}>
       <FallingWords kana={kana} words={words} mine={mine} back={back} />
     </PracticeFrame>
   );

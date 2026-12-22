@@ -57,7 +57,7 @@ export default async function KanjiDetailPage({ params }: Props) {
         </div>
         <div className="flex min-w-0 flex-1 flex-col gap-7">
           <div className="flex flex-col gap-2">
-            <h1 className="text-[32px] leading-[1.15] font-black text-balance first-letter:uppercase lg:text-5xl">{meaning}</h1>
+            <h1 className="font-sign text-[32px] leading-[1.1] text-balance first-letter:uppercase lg:text-5xl">{meaning}</h1>
             <p className="text-[17px]">
               {strokes ? `${strokes.length} ${strokes.length === 1 ? "stroke" : "strokes"}. ` : ""}
               {label}.
@@ -65,7 +65,7 @@ export default async function KanjiDetailPage({ params }: Props) {
           </div>
           {readings.length > 0 && (
             <section className="flex flex-col gap-1.5">
-              <h2 className="text-xl font-bold">How it is read</h2>
+              <h2 className="font-sign text-xl leading-tight">How it is read</h2>
               <p lang="ja" className="font-kana text-2xl font-semibold">
                 {readings.join("、")}
               </p>
@@ -73,9 +73,9 @@ export default async function KanjiDetailPage({ params }: Props) {
             </section>
           )}
           <section className="flex flex-col gap-2.5">
-            <h2 className="text-xl font-bold">Words that use it</h2>
+            <h2 className="font-sign text-xl leading-tight">Words that use it</h2>
             {examples.length > 0 ? (
-              <ul className="border-b-[1.5px] border-line">
+              <ul className="board">
                 {examples.map((word) => (
                   <WordRow key={word.id} word={word} />
                 ))}
@@ -85,7 +85,7 @@ export default async function KanjiDetailPage({ params }: Props) {
             )}
           </section>
           <section className="flex flex-col gap-2.5">
-            <h2 className="text-xl font-bold">How well do you know it?</h2>
+            <h2 className="font-sign text-xl leading-tight">How well do you know it?</h2>
             <StatusPicker
               target={{ kind: "kanji", id: character, level: label }}
               name={character}

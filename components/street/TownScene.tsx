@@ -40,7 +40,7 @@ export function TownScene({ shops, width, className }: { shops: ShopProgress[]; 
         <Prop key={i} picture={tree(TREES[i % 5])} x={start - 40 + i * 27 + (i % 2) * 2} foot={GROUND} scale={i % 2 ? 1.15 : 1} />
       ))}
       {shops.map((s, i) => (
-        <g key={s.shop.id} transform={`translate(${start + 1.5 + i * 27} ${GROUND - 27})`} shapeRendering="auto"><ShopDrawing progress={s} /></g>
+        <g key={s.shop.id} transform={`translate(${start + 1.5 + i * 27} ${GROUND - 27})`} shapeRendering="auto"><g data-shop={s.shop.id}><ShopDrawing progress={s} /></g></g>
       ))}
       {start > 24 && <><Prop picture={vending()} x={start - 18} foot={GROUND} scale={0.8} /><Prop picture={postbox()} x={start + shops.length * 27 + 4} foot={GROUND} scale={0.8} /></>}
       <path fill="var(--scene-kerb)" d={`M0 ${GROUND}h${width}v1h-${width}z`} />

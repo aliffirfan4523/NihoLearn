@@ -23,7 +23,7 @@ export default async function WordPracticePage({ searchParams }: { searchParams:
   const steps = await getWordRound(user.id, formatLevel(level), way);
 
   return (
-    <PracticeFrame title="Word practice" intro="Ten words. The ones you are learning come first, then new ones from the level you pick.">
+    <PracticeFrame art="cards" title="Word practice" intro="Ten words. The ones you are learning come first, then new ones from the level you pick.">
       <SegmentedLinks label="Level" items={jlptLevels.map((l) => ({ label: formatLevel(l), href: link(l, way) }))} current={link(level, way)} />
       <SegmentedLinks label="Direction" items={WAYS.map((w) => ({ label: w.label, href: link(level, w.value) }))} current={link(level, way)} />
       <Round key={crypto.randomUUID()} steps={steps} userId={user.id} activity="words" />

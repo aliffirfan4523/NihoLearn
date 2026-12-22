@@ -19,7 +19,7 @@ export default async function DictationPage({ searchParams }: { searchParams: Pr
     orderBy: { id: "asc" },
   });
   return (
-    <PracticeFrame title="Dictation" intro="Listen to a sentence and write what you hear.">
+    <PracticeFrame art="dictation" title="Dictation" intro="Listen to a sentence and write what you hear.">
       <SegmentedLinks label="Level" items={LEVELS.map((l) => ({ label: l, href: link(l) }))} current={link(level)} />
       <Dictation key={level} sentences={sentences} />
     </PracticeFrame>

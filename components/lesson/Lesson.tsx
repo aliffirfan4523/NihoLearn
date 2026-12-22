@@ -5,9 +5,8 @@ import Link from "next/link";
 import { LessonDone, type Outcome } from "@/components/lesson/LessonDone";
 import { MeetLetter, TraceLetter, WriteLetter } from "@/components/lesson/LetterSteps";
 import { LearnWord, RecallWord } from "@/components/lesson/WordSteps";
-import { Pixels } from "@/components/street/Pixels";
 import { TownFoot } from "@/components/street/TownScene";
-import { train } from "@/lib/street/scenery";
+import { Rails } from "@/components/ui/ProgressBar";
 import { useOutbox } from "@/components/lesson/useOutbox";
 import { afterStep, startSteps, type LessonPlan, type Letter, type Step } from "@/lib/reviews/lesson";
 import type { Day } from "@/lib/reviews/schedule";
@@ -83,7 +82,7 @@ export function Lesson({ userId, plan, today, dueTomorrow, stage }: {
 
       <main ref={top} tabIndex={-1} className="mx-auto w-full max-w-[1040px] flex-1 px-5 pt-6 pb-8 outline-none md:pt-12">
         {step && unsaved && (
-          <p role="status" className="mb-5 border-[1.5px] border-line bg-tint px-4 py-3 text-base">
+          <p role="status" className="mb-5 px bg-sheet px-4 py-3 text-base">
             <strong>{unsaved === "offline" ? "You are offline." : "We can't reach our server."}</strong> Keep writing. This lesson is kept on this device and will be saved when you reconnect.
           </p>
         )}
@@ -151,10 +150,7 @@ function label(steps: Step[], index: number, plan: LessonPlan): string {
 function Squares({ done, total }: { done: number; total: number }) {
   return (
     <div role="progressbar" aria-label="Lesson" aria-valuemin={0} aria-valuemax={total} aria-valuenow={done} className="relative h-9 min-w-0 flex-1">
-      <span className="absolute inset-x-0 bottom-1 h-1.5 bg-[repeating-linear-gradient(90deg,#C08A5A_0_4px,transparent_4px_10px)]" />
-      <span className="absolute inset-x-0 bottom-2 h-[3px] bg-white/80" />
-      <span className="absolute bottom-2 left-0 h-[3px] bg-gold" style={{ width: `${(done / total) * 100}%` }} />
-      <span className="absolute bottom-[8px] transition-[left] duration-500" style={{ left: `calc(${done / total} * (100% - 97px))` }}><Pixels picture={train()} className="h-[19px]" /></span>
+      <Rails percent={(done / total) * 100} />
     </div>
   );
 }

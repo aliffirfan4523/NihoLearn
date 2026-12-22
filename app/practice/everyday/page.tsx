@@ -18,7 +18,7 @@ export default async function EverydayPracticePage({ searchParams }: { searchPar
   const points = everydayPoints.filter((point) => group === "all" || point.group === group);
 
   return (
-    <PracticeFrame title="Everyday Japanese" intro="Finish the line the way a friend would say it." back={{ href: "/everyday", label: "All the points" }}>
+    <PracticeFrame art="chat" title="Everyday Japanese" intro="Finish the line the way a friend would say it." back={{ href: "/everyday", label: "All the points" }}>
       <SegmentedLinks
         label="Which points"
         items={GROUPS.map((g) => ({ label: g === "all" ? "All" : EVERYDAY_GROUPS[g], href: link(g) }))}

@@ -27,7 +27,7 @@ export function AppShell({ children, signedIn }: { children: ReactNode; signedIn
     <div className="flex min-h-dvh">
       <a
         href="#content"
-        className="fixed top-2 left-2 z-50 -translate-y-20 rounded-md bg-main px-4 py-3 font-bold text-on-main focus:translate-y-0"
+        className="fixed top-2 left-2 z-50 -translate-y-20 px bg-main px-4 py-3 font-bold text-on-main focus:translate-y-0"
       >
         Skip to content
       </a>

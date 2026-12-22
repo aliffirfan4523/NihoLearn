@@ -15,7 +15,7 @@ export function TryTracing() {
   const [letter, setLetter] = useState(LETTERS[0]);
   return (
     <div className="flex w-full max-w-[440px] flex-col gap-4">
-      <div role="group" aria-label="Choose a letter" className="flex gap-3">
+      <div role="group" aria-label="Choose a letter" className="flex gap-4">
         {LETTERS.map((option) => {
           const chosen = option.character === letter.character;
           return (
@@ -26,8 +26,8 @@ export function TryTracing() {
               aria-pressed={chosen}
               onClick={() => setLetter(option)}
               className={cn(
-                "size-[52px] rounded-md border-2 border-start font-kana text-[26px] font-semibold focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-current",
-                chosen ? "bg-start text-on-start" : "text-white"
+                "px-key size-14 pb-1 font-kana text-[26px] font-semibold",
+                chosen ? "bg-gold text-cocoa" : "bg-sheet"
               )}
             >
               {option.character}

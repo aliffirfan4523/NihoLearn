@@ -22,7 +22,7 @@ export default async function KanjiQuizPage({ searchParams }: { searchParams: Pr
   const steps = await (ask === "meaning" ? getKanjiMeaningRound : getKanjiReadingRound)(formatLevel(level));
 
   return (
-    <PracticeFrame title="Kanji quiz" intro={ask === "meaning" ? "See a kanji and pick what it means." : "See a word written in kanji and pick how it is read."}>
+    <PracticeFrame art="kanji" title="Kanji quiz" intro={ask === "meaning" ? "See a kanji and pick what it means." : "See a word written in kanji and pick how it is read."}>
       <SegmentedLinks label="Level" items={jlptLevels.map((l) => ({ label: formatLevel(l), href: link(l, ask) }))} current={link(level, ask)} />
       <SegmentedLinks label="Ask for" items={ASKS.map((a) => ({ label: a.label, href: link(level, a.value) }))} current={link(level, ask)} />
       <Round key={crypto.randomUUID()} steps={steps} userId={user.id} activity="kanji-quiz" />

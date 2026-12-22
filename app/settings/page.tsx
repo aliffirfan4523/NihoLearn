@@ -10,8 +10,8 @@ export default async function SettingsPage() {
   const user = await requireUser();
   return (
     <div className="flex flex-col gap-6">
-      <PageHeading>Settings</PageHeading>
-      <div>
+      <PageHeading place="corner">Settings</PageHeading>
+      <div className="px bg-sheet">
         <DailyAmountSetting initial={user.dailyVocabGoal} />
         <SettingRow title="What can you read today?" detail="Tell us again if your lessons start too early or too late">
           <Button variant="second" href="/start">

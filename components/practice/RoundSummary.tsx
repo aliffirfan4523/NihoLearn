@@ -3,6 +3,9 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import { DRILLS, type Back } from "@/components/practice/PracticeFrame";
+import { BigTama } from "@/components/street/BigTama";
+import { Fireworks } from "@/components/street/Fireworks";
+import { Rays } from "@/components/practice/Stall";
 import { Button } from "@/components/ui/Button";
 import { RedCircle } from "@/components/ui/Marks";
 
@@ -31,13 +34,23 @@ export function RoundSummary({ right, total, toReview, toAdd = [], onAgain, back
   const [loading, startLoading] = useTransition();
   const title = useRef<HTMLHeadingElement>(null);
   useEffect(() => title.current?.focus(), []);
+  const good = right > 0 && right * 2 >= total;
 
   return (
     <section className="flex max-w-[560px] flex-col gap-5">
-      <h2 ref={title} tabIndex={-1} className="text-2xl font-bold outline-none">
-        {heading ?? `${right} of ${total} right`}
-      </h2>
-      {best && <p className="text-[17px]">{best}</p>}
+      <div className="px relative overflow-hidden bg-gold px-5 pt-8 text-cocoa">
+        <Rays x={26} y={10} />
+        {good && <Fireworks />}
+        <div className="relative flex items-end gap-3">
+          <div className="min-w-0 flex-1 self-center pb-7">
+            <h2 ref={title} tabIndex={-1} className="font-sign text-[28px] leading-[1.1] text-balance outline-none sm:text-[34px]">
+              {heading ?? `${right} of ${total} right`}
+            </h2>
+            {best && <p className="mt-2 text-[17px] font-bold">{best}</p>}
+          </div>
+          <div className={good ? "tama-jump" : undefined}><BigTama pose={good ? "happy" : "look"} className="-mr-2 w-[132px] sm:w-[170px]" /></div>
+        </div>
+      </div>
       {right > 0 && (
         <div aria-hidden className="flex flex-wrap gap-2">
           {Array.from({ length: Math.min(right, 30) }, (_, i) => (
@@ -47,10 +60,10 @@ export function RoundSummary({ right, total, toReview, toAdd = [], onAgain, back
       )}
       {toReview.length > 0 && (
         <div className="flex flex-col gap-2">
-          <h3 className="text-lg font-bold">{reviewTitle}</h3>
-          <ul className="border-b-[1.5px] border-line">
+          <h3 className="font-sign text-xl">{reviewTitle}</h3>
+          <ul className="board">
             {toReview.map((line, i) => (
-              <li key={i} className="border-t-[1.5px] border-line py-2.5">
+              <li key={i} className="py-2.5">
                 {line}
               </li>
             ))}

@@ -2,7 +2,7 @@ import { RedCircle } from "@/components/ui/Marks";
 
 /** What the marks on a chart mean. */
 export function StatusKey({ known }: { known: string }) {
-  const square = "mt-0.5 size-[22px] shrink-0 border-[1.5px] border-line";
+  const square = "mt-0.5 px size-[20px] shrink-0";
   return (
     <ul className="flex flex-col gap-2.5">
       <li className="flex items-start gap-2.5">

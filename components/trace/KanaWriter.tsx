@@ -48,7 +48,7 @@ export function KanaWriter({ character, romaji, onComplete }: Props) {
           ref={nextStep}
           type="button"
           onClick={() => switchTo(mode === "trace" ? "memory" : "trace")}
-          className="min-h-[52px] scroll-m-4 rounded-[10px] bg-start px-4 text-[17px] font-bold text-on-start focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-current"
+          className="min-h-[52px] scroll-m-4 px-key bg-start px-4 pb-1 text-[17px] font-black text-on-start focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-current"
         >
           {mode === "trace" ? "Now write it from memory" : "Trace it again"}
         </button>

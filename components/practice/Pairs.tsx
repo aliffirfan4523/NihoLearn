@@ -4,9 +4,11 @@ import { useState } from "react";
 import { logPractice } from "@/components/practice/log-practice";
 import type { Back } from "@/components/practice/PracticeFrame";
 import { RoundSummary } from "@/components/practice/RoundSummary";
+import { Pixels } from "@/components/street/Pixels";
 import { Button } from "@/components/ui/Button";
 import { Segmented } from "@/components/ui/Segmented";
 import { deal, isFinished, turn, type Pair, type PairGame } from "@/lib/practice/pairs";
+import { pawPrint } from "@/lib/street/scenery";
 import { useStudyTimer } from "@/lib/use-study-timer";
 import { cn } from "@/lib/utils";
 
@@ -65,7 +67,7 @@ export function Pairs({ letters, words, startWith, best, back }: { letters: Pair
         <span>{game.found.length} of {all} pairs</span>
         <span>{game.turns} {game.turns === 1 ? "turn" : "turns"}</span>
       </div>
-      <ul className="grid grid-cols-3 gap-2.5 sm:grid-cols-4">
+      <ul className="grid grid-cols-3 gap-3.5 sm:grid-cols-4">
         {game.cards.map(({ pair, side }, place) => {
           const found = game.found.includes(pair.id);
           const up = found || game.open.includes(place);
@@ -78,15 +80,15 @@ export function Pairs({ letters, words, startWith, best, back }: { letters: Pair
                 aria-disabled={found || undefined}
                 onClick={() => pick(place)}
                 className={cn(
-                  "flex aspect-square w-full flex-col items-center justify-center overflow-hidden rounded-[10px] border-[1.5px] p-1.5 text-center leading-tight",
-                  !up && "border-main bg-main hover:opacity-90",
-                  up && !found && "border-main bg-sheet",
-                  found && "border-line bg-tint",
+                  "flex aspect-square w-full flex-col items-center justify-center overflow-hidden px-key p-1.5 text-center leading-tight",
+                  !up && "bg-start",
+                  up && !found && "card-flip bg-sheet",
+                  found && "pair-found bg-gold text-cocoa",
                 )}
               >
                 {!up && (
-                  // The back of a playing card: one frame, printed inside the edge.
-                  <span aria-hidden className="size-full rounded-[5px] border-[1.5px] border-current text-on-main opacity-60" />
+                  // The back of every card is Tama's paw.
+                  <span aria-hidden className="flex size-full items-center justify-center border-[3px] border-white/50"><Pixels picture={pawPrint()} className="w-1/2" /></span>
                 )}
                 {up && (japanese ? (
                   <span lang="ja" className="flex flex-col gap-1 font-kana font-semibold">

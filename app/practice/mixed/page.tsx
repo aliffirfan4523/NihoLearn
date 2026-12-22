@@ -10,7 +10,7 @@ export default async function MixedPracticePage() {
   const user = await requireUser();
   const steps = await getMixedRound(user.id);
   return (
-    <PracticeFrame title="Ten mixed questions" intro="From what you have learned, weakest first.">
+    <PracticeFrame art="quiz" title="Ten mixed questions" intro="From what you have learned, weakest first.">
       {steps.length > 0 ? (
         <Round key={crypto.randomUUID()} steps={steps} userId={user.id} activity="mixed" />
       ) : (

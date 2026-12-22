@@ -12,7 +12,7 @@ export default async function ShiritoriPage() {
   const back = backFrom(pool);
 
   return (
-    <PracticeFrame
+    <PracticeFrame art="shiritori"
       title="Shiritori with Tama"
       back={back}
       intro={<>Start with the letter Tama&apos;s word ends on. A word that ends in <span lang="ja">ん</span> loses. People play with nouns, but here any word on our list counts.</>}

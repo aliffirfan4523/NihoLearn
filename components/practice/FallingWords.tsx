@@ -4,7 +4,9 @@ import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { logPractice } from "@/components/practice/log-practice";
 import type { Back } from "@/components/practice/PracticeFrame";
 import { RoundSummary } from "@/components/practice/RoundSummary";
-import { Tama } from "@/components/street/Tama";
+import { FallingSky } from "@/components/practice/FallingSky";
+import { BigTama } from "@/components/street/BigTama";
+import { Burst } from "@/components/street/Fireworks";
 import { Button } from "@/components/ui/Button";
 import { Segmented } from "@/components/ui/Segmented";
 import { answer, cardOf, HEARTS, isOver, newGame, target, tick, wave, type Card, type Falling } from "@/lib/practice/falling";
@@ -81,6 +83,7 @@ function Play({ back, deck, way, fallTime, onEnd }: { back: Back; deck: Card[]; 
   const over = isOver(game);
   const low = target(game);
   const asked = low && cardOf(game, low);
+  const answered = game.caught + game.missed.length;
 
   useEffect(() => {
     if (paused || over) return;
@@ -152,20 +155,21 @@ function Play({ back, deck, way, fallTime, onEnd }: { back: Back; deck: Card[]; 
         </button>
       </div>
 
-      <div className="relative h-[38dvh] min-h-52 overflow-hidden border-[1.5px] border-line bg-sheet">
+      <div className="px relative h-[42dvh] min-h-64 overflow-hidden bg-sheet">
+        <FallingSky />
         {paused ? (
-          <p className="flex h-full items-center justify-center text-xl font-bold">Paused</p>
+          <p className="relative flex h-full items-center justify-center"><span className="px bg-sheet px-5 py-3 font-sign text-xl">Paused</span></p>
         ) : (
           game.falling.map((word) => {
             const card = cardOf(game, word);
             return (
-              <div key={word.id} className="absolute inset-x-0 top-0 bottom-[62px]">
+              <div key={word.id} className="absolute inset-x-0 top-0 bottom-[84px]">
                 <span
                   lang="ja"
                   style={{ top: `${word.y * 100}%`, left: `${(card.lane * 2 + 1) * (100 / 6)}%` }}
                   className={cn(
-                    "absolute -translate-x-1/2 rounded-md border-[1.5px] px-2.5 py-0.5 font-kana text-[26px] font-semibold whitespace-nowrap",
-                    way === "pick" && word.id === low?.id ? "border-main bg-start text-on-start" : "border-line bg-paper",
+                    "paper-lantern absolute -translate-x-1/2 px px-3 py-0.5 font-kana text-[26px] font-semibold whitespace-nowrap",
+                    way === "pick" && word.id === low?.id ? "bg-start text-on-start" : "bg-sheet",
                   )}
                 >
                   {card.text}
@@ -174,23 +178,25 @@ function Play({ back, deck, way, fallTime, onEnd }: { back: Back; deck: Card[]; 
             );
           })
         )}
-        <div className="absolute inset-x-0 bottom-0 border-t-[1.5px] border-main bg-tint pl-3">
-          <div className="w-14">
-            <Tama decorative />
+        {/* Tama runs to stand under the lowest word. */}
+        <div className="absolute bottom-0.5 w-[76px] -translate-x-1/2 transition-[left] duration-300 ease-out" style={{ left: `${((asked?.lane ?? 1) * 2 + 1) * (100 / 6)}%` }}>
+          <div key={answered} className={cn("relative", game.last?.right && "tama-jump", game.last?.right === false && "tama-shake")}>
+            {game.last?.right && <Burst />}
+            <BigTama pose={!game.last ? "look" : game.last.right ? "happy" : "sad"} />
           </div>
         </div>
-        <span className="absolute right-2.5 bottom-0 text-sm font-bold">Wave {wave(game)}</span>
+        <span className="px absolute top-2.5 right-2.5 bg-sheet px-2 text-sm font-black">Wave {wave(game)}</span>
       </div>
 
       {way === "pick" ? (
-        <div role="group" aria-label={asked ? `Answer for ${asked.text}` : "Answers"} className="grid min-h-[122px] grid-cols-2 gap-2.5">
+        <div role="group" aria-label={asked ? `Answer for ${asked.text}` : "Answers"} className="grid min-h-[130px] grid-cols-2 gap-4 pt-1">
           {asked?.options.map((option) => (
             <button
               key={option}
               type="button"
               disabled={paused}
               onClick={() => low && give(low, option === asked.answer)}
-              className="min-h-14 rounded-[10px] border-[1.5px] border-main bg-sheet px-2 py-1.5 text-base leading-tight font-bold hover:bg-tint"
+              className="min-h-14 px-key bg-sheet px-2 pt-1.5 pb-3 text-base leading-tight font-bold"
             >
               {option}
             </button>
@@ -209,7 +215,7 @@ function Play({ back, deck, way, fallTime, onEnd }: { back: Back; deck: Card[]; 
             spellCheck={false}
             onChange={(event) => type(event.target.value, (event.nativeEvent as InputEvent).isComposing)}
             onCompositionEnd={(event) => type(event.currentTarget.value, false)}
-            className="min-h-14 rounded-md border-[1.5px] border-muted bg-paper px-3.5 text-2xl font-medium"
+            className="min-h-14 px-field bg-sheet px-3.5 text-2xl font-medium"
           />
         </label>
       )}

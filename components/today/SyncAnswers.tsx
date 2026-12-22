@@ -9,7 +9,7 @@ export function SyncAnswers({ userId }: { userId: string }) {
   const { unsaved } = useOutbox(userId, router.refresh);
   if (!unsaved) return null;
   return (
-    <p role="status" className="border-[1.5px] border-line bg-tint px-4 py-3 text-base">
+    <p role="status" className="px bg-sheet px-4 py-3 text-base">
       <strong>Some answers are not saved yet.</strong> They are kept on this device and will be sent when you reconnect.
     </p>
   );
