@@ -205,6 +205,26 @@ export async function loadLetter(userId: string, itemId: string, clock: Clock): 
   return (await toLetters([row], last)).get(itemId) ?? null;
 }
 
+/**
+ * One kana row on its own, for "Practise this row". New letters are taught and
+ * the ones not yet written from memory are asked. When all are written, the
+ * whole row is asked.
+ */
+export async function loadRow(userId: string, row: string, script: "hiragana" | "katakana", clock: Clock): Promise<LessonPlan | null> {
+  const kana = (await getBasicKana()).filter((k) => k.row === row && k.type === script);
+  if (kana.length === 0) return null;
+  const items = await prisma.reviewItem.findMany({ where: { userId, kind: "kana", itemId: { in: kana.map((k) => k.id) } } });
+  const byId = new Map(items.map((i) => [i.itemId, i]));
+  const lastDays = new Map(items.flatMap((i) => (i.lastReviewedAt ? [[i.itemId, localDay(i.lastReviewedAt, clock.offset)] as const] : [])));
+  const letters = await toLetters(kana, lastDays);
+  const pick = (test: (id: string) => boolean) => kana.filter((k) => test(k.id)).map((k) => letters.get(k.id)!);
+
+  const fresh = pick((id) => !byId.has(id));
+  const unwritten = pick((id) => byId.has(id) && !byId.get(id)!.learnedAt);
+  const reviews = fresh.length + unwritten.length > 0 ? unwritten : pick(() => true);
+  return { reviews, fresh, check: false, waiting: 0 };
+}
+
 // ─── Saving answers ──────────────────────────────────────────────────────────
 
 const MISTAKES: readonly string[] = ["order", "direction", "shape"];

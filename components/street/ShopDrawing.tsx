@@ -1,4 +1,4 @@
-import { strokeData } from "@/components/kana/strokeData";
+import { kanaPaths } from "@/lib/strokes";
 import { PixelLayers } from "@/components/street/PixelLayers";
 import { shopLayers, UNBUILT_EDGE } from "@/lib/street/pixels";
 import type { Ink, ShopProgress } from "@/lib/street/progress";
@@ -38,7 +38,7 @@ export function ShopDrawing({ progress }: { progress: ShopProgress }) {
           strokeLinecap="round"
           strokeLinejoin="round"
         >
-          {(letter.ink?.map(inkPath) ?? strokeData[letter.character] ?? []).map((d, j) => (
+          {(letter.ink?.map(inkPath) ?? kanaPaths[letter.character] ?? []).map((d, j) => (
             <path key={j} d={d} />
           ))}
         </g>

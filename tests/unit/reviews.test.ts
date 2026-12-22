@@ -142,6 +142,17 @@ describe.skipIf(!local)("reviews in the database", () => {
     expect(known.knownKanji).toEqual(new Set(["犬"]));
   });
 
+  it("practises one row: teaches what is new, asks what is unwritten, then the whole row", async () => {
+    const ids = (list: { itemId: string }[]) => list.map((l) => l.itemId);
+    await record(at(22), write("hira_ya", true, at(22)), write("hira_yu", false, at(22)));
+    let plan = await server.loadRow(userId, "ya", "hiragana", { now: at(22), offset: KL });
+    expect([ids(plan!.reviews), ids(plan!.fresh)]).toEqual([["hira_yu"], ["hira_yo"]]);
+    await record(at(22, 13), write("hira_yu", true, at(22, 13)), write("hira_yo", true, at(22, 13)));
+    plan = await server.loadRow(userId, "ya", "hiragana", { now: at(22), offset: KL });
+    expect([ids(plan!.reviews), ids(plan!.fresh)]).toEqual([["hira_ya", "hira_yu", "hira_yo"], []]);
+    expect(await server.loadRow(userId, "nope", "hiragana", { now: at(22), offset: KL })).toBeNull();
+  });
+
   it("gives words, not letters, to someone who knows all kana", async () => {
     const { plan } = await server.loadLesson({ ...user(), knowsKana: true }, { now: at(22), offset: KL });
     expect(plan.fresh).toHaveLength(5);
