@@ -4,6 +4,7 @@ import { useCallback, useEffect, useEffectEvent, useRef, useState, type MouseEve
 import { Joystick } from "@/components/street/walk/Joystick";
 import type { WalkHouse } from "@/components/street/walk/houses";
 import { MiniMap } from "@/components/street/walk/MiniMap";
+import { Hearts } from "@/components/street/walk/Reward";
 import type { Spot } from "@/components/street/walk/spots";
 import { PixelLayers } from "@/components/street/PixelLayers";
 import { tamaStep, WALKER_HEIGHT, WALKER_WIDTH, type TamaStep } from "@/lib/street/room-art";
@@ -31,7 +32,7 @@ interface Walking { cat: Cat; camera: number; keys: Set<Pad>; jump: boolean; dro
 
 const KEYS: Record<string, Pad> = { ArrowLeft: "left", KeyA: "left", ArrowRight: "right", KeyD: "right", ArrowUp: "jump", KeyW: "jump", Space: "jump", ArrowDown: "drop", KeyS: "drop" };
 
-export function Stage({ ground, view, tallView, depth, startX, spots, act, arrived, label, title, sky, distance, world, play, did, houses, inside, goal, carry, busy, overlay, children }: {
+export function Stage({ ground, view, tallView, depth, startX, spots, act, arrived, label, title, sky, distance, world, play, did, houses, inside, goal, carry, worn, area, purse, more, busy, overlay, children }: {
   ground: Ground;
   /** Height of the picture, in scene units. */
   view: number;
@@ -61,6 +62,14 @@ export function Stage({ ground, view, tallView, depth, startX, spots, act, arriv
   goal: number | null;
   /** What Tama carries on her back. */
   carry: Picture | null;
+  /** What Tama has on, drawn over her. */
+  worn: Picture | null;
+  /** Which map belongs here. */
+  area: "street" | "town";
+  /** Under the map. */
+  purse: ReactNode;
+  /** The second thing to do at a spot. */
+  more: (spot: Spot) => void;
   /** A game is open over the room, so nothing else takes a press. */
   busy: boolean;
   overlay?: ReactNode;
@@ -88,6 +97,10 @@ export function Stage({ ground, view, tallView, depth, startX, spots, act, arriv
   const tell = useEffectEvent(did);
   const pressEnter = useEffectEvent(() => {
     if (near) act(near);
+  });
+
+  const pressMore = useEffectEvent(() => {
+    if (near?.more) more(near);
   });
 
   useEffect(() => {
@@ -191,6 +204,10 @@ export function Stage({ ground, view, tallView, depth, startX, spots, act, arriv
         if (control || event.repeat) return;
         event.preventDefault();
         pressEnter();
+        return;
+      }
+      if (event.code === "KeyG") {
+        if (!event.repeat) pressMore();
         return;
       }
       const pad = KEYS[event.code];
@@ -304,6 +321,7 @@ export function Stage({ ground, view, tallView, depth, startX, spots, act, arriv
         >
           <svg aria-hidden viewBox={`0 0 ${WALKER_WIDTH} ${WALKER_HEIGHT}`} shapeRendering="crispEdges" className="block size-full">
             {STEPS.map((step) => <g key={step} data-step={step}><PixelLayers layers={tamaStep(step).layers} /></g>)}
+            {worn && <g data-testid="worn"><PixelLayers layers={worn.layers} /></g>}
           </svg>
           {carry && (
             <svg aria-hidden data-testid="carried" viewBox={`0 0 ${carry.width} ${carry.height}`} preserveAspectRatio="xMidYMax meet" shapeRendering="crispEdges" className="absolute" style={{ width: `calc(var(--u) * 12)`, height: `calc(var(--u) * ${CARRY})`, left: 0, bottom: "calc(var(--u) * 6.4)" }}>
@@ -316,7 +334,7 @@ export function Stage({ ground, view, tallView, depth, startX, spots, act, arriv
       <div className="walk-title pointer-events-none absolute inset-x-5 top-0 lg:inset-x-16"><div ref={heading} className="mx-auto max-w-[1040px]">{!play && title}</div></div>
 
       <div aria-live="polite">
-        {near && !busy && <Note key={`${near.id} ${near.action} ${near.text}`} ref={setNote} spot={near} act={play ? undefined : () => act(near)} />}
+        {near && !busy && <Note key={`${near.id} ${near.action} ${near.text}`} ref={setNote} spot={near} act={play ? undefined : () => act(near)} more={() => more(near)} />}
       </div>
 
       {play && !busy && (
@@ -345,28 +363,38 @@ export function Stage({ ground, view, tallView, depth, startX, spots, act, arriv
       )}
       {!busy && <div data-corner className="absolute top-3 right-3 flex items-start gap-3 lg:top-5 lg:right-5">
         {children}
-        <MiniMap houses={houses} inside={inside} tama={mapTama} goal={goal} walkTo={walkTo} />
+        <div className="flex flex-col items-end gap-2">
+          <MiniMap area={area} houses={houses} inside={inside} tama={mapTama} goal={goal} walkTo={walkTo} />
+          {purse}
+        </div>
       </div>}
       {overlay}
     </div>
   );
 }
 
-function Note({ spot, act, ref }: { spot: Spot; /** Left out when there is a button for it on the screen already. */ act?: () => void; ref: React.Ref<HTMLDivElement> }) {
+function Note({ spot, act, more, ref }: { spot: Spot; more: () => void; /** Left out when there is a button for it on the screen already. */ act?: () => void; ref: React.Ref<HTMLDivElement> }) {
   return (
     <div ref={ref} data-note className="walk-note px absolute top-0 left-0 flex w-max max-w-[min(300px,calc(100%-20px))] flex-col items-center gap-2 bg-sheet px-4 pt-2.5 pb-3 text-center select-text" style={{ transform: "translate(-200vw, 0)" }}>
       <div>
         <p className="text-[17px] leading-snug font-black">
           {spot.japanese && <span lang="ja" className="block font-kana text-[28px] leading-tight font-semibold">{spot.japanese}</span>}
-          {spot.romaji && <span data-romaji>{spot.romaji}, </span>}
+          {spot.romaji && <span data-romaji>{spot.romaji}{/[!?]$/.test(spot.romaji) ? " " : ", "}</span>}
           {spot.text}
+          {spot.level !== undefined && <span className="ml-2 inline-block align-middle"><Hearts level={spot.level} /></span>}
         </p>
         {spot.detail && <p className="text-[15px] leading-snug text-muted">{spot.detail}</p>}
       </div>
-      {act && <button type="button" onClick={act} className="px-key inline-flex min-h-11 items-center gap-2 bg-start px-4 pt-1.5 pb-2.5 text-[16px] font-black text-on-start">
-        {spot.action}
-        <span aria-hidden className="walk-key-hint border-2 border-current px-1 text-[12px] leading-tight">Enter</span>
-      </button>}
+      {(act || spot.more) && <div className="flex gap-2.5">
+        {act && <button type="button" onClick={act} className="px-key inline-flex min-h-11 items-center gap-2 bg-start px-4 pt-1.5 pb-2.5 text-[16px] font-black text-on-start">
+          {spot.action}
+          <span aria-hidden className="walk-key-hint border-2 border-current px-1 text-[12px] leading-tight">Enter</span>
+        </button>}
+        {spot.more && <button type="button" onClick={more} className="px-key inline-flex min-h-11 items-center gap-2 bg-gold px-3 pt-1.5 pb-2.5 text-[16px] font-black text-cocoa">
+          Give
+          <span aria-hidden className="walk-key-hint border-2 border-current px-1 text-[12px] leading-tight">G</span>
+        </button>}
+      </div>}
     </div>
   );
 }

@@ -42,9 +42,11 @@ describe("townspeople", () => {
     expect(asked).toEqual(["かき", "いか", "さけ", "まめ", "かき"]);
   });
 
-  it("asks in one of two ways", () => {
+  it("asks strangers politely and friends casually", () => {
     expect(askFor(findThing("いか")!.thing)).toEqual({ japanese: "いかを ください。", romaji: "ika o kudasai", spoken: "いかをください。" });
-    expect(askFor(findThing("いぬ")!.thing)).toMatchObject({ japanese: "いぬは どこ？", romaji: "inu wa doko?", spoken: "犬はどこ？" });
+    expect(askFor(findThing("いぬ")!.thing)).toMatchObject({ japanese: "いぬは どこですか。", romaji: "inu wa doko desu ka", spoken: "犬はどこですか。" });
+    expect(askFor(findThing("いぬ")!.thing, true).japanese).toBe("いぬは どこ？");
+    expect(askFor(findThing("いか")!.thing, true).japanese).toBe("いか、ちょうだい！");
   });
 });
 
@@ -55,8 +57,8 @@ describe("hosts", () => {
         expect(host.goods).toHaveLength(TURNS);
         for (const word of host.goods) expect(findThing(word), word).toBeDefined();
       } else {
-        expect(host.talk).toHaveLength(TURNS);
-        for (const { choices, right } of dealTalk(host.talk)) {
+        for (const talk of [host.polite, host.casual]) expect(talk).toHaveLength(TURNS);
+        for (const { choices, right } of dealTalk([...host.polite, ...host.casual])) {
           expect(new Set(choices.map((c) => c.japanese)).size).toBe(3);
           expect(choices).toContain(right);
         }

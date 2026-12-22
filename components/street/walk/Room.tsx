@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Prop } from "@/components/street/Pixels";
 import type { WalkHouse } from "@/components/street/walk/houses";
 import { SoilBlocks } from "@/components/street/walk/SoilBlocks";
@@ -18,12 +19,9 @@ const WALLS: Record<ShopArtId, [string, string]> = {
   flower: ["#FFF0E0", "#F2B9A4"], riceCake: ["#F8E6CF", "#CFA277"], bath: ["#E6F0FA", "#9FBBE0"], bird: ["#FFE6D8", "#EFA98C"], book: ["#EAE0FA", "#A98BEB"],
 };
 
-/** Inside one house: door, letter board, three things, whoever is home and, when the house is open, its story. */
-export function Room({ house, away }: { house: WalkHouse; /** The thing Tama is carrying. */ away: string | null }) {
-  const [wall, boards] = WALLS[house.id];
+/** Earth, walls, floor, lanterns and the door of any room. */
+export function RoomShell({ walls: [wall, boards], children }: { walls: [string, string]; children: ReactNode }) {
   const inside = W - EDGE * 2;
-  const letterWidth = Math.min(6.4, 32 / house.letters.length);
-  const boardLeft = BOARD_X - (letterWidth * house.letters.length) / 2;
   return (
     <svg aria-hidden viewBox={`0 0 ${W} ${ROOM_DEPTH}`} shapeRendering="crispEdges" style={{ overflow: "visible", height: "100%", width: `calc(var(--u) * ${W})`, display: "block" }}>
       <SoilBlocks from={-160} width={W + 160} height={ROOM_DEPTH} surface={() => -40} />
@@ -39,6 +37,17 @@ export function Room({ house, away }: { house: WalkHouse; /** The thing Tama is 
       <Prop picture={lantern()} x={114} foot={TOP + 13} scale={0.55} className="town-sway" />
       <Prop picture={roomDoor()} x={DOOR_X - 8.5} foot={FLOOR} />
 
+      {children}
+    </svg>
+  );
+}
+
+/** Inside one house: door, letter board, three things, whoever is home and, when the house is open, its story. */
+export function Room({ house, away }: { house: WalkHouse; /** The thing Tama is carrying. */ away: string | null }) {
+  const letterWidth = Math.min(6.4, 32 / house.letters.length);
+  const boardLeft = BOARD_X - (letterWidth * house.letters.length) / 2;
+  return (
+    <RoomShell walls={WALLS[house.id]}>
       {/* The row's letters. The ones written from memory are inked in. */}
       <rect x={boardLeft - 2.6} y={BOARD_TOP} width={letterWidth * house.letters.length + 5.2} height={letterWidth + 5.2} fill="#2A1C18" />
       <rect x={boardLeft - 1.6} y={BOARD_TOP + 1} width={letterWidth * house.letters.length + 3.2} height={letterWidth + 3.2} fill="#FFFFFF" />
@@ -60,6 +69,6 @@ export function Room({ house, away }: { house: WalkHouse; /** The thing Tama is 
       {house.storyHref && <Prop picture={storyStand()} x={BOOK_X - 9} foot={FLOOR} />}
       <g className="walk-person"><Prop picture={personArt(`host-${house.id}`)} x={HOST_X - 7.5} foot={FLOOR + 0.7} scale={1.06} /></g>
       {HOSTS[house.id].game === "till" && <Prop picture={counter()} x={HOST_X - 15} foot={FLOOR} scale={0.94} />}
-    </svg>
+    </RoomShell>
   );
 }

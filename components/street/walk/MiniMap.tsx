@@ -1,13 +1,13 @@
 import type { RefObject } from "react";
 import type { WalkHouse } from "@/components/street/walk/houses";
-import { GATE_X, HOUSES, STALL_X, STREET } from "@/lib/street/street-map";
+import { GATE_X, HOUSES, STALL_X, STATION_X, STREET } from "@/lib/street/street-map";
+import { PLACES, TOWN, TOWN_STATION_X, type PlaceId } from "@/lib/street/town";
 import { groundAt } from "@/lib/street/walk";
 
 /** One pixel of the map, in scene units. */
 const P = 4;
 const TOP = -44;
 const BOTTOM = 96;
-const { width: W, steps } = STREET;
 const snap = (n: number) => Math.round(n / P) * P;
 
 const FACE = [
@@ -29,8 +29,44 @@ const face = Object.entries(FACE_COLOURS).map(([key, fill]) => ({
 
 const WALLS = { open: ["#FFF3DC", "#FFB938", "#C97F1E"], next: ["#FFF3DC", "#FF7F5C", "#D9553A"], later: ["#EFE6FF", "#A98BEB", "#A98BEB"] };
 
-/** The whole street, small, always by day: gold roofs are open, the coral one is next. Decorative; the list of houses says the same. */
-export function MiniMap({ houses, inside, tama, goal, walkTo }: {
+/** The station at either end of the line. */
+function Station({ x, y }: { x: number; y: number }) {
+  return (
+    <>
+      <path fill="#FFF3DC" d={`M${x - 20} ${y - 20}h40v20h-40z`} />
+      <path fill="#FF7F5C" d={`M${x - 24} ${y - 28}h48v8h-48zM${x - 12} ${y - 32}h24v4h-24z`} />
+      <path fill="#7657B8" d={`M${x - 8} ${y - 16}h16v16h-16z`} />
+    </>
+  );
+}
+
+/** Roof, wall and height of each place in the town. */
+const PLACE_LOOKS: Record<PlaceId, [string, string, number, number]> = {
+  clothes: ["#F291A8", "#FFFFFF", 24, 24], konbini: ["#A98BEB", "#FFFFFF", 36, 20], school: ["#C08A5A", "#FFF3DC", 48, 32],
+  supermarket: ["#FF7F5C", "#FFF3DC", 44, 24], police: ["#4F7BD9", "#FFFFFF", 20, 20], ramen: ["#D63A4F", "#C08A5A", 24, 20],
+};
+
+function TownPlaces() {
+  return (
+    <>
+      <Station x={snap(TOWN_STATION_X)} y={groundAt(TOWN, TOWN_STATION_X)} />
+      {PLACES.map(({ id, x }) => {
+        const [roof, wall, width, height] = PLACE_LOOKS[id];
+        const [left, foot] = [snap(x - width / 2), groundAt(TOWN, x)];
+        return (
+          <g key={id}>
+            <path fill={wall} d={`M${left} ${foot - height}h${width}v${height}h-${width}z`} />
+            <path fill={roof} d={`M${left - 4} ${foot - height - 4}h${width + 8}v8h-${width + 8}z`} />
+          </g>
+        );
+      })}
+    </>
+  );
+}
+
+/** The whole street or town, small, always by day: gold roofs are open, the coral one is next. Decorative; the list of houses says the same. */
+export function MiniMap({ area, houses, inside, tama, goal, walkTo }: {
+  area: "street" | "town";
   houses: WalkHouse[];
   /** Where Tama is while she is in a house. */
   inside: number | null;
@@ -39,6 +75,8 @@ export function MiniMap({ houses, inside, tama, goal, walkTo }: {
   goal: number | null;
   walkTo: (x: number) => void;
 }) {
+  const ground = area === "town" ? TOWN : STREET;
+  const { width: W, steps } = ground;
   const next = houses.find((h) => !h.open)?.id;
   const gate = groundAt(STREET, GATE_X);
   const stall = groundAt(STREET, STALL_X);
@@ -59,6 +97,7 @@ export function MiniMap({ houses, inside, tama, goal, walkTo }: {
         <path fill="#FFFFFF" d="M88 -20h48v8h-48zM100 -28h24v8h-24zM340 -28h56v8h-56zM356 -36h24v8h-24zM540 -16h48v8h-48zM552 -24h20v8h-20z" />
         <path fill="#C08A5A" d={steps.map(({ from, y }, i) => `M${from} ${y}H${steps[i + 1]?.from ?? W}V${BOTTOM}H${from}z`).join("")} />
         <path fill="#FFC2CF" d={steps.map(({ from, y }, i) => `M${from} ${y}H${steps[i + 1]?.from ?? W}v8H${from}z`).join("")} />
+        {area === "town" ? <TownPlaces /> : <>
         <path fill="#D63A4F" d={`M${GATE_X - 24} ${gate - 36}h48v8h-48zM${GATE_X - 16} ${gate - 24}h32v4h-32zM${GATE_X - 16} ${gate - 28}h8v28h-8zM${GATE_X + 8} ${gate - 28}h8v28h-8z`} />
         {HOUSES.map((house) => {
           const { id, y } = house;
@@ -74,8 +113,10 @@ export function MiniMap({ houses, inside, tama, goal, walkTo }: {
         })}
         <path fill="#FFFFFF" d={`M${snap(STALL_X) - 20} ${stall - 28}h40v28h-40z`} />
         <path fill="#FF7F5C" d={[-20, -4, 12].map((x) => `M${snap(STALL_X) + x} ${stall - 28}h8v12h-8z`).join("")} />
+        <Station x={snap(STATION_X)} y={groundAt(STREET, STATION_X)} />
+        </>}
         {goal !== null && <path data-goal className="walk-mark" fill="#7657B8" d={`M${snap(goal) - 12} -44h24v12h-4v4h-4v4h-8v-4h-4v-4h-4z`} />}
-        <g ref={inside === null ? tama : undefined} transform={inside === null ? undefined : `translate(${snap(inside)} ${groundAt(STREET, inside)})`}>
+        <g ref={inside === null ? tama : undefined} transform={inside === null ? undefined : `translate(${snap(inside)} ${groundAt(ground, inside)})`}>
           {face.map(({ fill, d }) => <path key={fill} fill={fill} d={d} />)}
         </g>
       </g>

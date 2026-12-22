@@ -44,4 +44,4 @@ export const WALL_FOOT = FLOOR - 17;
 export const TABLE_TOP = FLOOR - 9;
 export const BOARD_TOP = 26;
 
-export const thingFoot = ({ on }: Thing) => (on === "wall" ? WALL_FOOT : on === "table" ? TABLE_TOP : FLOOR);
+export const thingFoot = ({ on }: Pick<Thing, "on">) => (on === "wall" ? WALL_FOOT : on === "table" ? TABLE_TOP : FLOOR);

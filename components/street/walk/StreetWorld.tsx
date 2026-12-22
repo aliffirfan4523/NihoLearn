@@ -1,16 +1,16 @@
 import "@/components/street/street.css";
 import { Prop } from "@/components/street/Pixels";
 import { ShopDrawing } from "@/components/street/ShopDrawing";
-import { SoilBlocks } from "@/components/street/walk/SoilBlocks";
+import { Ledges, Soil, Structure } from "@/components/street/walk/pieces";
 import { UNBUILT_EDGE } from "@/lib/street/pixels";
 import type { ShopProgress } from "@/lib/street/progress";
-import { crate, gamesStall } from "@/lib/street/room-art";
-import { cloud, fuji, lantern, postbox, sun, torii, train, tree, vending, type TreeKind } from "@/lib/street/scenery";
-import { BLOCK, DEPTH, GATE_X, HOUSES, STALL_X, STREET, VIEW } from "@/lib/street/street-map";
+import { gamesStall } from "@/lib/street/room-art";
+import { cloud, fuji, postbox, sun, torii, train, tree, vending, type TreeKind } from "@/lib/street/scenery";
+import { DEPTH, GATE_X, HOUSES, STALL_X, STATION_X, STREET, VIEW } from "@/lib/street/street-map";
 import { groundAt } from "@/lib/street/walk";
 
 const TREES: TreeKind[] = ["blossom", "ginkgo", "blossom", "maple", "wisteria"];
-const { width: W, steps, ledges } = STREET;
+const { width: W, ledges } = STREET;
 const across = (count: number, draw: (i: number) => string) => Array.from({ length: Math.ceil(count) }, (_, i) => draw(i)).join("");
 const frame = { height: "100%", display: "block", shapeRendering: "crispEdges" } as const;
 
@@ -57,45 +57,18 @@ export function StreetWorld({ shops }: { shops: ShopProgress[] }) {
       {HOUSES.map(({ x }, i) => <Prop key={x} picture={tree(TREES[i % 5])} x={x + 12} foot={floor(x + 19)} scale={i % 2 ? 1.1 : 0.95} />)}
       <Prop picture={tree("blossom")} x={-8} foot={floor(0)} scale={1.1} />
       <Prop picture={tree("ginkgo")} x={16} foot={floor(20)} scale={0.9} />
-      <Prop picture={tree("wisteria")} x={W - 46} foot={floor(W)} scale={0.9} />
-      <Prop picture={tree("maple")} x={W - 24} foot={floor(W)} scale={1.1} />
+      <Prop picture={tree("wisteria")} x={W - 36} foot={floor(W)} scale={0.9} />
+      <Prop picture={tree("maple")} x={W - 20} foot={floor(W)} scale={1.1} />
       <Prop picture={torii()} x={GATE_X - 17} foot={floor(GATE_X)} scale={0.85} />
       {HOUSES.map(({ id, x, y }) => {
         const progress = shops.find((s) => s.shop.id === id)!;
         return <g key={id} transform={`translate(${x - 12} ${y - 27})`} shapeRendering="auto"><g data-shop={id}><ShopDrawing progress={progress} />{progress.written === 0 && <path fill={UNBUILT_EDGE} d="M8 27v-7h8v7h-1v-6h-2.6v6h-.8v-6h-2.6v6z" />}</g></g>;
       })}
       <Prop picture={gamesStall()} x={STALL_X - 15} foot={floor(STALL_X)} />
-      {ledges.map(({ kind, x, y, width }) => {
-        if (kind === "crate") return <Prop key={x} picture={crate()} x={x} foot={y + 8} scale={0.89} />;
-        if (kind === "roof") return null;
-        return (
-          <g key={x}>
-            <path fill="var(--edge)" d={`M${x} ${y}h${width}v3h-${width}z`} />
-            <path fill="#C08A5A" d={`M${x + 0.7} ${y + 0.7}h${width - 1.4}v1.6h-${width - 1.4}z`} />
-            <Prop picture={lantern()} x={x + width / 2 - 3.5} foot={y + 13} scale={0.5} className="town-sway" />
-          </g>
-        );
-      })}
+      <Structure id="station" x={STATION_X} foot={floor(STATION_X)} sign="えき" />
+      <Ledges ledges={ledges} />
       {HOUSES.flatMap(({ x }, i) => (i % 4 === 2 ? [<Prop key={x} picture={vending()} x={x + 14} foot={floor(x + 19)} scale={0.75} />] : i % 4 === 0 ? [<Prop key={x} picture={postbox()} x={x + 14} foot={floor(x + 19)} scale={0.75} />] : []))}
-      <Soil />
+      <Soil ground={STREET} />
     </svg>
-  );
-}
-
-/** Blocks of earth under a pink fallen-petal top, cut open like the side of a hill. */
-function Soil() {
-  const surface = steps.map(({ from, y }, i) => ({ from, y, to: steps[i + 1]?.from ?? W }));
-  return (
-    <>
-      <path fill="var(--soil)" d={surface.map(({ from, to, y }) => `M${from} ${y}H${to}V${DEPTH}H${from}z`).join("")} />
-      <SoilBlocks width={W} height={DEPTH} surface={(x) => groundAt(STREET, x) + BLOCK} />
-      <path fill="var(--turf)" d={surface.map(({ from, to, y }) => `M${from} ${y}H${to}v2H${from}z` + across((to - from) / 6, (i) => (from + i * 6 + 2 <= to ? `M${from + i * 6} ${y + 2}h2v${1 + (i % 2)}h-2z` : ""))).join("")} />
-      <path fill="var(--turf-2)" d={surface.map(({ from, to, y }) => across((to - from) / 9, (i) => (from + i * 9 + 5 <= to ? `M${from + i * 9 + 3} ${y + 1}h2v1h-2z` : ""))).join("")} />
-      <path fill="var(--edge)" d={surface.map(({ from, to, y }, i) => {
-        const next = surface[i + 1];
-        const wall = next ? `M${to - 0.35} ${Math.min(y, next.y)}h.7V${Math.max(y, next.y) + 0.7}h-.7z` : "";
-        return `M${from} ${y}H${to}v.7H${from}z${wall}`;
-      }).join("")} />
-    </>
   );
 }

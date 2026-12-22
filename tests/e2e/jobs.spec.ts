@@ -122,14 +122,14 @@ for (const [how, size] of Object.entries(SIZES)) {
     }
     await expect(till).toContainText(/[23] of 3 right/);
     await allInView();
-    await till.getByRole("button", { name: "Back to the room" }).click();
+    await till.getByRole("button", { name: "Done" }).click();
     await expect(till).toHaveCount(0);
 
     await page.goto("/street?house=bath");
     await walkUntil(page, "ArrowRight", "Wants to talk with you.");
     await page.keyboard.press("Enter");
     const chat = page.getByRole("group", { name: "a neighbour" });
-    const { talk } = HOSTS.bath as Extract<(typeof HOSTS)["bath"], { game: "chat" }>;
+    const { polite: talk } = HOSTS.bath as Extract<(typeof HOSTS)["bath"], { game: "chat" }>;
     for (const [i, { text, right, wrong }] of talk.entries()) {
       await expect(chat).toContainText(text.japanese);
       await allInView();
@@ -148,3 +148,18 @@ for (const [how, size] of Object.entries(SIZES)) {
     await expect(note(page)).toContainText("Wants to talk with you.");
   });
 }
+
+test("a job brings money and friendship", async ({ page }) => {
+  await page.goto("/street");
+  await expect(page.getByRole("button", { name: /^Your bag/ })).toContainText("300 yen");
+  await walkOnMap(page, 77, "えを ください。");
+  await page.keyboard.press("Enter");
+  await page.goto("/street?house=house");
+  await walkUntil(page, "ArrowRight", "e, picture");
+  await page.keyboard.press("Enter");
+  await page.goto("/street");
+  await walkOnMap(page, 77, "The old lady");
+  await page.keyboard.press("Enter");
+  await expect(note(page)).toContainText("You earned 100 yen.");
+  await expect(page.getByRole("button", { name: /^Your bag/ })).toContainText("400 yen");
+});

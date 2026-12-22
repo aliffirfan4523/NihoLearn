@@ -36,10 +36,16 @@ const SPELLING: Record<string, string> = {
 
 export interface Request { japanese: string; romaji: string; spoken: string }
 
-export function askFor({ word, romaji }: Thing): Request {
+/** Politely, or the way a friend asks. */
+export function askFor({ word, romaji }: Thing, friend = false): Request {
   const spelled = SPELLING[word] ?? word;
-  return LOST.has(word)
-    ? { japanese: `${word}は どこ？`, romaji: `${romaji} wa doko?`, spoken: `${spelled}はどこ？` }
+  if (LOST.has(word)) {
+    return friend
+      ? { japanese: `${word}は どこ？`, romaji: `${romaji} wa doko?`, spoken: `${spelled}はどこ？` }
+      : { japanese: `${word}は どこですか。`, romaji: `${romaji} wa doko desu ka`, spoken: `${spelled}はどこですか。` };
+  }
+  return friend
+    ? { japanese: `${word}、ちょうだい！`, romaji: `${romaji}, choudai!`, spoken: `${spelled}、ちょうだい！` }
     : { japanese: `${word}を ください。`, romaji: `${romaji} o kudasai`, spoken: `${spelled}をください。` };
 }
 

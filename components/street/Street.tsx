@@ -3,12 +3,20 @@ import type { ReactNode } from "react";
 import { BuildNewShops } from "@/components/street/BuildNewShops";
 import { toHouses } from "@/components/street/walk/houses";
 import { StreetDistance, StreetSky, StreetWorld } from "@/components/street/walk/StreetWorld";
+import { TownWorld } from "@/components/street/walk/TownWorld";
 import { Walk } from "@/components/street/walk/Walk";
 import { Button } from "@/components/ui/Button";
+import type { TownSave } from "@/lib/street/save";
 import { listLetters, shopStatus, type ShopProgress, type StreetProgress } from "@/lib/street/progress";
 
 /** The whole street: a town to walk through, with the same houses as a list behind a button. */
-export function Street({ street, title }: { street: StreetProgress; title: ReactNode }) {
+export function Street({ street, title, owner = null, town = null }: {
+  street: StreetProgress;
+  title: ReactNode;
+  /** Whose money and friendships these are. Null in a copy without accounts. */
+  owner?: string | null;
+  town?: TownSave | null;
+}) {
   return (
     <>
       <BuildNewShops open={street.shops.filter((s) => s.open).map((s) => s.shop.id)} />
@@ -20,6 +28,9 @@ export function Street({ street, title }: { street: StreetProgress; title: React
           sky={<StreetSky />}
           distance={<StreetDistance />}
           street={<StreetWorld shops={street.shops} />}
+          town={<TownWorld />}
+          owner={owner}
+          account={town}
           list={<HouseList street={street} />}
         />
       </div>
