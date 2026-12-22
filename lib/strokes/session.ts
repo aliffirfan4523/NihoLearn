@@ -1,6 +1,6 @@
 import { pathLength, resample, type Point } from "./geometry";
 import { roundInk } from "./ink";
-import { judgeStroke, referenceStrokes, type TraceMode } from "./judge";
+import { judgeStroke, referenceStrokes, type Strictness, type TraceMode } from "./judge";
 import { kanaPaths } from "./kana-paths";
 import { mistakeMessage, type Message } from "./messages";
 
@@ -30,6 +30,7 @@ export type Session = {
   /** One SVG path for each stroke, in writing order. */
   paths: string[];
   references: Point[][];
+  strictness?: Strictness;
   /** The stroke to draw next, from 0. */
   index: number;
   status: "drawing" | "mistake" | "done";
@@ -50,7 +51,8 @@ export function startSession(
   character: string,
   mode: TraceMode,
   romaji?: string,
-  paths = canTrace(character) ? kanaPaths[character] : []
+  paths = canTrace(character) ? kanaPaths[character] : [],
+  strictness?: Strictness
 ): Session {
   if (paths.length === 0) throw new Error(`No stroke data for "${character}"`);
   const session: Session = {
@@ -59,6 +61,7 @@ export function startSession(
     romaji,
     paths,
     references: referenceStrokes(character, paths),
+    strictness,
     index: 0,
     status: "drawing",
     message: { text: "" },
@@ -81,6 +84,7 @@ export function addStroke(session: Session, drawn: Point[]): Session {
     index,
     mode: isGuided(session) && index === 0 ? "trace" : session.mode,
     accepted: session.ink,
+    strictness: session.strictness,
   });
 
   if (verdict.kind === "ok") {

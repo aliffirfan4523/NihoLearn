@@ -4,6 +4,9 @@ import { kanaPaths } from "./kana-paths";
 /** "trace" follows a pale guide; "memory" is a blank square. */
 export type TraceMode = "trace" | "memory";
 
+/** How close the shape and place must be. Order and direction always count. */
+export type Strictness = "relaxed" | "standard" | "strict";
+
 export type Verdict =
   | { kind: "ok" }
   | { kind: "order"; drawn: number }
@@ -16,6 +19,8 @@ const FORM_GAP_PER_LENGTH = 0.09;
 const MAX_PLACE_GAP = 20;
 const MIN_LENGTH_RATIO = 0.5;
 const MAX_LENGTH_RATIO = 1.9;
+/** Shrinks the shape and place limits. "relaxed" is the level the handwriting test measures. */
+const TOLERANCE: Record<Strictness, number> = { relaxed: 1, standard: 0.8, strict: 0.6 };
 /** Another reading of the stroke must fit this much better before we name it. */
 const CLEARLY_BETTER = 0.72;
 
@@ -38,6 +43,7 @@ type Input = {
   mode: TraceMode;
   /** The learner's accepted strokes so far; shows where and how big they write. */
   accepted: Point[][];
+  strictness?: Strictness;
 };
 
 const averageGap = (a: Point[], b: Point[]) => a.reduce((sum, point, i) => sum + distance(point, b[i]), 0) / a.length;
@@ -82,7 +88,7 @@ function compareLoop(ink: Point[], reference: Point[]): Fit {
   return ways.reduce((best, fit) => (fit.total < best.total ? fit : best));
 }
 
-export function judgeStroke({ ink, references, index, mode, accepted }: Input): Verdict {
+export function judgeStroke({ ink, references, index, mode, accepted, strictness = "relaxed" }: Input): Verdict {
   const reference = references[index];
   let drawn = resample(ink);
   if (mode === "memory" && index > 0) {
@@ -113,7 +119,8 @@ export function judgeStroke({ ink, references, index, mode, accepted }: Input): 
   const lengthRatio = pathLength(drawn) / pathLength(reference);
   if (lengthRatio < MIN_LENGTH_RATIO) return { kind: "shape", detail: "short" };
   if (lengthRatio > MAX_LENGTH_RATIO) return { kind: "shape", detail: "long" };
-  if (forward.form > formLimit(reference)) return { kind: "shape", detail: "form" };
-  if (forward.place > placeLimit) return { kind: "shape", detail: "place" };
+  const tolerance = TOLERANCE[strictness];
+  if (forward.form > formLimit(reference) * tolerance) return { kind: "shape", detail: "form" };
+  if (forward.place > placeLimit * tolerance) return { kind: "shape", detail: "place" };
   return { kind: "ok" };
 }
