@@ -18,10 +18,10 @@ export default async function EverydayPage() {
 
   return (
     <div className="flex flex-col gap-7">
+      <PageHeading place="market" intro={`${everydayPoints.length} things people say all the time when they talk, with the textbook form beside each one.`}>Everyday Japanese</PageHeading>
       <LevelTabs current="/everyday" />
-      <PageHeading intro={`${everydayPoints.length} things people say all the time when they talk, with the textbook form beside each one.`}>Everyday Japanese</PageHeading>
       {!EVERYDAY_CHECKED_BY && (
-        <p className="border-l-4 border-start bg-tint px-4 py-3 text-[15px]">
+        <p className="px bg-start-soft px-4 py-3 text-[15px]">
           These sentences have not been checked by a fluent speaker yet, so one may sound a little off.
         </p>
       )}
@@ -40,20 +40,22 @@ export default async function EverydayPage() {
       {GROUPS.map(([group, name]) => (
         <section key={group} id={group} className="scroll-mt-6">
           <div className="flex flex-wrap items-center justify-between gap-x-4 pb-3">
-            <h2 className="text-2xl font-bold">{name}</h2>
+            <h2 className="font-sign text-[22px] leading-tight lg:text-[26px]">{name}</h2>
             <Button variant="quiet" href={`/practice/everyday?group=${group}`} className="px-0">
               Practise these
             </Button>
           </div>
-          {everydayPoints
-            .filter((point) => point.group === group)
-            .map((point) => (
-              <Point key={point.id} point={point} mark={marks.get(point.id) ?? "unlearned"} />
-            ))}
+          <div className="flex flex-col gap-5">
+            {everydayPoints
+              .filter((point) => point.group === group)
+              .map((point) => (
+                <Point key={point.id} point={point} mark={marks.get(point.id) ?? "unlearned"} />
+              ))}
+          </div>
         </section>
       ))}
-      <section className="flex max-w-[44em] flex-col gap-3 border-t-[1.5px] border-line pt-6">
-        <h2 className="text-2xl font-bold">Why these ones?</h2>
+      <section className="flex max-w-[44em] flex-col px gap-3 bg-sheet p-5 lg:p-7">
+        <h2 className="font-sign text-[22px] leading-tight lg:text-[26px]">Why these ones?</h2>
         <p>
           Studies of how people really talk guided this list, not a test syllabus. In a{" "}
           <Out href="https://www2.ninjal.ac.jp/conversation/report/report04.pdf">national collection of everyday talk</Out>, the short form ～てる and the word って
@@ -83,7 +85,7 @@ function Out({ href, children }: { href: string; children: string }) {
 
 function Point({ point, mark }: { point: EverydayPoint; mark: Marked }) {
   return (
-    <article id={point.id} className="flex scroll-mt-6 flex-col gap-3.5 border-t-[1.5px] border-line py-6">
+    <article id={point.id} className="flex scroll-mt-6 flex-col gap-3.5 px bg-sheet p-5 lg:p-7">
       <div className="flex flex-col gap-1">
         <h3 lang="ja" className="font-kana text-[28px] leading-tight font-semibold">
           {point.title}

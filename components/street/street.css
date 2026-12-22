@@ -123,3 +123,73 @@
     display: none;
   }
 }
+
+/* The town */
+.dark { --street-sky: #241850; --street-grid: #2f2264; --street-road: #4a3a7e; --street-stones: #6a55b4; --street-unbuilt: #3a2a78; --street-unbuilt-edge: #8d78d8; --street-sign: #241850; --street-sign-letter: #cfc3ee; }
+:root { --street-unbuilt: #efe7ff; --street-unbuilt-edge: #8d70d6; --street-sign-letter: #6f55a8; }
+.town-stars { display: none; }
+.dark .town-stars { display: block; animation: street-glow 5s ease-in-out infinite; }
+.town-train { animation: town-train 16s linear infinite; }
+.town-sway { animation: town-sway 3s ease-in-out infinite; transform-box: fill-box; transform-origin: top center; }
+.tama-bob { animation: tama-breathe 2.4s ease-in-out infinite; transform-box: fill-box; transform-origin: bottom; }
+.tama-wave { animation: tama-wave 1.6s steps(2) infinite; transform-box: fill-box; transform-origin: bottom; }
+.noren-flap { transform-origin: top; animation: noren 4s ease-in-out infinite; }
+.stage-now { animation: stage-hop 1.8s ease-in-out infinite; }
+@keyframes town-train { 0%, 12% { transform: translateX(0); } 70%, 100% { transform: translateX(var(--track)); } }
+@keyframes town-sway { 0%, 100% { transform: rotate(-5deg); } 50% { transform: rotate(5deg); } }
+@keyframes tama-wave { from { transform: translateY(0); } to { transform: translateY(-5px); } }
+@keyframes noren { 0%, 100% { transform: skewX(0); } 50% { transform: skewX(-2.5deg); } }
+@keyframes stage-hop { 0%, 60%, 100% { translate: 0 0; } 30% { translate: 0 -6px; } }
+@media (prefers-reduced-motion: reduce) {
+  .town-stars, .town-train, .town-sway, .tama-bob, .tama-wave, .noren-flap, .stage-now { animation: none; }
+  .town-train { transform: translateX(110px); }
+}
+.road-dots { background: repeating-linear-gradient(to bottom, var(--road-dot) 0 10px, transparent 10px 22px); }
+
+/* Touch and hover: the picture on a key hops. */
+.hop:hover .hop-up, .hop:focus-visible .hop-up { animation: hop 0.5s ease-out; }
+.rays { animation: street-turn 90s linear infinite; }
+.awning { transform-box: fill-box; transform-origin: top; animation: awning 5s ease-in-out infinite; }
+@keyframes hop { 0%, 100% { translate: 0 0; } 35% { translate: 0 -9px; } 70% { translate: 0 2px; } }
+@keyframes awning { 0%, 60%, 100% { transform: scaleY(1); } 75% { transform: scaleY(0.93); } 88% { transform: scaleY(1.02); } }
+@media (prefers-reduced-motion: reduce) { .hop:hover .hop-up, .hop:focus-visible .hop-up, .rays, .awning { animation: none; } }
+
+/* Signs, sparks and Tama's moods. */
+.hanging-sign { position: relative; animation: sign-swing 1.6s ease-out both; }
+.spark { opacity: 0; animation: spark 1.4s steps(8) 3; }
+.spark-once { animation: spark 0.7s steps(7) 1; }
+.tama-jump { animation: tama-jump 0.9s ease-out; }
+.tama-shake { animation: tama-shake 0.5s steps(6); }
+.tama-blink { opacity: 0; animation: tama-blink 4.5s steps(1) infinite; }
+.slip { animation: slip 0.28s steps(5) both; }
+.bubble::before {
+  content: ""; position: absolute; left: -12px; bottom: 20px; width: 12px; height: 12px;
+  background: linear-gradient(var(--edge) 0 0) 0 0 / 3px 12px no-repeat, linear-gradient(var(--sheet) 0 0) 3px 3px / 9px 6px no-repeat, linear-gradient(var(--edge) 0 0) 3px 0 / 9px 12px no-repeat;
+}
+.bar-fill { transform-origin: left; animation: bar-fill 0.9s steps(14) both; }
+.card-flip { animation: card-flip 0.24s ease-out; }
+@keyframes sign-swing { 0% { transform: translateY(-110%); } 45% { transform: translateY(0) rotate(2.2deg); } 65% { transform: rotate(-1.4deg); } 82% { transform: rotate(0.7deg); } 100% { transform: rotate(0); } }
+@keyframes spark { 0% { transform: translate(0, 0); opacity: 1; } 70% { opacity: 1; } 100% { transform: translate(var(--x), var(--y)); opacity: 0; } }
+@keyframes tama-jump { 0%, 100% { translate: 0 0; } 25% { translate: 0 -22px; } 50% { translate: 0 0; } 68% { translate: 0 -9px; } 85% { translate: 0 0; } }
+@keyframes tama-shake { 0%, 100% { translate: 0 0; } 25%, 75% { translate: -5px 0; } 50% { translate: 5px 0; } }
+@keyframes tama-blink { 0%, 95% { opacity: 0; } 96%, 99% { opacity: 1; } }
+@keyframes slip { from { translate: 0 12px; } }
+@keyframes bar-fill { from { transform: scaleX(0); } }
+@keyframes card-flip { from { transform: scaleX(0); } }
+@media (prefers-reduced-motion: reduce) {
+  .hanging-sign, .tama-jump, .tama-shake, .tama-blink, .slip, .bar-fill, .card-flip { animation: none; }
+  .spark { display: none; }
+}
+
+.pop-in { animation: pop-in 0.5s 0.1s steps(8) both; }
+.pair-found { animation: tama-jump 0.7s ease-out; }
+@keyframes pop-in { from { transform: scale(0) rotate(-20deg); } 70% { transform: scale(1.15) rotate(4deg); } }
+@media (prefers-reduced-motion: reduce) { .pop-in, .pair-found { animation: none; } }
+
+/* A falling word is a paper lantern. */
+.paper-lantern::before, .paper-lantern::after { content: ""; position: absolute; left: 50%; translate: -50% 0; background: var(--edge); }
+.paper-lantern::before { top: -9px; width: 40%; height: 6px; }
+.paper-lantern::after { bottom: -11px; width: 6px; height: 8px; background: var(--gold); }
+.loading-train { animation: loading-train 2.4s linear infinite; }
+@keyframes loading-train { from { translate: -125px 0; } to { translate: 245px 0; } }
+@media (prefers-reduced-motion: reduce) { .loading-train { animation: none; left: 58px; } }

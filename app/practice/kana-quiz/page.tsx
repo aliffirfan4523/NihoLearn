@@ -10,7 +10,7 @@ export default async function KanaQuizPage() {
   const kana = await prisma.kana.findMany({ orderBy: { id: "asc" }, select: { character: true, romaji: true, type: true, row: true } });
 
   return (
-    <PracticeFrame title="Kana quiz" intro="Pick the rows you want. You don't need to have learned them first.">
+    <PracticeFrame art="quiz" title="Kana quiz" intro="Pick the rows you want. You don't need to have learned them first.">
       <KanaQuiz kana={kana} userId={user.id} />
     </PracticeFrame>
   );

@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { logPractice } from "@/components/practice/log-practice";
+import { BigTama } from "@/components/street/BigTama";
+import { TamaAsks } from "@/components/street/TamaAsks";
 import { Button } from "@/components/ui/Button";
 import { FlowerMark } from "@/components/ui/Marks";
 import { ProgressBar } from "@/components/ui/ProgressBar";
@@ -30,7 +32,7 @@ export function RepeatAfterMe({ title, lines }: { title: string; lines: SpokenLi
   if (!line) {
     return (
       <section className="flex max-w-[560px] flex-col items-start gap-5">
-        <FlowerMark label="Finished" animate className="size-24" />
+        <div className="flex items-end gap-4"><BigTama pose="happy" className="w-32" /><FlowerMark label="Finished" animate className="size-24" /></div>
         <h2 ref={heading} tabIndex={-1} className="text-2xl font-bold outline-none">
           You said all {lines.length} lines of {title}
         </h2>
@@ -51,10 +53,10 @@ export function RepeatAfterMe({ title, lines }: { title: string; lines: SpokenLi
 
   return (
     <div className="flex max-w-[640px] flex-col gap-6">
-      <ProgressBar label="Line" value={index + 1} total={lines.length} />
-      <section className="flex flex-col gap-2">
+      <ProgressBar ride label="Line" value={index + 1} total={lines.length} />
+      <TamaAsks>
         {line.speaker && <p className="font-bold">{line.speaker}</p>}
-        <h2 ref={heading} tabIndex={-1} lang="ja" className="font-kana text-[30px] leading-snug font-semibold outline-none">
+        <h2 ref={heading} tabIndex={-1} lang="ja" className="font-kana text-[26px] leading-snug font-semibold outline-none">
           {line.japanese}
         </h2>
         {line.reading !== line.japanese && (
@@ -63,7 +65,7 @@ export function RepeatAfterMe({ title, lines }: { title: string; lines: SpokenLi
           </p>
         )}
         <p className="text-[17px]">{line.english}</p>
-      </section>
+      </TamaAsks>
       <div className="flex flex-wrap gap-3">
         <Button onClick={() => playJapaneseAudio(line.reading)}>Listen</Button>
         <Button variant="second" onClick={() => playJapaneseAudio(line.reading, { rate: 0.6 })}>
@@ -121,7 +123,7 @@ function Recorder() {
   }
 
   return (
-    <section aria-labelledby="your-turn" className="flex flex-col gap-3 border-t-[1.5px] border-line pt-5">
+    <section aria-labelledby="your-turn" className="flex flex-col px gap-3 bg-sheet p-5">
       <h3 id="your-turn" className="text-xl font-bold">
         Your turn
       </h3>

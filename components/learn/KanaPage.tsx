@@ -28,9 +28,9 @@ export async function KanaPage({ type }: { type: "hiragana" | "katakana" }) {
 
   return (
     <div className="flex flex-col gap-7">
-      <LevelTabs current="/kana" />
-      <div className="flex flex-col gap-3.5">
-        <PageHeading>Kana</PageHeading>
+      <PageHeading>Kana</PageHeading>
+      <div className="flex flex-col gap-5">
+        <LevelTabs current="/kana" />
         <SegmentedLinks label="Kana type" items={TYPES} current={type === "hiragana" ? "/kana" : "/kana/katakana"} />
         <p className="text-lg">{describeCount(countStatuses(basic.map((letter) => letter.status)))}</p>
       </div>
@@ -39,7 +39,7 @@ export async function KanaPage({ type }: { type: "hiragana" | "katakana" }) {
           <KanaChart title={`Basic ${type}`} rows={BASIC_ROWS} letters={basic} />
           <div className="flex flex-col gap-4">
             <div>
-              <h2 className="text-2xl font-bold">Marked sounds</h2>
+              <h2 className="font-sign text-[22px] leading-tight lg:text-[26px]">Marked sounds</h2>
               <p className="text-muted">
                 Two small lines or a circle change the sound:{" "}
                 {type === "hiragana" ? "か ka becomes が ga, は ha becomes ぱ pa." : "カ ka becomes ガ ga, ハ ha becomes パ pa."}
@@ -49,7 +49,7 @@ export async function KanaPage({ type }: { type: "hiragana" | "katakana" }) {
           </div>
           <div className="flex flex-col gap-4">
             <div>
-              <h2 className="text-2xl font-bold">Combined sounds</h2>
+              <h2 className="font-sign text-[22px] leading-tight lg:text-[26px]">Combined sounds</h2>
               <p className="text-muted">
                 A small second letter joins the first: {type === "hiragana" ? "き ki and small ゃ make きゃ kya." : "キ ki and small ャ make キャ kya."}
               </p>
@@ -60,7 +60,7 @@ export async function KanaPage({ type }: { type: "hiragana" | "katakana" }) {
         <div className="flex flex-col gap-6 lg:w-[300px] lg:shrink-0 lg:pt-8">
           <StatusKey known="Written from memory on 3 different days" />
           {nextRow && (
-            <Button href={`/lesson?row=${nextRow}&script=${type}`} full>
+            <Button variant="start" href={`/lesson?row=${nextRow}&script=${type}`} full>
               Learn {letterOrder(letters.filter((letter) => letter.row === nextRow)).map((letter) => letter.character).join("")}
             </Button>
           )}

@@ -57,10 +57,7 @@ export default async function KanjiPage({ params, searchParams }: Props) {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-2">
-        <BackLink href={`/${slug}`}>Back to {label}</BackLink>
-        <PageHeading intro={text ? undefined : `${describeCount(countStatuses(kanji.map((k) => k.status)))}. The most used kanji come first.`}>{label} kanji</PageHeading>
-      </div>
+      <PageHeading place="mountain" back={{ label: `Back to ${label}`, href: `/${slug}` }} intro={text ? undefined : `${describeCount(countStatuses(kanji.map((k) => k.status)))}. The most used kanji come first.`}>{label} kanji</PageHeading>
       <Form action={`/${slug}/kanji`} className="flex flex-wrap items-end gap-3">
         <label className="flex min-w-0 flex-1 basis-64 flex-col gap-1.5 font-bold">
           Search every level
@@ -69,7 +66,7 @@ export default async function KanjiPage({ params, searchParams }: Props) {
             name="q"
             defaultValue={text}
             placeholder="水, みず or water"
-            className="min-h-13 rounded-md border-[1.5px] border-muted bg-paper px-3.5 text-[17px] font-medium placeholder:text-muted"
+            className="min-h-13 px-field bg-sheet px-3.5 text-[17px] font-medium placeholder:text-muted"
           />
         </label>
         <Button type="submit" variant="second">
@@ -85,7 +82,7 @@ export default async function KanjiPage({ params, searchParams }: Props) {
         </p>
       )}
       <StatusKey known="Written from memory on 3 different days, or marked by you" />
-      <ul className="grid grid-cols-5 gap-y-3 sm:grid-cols-8 lg:grid-cols-10">
+      <ul className="grid grid-cols-5 gap-x-2.5 gap-y-4 sm:grid-cols-8 lg:grid-cols-10">
         {kanji.map((k) => (
           <li key={k.character} className="min-w-0">
             <StatusTile

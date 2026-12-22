@@ -49,7 +49,7 @@ export default async function LetterPage({ params }: Props) {
         <div className="flex min-w-0 flex-1 flex-col gap-7">
           <div className="flex flex-col gap-2">
             <div className="flex items-center gap-4">
-              <h1 className="text-[56px] leading-none font-black lg:text-[72px]">
+              <h1 className="font-sign text-[56px] leading-none lg:text-[72px]">
                 <span lang="ja" className="font-kana font-semibold">
                   {character}
                 </span>{" "}
@@ -66,14 +66,14 @@ export default async function LetterPage({ params }: Props) {
           {example && (
             <>
               <section className="flex flex-col gap-1.5">
-                <h2 className="text-xl font-bold">Remember it</h2>
+                <h2 className="font-sign text-xl leading-tight">Remember it</h2>
                 <p className="text-[17px] leading-relaxed">{tidyHint(example.mnemonic)}</p>
               </section>
               <section className="flex flex-col gap-1.5">
-                <h2 className="text-xl font-bold">You will see it in</h2>
-                <ul className="border-b-[1.5px] border-line">
+                <h2 className="font-sign text-xl leading-tight">You will see it in</h2>
+                <ul className="board">
                   {[example, example.secondaryWord].filter((word) => word !== undefined).map((word) => (
-                    <li key={word.word} className="flex items-center gap-4 border-t-[1.5px] border-line py-3">
+                    <li key={word.word} className="flex items-center gap-4 py-3">
                       <span lang="ja" className="min-w-24 font-kana text-[30px] leading-tight font-semibold">
                         {word.word}
                       </span>
@@ -89,7 +89,7 @@ export default async function LetterPage({ params }: Props) {
           )}
 
           <section className="flex flex-col gap-3">
-            <h2 className="text-xl font-bold">Stroke order</h2>
+            <h2 className="font-sign text-xl leading-tight">Stroke order</h2>
             {parts.map((part) =>
               kanaPaths[part] ? (
                 <div key={part} className="max-w-[380px]">

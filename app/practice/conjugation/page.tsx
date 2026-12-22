@@ -22,7 +22,7 @@ export default async function VerbFormsPage({ searchParams }: { searchParams: Pr
   const set = pick((await searchParams).forms, SETS);
 
   return (
-    <PracticeFrame title="Verb forms" intro={INTRO[set]}>
+    <PracticeFrame art="verbs" title="Verb forms" intro={INTRO[set]}>
       <SegmentedLinks label="Forms" items={SETS.map((s) => ({ label: FORM_SETS[s].label, href: link(s) }))} current={link(set)} />
       <Round key={crypto.randomUUID()} steps={verbRound(verbs, set, ROUND)} userId={user.id} activity="verb-forms" />
     </PracticeFrame>

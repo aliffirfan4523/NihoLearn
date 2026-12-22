@@ -2,8 +2,12 @@
 
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { logPractice } from "@/components/practice/log-practice";
+import type { Back } from "@/components/practice/PracticeFrame";
+import { StartPanel } from "@/components/practice/StartPanel";
 import { RoundSummary } from "@/components/practice/RoundSummary";
-import { Tama } from "@/components/street/Tama";
+import { FallingSky } from "@/components/practice/FallingSky";
+import { BigTama } from "@/components/street/BigTama";
+import { Burst } from "@/components/street/Fireworks";
 import { Button } from "@/components/ui/Button";
 import { Segmented } from "@/components/ui/Segmented";
 import { answer, cardOf, HEARTS, isOver, newGame, target, tick, wave, type Card, type Falling } from "@/lib/practice/falling";
@@ -11,23 +15,30 @@ import { kanaRound, type QuizKana } from "@/lib/practice/kana";
 import { shuffle } from "@/lib/practice/steps";
 import { matchesReading } from "@/lib/practice/typing";
 import { wordStep, type QuizWord } from "@/lib/practice/words";
+import { useScrollHere } from "@/lib/use-scroll-here";
 import { useStudyTimer } from "@/lib/use-study-timer";
 import { cn } from "@/lib/utils";
 
-type Pool = "hiragana" | "katakana" | "words";
+/** "mine" is every letter and word reached on the path. */
+type Pool = "mine" | "hiragana" | "katakana" | "words";
+type Items = { kana: QuizKana[]; words: QuizWord[] };
 type Way = "pick" | "type";
 
 const DECK = 60;
 const firstOf = (list: string) => list.split(/;\s*/)[0];
 
-function buildDeck(pool: Pool, kana: QuizKana[], words: QuizWord[]): Card[] {
+const letterSteps = (letters: QuizKana[]) => kanaRound(letters, letters, "read", DECK).map((step) => ({ step, reading: step.answer }));
+
+function wordSteps(words: QuizWord[]) {
+  const short = words.map((w) => ({ ...w, meaning: firstOf(w.meaning) }));
+  return shuffle(short).slice(0, DECK).map((word) => ({ step: wordStep(word, short, "meaning"), reading: firstOf(word.reading) }));
+}
+
+function buildDeck(pool: Pool, { kana, words }: Items): Card[] {
   const steps =
-    pool === "words"
-      ? shuffle(words).slice(0, DECK).map((word) => ({ step: wordStep({ ...word, meaning: firstOf(word.meaning) }, words.map((w) => ({ ...w, meaning: firstOf(w.meaning) })), "meaning"), reading: firstOf(word.reading) }))
-      : (() => {
-          const letters = kana.filter((k) => k.type === pool);
-          return kanaRound(letters, letters, "read", DECK).map((step) => ({ step, reading: step.answer }));
-        })();
+    pool === "words" ? wordSteps(words)
+      : pool === "mine" ? shuffle([...letterSteps(kana).slice(0, DECK / 2), ...wordSteps(words).slice(0, DECK / 2)])
+      : letterSteps(kana.filter((k) => k.type === pool));
   return steps.map(({ step, reading }, i) => ({
     text: step.text ?? "",
     reading,
@@ -39,37 +50,43 @@ function buildDeck(pool: Pool, kana: QuizKana[], words: QuizWord[]): Card[] {
   }));
 }
 
-export function FallingWords({ kana, words }: { kana: QuizKana[]; words: QuizWord[] }) {
-  const [pool, setPool] = useState<Pool>("hiragana");
+const ALL_POOLS: { label: string; value: Pool }[] = [{ label: "My stages", value: "mine" }, { label: "Hiragana", value: "hiragana" }, { label: "Katakana", value: "katakana" }, { label: "N5 words", value: "words" }];
+const STAGE_POOLS: Record<Exclude<Pool, "mine">, { label: string; value: Pool }[]> = {
+  hiragana: [{ label: "Letters", value: "hiragana" }, { label: "Words", value: "words" }],
+  katakana: [{ label: "Letters", value: "katakana" }, { label: "Words", value: "words" }],
+  words: [],
+};
+
+/** `stage` is what a stage on the path teaches most. Then only its own letters and words fall. */
+export function FallingWords({ kana, words, mine, stage, back }: Items & { mine?: Items; stage?: Exclude<Pool, "mine">; back: Back }) {
+  const [pool, setPool] = useState<Pool>(stage ?? "mine");
+  const pools = stage ? STAGE_POOLS[stage] : ALL_POOLS;
   const [way, setWay] = useState<Way>("pick");
   const [fallTime, setFallTime] = useState(14);
   const [deck, setDeck] = useState<Card[] | null>(null);
 
-  if (deck) return <Play deck={deck} way={way} fallTime={fallTime} onEnd={() => setDeck(null)} />;
+  if (deck) return <Play back={back} deck={deck} way={way} fallTime={fallTime} onEnd={() => setDeck(null)} />;
   return (
-    <div className="flex flex-col items-start gap-4">
-      <Segmented
-        label="What falls"
-        options={[{ label: "Hiragana", value: "hiragana" }, { label: "Katakana", value: "katakana" }, { label: "N5 words", value: "words" }]}
-        value={pool}
-        onChange={setPool}
-      />
+    <StartPanel>
+      {pools.length > 0 && <Segmented label="What falls" options={pools} value={pool} onChange={setPool} />}
       <Segmented label="How to answer" options={[{ label: "Pick", value: "pick" }, { label: "Type the sound", value: "type" }]} value={way} onChange={setWay} />
       <Segmented label="Speed" options={[{ label: "Slow", value: 14 }, { label: "Fast", value: 9 }]} value={fallTime} onChange={setFallTime} />
-      <Button onClick={() => setDeck(buildDeck(pool, kana, words))}>Start</Button>
-    </div>
+      <Button variant="start" className="min-h-16 px-8 text-xl" onClick={() => setDeck(buildDeck(pool, pool === "mine" && mine ? mine : { kana, words }))}>Start</Button>
+    </StartPanel>
   );
 }
 
-function Play({ deck, way, fallTime, onEnd }: { deck: Card[]; way: Way; fallTime: number; onEnd: () => void }) {
+function Play({ back, deck, way, fallTime, onEnd }: { back: Back; deck: Card[]; way: Way; fallTime: number; onEnd: () => void }) {
   const [game, setGame] = useState(() => newGame(deck, fallTime));
   const [paused, setPaused] = useState(false);
   const [typed, setTyped] = useState("");
+  const top = useScrollHere<HTMLDivElement>();
   const field = useRef<HTMLInputElement>(null);
   const studiedMinutes = useStudyTimer();
   const over = isOver(game);
   const low = target(game);
   const asked = low && cardOf(game, low);
+  const answered = game.caught + game.missed.length;
 
   useEffect(() => {
     if (paused || over) return;
@@ -124,13 +141,13 @@ function Play({ deck, way, fallTime, onEnd }: { deck: Card[]; way: Way; fallTime
 
   if (over) {
     const again = [...new Set(game.missed.map((card) => card.reveal))];
-    return <RoundSummary right={game.caught} total={game.caught + game.missed.length} toReview={again} onAgain={onEnd} />;
+    return <RoundSummary right={game.caught} total={game.caught + game.missed.length} toReview={again} onAgain={onEnd} back={back} />;
   }
 
   return (
-    <div className="flex max-w-[560px] flex-col gap-3.5">
+    <div ref={top} className="flex max-w-[560px] scroll-mt-3 flex-col gap-3.5">
       <div className="flex items-center justify-between gap-4 text-lg font-bold">
-        <span>{game.caught} caught</span>
+        <span>{game.caught} caught, wave {wave(game)}</span>
         <span role="img" aria-label={`${game.hearts} of ${HEARTS} hearts left`} className="flex gap-1">
           {Array.from({ length: HEARTS }, (_, i) => (
             <Heart key={i} full={i < game.hearts} />
@@ -141,20 +158,21 @@ function Play({ deck, way, fallTime, onEnd }: { deck: Card[]; way: Way; fallTime
         </button>
       </div>
 
-      <div className="relative h-[38dvh] min-h-52 overflow-hidden border-[1.5px] border-line bg-sheet">
+      <div className="px relative h-[42dvh] min-h-64 overflow-hidden bg-sheet">
+        <FallingSky />
         {paused ? (
-          <p className="flex h-full items-center justify-center text-xl font-bold">Paused</p>
+          <p className="relative flex h-full items-center justify-center"><span className="px bg-sheet px-5 py-3 font-sign text-xl">Paused</span></p>
         ) : (
           game.falling.map((word) => {
             const card = cardOf(game, word);
             return (
-              <div key={word.id} className="absolute inset-x-0 top-0 bottom-[62px]">
+              <div key={word.id} className="absolute inset-x-0 top-0 bottom-[84px]">
                 <span
                   lang="ja"
                   style={{ top: `${word.y * 100}%`, left: `${(card.lane * 2 + 1) * (100 / 6)}%` }}
                   className={cn(
-                    "absolute -translate-x-1/2 rounded-md border-[1.5px] px-2.5 py-0.5 font-kana text-[26px] font-semibold whitespace-nowrap",
-                    way === "pick" && word.id === low?.id ? "border-main bg-start text-on-start" : "border-line bg-paper",
+                    "paper-lantern absolute -translate-x-1/2 px px-3 py-0.5 font-kana text-[26px] font-semibold whitespace-nowrap",
+                    way === "pick" && word.id === low?.id ? "bg-start text-on-start" : "bg-sheet",
                   )}
                 >
                   {card.text}
@@ -163,23 +181,24 @@ function Play({ deck, way, fallTime, onEnd }: { deck: Card[]; way: Way; fallTime
             );
           })
         )}
-        <div className="absolute inset-x-0 bottom-0 border-t-[1.5px] border-main bg-tint pl-3">
-          <div className="w-14">
-            <Tama decorative />
+        {/* Tama runs to stand under the lowest word. */}
+        <div className="absolute bottom-0.5 w-[76px] -translate-x-1/2 transition-[left] duration-300 ease-out" style={{ left: `${((asked?.lane ?? 1) * 2 + 1) * (100 / 6)}%` }}>
+          <div key={answered} className={cn("relative", game.last?.right && "tama-jump", game.last?.right === false && "tama-shake")}>
+            {game.last?.right && <Burst />}
+            <BigTama pose={!game.last ? "look" : game.last.right ? "happy" : "sad"} />
           </div>
         </div>
-        <span className="absolute right-2.5 bottom-0 text-sm font-bold">Wave {wave(game)}</span>
       </div>
 
       {way === "pick" ? (
-        <div role="group" aria-label={asked ? `Answer for ${asked.text}` : "Answers"} className="grid min-h-[122px] grid-cols-2 gap-2.5">
+        <div role="group" aria-label={asked ? `Answer for ${asked.text}` : "Answers"} className="grid min-h-[130px] grid-cols-2 gap-4 pt-1">
           {asked?.options.map((option) => (
             <button
               key={option}
               type="button"
               disabled={paused}
               onClick={() => low && give(low, option === asked.answer)}
-              className="min-h-14 rounded-[10px] border-[1.5px] border-main bg-sheet px-2 py-1.5 text-base leading-tight font-bold hover:bg-tint"
+              className="min-h-14 px-key bg-sheet px-2 pt-1.5 pb-3 text-base leading-tight font-bold"
             >
               {option}
             </button>
@@ -198,7 +217,7 @@ function Play({ deck, way, fallTime, onEnd }: { deck: Card[]; way: Way; fallTime
             spellCheck={false}
             onChange={(event) => type(event.target.value, (event.nativeEvent as InputEvent).isComposing)}
             onCompositionEnd={(event) => type(event.currentTarget.value, false)}
-            className="min-h-14 rounded-md border-[1.5px] border-muted bg-paper px-3.5 text-2xl font-medium"
+            className="min-h-14 px-field bg-sheet px-3.5 text-2xl font-medium"
           />
         </label>
       )}

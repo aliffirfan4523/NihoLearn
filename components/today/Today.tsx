@@ -1,14 +1,17 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { NothingDue } from "@/components/lesson/NothingDue";
-import { StreetPreview } from "@/components/street/StreetPreview";
-import { Tama } from "@/components/street/Tama";
+import { BigTama } from "@/components/street/BigTama";
+import { ShopDrawing } from "@/components/street/ShopDrawing";
+import { TownScene } from "@/components/street/TownScene";
 import { SyncAnswers } from "@/components/today/SyncAnswers";
 import { Button } from "@/components/ui/Button";
 import { KanaSquare } from "@/components/ui/KanaSquare";
 import { RedCircle } from "@/components/ui/Marks";
 import type { AuthedUser } from "@/lib/auth";
+import { buildStreet, type StreetProgress } from "@/lib/street/progress";
 import { lessonTitle, longDate, missReason, plural, restDay, weekday } from "@/lib/reviews/copy";
+import type { Stage } from "@/lib/path/stages";
 import { estimateMinutes, type LessonPlan, type Letter } from "@/lib/reviews/lesson";
 import { getToday, learnerClock, startingPoint, type TodayData } from "@/lib/reviews/server";
 
@@ -20,19 +23,30 @@ export async function Today({ user }: { user: AuthedUser }) {
   // Letters about to be asked from memory are not shown here first.
   const newLetters = plan.check ? [] : letters(plan.fresh).length > 0 ? letters(plan.fresh) : upcoming;
 
+  const street = buildStreet(rows);
+
   return (
-    <div className="flex flex-col gap-8 lg:gap-10">
+    <div className="flex flex-col gap-10">
       <SyncAnswers userId={user.id} />
-      {hasLesson ? (
-        <LessonHero plan={plan} />
-      ) : (
-        <NothingDue headingLevel="h1" nextDue={nextDue} today={today} noun={startingPoint(user) === "all" || upcoming.length === 0 ? "words" : "letters"} />
-      )}
-      <StreetPreview rows={rows} />
-      <div className="grid gap-x-9 gap-y-8 lg:grid-cols-2 lg:gap-y-10">
+      <div>
+        <Link href="/street" className="bleed -mt-6 block border-b-[3px] border-edge lg:-mt-11">
+          <span className="sr-only">Open your street. </span>
+          <span className="block sm:hidden"><TownScene shops={around(street, 4)} width={118} /></span>
+          <span className="hidden sm:block"><TownScene shops={street.shops.slice(0, 8)} width={300} /></span>
+        </Link>
+        {hasLesson ? (
+          <LessonHero plan={plan} stage={data.stage?.stage} />
+        ) : (
+          <div className="px relative z-10 -mt-8 bg-sheet p-5 lg:mx-auto lg:max-w-[760px] lg:p-9">
+            <NothingDue headingLevel="h1" nextDue={nextDue} today={today} noun={startingPoint(user) === "all" || upcoming.length === 0 ? "words" : "letters"} />
+          </div>
+        )}
+      </div>
+      <NextShop street={street} />
+      <div className="grid gap-x-9 gap-y-10 lg:grid-cols-2">
         <Week week={data.week} />
-        {data.slipping && <Slipping letter={data.slipping} />}
         <WordOfTheDay state={data.word} />
+        {data.slipping && <Slipping letter={data.slipping} />}
         {newLetters.length > 0 && <NextLetters letters={newLetters.slice(0, 5)} />}
       </div>
     </div>
@@ -41,28 +55,63 @@ export async function Today({ user }: { user: AuthedUser }) {
 
 const letters = (items: LessonPlan["fresh"]) => items.filter((i): i is Letter => i.kind === "kana");
 
-function LessonHero({ plan }: { plan: LessonPlan }) {
+function LessonHero({ plan, stage }: { plan: LessonPlan; stage?: Stage }) {
   const { reviews, fresh, check } = plan;
   const how =
     letters([...reviews, ...fresh]).length === 0 ? "You will recall each one before you see the answer."
     : reviews.length > 0 || check ? "You will write each one from memory."
     : "Each one starts with a way to remember it.";
   return (
-    <section className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-6 gap-y-4 rounded-md bg-cocoa p-5 text-on-cocoa lg:p-9">
-      <div className="flex flex-col gap-3">
-        <h1 className="text-[28px] leading-[1.15] font-black text-balance lg:text-[40px]">{lessonTitle(plan)}</h1>
-        <p className="text-[17px] leading-relaxed">About {plural(estimateMinutes(plan), "minute")}. {how}</p>
-      </div>
-      <Tama decorative className="max-w-16 min-w-16 lg:max-w-24 lg:min-w-24" />
-      <Button variant="start" href="/lesson" className="col-span-2 sm:justify-self-start">Start today&apos;s lesson</Button>
+    <section className="px relative z-10 -mt-8 flex flex-col gap-4 bg-sheet p-5 lg:mx-auto lg:-mt-14 lg:max-w-[760px] lg:p-9">
+      <BigTama className="absolute -top-[92px] right-1 w-[112px] lg:-top-[148px] lg:right-8 lg:w-[180px]" />
+      <h1 className="font-sign text-[32px] leading-[1.1] text-balance lg:text-[52px]">{lessonTitle(plan)}</h1>
+      <p className="text-[17px] leading-relaxed lg:text-xl">About {plural(estimateMinutes(plan), "minute")}. {how}</p>
+      <Button variant="start" href="/lesson" className="min-h-16 text-xl lg:self-start lg:px-12">Start today&apos;s lesson</Button>
+      {stage && (
+        <Link href={`/path/${stage.number}`} className="inline-flex min-h-11 items-center self-center font-bold underline underline-offset-4 hover:no-underline lg:self-start">
+          Stage {stage.number}: {stage.title}
+        </Link>
+      )}
     </section>
   );
+}
+
+/** How far the next shop is, one square for each of its letters. */
+function NextShop({ street }: { street: StreetProgress }) {
+  if (!street.next) return null;
+  const { shop, missing } = street.next;
+  return (
+    <section className="px flex items-center gap-4 bg-cocoa p-4 text-on-cocoa lg:gap-7 lg:p-6">
+      <svg aria-hidden viewBox="0 0 24 28" shapeRendering="crispEdges" className="w-24 shrink-0 lg:w-32"><ShopDrawing progress={street.next} /></svg>
+      <div className="flex min-w-0 flex-1 flex-col gap-2.5">
+        <h2 className="text-lg leading-snug font-black lg:text-2xl"><span lang="ja">{shop.sign}</span>, {shop.place}, opens next</h2>
+        <ul className="flex flex-wrap gap-2">
+          {shop.letters.map((letter) => {
+            const left = missing.includes(letter);
+            return (
+              <li key={letter} className={`px flex size-10 items-center justify-center font-kana text-2xl font-semibold ${left ? "bg-white/15 text-white" : "bg-gold text-cocoa"}`}>
+                <span lang="ja">{letter}</span><span className="sr-only">{left ? ", to write" : ", written"}</span>
+              </li>
+            );
+          })}
+        </ul>
+        <p>Write {plural(missing.length, "more letter")} from memory to open it.</p>
+      </div>
+    </section>
+  );
+}
+
+/** A window of shops with the next one towards its right, so finished shops lead up to it. */
+function around(street: StreetProgress, count: number) {
+  const next = street.next ? street.shops.indexOf(street.next) : street.shops.length - 1;
+  const start = Math.min(Math.max(0, next - count + 2), street.shops.length - count);
+  return street.shops.slice(start, start + count);
 }
 
 function Card({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="flex min-w-0 flex-col gap-3">
-      <h2 className="text-xl font-bold">{title}</h2>
+      <h2 className="font-sign text-2xl">{title}</h2>
       {children}
     </section>
   );
@@ -72,9 +121,9 @@ function Week({ week }: { week: TodayData["week"] }) {
   const rest = restDay(week);
   return (
     <Card title="Last 7 days">
-      <ol className="grid grid-cols-7 border-[1.5px] border-line">
+      <ol className="px grid grid-cols-7 bg-sheet">
         {week.map(({ day, studied }, i) => (
-          <li key={day} className={`flex min-h-16 flex-col items-center gap-1.5 py-2 text-[15px] ${i > 0 ? "border-l-[1.5px] border-line" : ""} ${i === week.length - 1 ? "bg-tint font-bold" : "bg-sheet"}`}>
+          <li key={day} className={`flex min-h-20 flex-col items-center gap-1.5 py-2 text-[15px] ${i > 0 ? "border-l-[3px] border-tint" : ""} ${i === week.length - 1 ? "bg-gold font-black text-cocoa" : ""}`}>
             <span aria-hidden="true">{weekday(day, "short")}</span>
             <span className="sr-only">{longDate(day)}{studied ? "" : ", no lesson"}</span>
             {studied && <RedCircle label="studied" />}
@@ -89,7 +138,7 @@ function Week({ week }: { week: TodayData["week"] }) {
 function Slipping({ letter }: { letter: NonNullable<TodayData["slipping"]> }) {
   return (
     <Card title="Keeps slipping">
-      <div className="flex items-center gap-4">
+      <div className="px flex items-center gap-5 bg-pink p-5">
         <KanaSquare character={letter.character} label="" className="w-[84px] shrink-0" />
         <div className="flex min-w-0 flex-col items-start gap-2">
           <p className="text-[17px] leading-snug">
@@ -102,16 +151,21 @@ function Slipping({ letter }: { letter: NonNullable<TodayData["slipping"]> }) {
   );
 }
 
+/** The word hangs in a shop doorway, on a split curtain. */
 function WordOfTheDay({ state: { word, answered } }: { state: TodayData["word"] }) {
+  const flaps = [...word.reading].length <= 5 ? [...word.reading] : [word.reading];
   return (
     <Card title="Word of the day">
-      <Link href="/word" className="group flex items-center gap-4">
-        <KanaSquare character={word.word} label="" className="w-[84px] shrink-0" />
-        <span className="flex min-w-0 flex-col gap-1">
-          <span className="text-[17px] font-bold"><span lang="ja">{word.reading}</span>, {word.meaning}</span>
-          <span className="text-base text-main underline underline-offset-4 group-hover:no-underline">
-            {answered === null ? "See how to remember it" : answered ? "You knew it today" : "It comes back tomorrow"}
-          </span>
+      <Link href="/word" className="group block">
+        <span aria-hidden className="px relative z-10 -mx-1 block h-3 bg-[#C08A5A]" />
+        <span className="flex gap-1.5">
+          {flaps.map((letter, i) => (
+            <span key={i} lang="ja" style={{ animationDelay: `${-i * 0.7}s` }} className="noren-flap flex h-32 flex-1 items-center justify-center border-x-[3px] border-b-[3px] border-edge bg-start font-kana text-6xl font-semibold text-on-start">{letter}</span>
+          ))}
+        </span>
+        <span className="mt-4 flex items-baseline gap-3 text-xl font-black"><span lang="ja" className="font-kana text-4xl">{word.word}</span>{word.meaning}</span>
+        <span className="mt-1 block font-bold underline underline-offset-4 group-hover:no-underline">
+          {answered === null ? "See how to remember it" : answered ? "You knew it today" : "It comes back tomorrow"}
         </span>
       </Link>
     </Card>
@@ -121,9 +175,9 @@ function WordOfTheDay({ state: { word, answered } }: { state: TodayData["word"] 
 function NextLetters({ letters }: { letters: Letter[] }) {
   return (
     <Card title="Next new letters">
-      <ul className="grid grid-cols-5 pr-[1.5px]">
+      <ul className="grid grid-cols-5 gap-3">
         {letters.map((letter) => (
-          <li key={letter.itemId} className="-mr-[1.5px] flex flex-col items-center gap-1">
+          <li key={letter.itemId} className="flex flex-col items-center gap-2">
             <KanaSquare character={letter.character} tone="soft" />
             <span data-romaji className="text-[15px] font-bold">{letter.romaji}</span>
           </li>

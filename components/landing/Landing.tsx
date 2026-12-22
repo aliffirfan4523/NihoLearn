@@ -1,7 +1,13 @@
 import Link from "next/link";
-import { cn } from "@/lib/utils";
-import { kanaPaths } from "@/lib/strokes";
-import { TryTracing } from "./TryTracing";
+import { TryTracing } from "@/components/landing/TryTracing";
+import { Logo } from "@/components/layout/Logo";
+import { BigTama } from "@/components/street/BigTama";
+import { StreetTerrace } from "@/components/street/StreetTerrace";
+import { TownPicture } from "@/components/street/TownPicture";
+import { Button } from "@/components/ui/Button";
+import { KanaSquare } from "@/components/ui/KanaSquare";
+import { buildStreet } from "@/lib/street/progress";
+import { HIRAGANA_SHOPS } from "@/lib/street/shops";
 
 const STEPS = [
   { title: "Watch", text: "See the strokes drawn in order, one at a time.", drawn: 1 },
@@ -17,87 +23,80 @@ const FIRST_LETTERS = [
   ["お", "o"],
 ];
 
+/** An example street, so the picture shows what writing does: two shops open, one half built, one not started. */
+const WRITTEN = [5, 5, 3, 0, 0];
+const EXAMPLE = buildStreet(
+  HIRAGANA_SHOPS.slice(0, 5).map((shop, i) => ({ type: "hiragana", letters: shop.letters.map((character, at) => ({ character, written: at < WRITTEN[i], strokes: null })) })),
+  HIRAGANA_SHOPS.slice(0, 5),
+).shops;
+
 /** The signed-out home page: try the tracing square before making an account. */
 export function Landing() {
   return (
-    <div className="flex min-h-screen flex-col bg-paper text-ink">
+    <div className="flex min-h-dvh flex-col overflow-x-hidden bg-paper text-ink">
       <main>
-        <section className="bg-main px-5 py-6 text-white dark:bg-tint md:px-[6vw] md:pb-16">
-          <header className="mb-7 flex items-center justify-between md:mb-14">
-            <span className="flex items-center gap-2.5 text-xl font-black">
-              <KanaBox character="に" className="w-[34px]" strokeWidth={8} decorative />
-              NihoLearn
-            </span>
-            <Link
-              href="/login"
-              className="inline-flex min-h-11 items-center font-bold focus-visible:outline-3 focus-visible:outline-start"
-            >
-              Log in
-            </Link>
+        <section className="relative border-b-[3px] border-edge">
+          <TownPicture tama={false} className="absolute inset-0 size-full" />
+          <header className="relative flex items-center justify-between px-5 py-5 md:px-[6vw] md:py-8">
+            <span className="px bg-white px-3 py-1.5 text-cocoa"><Logo /></span>
+            <Button href="/login" variant="second" className="min-h-12 px-4">Log in</Button>
           </header>
-          <div className="grid gap-6 md:grid-cols-[1fr_minmax(0,440px)] md:gap-16">
-            <div className="flex flex-col gap-4 md:pt-10">
-              <h1 className="text-[38px] font-black leading-[1.15] text-balance md:text-[60px]">
-                Write Japanese. Build your street.
+          <div className="relative mx-auto grid max-w-[1240px] gap-8 px-5 pt-4 pb-24 md:grid-cols-[1fr_minmax(0,420px)] md:gap-14 md:px-[4vw] md:pt-8 md:pb-40">
+            <div className="flex flex-col items-start gap-5 md:pt-6">
+              <h1 className="px bg-white px-5 py-4 font-sign text-[28px] leading-[1.15] text-cocoa min-[380px]:text-[31px] md:px-7 md:py-6 md:text-[40px] lg:text-[50px] xl:text-[58px]">
+                <span className="block">Write Japanese.</span> <span className="block">Build your street.</span>
               </h1>
-              <p className="max-w-[32em] text-[17px] leading-relaxed md:text-xl">
+              <p className="px max-w-[32em] bg-sheet px-5 py-3.5 text-[17px] leading-relaxed md:text-xl">
                 Every letter you can write from memory colours in part of a shop. Trace this one: NihoLearn checks each
                 stroke and tells you what to fix.
               </p>
             </div>
-            <TryTracing />
+            <div className="px bg-sheet p-4 md:p-5"><TryTracing /></div>
           </div>
         </section>
 
-        <picture>
-          <source media="(min-width: 768px)" srcSet="/landing/street-wide.svg" width={158} height={38} />
-          <img
-            src="/landing/street-narrow.svg"
-            width={80}
-            height={38}
-            alt="A street of small shops on squared paper. Some are finished, one is still being coloured in."
-            className="block h-auto w-full"
-          />
-        </picture>
-
-        <div className="flex flex-col gap-10 px-5 py-10 md:gap-16 md:px-[6vw] md:py-[72px]">
-          <section aria-label="How it works" className="grid gap-8 md:grid-cols-3">
+        <section aria-label="How it works" className="border-b-[3px] border-edge bg-gold px-5 py-12 text-cocoa md:px-[6vw] md:py-20">
+          <ol className="mx-auto grid max-w-[1100px] gap-9 md:grid-cols-3 md:gap-12">
             {STEPS.map(({ title, text, drawn }) => (
-              <div key={title} className="flex flex-col gap-2.5">
-                <KanaBox character="あ" drawn={drawn} className="w-[132px]" decorative />
-                <h2 className="text-xl font-bold">{title}</h2>
-                <p className="leading-relaxed text-muted">{text}</p>
-              </div>
+              <li key={title} className="flex items-center gap-5 md:flex-col md:items-start">
+                <KanaSquare character="あ" label="" upTo={drawn} animate={drawn === 3} className="w-28 shrink-0 md:w-48" />
+                <div className="flex flex-col gap-1.5">
+                  <h2 className="font-sign text-[22px] leading-tight md:text-[28px]">{title}</h2>
+                  <p className="text-[17px] leading-relaxed font-bold">{text}</p>
+                </div>
+              </li>
             ))}
-          </section>
+          </ol>
+        </section>
 
-          <section className="grid items-center gap-8 md:grid-cols-2">
+        <section className="border-b-[3px] border-edge" style={{ background: "var(--ground-1)" }}>
+          <div className="mx-auto grid max-w-[1100px] items-center gap-9 px-5 pt-12 pb-10 md:grid-cols-2 md:gap-14 md:pt-20">
             <div className="flex flex-col items-start gap-4">
-              <h2 className="text-[26px] font-bold leading-tight md:text-[32px]">Your first lesson is five letters</h2>
-              <p className="text-[17px] leading-relaxed text-muted">
+              <h2 className="font-sign text-[28px] leading-[1.12] md:text-[42px]">Your first lesson is five letters</h2>
+              <p className="text-[17px] leading-relaxed">
                 They open your first shop. Then come the rest of the kana, short stories you can already read, and JLPT
                 N5 kanji, words and grammar.
               </p>
-              <Link
-                href="/signup"
-                className="inline-flex min-h-[52px] items-center rounded-[10px] bg-main px-6 py-3 text-[17px] font-bold text-on-main hover:bg-main-hover focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-start"
-              >
-                Create a free account
-              </Link>
+              <div className="flex items-end gap-2">
+                <Button href="/signup" variant="start" className="min-h-16 px-7 text-xl">Create a free account</Button>
+                <BigTama className="-mb-1 w-[104px] shrink-0 max-[380px]:hidden md:w-[140px]" />
+              </div>
             </div>
-            <div className="grid grid-cols-5">
+            <div className="grid grid-cols-5 gap-3 md:gap-4">
               {FIRST_LETTERS.map(([character, romaji]) => (
                 <div key={character} className="flex flex-col items-center gap-2">
-                  <KanaBox character={character} strokeWidth={5} className="w-full" />
+                  <KanaSquare character={character} weight={7} />
                   <span className="font-bold">{romaji}</span>
                 </div>
               ))}
             </div>
-          </section>
-        </div>
+          </div>
+          <div className="md:hidden"><StreetTerrace shops={EXAMPLE.slice(1, 4)} width={88} at={0} cat /></div>
+          <div className="hidden md:block"><StreetTerrace shops={EXAMPLE} width={180} at={0} cat /></div>
+        </section>
       </main>
 
-      <footer className="mt-auto bg-tint px-5 py-6 text-sm leading-relaxed md:px-[6vw]">
+      <footer className="mt-auto bg-cocoa px-5 py-7 text-sm leading-relaxed text-on-cocoa md:px-[6vw]">
         <p>
           Stroke data from{" "}
           <a href="https://kanjivg.tagaini.net" className="underline">
@@ -112,41 +111,5 @@ export function Landing() {
         </p>
       </footer>
     </div>
-  );
-}
-
-function KanaBox({
-  character,
-  drawn,
-  strokeWidth = 6,
-  className,
-  decorative = false,
-}: {
-  character: string;
-  /** How many strokes are inked in; the rest stay pale. All of them if left out. */
-  drawn?: number;
-  strokeWidth?: number;
-  className?: string;
-  decorative?: boolean;
-}) {
-  return (
-    <svg
-      viewBox="0 0 109 109"
-      {...(decorative ? { "aria-hidden": true } : { role: "img", "aria-label": character })}
-      className={cn("block aspect-square border-[1.5px] border-line bg-sheet", className)}
-      fill="none"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M54.5 0V109M0 54.5H109" className="stroke-line" strokeWidth={0.7} strokeDasharray="3 3" />
-      {kanaPaths[character].map((d, i) => (
-        <path
-          key={i}
-          d={d}
-          className={drawn === undefined || i < drawn ? "stroke-ink" : "stroke-guide"}
-          strokeWidth={strokeWidth}
-        />
-      ))}
-    </svg>
   );
 }

@@ -3,9 +3,10 @@ import { notFound } from "next/navigation";
 import { Lesson } from "@/components/lesson/Lesson";
 import { NothingDue } from "@/components/lesson/NothingDue";
 import { requireUser } from "@/lib/auth";
+import { STAGES, getStage, type Stage } from "@/lib/path/stages";
 import type { LessonPlan } from "@/lib/reviews/lesson";
 import { localDay } from "@/lib/reviews/schedule";
-import { getNextDue, learnerClock, loadDueTomorrow, loadLesson, loadLetter, loadRow, startingPoint } from "@/lib/reviews/server";
+import { getNextDue, learnerClock, loadDueTomorrow, loadLesson, loadLetter, loadRow, loadStageWords, startingPoint } from "@/lib/reviews/server";
 
 export const metadata = { title: "Lesson | NihoLearn" };
 
@@ -14,11 +15,13 @@ export const metadata = { title: "Lesson | NihoLearn" };
  * /lesson?more=1                 five more, when nothing is due
  * /lesson?letter=hira_nu         one letter
  * /lesson?row=ha&script=katakana one row
+ * /lesson?stage=10&words=2      one group of a stage's words
  */
 export default async function LessonPage({ searchParams }: PageProps<"/lesson">) {
   const [user, params, clock] = await Promise.all([requireUser(), searchParams, learnerClock()]);
-  const [plan, dueTomorrow] = await Promise.all([loadPlan(), loadDueTomorrow(user.id, clock)]);
-  if (!plan) notFound();
+  const [loaded, dueTomorrow] = await Promise.all([loadPlan(), loadDueTomorrow(user.id, clock)]);
+  if (!loaded) notFound();
+  const { plan, stage } = loaded;
 
   const today = localDay(clock.now, clock.offset);
   if (plan.reviews.length + plan.fresh.length === 0) {
@@ -29,20 +32,29 @@ export default async function LessonPage({ searchParams }: PageProps<"/lesson">)
       </main>
     );
   }
-  return <Lesson userId={user.id} plan={plan} today={today} dueTomorrow={dueTomorrow} />;
+  return <Lesson userId={user.id} plan={plan} today={today} dueTomorrow={dueTomorrow} stage={stage && { number: stage.number, title: stage.title }} />;
 
-  async function loadPlan(): Promise<LessonPlan | null> {
+  async function loadPlan(): Promise<{ plan: LessonPlan; stage?: Stage } | null> {
     if (typeof params.letter === "string") {
       const letter = await loadLetter(user.id, params.letter, clock);
       if (!letter) return null;
       // A letter never seen here is taught first.
       return letter.lastDay
-        ? { reviews: [letter], fresh: [], check: false, waiting: 0 }
-        : { reviews: [], fresh: [letter], check: false, waiting: 0 };
+        ? { plan: { reviews: [letter], fresh: [], check: false, waiting: 0 } }
+        : { plan: { reviews: [], fresh: [letter], check: false, waiting: 0 } };
     }
     if (typeof params.row === "string") {
-      return loadRow(user.id, params.row, params.script === "katakana" ? "katakana" : "hiragana", clock);
+      const { row } = params;
+      const script = params.script === "katakana" ? "katakana" : "hiragana";
+      const plan = await loadRow(user.id, row, script, clock);
+      return plan && { plan, stage: STAGES.find((s) => s.letters?.script === script && s.letters.rows.includes(row)) };
     }
-    return (await loadLesson(user, clock, { more: params.more === "1" })).plan;
+    if (typeof params.stage === "string") {
+      const number = Number(params.stage);
+      const plan = await loadStageWords(user.id, number, Number(params.words ?? 1), clock);
+      return plan && { plan, stage: getStage(number) };
+    }
+    const lesson = await loadLesson(user, clock, { more: params.more === "1" });
+    return { plan: lesson.plan, stage: lesson.stage?.stage };
   }
 }

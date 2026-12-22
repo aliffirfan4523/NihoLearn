@@ -12,7 +12,7 @@ export default async function KanjiPracticePage({ searchParams }: { searchParams
   const single = typeof write === "string" ? await getSingleKanji(write) : [];
   const steps = single.length > 0 ? single : await getKanjiRound(user.id);
   return (
-    <PracticeFrame
+    <PracticeFrame art="inkstone"
       title={single.length > 0 ? `Write ${write}` : "Kanji from memory"}
       intro={single.length > 0 ? "Trace it once, then write it with no guide." : "You see the meaning and write the kanji."}
     >

@@ -9,7 +9,7 @@ import type { Day } from "@/lib/reviews/schedule";
 
 function BigWord({ text }: { text: string }) {
   return (
-    <div className="flex min-h-52 items-center justify-center border-[1.5px] border-line bg-sheet p-6">
+    <div className="flex min-h-52 items-center justify-center px bg-sheet p-6">
       <h1 lang="ja" className="text-center font-kana text-[56px] leading-tight font-semibold break-words md:text-[72px]">{text}</h1>
     </div>
   );
@@ -28,7 +28,7 @@ function Meaning({ word }: { word: WordCard }) {
       </div>
       {word.hint && (
         <section className="flex flex-col gap-1.5">
-          <h2 className="text-xl font-bold">Remember it</h2>
+          <h2 className="font-sign text-xl leading-tight">Remember it</h2>
           <p className="text-[17px] leading-relaxed">{word.hint}</p>
         </section>
       )}

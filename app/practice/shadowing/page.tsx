@@ -3,6 +3,8 @@ import { PracticeFrame } from "@/components/practice/PracticeFrame";
 import { RepeatAfterMe, type SpokenLine } from "@/components/practice/RepeatAfterMe";
 import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
+import { EVERYDAY_CHECKED_BY } from "@/lib/everyday/points";
+import { talks as ownTalks } from "@/lib/path/talks";
 import type { StorySentence } from "@/lib/practice/cloze";
 import { storyLines } from "@/lib/practice/spoken";
 
@@ -17,26 +19,31 @@ export default async function RepeatAfterMePage({ searchParams }: { searchParams
   ]);
   const groups = [
     { title: "Stories", items: stories.map((s) => ({ id: s.id, title: s.titleEnglish, level: s.level, lines: storyLines(JSON.parse(s.sentences) as StorySentence[]) })) },
-    { title: "Conversations", items: talks.map((t) => ({ id: t.id, title: t.title, level: t.level, lines: JSON.parse(t.lines) as SpokenLine[] })) },
+    { title: "Conversations", items: [...ownTalks, ...talks.map((t) => ({ id: t.id, title: t.title, level: t.level, lines: JSON.parse(t.lines) as SpokenLine[] }))] },
   ].filter((group) => group.items.length > 0);
 
   const picked = groups.flatMap((g) => g.items).find((item) => item.id === asked);
   if (picked) {
     return (
-      <PracticeFrame title={picked.title} back={{ href: "/practice/shadowing", label: "Back to the list" }}>
+      <PracticeFrame art="mic" title={picked.title} back={{ href: "/practice/shadowing", label: "Back to the list" }}>
+        {!EVERYDAY_CHECKED_BY && ownTalks.some((talk) => talk.id === picked.id) && (
+          <p className="px max-w-[640px] bg-start-soft px-4 py-3 text-[15px]">
+            This conversation has not been checked by a fluent speaker yet, so a line may sound a little off.
+          </p>
+        )}
         <RepeatAfterMe title={picked.title} lines={picked.lines} />
       </PracticeFrame>
     );
   }
   return (
-    <PracticeFrame title="Repeat after me" intro="Listen to a line, say it, and record yourself if you want to compare.">
+    <PracticeFrame art="mic" title="Repeat after me" intro="Listen to a line, say it, and record yourself if you want to compare.">
       <div className="grid gap-8 lg:grid-cols-2 lg:gap-14">
         {groups.map((group) => (
           <section key={group.title}>
-            <h2 className="pb-3 text-2xl font-bold">{group.title}</h2>
-            <ul className="border-b-[1.5px] border-line">
+            <h2 className="pb-4 font-sign text-[22px] leading-tight lg:text-[26px]">{group.title}</h2>
+            <ul className="board">
               {group.items.map((item) => (
-                <li key={item.id} className="border-t-[1.5px] border-line">
+                <li key={item.id}>
                   <Link href={`/practice/shadowing?lines=${item.id}`} className="flex min-h-[68px] items-center justify-between gap-4 py-2.5 hover:bg-tint">
                     <span className="flex flex-col">
                       <span className="text-lg font-bold">{item.title}</span>

@@ -4,11 +4,11 @@ import { cn } from "@/lib/utils";
 
 const VARIANTS = {
   /** The main action on a screen. */
-  primary: "border-main bg-main text-on-main hover:opacity-90",
-  second: "border-main bg-transparent text-main hover:bg-tint",
+  primary: "bg-main text-on-main",
+  second: "bg-sheet text-ink",
   /** Coral: the next thing to do. One per screen. */
-  start: "border-start bg-start text-on-start hover:opacity-90",
-  quiet: "border-transparent bg-transparent text-main underline underline-offset-4 hover:bg-tint",
+  start: "bg-start text-on-start",
+  quiet: "shadow-none! bg-transparent text-main underline underline-offset-4 hover:bg-tint",
 };
 
 type Common = { variant?: keyof typeof VARIANTS; full?: boolean; className?: string; children: ReactNode };
@@ -17,7 +17,7 @@ type AsButton = Common & { href?: undefined } & Omit<ComponentProps<"button">, "
 
 export function Button({ variant = "primary", full = false, className, ...props }: AsLink | AsButton) {
   const classes = cn(
-    "inline-flex min-h-13 items-center justify-center rounded-[10px] border-[1.5px] px-6 py-3 text-center text-[17px] leading-tight font-bold transition disabled:cursor-not-allowed disabled:opacity-50",
+    "inline-flex min-h-13 items-center justify-center px-key px-6 pt-3 pb-4 text-center text-[17px] leading-tight font-black disabled:cursor-not-allowed disabled:opacity-50",
     VARIANTS[variant],
     full && "w-full",
     className,

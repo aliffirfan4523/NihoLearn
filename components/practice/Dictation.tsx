@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type SubmitEvent } from "react";
 import { logPractice } from "@/components/practice/log-practice";
 import { RoundSummary } from "@/components/practice/RoundSummary";
+import { TamaAsks } from "@/components/street/TamaAsks";
 import { Button } from "@/components/ui/Button";
 import { RedCircle } from "@/components/ui/Marks";
 import { ProgressBar } from "@/components/ui/ProgressBar";
@@ -38,7 +39,7 @@ export function Dictation({ sentences }: { sentences: DictationSentence[] }) {
   }
   return (
     <div className="flex max-w-[560px] flex-col gap-6">
-      <ProgressBar label="Sentence" value={index + 1} total={sentences.length} />
+      <ProgressBar ride label="Sentence" value={index + 1} total={sentences.length} />
       <Sentence
         key={sentence.id}
         sentence={sentence}
@@ -80,14 +81,16 @@ function Sentence({ sentence, last, onAnswer, onNext }: {
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-4">
-      <div className="flex flex-wrap gap-3">
-        <Button variant="second" onClick={() => playJapaneseAudio(sentence.reading)}>
-          Play
-        </Button>
-        <Button variant="second" onClick={() => playJapaneseAudio(sentence.reading, { rate: 0.6 })}>
-          Play slowly
-        </Button>
-      </div>
+      <TamaAsks right={correct}>
+        <div className="flex flex-wrap gap-3 pb-1">
+          <Button variant="second" onClick={() => playJapaneseAudio(sentence.reading)}>
+            Play
+          </Button>
+          <Button variant="second" onClick={() => playJapaneseAudio(sentence.reading, { rate: 0.6 })}>
+            Play slowly
+          </Button>
+        </div>
+      </TamaAsks>
       <label className="flex flex-col gap-1.5 font-bold">
         What did you hear?
         <textarea
@@ -97,7 +100,7 @@ function Sentence({ sentence, last, onAnswer, onNext }: {
           readOnly={correct !== null}
           onChange={(event) => setTyped(event.target.value)}
           aria-describedby="dictation-help"
-          className="rounded-md border-[1.5px] border-muted bg-paper px-3.5 py-3 font-kana text-2xl font-semibold"
+          className="px-field bg-sheet px-3.5 py-3 font-kana text-2xl font-semibold"
         />
       </label>
       <p id="dictation-help" className="text-muted">
@@ -107,7 +110,7 @@ function Sentence({ sentence, last, onAnswer, onNext }: {
         <Button type="submit">Check</Button>
       ) : (
         <>
-          <div role="status" className="flex flex-col gap-2 border-t-[1.5px] border-line pt-4">
+          <div role="status" className={`px slip flex flex-col gap-2 p-4 ${correct ? "bg-gold text-cocoa" : "bg-mark-soft"}`}>
             <p className="flex items-center gap-2 text-xl font-bold">
               {correct ? "Every sound is right" : "Compare it with the sentence"}
               {correct && <RedCircle label="" animate className="size-7" />}
@@ -115,7 +118,7 @@ function Sentence({ sentence, last, onAnswer, onNext }: {
             <p lang="ja" className="font-kana text-2xl leading-snug font-semibold">
               {sentence.japanese}
             </p>
-            <p lang="ja" className="text-muted">
+            <p lang="ja">
               {sentence.reading}
             </p>
             <p>{sentence.translation}</p>

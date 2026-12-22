@@ -36,7 +36,7 @@ export function StoryQuiz({ story }: { story: Story }) {
 
   return (
     <section aria-labelledby="quiz-title" className="flex max-w-[640px] flex-col gap-6">
-      <h2 id="quiz-title" className="text-[24px] font-black">
+      <h2 id="quiz-title" className="font-sign text-[24px]">
         Did you understand it?
       </h2>
       {story.questions.map((q, i) => (
@@ -45,14 +45,14 @@ export function StoryQuiz({ story }: { story: Story }) {
           {q.options.map((option, j) => (
             <label
               key={j}
-              className={`flex min-h-12 items-center gap-3 border-[1.5px] px-4 text-[17px] ${
-                answers[i] === j ? "border-main bg-tint" : "border-line"
+              className={`px-key mt-2 flex min-h-13 cursor-pointer items-center gap-3 px-4 pb-1.5 text-[17px] has-focus-visible:outline-3 has-focus-visible:outline-offset-4 has-focus-visible:outline-focus ${
+                answers[i] === j ? "bg-gold text-cocoa" : "bg-sheet"
               }`}
             >
               <input
                 type="radio"
                 name={`question-${i}`}
-                className="h-5 w-5 accent-main"
+                className="h-5 w-5 accent-cocoa"
                 checked={answers[i] === j}
                 onChange={() => setAnswers({ ...answers, [i]: j })}
               />
@@ -60,8 +60,8 @@ export function StoryQuiz({ story }: { story: Story }) {
             </label>
           ))}
           {checked && (
-            <p className="text-[16px]">
-              <strong className={answers[i] === q.correctIndex ? "" : "text-mark-text"}>
+            <p className={`px slip mt-3 px-4 py-3 text-[16px] ${answers[i] === q.correctIndex ? "bg-gold text-cocoa" : "bg-mark-soft"}`}>
+              <strong>
                 {answers[i] === q.correctIndex ? "Correct." : `Not quite. The answer is ${q.options[q.correctIndex]}.`}
               </strong>{" "}
               {q.explanation}

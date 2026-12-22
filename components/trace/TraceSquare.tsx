@@ -1,13 +1,12 @@
 "use client";
 
-import { useRef, useState, type PointerEvent } from "react";
+import { useState } from "react";
+import { BOX, usePen } from "@/components/trace/usePen";
 import { useStore } from "@/lib/store";
 import { cn } from "@/lib/utils";
 import { inkToPath, type Point, type Strictness, type TraceMode, type TraceResult } from "@/lib/strokes";
 import { addStroke, isGuided, showStroke, startSession, toResult } from "@/lib/strokes/session";
 import styles from "./TraceSquare.module.css";
-
-const BOX = 109;
 
 type Props = {
   character: string;
@@ -35,11 +34,7 @@ export function TraceSquare(props: Props) {
 
 function Square({ character, mode = "trace", romaji, strokes, strictness, onComplete }: Props) {
   const [session, setSession] = useState(() => startSession(character, mode, romaji, strokes, strictness));
-  /** The stroke under the pen, or the wrong one just drawn. */
-  const [live, setLive] = useState<Point[]>([]);
-  const [drawing, setDrawing] = useState(false);
   const [showing, setShowing] = useState(0);
-  const pen = useRef<{ id: number; points: Point[] } | null>(null);
 
   const { index, status, message, ink, paths, references } = session;
   const done = status === "done";
@@ -47,58 +42,24 @@ function Square({ character, mode = "trace", romaji, strokes, strictness, onComp
   const wrongWay = status === "mistake" && guided && session.mistakes.at(-1)?.kind === "direction";
   const start = done ? null : references[index][0];
 
-  function pointsFrom(event: PointerEvent<SVGSVGElement>): Point[] {
-    const box = event.currentTarget.getBoundingClientRect();
-    const steps = event.nativeEvent.getCoalescedEvents?.() ?? [];
-    return (steps.length > 0 ? steps : [event.nativeEvent]).map(({ clientX, clientY }) => [
-      ((clientX - box.left) / box.width) * BOX,
-      ((clientY - box.top) / box.height) * BOX,
-    ]);
-  }
-
-  function penDown(event: PointerEvent<SVGSVGElement>) {
-    // Ignore a resting palm or second finger, and right clicks.
-    if (done || pen.current || event.button !== 0) return;
-    event.currentTarget.setPointerCapture(event.pointerId);
-    pen.current = { id: event.pointerId, points: pointsFrom(event) };
-    setDrawing(true);
-    setLive(pen.current.points);
-  }
-
-  function penMove(event: PointerEvent<SVGSVGElement>) {
-    if (pen.current?.id !== event.pointerId) return;
-    pen.current.points = [...pen.current.points, ...pointsFrom(event)];
-    setLive(pen.current.points);
-  }
-
-  function penUp(event: PointerEvent<SVGSVGElement>) {
-    if (pen.current?.id !== event.pointerId) return;
-    const next = addStroke(session, pen.current.points);
-    pen.current = null;
-    setDrawing(false);
-    if (next.status !== "mistake" || next === session) setLive([]); // a wrong stroke stays, in red
-    if (next === session) return;
+  const pen = usePen(!done, (stroke) => {
+    const next = addStroke(session, stroke);
+    if (next === session) return false;
     setShowing(0);
     setSession(next);
     if (next.status === "done") onComplete?.(toResult(next));
-  }
-
-  function penCancel(event: PointerEvent<SVGSVGElement>) {
-    if (pen.current?.id !== event.pointerId) return;
-    pen.current = null;
-    setDrawing(false);
-    setLive([]);
-  }
+    return next.status === "mistake"; // a wrong stroke stays, in red
+  });
 
   function showMe() {
     setSession(showStroke(session));
-    setLive([]);
+    pen.clear();
     setShowing((count) => count + 1);
   }
 
   function startAgain() {
     setSession(startSession(character, mode, romaji, strokes, strictness));
-    setLive([]);
+    pen.clear();
     setShowing(0);
   }
 
@@ -109,15 +70,12 @@ function Square({ character, mode = "trace", romaji, strokes, strictness, onComp
   const label = name ? `Writing square for ${name}` : "Writing square";
   return (
     <div className="w-full">
-      <div className="border-[1.5px] border-line">
+      <div className="px">
         <svg
           viewBox={`0 0 ${BOX} ${BOX}`}
           role="img"
           aria-label={label}
-          onPointerDown={penDown}
-          onPointerMove={penMove}
-          onPointerUp={penUp}
-          onPointerCancel={penCancel}
+          {...pen.handlers}
           className={cn("block aspect-square w-full touch-none select-none bg-sheet", !done && "cursor-crosshair")}
           fill="none"
           strokeLinecap="round"
@@ -156,12 +114,12 @@ function Square({ character, mode = "trace", romaji, strokes, strictness, onComp
           )}
           {wrongWay && <DirectionArrow stroke={references[index]} />}
 
-          {live.length > 0 && (
+          {pen.live.length > 0 && (
             <path
-              d={inkToPath(live)}
-              className={drawing ? "stroke-ink" : "stroke-mark"}
-              strokeWidth={drawing ? 6 : 3.5}
-              strokeDasharray={drawing ? undefined : "1 6"}
+              d={inkToPath(pen.live)}
+              className={pen.drawing ? "stroke-ink" : "stroke-mark"}
+              strokeWidth={pen.drawing ? 6 : 3.5}
+              strokeDasharray={pen.drawing ? undefined : "1 6"}
             />
           )}
         </svg>
@@ -193,7 +151,7 @@ function SquareButton(props: React.ComponentProps<"button">) {
     <button
       type="button"
       {...props}
-      className="min-h-[52px] rounded-[10px] border-[1.5px] border-current px-4 text-[17px] font-bold focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-start disabled:opacity-50"
+      className="px-key min-h-[56px] bg-sheet px-4 pb-1 text-[17px] font-black focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-start disabled:opacity-50"
     />
   );
 }

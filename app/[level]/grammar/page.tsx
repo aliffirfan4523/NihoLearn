@@ -1,6 +1,6 @@
 import { BackLink } from "@/components/learn/BackLink";
 import { StatusPicker } from "@/components/learn/StatusPicker";
-import { Tama } from "@/components/street/Tama";
+import { BigTama } from "@/components/street/BigTama";
 import { Button } from "@/components/ui/Button";
 import { Notice } from "@/components/ui/Notice";
 import { PageHeading } from "@/components/ui/PageHeading";
@@ -26,7 +26,7 @@ export default async function GrammarPage({ params }: Props) {
         <BackLink href={`/${slug}`}>Back to {label}</BackLink>
         <Notice
           headingLevel="h1"
-          picture={<Tama pose="yarn" decorative />}
+          picture={<BigTama pose="sad" />}
           title={`${label} grammar is not written yet`}
           action={
             <Button variant="second" href={`/${slug}/kanji`}>
@@ -43,13 +43,10 @@ export default async function GrammarPage({ params }: Props) {
   const marks = await getGrammarMarks(user.id);
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-2">
-        <BackLink href="/n5">Back to N5</BackLink>
-        <PageHeading intro={`${n5Grammar.length} points, each with sentences you can hear.`}>N5 grammar</PageHeading>
-      </div>
-      <div>
+      <PageHeading place="market" back={{ label: "Back to N5", href: "/n5" }} intro={`${n5Grammar.length} points, each with sentences you can hear.`}>N5 grammar</PageHeading>
+      <div className="flex flex-col gap-5">
         {n5Grammar.map((point) => (
-          <article key={point.id} id={point.id} className="flex scroll-mt-6 flex-col gap-4 border-t-[1.5px] border-line py-6">
+          <article key={point.id} id={point.id} className="flex scroll-mt-6 flex-col gap-4 px bg-sheet p-5 lg:p-7">
             <div className="flex flex-col gap-1">
               <h2 lang="ja" className="font-kana text-[28px] leading-tight font-semibold">
                 {point.title}

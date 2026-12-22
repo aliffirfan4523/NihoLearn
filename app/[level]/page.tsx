@@ -42,10 +42,10 @@ export default async function LevelPage({ params }: Props) {
 
   return (
     <div className="flex flex-col gap-7">
-      <LevelTabs current={`/${slug}`} />
-      <PageHeading intro="The JLPT tests reading and listening. Nobody asks you to write on the day; writing here is how you remember.">
+      <PageHeading place={slug === "n5" ? "gate" : "mountain"} intro="The JLPT tests reading and listening. Nobody asks you to write on the day; writing here is how you remember.">
         {TITLES[slug]}
       </PageHeading>
+      <LevelTabs current={`/${slug}`} />
       <Section
         title="Kanji"
         picture={kanjiLeft[0] ?? kanji[0]?.character}
@@ -80,7 +80,7 @@ export default async function LevelPage({ params }: Props) {
           </Button>
         </Section>
       ) : (
-        <div className="flex flex-col items-start gap-3 border-t-[1.5px] border-line pt-5">
+        <div className="flex flex-col items-start gap-3 px bg-sheet p-5">
           <p className="text-muted">{label} grammar is not written yet. Everyday Japanese covers what people say when they talk, at any level.</p>
           <Button variant="second" href="/everyday">Go to Everyday Japanese</Button>
         </div>
@@ -98,16 +98,16 @@ function Section({ title, picture, next, known, total, children }: {
   children: ReactNode;
 }) {
   return (
-    <section className="flex gap-4 border-t-[1.5px] border-line pt-5 sm:gap-5">
+    <section className="px flex gap-4 bg-sheet p-4 sm:gap-6 sm:p-6">
       <div
         aria-hidden
         lang="ja"
-        className="flex size-[72px] shrink-0 items-center justify-center border-[1.5px] border-line bg-sheet font-kana text-[32px] font-semibold whitespace-nowrap sm:size-[104px] sm:text-[42px]"
+        className="flex size-[72px] shrink-0 items-center justify-center px bg-tint font-kana text-[32px] font-semibold whitespace-nowrap sm:size-[104px] sm:text-[42px]"
       >
         {picture}
       </div>
       <div className="flex min-w-0 flex-1 flex-col gap-2.5">
-        <h2 className="text-2xl font-bold">{title}</h2>
+        <h2 className="font-sign text-[22px] leading-tight lg:text-[26px]">{title}</h2>
         <p>{next ? `Next: ${next}` : "You know all of these."}</p>
         <ProgressBar label={`${title} known`} value={known} total={total} />
         <div className="flex flex-wrap gap-2 pt-1">{children}</div>

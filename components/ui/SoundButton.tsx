@@ -11,7 +11,7 @@ export function SoundButton({ text, label = `Play ${text}`, small = false }: { t
       aria-label={label}
       onClick={() => playJapaneseAudio(text)}
       className={cn(
-        "flex shrink-0 items-center justify-center rounded-full border-[1.5px] border-main bg-paper text-main transition hover:bg-tint",
+        "flex shrink-0 items-center justify-center px-key bg-gold pb-1 text-cocoa",
         small ? "size-11" : "size-14",
       )}
     >

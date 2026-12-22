@@ -9,7 +9,7 @@ export default async function ListeningPage() {
   const user = await requireUser();
   const steps = await getListeningRound(user.id);
   return (
-    <PracticeFrame title="Listening quiz" intro="Ten N5 words. Listen, then pick the meaning.">
+    <PracticeFrame art="headphones" title="Listening quiz" intro="Ten N5 words. Listen, then pick the meaning.">
       <Round key={crypto.randomUUID()} steps={steps} userId={user.id} activity="listening" />
     </PracticeFrame>
   );
