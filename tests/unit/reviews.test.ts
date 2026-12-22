@@ -125,6 +125,11 @@ describe.skipIf(!local)("reviews in the database", () => {
     expect(plan.fresh.map((r) => r.itemId)).toEqual(["hira_i", "hira_u", "hira_e", "hira_ka", "hira_ki"]);
   });
 
+  it("counts what is due by tomorrow", async () => {
+    await record(at(22), write("hira_a", true, at(22)), write("hira_i", true, at(22), { alreadyKnew: true }));
+    expect(await server.loadDueTomorrow(userId, { now: at(22), offset: KL })).toEqual(["hira_a"]);
+  });
+
   it("opens a row only when every letter was written from memory, and keeps it open", async () => {
     const row = ["hira_a", "hira_i", "hira_u", "hira_e", "hira_o"];
     await record(at(22), ...row.slice(0, 4).map((id) => write(id, true, at(22))), write("hira_o", false, at(22)));

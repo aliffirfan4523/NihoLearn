@@ -1,0 +1,223 @@
+import AxeBuilder from "@axe-core/playwright";
+import { PrismaClient } from "@prisma/client";
+import { expect, test, type Page } from "@playwright/test";
+import { referenceStrokes } from "@/lib/strokes/judge";
+import { signUp } from "../support/account";
+import { drawWithFinger, drawWithMouse } from "../support/handwriting";
+
+const VOWELS = [["a", "あ"], ["i", "い"], ["u", "う"], ["e", "え"], ["o", "お"]] as const;
+const DAY = 86_400_000;
+
+const prisma = new PrismaClient({
+  datasourceUrl: process.env.TEST_DATABASE_URL ?? "postgresql://lab:lab@localhost:5432/niho",
+});
+test.afterAll(() => prisma.$disconnect());
+
+const square = (page: Page) => page.getByRole("img", { name: /^Writing square/ });
+
+async function draw(page: Page, character: string) {
+  const byFinger = test.info().project.name === "phone";
+  for (const stroke of referenceStrokes(character)) await (byFinger ? drawWithFinger : drawWithMouse)(page, square(page), stroke);
+}
+
+async function writeFromMemory(page: Page, romaji: string, character: string) {
+  await expect(page.getByRole("heading", { level: 1, name: romaji, exact: true })).toBeVisible();
+  await draw(page, character);
+  await page.getByRole("button", { name: "Next", exact: true }).click();
+}
+
+async function expectAccessible(page: Page) {
+  // Let entrance animations finish, so colours are measured at rest.
+  await page.waitForTimeout(400);
+  const { violations } = await new AxeBuilder({ page }).analyze();
+  expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(" ")}`)).toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+}
+
+const picture = (page: Page, name: string) =>
+  page.screenshot({ path: `test-results/pictures/${name}-${test.info().project.name}.png`, fullPage: true });
+
+/** Signs up, and gives the learner letters that are due. */
+async function learnerWithDue(page: Page, itemIds: string[], extra: { stage?: number; daysAgo?: number } = {}) {
+  const { email } = await signUp(page.request);
+  await page.goto("/");
+  const user = await prisma.user.findUniqueOrThrow({ where: { email } });
+  const last = new Date(Date.now() - (extra.daysAgo ?? 3) * DAY);
+  await prisma.reviewItem.createMany({
+    data: itemIds.map((itemId) => ({
+      userId: user.id, kind: "kana", itemId, stage: extra.stage ?? 0, createdAt: last, lastReviewedAt: last, learnedAt: last,
+      dueAt: new Date(last.getTime() + DAY),
+    })),
+  });
+  return user.id;
+}
+
+test("a new learner reaches the first letter after one question, and finishes a lesson", async ({ page }) => {
+  test.setTimeout(90_000);
+  await page.goto("/signup");
+  await expect(page.getByText(/robot/i)).toHaveCount(0);
+  await expectAccessible(page);
+  await picture(page, "signup");
+  await page.getByLabel("Email").fill(`${crypto.randomUUID()}@example.test`);
+  await page.getByLabel(/^Password/).fill("correct-horse");
+  await page.getByRole("button", { name: "Create account" }).click();
+
+  await expect(page.getByRole("heading", { name: "What can you read today?" })).toBeVisible();
+  await expectAccessible(page);
+  await picture(page, "start");
+  await page.getByRole("button", { name: "Start my first lesson" }).click();
+
+  for (const [romaji, character] of VOWELS) {
+    await expect(page.getByRole("heading", { level: 1, name: romaji, exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Remember it" })).toBeVisible();
+    if (romaji === "a") { await expectAccessible(page); await picture(page, "meet"); }
+    await page.getByRole("button", { name: `Trace ${character}` }).click();
+    if (romaji === "a") { await expectAccessible(page); await picture(page, "trace"); }
+    await draw(page, character);
+    await page.getByRole("button", { name: "Next", exact: true }).click();
+  }
+  for (const [romaji, character] of VOWELS.slice(0, 4)) await writeFromMemory(page, romaji, character);
+  await expect(page.getByText("Write from memory, in hiragana")).toBeVisible();
+  await page.getByRole("button", { name: "I don't remember" }).click();
+  await expect(page.getByRole("heading", { name: "Trace お" })).toBeVisible();
+  await page.getByRole("button", { name: "Skip tracing" }).click();
+
+  await expect(page.getByRole("heading", { name: "You wrote 4 of 5 new letters from memory" })).toBeVisible();
+  await expect(page.getByText("お comes back tomorrow.")).toBeVisible();
+  await expect(page.getByText("Tomorrow: 5 reviews, about 1 minute.")).toBeVisible();
+  await page.waitForTimeout(1500);
+  await expectAccessible(page);
+  await picture(page, "done");
+
+  await page.getByRole("link", { name: "Finish" }).click();
+  await expect(page.getByRole("heading", { name: "Nothing is due" })).toBeVisible();
+  await expect(page.getByText("Your next review is tomorrow.")).toBeVisible();
+  await expect(page.getByText("Write 1 more letter from memory to open it.")).toBeVisible();
+  await expectAccessible(page);
+  await picture(page, "today-nothing-due");
+
+  await page.getByRole("link", { name: "Learn five letters" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "ka", exact: true })).toBeVisible();
+});
+
+test("Today shows what is due, and a miss brings a letter back tomorrow", async ({ page }) => {
+  // Due two days ago: the missed days cost nothing.
+  const userId = await learnerWithDue(page, ["hira_a", "hira_i"], { stage: 2, daysAgo: 9 });
+  await page.reload();
+  await expect(page.getByRole("heading", { level: 1, name: "2 letters are due, then 5 new ones" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Word of the day" })).toBeVisible();
+  await expectAccessible(page);
+  await picture(page, "today");
+
+  await page.getByRole("link", { name: "Start today's lesson" }).click();
+  await expect(page.getByText("Review 1 of 2")).toBeVisible();
+  await expect(page.getByText("Last seen 9 days ago")).toBeVisible();
+  await expectAccessible(page);
+  await picture(page, "review");
+  await writeFromMemory(page, "a", "あ");
+  await expect(page.getByText("Review 2 of 2")).toBeVisible();
+  await page.getByRole("button", { name: "I don't remember" }).click();
+  await expect(page.getByRole("heading", { name: "Trace い" })).toBeVisible();
+
+  const days = async () => Object.fromEntries(
+    (await prisma.reviewItem.findMany({ where: { userId } })).map((i) => [i.itemId, Math.ceil((i.dueAt.getTime() - Date.now()) / DAY)]));
+  await expect.poll(days).toEqual({ hira_a: 14, hira_i: 1 });
+});
+
+test("someone who knows some hiragana is asked before being taught", async ({ page }) => {
+  await signUp(page.request);
+  await page.goto("/start");
+  await page.getByText("Some hiragana").click();
+  await page.getByRole("button", { name: /Start my/ }).click();
+  await expect(page.getByText("Letter 1 of 10")).toBeVisible();
+  await draw(page, "あ");
+  await expect(page.getByText("You already know this one.")).toBeVisible();
+  await page.getByRole("button", { name: "Next", exact: true }).click();
+  await page.getByRole("button", { name: "I don't remember" }).click();
+  await expect(page.getByRole("heading", { name: "Remember it" })).toBeVisible();
+});
+
+test("someone who knows all kana gets words", async ({ page }) => {
+  await signUp(page.request);
+  await page.goto("/start");
+  await page.getByText("All kana").click();
+  await page.getByRole("button", { name: /Start my/ }).click();
+  for (let i = 1; i <= 5; i++) {
+    await expect(page.getByText(`New word ${i} of 5`)).toBeVisible();
+    await page.getByRole("button", { name: "Next", exact: true }).click();
+  }
+  await page.getByRole("button", { name: "Show the answer" }).click();
+  await expectAccessible(page);
+  await picture(page, "word-card");
+  await page.getByRole("button", { name: "Knew it" }).click();
+  await expect(page.getByText("From memory 2 of 5")).toBeVisible();
+});
+
+test("answers given offline are kept, then saved", async ({ page, context }) => {
+  const userId = await learnerWithDue(page, ["hira_a", "hira_i"]);
+  await page.goto("/lesson");
+  await expect(page.getByText("Review 1 of 2")).toBeVisible();
+  await context.setOffline(true);
+  await writeFromMemory(page, "a", "あ");
+  await expect(page.getByText("You are offline.")).toBeVisible();
+  await expectAccessible(page);
+  await picture(page, "offline");
+  expect(await prisma.answer.count({ where: { userId } })).toBe(0);
+  await context.setOffline(false);
+  await expect(page.getByText("You are offline.")).toHaveCount(0);
+  await expect.poll(() => prisma.answer.count({ where: { userId } })).toBe(1);
+});
+
+test("the word of the day can be forgotten", async ({ page }) => {
+  await signUp(page.request);
+  await page.goto("/word");
+  await expect(page.getByRole("heading", { name: "Remember it" })).toBeVisible();
+  await expectAccessible(page);
+  await picture(page, "word");
+  await page.getByRole("button", { name: "Forgot" }).click();
+  await expect(page.getByText("It comes back tomorrow.")).toBeVisible();
+  await page.getByRole("link", { name: "Back to Today" }).click();
+  await expect(page.getByRole("link", { name: /It comes back tomorrow/ })).toBeVisible();
+});
+
+test("a letter that keeps slipping is offered for practice", async ({ page }) => {
+  const userId = await learnerWithDue(page, []);
+  await prisma.answer.createMany({
+    data: [1, 2, 3].map((n) => ({
+      userId, kind: "kana", itemId: "hira_nu", mode: "write", correct: n === 1, mistake: n === 1 ? null : "direction",
+      clientId: crypto.randomUUID(), createdAt: new Date(Date.now() - n * DAY),
+    })),
+  });
+  await page.reload();
+  await expect(page.getByText("Missed in 2 of your last 3 tries.")).toBeVisible();
+  await picture(page, "today-slipping");
+  await page.getByRole("link", { name: "Practise ぬ" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "nu", exact: true })).toBeVisible();
+});
+
+test("a wrong password and a taken email are explained", async ({ page, browser }) => {
+  const { email } = await signUp((await browser.newContext()).request);
+  await page.goto("/login");
+  await expectAccessible(page);
+  await picture(page, "login");
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel(/^Password/).fill("wrong-password");
+  await page.getByRole("button", { name: "Log in" }).click();
+  await expect(page.getByRole("alert").filter({ hasText: "does not match" })).toBeVisible();
+
+  await page.goto("/signup");
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel(/^Password/).fill("another-password");
+  await page.getByRole("button", { name: "Create account" }).click();
+  await expect(page.getByRole("alert").filter({ hasText: "already an account" })).toBeVisible();
+});
+
+test("log in goes only to pages on this site", async ({ page, browser }) => {
+  const { email } = await signUp((await browser.newContext()).request);
+  await page.goto("/login?next=//example.com/word");
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel(/^Password/).fill("correct-horse");
+  await page.getByRole("button", { name: "Log in" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: /new letters today/ })).toBeVisible();
+  expect(new URL(page.url()).hostname).toBe("localhost");
+});

@@ -193,6 +193,16 @@ async function loadNewWords(started: ReadonlySet<string>): Promise<WordCard[]> {
   return [...cards, ...rows.map((r): WordCard => ({ kind: "word", itemId: r.id, ...vocabularyInfo(r), lastDay: null }))];
 }
 
+/** Ids of the letters and words due by the end of tomorrow. */
+export async function loadDueTomorrow(userId: string, clock: Clock): Promise<string[]> {
+  const dayAfter = addDays(localDay(clock.now, clock.offset), 2);
+  const items = await prisma.reviewItem.findMany({
+    where: { userId, kind: { in: ["kana", "word"] }, dueAt: { lt: dayStart(dayAfter, clock.offset) } },
+    select: { itemId: true },
+  });
+  return items.map((i) => i.itemId);
+}
+
 /** One letter to practise on its own, or null if it isn't one we can check. */
 export async function loadLetter(userId: string, itemId: string, clock: Clock): Promise<Letter | null> {
   const [kana, item] = await Promise.all([
@@ -463,20 +473,27 @@ async function findSlipping(userId: string) {
   return kana && { ...worst, character: kana.character, romaji: kana.romaji };
 }
 
+/** The first day after today with something due. */
+export async function getNextDue(userId: string, clock: Clock): Promise<Day | null> {
+  const tomorrow = addDays(localDay(clock.now, clock.offset), 1);
+  const next = await prisma.reviewItem.findFirst({
+    where: { userId, kind: { in: ["kana", "word"] }, dueAt: { gte: dayStart(tomorrow, clock.offset) } },
+    orderBy: { dueAt: "asc" },
+    select: { dueAt: true },
+  });
+  return next && localDay(next.dueAt, clock.offset);
+}
+
 export async function getToday(user: Learner, clock: Clock) {
   const today = localDay(clock.now, clock.offset);
   const days = Array.from({ length: 7 }, (_, i) => addDays(today, i - 6));
-  const [lesson, rows, word, slipping, answers, next] = await Promise.all([
+  const [lesson, rows, word, slipping, answers, nextDue] = await Promise.all([
     loadLesson(user, clock),
     getWrittenRows(user.id),
     getDailyWord(user.id, clock),
     findSlipping(user.id),
     prisma.answer.findMany({ where: { userId: user.id, createdAt: { gte: dayStart(days[0], clock.offset) } }, select: { createdAt: true } }),
-    prisma.reviewItem.findFirst({
-      where: { userId: user.id, dueAt: { gte: dayStart(addDays(today, 1), clock.offset) } },
-      orderBy: { dueAt: "asc" },
-      select: { dueAt: true },
-    }),
+    getNextDue(user.id, clock),
   ]);
   const studied = new Set(answers.map((a) => localDay(a.createdAt, clock.offset)));
   return {
@@ -486,7 +503,7 @@ export async function getToday(user: Learner, clock: Clock) {
     word,
     slipping,
     week: days.map((day) => ({ day, studied: studied.has(day) })),
-    nextDue: next && localDay(next.dueAt, clock.offset),
+    nextDue,
   };
 }
 
