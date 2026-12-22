@@ -61,7 +61,8 @@ createServer(async (request, response) => {
   const body = JSON.parse(Buffer.concat(chunks).toString() || "{}");
   const { pathname } = new URL(request.url, "http://localhost");
   const send = (status, value) => {
-    response.writeHead(status, { "content-type": "application/json" });
+    // The version header makes the client read error codes from `code`, as with real Supabase.
+    response.writeHead(status, { "content-type": "application/json", "x-supabase-api-version": "2024-01-01" });
     response.end(JSON.stringify(value));
   };
 

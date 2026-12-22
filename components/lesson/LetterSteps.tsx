@@ -66,7 +66,7 @@ export function MeetLetter({ letter, onNext }: { letter: Letter; onNext: () => v
           <h2 className="text-xl font-bold">You will see it in</h2>
           <p className="flex flex-wrap items-baseline gap-x-3 text-[17px]">
             <span lang="ja" className="font-kana text-[32px] leading-tight font-semibold">{example.word}</span>
-            <span>{example.romaji}, {example.meaning.toLowerCase()}</span>
+            <span><span data-romaji>{example.romaji}, </span>{example.meaning.toLowerCase()}</span>
           </p>
         </section>
       )}

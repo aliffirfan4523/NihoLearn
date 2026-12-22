@@ -13,7 +13,7 @@ export function AuthPage({ title, intro, children }: { title: string; intro: str
         <div className="w-[150px] md:mx-auto md:w-full md:max-w-[380px] md:px-5">
           <div className="relative">
             <KanaSquare character="あ" label="" />
-            <RedCircle label="" animate className="absolute inset-0 size-full p-[3%] [&_path]:[stroke-width:0.8]" />
+            <RedCircle label="" animate className="absolute -inset-[7%] size-[114%] [&_path]:[stroke-width:0.6]" />
           </div>
         </div>
         <div className="mt-auto hidden md:block"><StreetPicture signs={["いえ", "かき", "すし"]} catAt={52} /></div>

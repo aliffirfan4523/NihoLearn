@@ -16,7 +16,7 @@ describe.skipIf(!local)("reviews in the database", () => {
   const ids: string[] = [];
   let userId = "";
 
-  const user = () => ({ id: userId, knowsKana: false, japaneseLevel: "Complete Beginner" });
+  const user = () => ({ id: userId, knowsKana: false, japaneseLevel: "Complete Beginner", dailyVocabGoal: 5 });
   const write = (itemId: string, correct: boolean, when: Date, extra: Partial<IncomingAnswer> = {}): IncomingAnswer => ({
     clientId: crypto.randomUUID(), kind: "kana", itemId, mode: "write", correct, answeredAt: when.toISOString(), ...extra,
   });
@@ -176,6 +176,11 @@ describe.skipIf(!local)("reviews in the database", () => {
     const { plan } = await server.loadLesson({ ...user(), knowsKana: true }, { now: at(22), offset: KL });
     expect(plan.fresh).toHaveLength(5);
     expect(plan.fresh.every((f) => f.kind === "word")).toBe(true);
+  });
+
+  it("gives as many new words a day as the learner chose", async () => {
+    const { plan } = await server.loadLesson({ ...user(), knowsKana: true, dailyVocabGoal: 15 }, { now: at(22), offset: KL });
+    expect(new Set(plan.fresh.map((f) => f.itemId)).size).toBe(15);
   });
 
   it("fills Today from real answers only", async () => {

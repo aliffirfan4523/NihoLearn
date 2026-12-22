@@ -93,7 +93,7 @@ function Slipping({ letter }: { letter: NonNullable<TodayData["slipping"]> }) {
         <KanaSquare character={letter.character} label="" className="w-[84px] shrink-0" />
         <div className="flex min-w-0 flex-col items-start gap-2">
           <p className="text-[17px] leading-snug">
-            <strong><span lang="ja">{letter.character}</span> ({letter.romaji}).</strong> Missed in {letter.misses} of your last {letter.tries} tries. {missReason(letter.mistake)}
+            <strong><span lang="ja">{letter.character}</span><span data-romaji> ({letter.romaji})</span>.</strong> Missed in {letter.misses} of your last {letter.tries} tries. {missReason(letter.mistake)}
           </p>
           <Button variant="second" href={`/lesson?letter=${letter.itemId}`}>Practise <span lang="ja">{letter.character}</span></Button>
         </div>
@@ -125,7 +125,7 @@ function NextLetters({ letters }: { letters: Letter[] }) {
         {letters.map((letter) => (
           <li key={letter.itemId} className="-mr-[1.5px] flex flex-col items-center gap-1">
             <KanaSquare character={letter.character} tone="soft" />
-            <span className="text-[15px] font-bold">{letter.romaji}</span>
+            <span data-romaji className="text-[15px] font-bold">{letter.romaji}</span>
           </li>
         ))}
       </ul>

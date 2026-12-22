@@ -112,6 +112,8 @@ test("Today shows what is due, and a miss brings a letter back tomorrow", async 
   await page.getByRole("link", { name: "Start today's lesson" }).click();
   await expect(page.getByText("Review 1 of 2")).toBeVisible();
   await expect(page.getByText("Last seen 9 days ago")).toBeVisible();
+  // The answer must not be on the page, or in the square's spoken name.
+  expect(await page.locator("main").ariaSnapshot()).not.toContain("あ");
   await expectAccessible(page);
   await picture(page, "review");
   await writeFromMemory(page, "a", "あ");
@@ -164,7 +166,8 @@ test("answers given offline are kept, then saved", async ({ page, context }) => 
   await picture(page, "offline");
   expect(await prisma.answer.count({ where: { userId } })).toBe(0);
   await context.setOffline(false);
-  await expect(page.getByText("You are offline.")).toHaveCount(0);
+  // Phone emulation sends no "online" event, so this waits for the timed retry.
+  await expect(page.getByText("You are offline.")).toHaveCount(0, { timeout: 12_000 });
   await expect.poll(() => prisma.answer.count({ where: { userId } })).toBe(1);
 });
 
@@ -220,4 +223,27 @@ test("log in goes only to pages on this site", async ({ page, browser }) => {
   await page.getByRole("button", { name: "Log in" }).click();
   await expect(page.getByRole("heading", { level: 1, name: /new letters today/ })).toBeVisible();
   expect(new URL(page.url()).hostname).toBe("localhost");
+});
+
+test("the whole letter shows at once for people who turn motion off", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await signUp(page.request);
+  await page.goto("/lesson");
+  const last = page.getByRole("img", { name: "あ, drawn stroke by stroke" }).locator(".letter-stroke").last();
+  await expect(last).toHaveCSS("opacity", "1");
+  await expect(last).toHaveCSS("stroke-dashoffset", /^0/);
+});
+
+test("the new pages are readable at night", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.goto("/signup");
+  await expect(page.locator("html")).toHaveClass(/dark/);
+  await expectAccessible(page);
+  await learnerWithDue(page, ["hira_a"]);
+  for (const path of ["/", "/lesson", "/word", "/start"]) {
+    await page.goto(path);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await expectAccessible(page);
+    await picture(page, `night${path.replace("/", "-")}`);
+  }
 });

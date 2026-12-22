@@ -3,6 +3,8 @@
 import type { IncomingAnswer } from "./types";
 
 type Storage = Pick<globalThis.Storage, "getItem" | "setItem" | "removeItem">;
+/** Why answers are still waiting: no connection, or the server could not take them. */
+export type FlushResult = "saved" | "offline" | "server";
 type Send = (answers: IncomingAnswer[]) => Promise<Response>;
 
 const BATCH = 50;
@@ -19,7 +21,7 @@ export function createOutbox(userId: string, storage: Storage, send: Send = send
   const key = `niholearn-answers-${userId}`;
   // Used when the browser refuses storage, as some private windows do.
   let fallback: IncomingAnswer[] = [];
-  let sending: Promise<"saved" | "waiting"> | null = null;
+  let sending: Promise<FlushResult> | null = null;
 
   function read(): IncomingAnswer[] {
     try {
@@ -40,7 +42,7 @@ export function createOutbox(userId: string, storage: Storage, send: Send = send
     }
   }
 
-  async function sendAll(): Promise<"saved" | "waiting"> {
+  async function sendAll(): Promise<FlushResult> {
     for (;;) {
       const batch = read().slice(0, BATCH);
       if (batch.length === 0) return "saved";
@@ -48,10 +50,10 @@ export function createOutbox(userId: string, storage: Storage, send: Send = send
       try {
         status = (await send(batch)).status;
       } catch {
-        return "waiting";
+        return "offline";
       }
       const refused = status >= 400 && status < 500 && status !== 401 && status !== 408 && status !== 429;
-      if (status >= 300 && !refused) return "waiting";
+      if (status >= 300 && !refused) return "server";
       const done = new Set(batch.map((a) => a.clientId));
       write(read().filter((a) => !done.has(a.clientId)));
     }

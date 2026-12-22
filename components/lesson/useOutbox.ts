@@ -1,15 +1,16 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { createOutbox } from "@/lib/reviews/outbox";
+import { createOutbox, type FlushResult } from "@/lib/reviews/outbox";
 import type { IncomingAnswer } from "@/lib/reviews/types";
 
 const noStorage = { getItem: () => null, setItem: () => { throw new Error("No storage here"); }, removeItem: () => {} };
 
 /** Why answers are still waiting, or null when all are saved. */
-export type Unsaved = "offline" | "server" | null;
+export type Unsaved = Exclude<FlushResult, "saved"> | null;
 
-const RETRY_MS = 20_000;
+/** Not every phone says when it is back online, so also try now and then. */
+const RETRY_MS = 8_000;
 
 /** Saves answers as they are given, and sends any left over from an earlier visit. */
 export function useOutbox(userId: string, onSaved?: () => void) {
@@ -27,7 +28,7 @@ export function useOutbox(userId: string, onSaved?: () => void) {
   const flush = useCallback(async () => {
     const had = outbox.waiting() > 0;
     const result = await outbox.flush();
-    setUnsaved(result === "saved" ? null : navigator.onLine ? "server" : "offline");
+    setUnsaved(result === "saved" ? null : result);
     if (had && result === "saved") onSaved?.();
     return result;
   }, [outbox, onSaved]);

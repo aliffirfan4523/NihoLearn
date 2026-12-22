@@ -5,7 +5,7 @@ import { prisma } from "@/lib/db";
 import { BASIC_ROWS } from "@/lib/kana-groups";
 import { getStoryWord } from "@/lib/stories/words";
 import { canTrace, type Point } from "@/lib/strokes";
-import { NEW_LETTERS, letterOrder, planLesson, type LessonItem, type LessonPlan, type Letter, type StartingPoint, type WordCard } from "./lesson";
+import { CHECK_LETTERS, NEW_LETTERS, letterOrder, newPerDay, planLesson, type LessonItem, type LessonPlan, type Letter, type StartingPoint, type WordCard } from "./lesson";
 import { KNOWN_STAGE, addDays, applyAnswer, dayStart, localDay, type Day, type ReviewState } from "./schedule";
 import type { IncomingAnswer, ReviewKind } from "./types";
 import { DAILY_WORDS, findDailyWord, pickDailyWord, type DailyWord } from "./word-of-the-day";
@@ -20,6 +20,8 @@ interface Learner {
   id: string;
   knowsKana: boolean;
   japaneseLevel: string;
+  /** The number of new letters or words a day, from Settings. */
+  dailyVocabGoal: number;
 }
 
 /** The answer to the first question is kept in the existing profile fields. */
@@ -147,11 +149,13 @@ export async function loadLesson(user: Learner, clock: Clock, options: { more?: 
   const startedToday = items.filter((i) => i.kind === kindOfNew && i.lastReviewedAt && i.createdAt >= startOfDay).length;
 
   const dueIds = new Set(due.map((i) => i.itemId));
-  const soon = lettersLeft.slice(0, 20);
+  const perDay = newPerDay(user.dailyVocabGoal);
+  // Enough for a day of checks, plus the letters that follow.
+  const soon = lettersLeft.slice(0, (perDay * CHECK_LETTERS) / NEW_LETTERS + NEW_LETTERS);
   const [letters, words, newWords] = await Promise.all([
     toLetters([...kana.filter((k) => dueIds.has(k.id)), ...soon], lastDays),
     findWords(due.filter((i) => i.kind === "word").map((i) => i.itemId)),
-    kindOfNew === "word" ? loadNewWords(started) : [],
+    kindOfNew === "word" ? loadNewWords(started, perDay) : [],
   ]);
 
   const toItem = (row: { kind: string; itemId: string }): LessonItem | undefined => {
@@ -167,6 +171,7 @@ export async function loadLesson(user: Learner, clock: Clock, options: { more?: 
     newWords,
     startedToday,
     start,
+    perDay,
     more: options.more,
   });
   const inPlan = new Set(plan.fresh.map((f) => f.itemId));
@@ -174,7 +179,7 @@ export async function loadLesson(user: Learner, clock: Clock, options: { more?: 
 }
 
 /** Words with a memory hint first, then the rest of the N5 list in a fixed, mixed order. */
-async function loadNewWords(started: ReadonlySet<string>): Promise<WordCard[]> {
+async function loadNewWords(started: ReadonlySet<string>, count: number): Promise<WordCard[]> {
   const dailyIds = await findDailyWordIds();
   const cards: WordCard[] = [];
   for (const daily of DAILY_WORDS) {
@@ -183,13 +188,13 @@ async function loadNewWords(started: ReadonlySet<string>): Promise<WordCard[]> {
       cards.push({ kind: "word", itemId, text: daily.word, reading: daily.reading, meaning: daily.meaning, hint: daily.hint, lastDay: null });
     }
   }
-  if (cards.length >= NEW_LETTERS) return cards;
+  if (cards.length >= count) return cards;
 
   const skip = [...started, ...dailyIds.values()];
   const rows = await prisma.$queryRaw<Array<{ id: string; word: string; reading: string; meaning: string }>>`
     SELECT "id", "word", "reading", "meaning" FROM "Vocabulary"
     WHERE "level" = 'N5' AND "word" NOT LIKE '%～%' AND NOT ("id" = ANY(${skip}))
-    ORDER BY md5("id") LIMIT ${NEW_LETTERS}`;
+    ORDER BY md5("id") LIMIT ${count}`;
   return [...cards, ...rows.map((r): WordCard => ({ kind: "word", itemId: r.id, ...vocabularyInfo(r), lastDay: null }))];
 }
 

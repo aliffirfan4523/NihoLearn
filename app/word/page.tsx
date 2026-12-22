@@ -24,7 +24,7 @@ export default async function WordPage() {
         <div className="flex min-w-0 flex-col gap-5">
           <div className="flex items-center gap-5">
             <h1 className="min-w-0 text-2xl leading-tight font-bold">
-              <span lang="ja" className="font-kana text-[40px] font-semibold">{word.reading}</span> {word.romaji}, {word.meaning}
+              <span lang="ja" className="font-kana text-[40px] font-semibold">{word.reading}</span> <span data-romaji>{word.romaji}, </span>{word.meaning}
             </h1>
             <SoundButton text={word.reading} />
           </div>
