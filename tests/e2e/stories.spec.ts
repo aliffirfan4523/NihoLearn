@@ -37,7 +37,9 @@ test("a learner taps a word, saves it, and finds it saved next time", async ({ p
 });
 
 for (const id of ["story_tama_me", "story_my_house", "story_morning_routine", "story_ramen_shop"]) {
-  test(`every word in ${id} opens a reading and a meaning`, async ({ page }) => {
+  test(`every word in ${id} can be read, understood and added to reviews`, async ({ page }) => {
+    test.slow(); // about 25 taps and as many saves
+    await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto(`/stories/${id}`);
     const words = page.locator("[data-story-word]");
     const count = await words.count();
@@ -48,6 +50,11 @@ for (const id of ["story_tama_me", "story_my_house", "story_morning_routine", "s
       await words.nth(i).click();
       await expect(card.getByTestId("word-reading")).toHaveText(/[ぁ-んァ-ヶー]+, [a-z' ]+/);
       await expect(card.getByTestId("word-meaning")).not.toBeEmpty();
+      const saved = card.getByText("In your reviews");
+      const add = card.getByRole("button", { name: "Add to my reviews" });
+      await expect(saved.or(add)).toBeVisible();
+      if (await add.isVisible()) await add.click();
+      await expect(saved).toBeVisible();
     }
   });
 }
@@ -81,6 +88,13 @@ test("a voice that cannot play says so and leaves the story readable", async ({ 
   await page.getByRole("button", { name: "Play line 1" }).click();
   await expect(page.getByText(/could not play the sound/i)).toBeVisible();
   await expect(page.getByRole("button", { name: "Play line 1" })).toBeVisible();
+});
+
+test("a kanji the learner knows loses its small kana", async ({ page }) => {
+  const known = await page.request.post("/api/kanji", { data: { kanjiId: "七", level: "N5", status: "mastered" } });
+  expect(known.ok()).toBe(true);
+  await page.goto("/stories/story_tama_me");
+  await expect(page.getByRole("button", { name: "七時, new word" }).locator("rt")).toHaveText(["じ"]);
 });
 
 test("a failed save says so and can be tried again", async ({ page }) => {

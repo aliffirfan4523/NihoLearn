@@ -7,7 +7,7 @@ export function Word({ word, known }: { word: StoryWord; known: ReadonlySet<stri
     ruby ? (
       <ruby key={i}>
         {base}
-        <rt className="text-[0.5em]">{ruby}</rt>
+        <rt aria-hidden className="text-[0.5em]">{ruby}</rt>
       </ruby>
     ) : (
       <Fragment key={i}>{base}</Fragment>
@@ -42,7 +42,6 @@ export function StoryText({
         key={i}
         type="button"
         data-story-word
-        aria-label={isNew ? `${text}, new word` : text}
         aria-pressed={isSelected}
         onClick={(e) => onSelect(token, e.currentTarget)}
         className={`cursor-pointer border-b-[3px] px-0.5 ${
@@ -54,6 +53,7 @@ export function StoryText({
         }`}
       >
         <Word word={token} known={known} />
+        {isNew && <span className="sr-only">, new word</span>}
       </button>
     );
   });

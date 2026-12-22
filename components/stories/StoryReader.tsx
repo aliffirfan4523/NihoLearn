@@ -216,7 +216,7 @@ export function StoryReader({
                     ) : (
                       <button
                         type="button"
-                        aria-label={`Show line ${i + 1} in English`}
+                        aria-label={`Show English for line ${i + 1}`}
                         onClick={() => openLine(i)}
                         className="min-h-11 cursor-pointer text-[15px] font-bold text-main underline underline-offset-4"
                       >
