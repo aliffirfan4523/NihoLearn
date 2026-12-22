@@ -17,7 +17,6 @@ import {
   RotateCcw,
   Palette,
 } from "lucide-react";
-import { ThemeColorSelector } from "@/components/settings/ThemeColorSelector";
 
 interface ProfileSettingsViewProps {
   user: {
@@ -214,7 +213,6 @@ export function ProfileSettingsView({ user }: ProfileSettingsViewProps) {
               </div>
             </div>
 
-            <ThemeColorSelector />
           </div>
 
           {/* Section 1: Profile Information */}

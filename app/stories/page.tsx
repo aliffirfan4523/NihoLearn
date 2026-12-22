@@ -1,0 +1,14 @@
+import { StoryList } from "@/components/stories/StoryList";
+import { requireUser } from "@/lib/auth";
+import { getStoryProgress } from "@/lib/stories/progress";
+import { stories } from "@/lib/stories/stories";
+
+export const metadata = {
+  title: "Stories | NihoLearn",
+  description: "Short Japanese stories where you can tap any word.",
+};
+
+export default async function StoriesPage() {
+  const user = await requireUser();
+  return <StoryList stories={stories} progress={await getStoryProgress(user.id, stories)} />;
+}

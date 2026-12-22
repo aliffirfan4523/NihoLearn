@@ -1,0 +1,133 @@
+import { expect, test, type Page } from "@playwright/test";
+import { signUp } from "../support/account";
+
+// A short silent recording, so tests never call the outside voice services.
+const silence = Buffer.concat([
+  Buffer.from("RIFF"), Buffer.from([0x44, 0x03, 0, 0]), Buffer.from("WAVEfmt "),
+  Buffer.from([16, 0, 0, 0, 1, 0, 1, 0, 0x40, 0x1f, 0, 0, 0x40, 0x1f, 0, 0, 1, 0, 8, 0]),
+  Buffer.from("data"), Buffer.from([0x20, 0x03, 0, 0]), Buffer.alloc(800, 128),
+]);
+const voice = (page: Page) =>
+  page.route("**/api/tts**", (route) => route.fulfill({ contentType: "audio/wav", body: silence }));
+
+test.beforeEach(async ({ page }) => {
+  await signUp(page.request);
+  await voice(page);
+});
+
+test("a learner taps a word, saves it, and finds it saved next time", async ({ page }) => {
+  await page.goto("/stories");
+  await page.getByRole("link", { name: /Tama and Me/ }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("わたし");
+  await expect(page.getByText(/not been checked by a fluent speaker/i)).toBeVisible();
+
+  const word = page.getByRole("button", { name: "七時, new word" });
+  await expect(word.locator("rt")).toHaveText(["しち", "じ"]);
+  await word.click();
+  const card = page.getByRole("region", { name: "Word" });
+  await expect(card).toContainText("しちじ, shichiji");
+  await expect(card).toContainText("7 o’clock");
+  await expect(page.getByText("I wake up at 7:00 every morning.")).toBeVisible();
+  await card.getByRole("button", { name: "Add to my reviews" }).click();
+  await expect(card.getByText("In your reviews")).toBeVisible();
+
+  await page.reload();
+  await page.getByRole("button", { name: "七時", exact: true }).click();
+  await expect(card.getByText("In your reviews")).toBeVisible();
+});
+
+for (const id of ["story_tama_me", "story_my_house", "story_morning_routine", "story_ramen_shop"]) {
+  test(`every word in ${id} can be read, understood and added to reviews`, async ({ page }) => {
+    test.slow(); // about 25 taps and as many saves
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto(`/stories/${id}`);
+    const words = page.locator("[data-story-word]");
+    const count = await words.count();
+    expect(count).toBeGreaterThan(5);
+    const card = page.getByRole("region", { name: "Word" });
+    for (let i = 0; i < count; i++) {
+      await words.nth(i).evaluate((el) => el.scrollIntoView({ block: "center" }));
+      await words.nth(i).click();
+      await expect(card.getByTestId("word-reading")).toHaveText(/[ぁ-んァ-ヶー]+, [a-z' ]+/);
+      await expect(card.getByTestId("word-meaning")).not.toBeEmpty();
+      const saved = card.getByText("In your reviews");
+      const add = card.getByRole("button", { name: "Add to my reviews" });
+      await expect(saved.or(add)).toBeVisible();
+      if (await add.isVisible()) await add.click();
+      await expect(saved).toBeVisible();
+    }
+  });
+}
+
+test("the word card never hides the word that was tapped", async ({ page }) => {
+  await page.goto("/stories/story_tama_me");
+  const word = page.getByRole("button", { name: "さかな, new word" });
+  // Just above the navigation, where the card opens on a phone.
+  await word.evaluate((el) => window.scrollBy(0, el.getBoundingClientRect().bottom - innerHeight + 100));
+  await word.click();
+  const card = page.getByRole("region", { name: "Word" });
+  await expect(card).toContainText("fish");
+  const [w, c] = [(await word.boundingBox())!, (await card.boundingBox())!];
+  expect(w.y + w.height <= c.y || w.x + w.width <= c.x).toBe(true);
+});
+
+test("a line plays slowly, then waits for the learner to repeat it", async ({ page }) => {
+  await page.goto("/stories/story_morning_routine");
+  await page.getByRole("button", { name: "Repeat after me" }).click();
+  await expect(page.getByText("Your turn. Say it out loud.")).toBeVisible();
+  await page.getByRole("button", { name: "Next line" }).click();
+  await expect(page.getByRole("button", { name: "Finish" })).toBeVisible();
+  await page.getByRole("button", { name: "Finish" }).click();
+  await expect(page.getByText("Your turn. Say it out loud.")).toBeHidden();
+});
+
+test("a voice that cannot play says so and leaves the story readable", async ({ page }) => {
+  await page.unroute("**/api/tts**");
+  await page.route("**/api/tts**", (route) => route.fulfill({ status: 502, body: "{}" }));
+  await page.goto("/stories/story_tama_me");
+  await page.getByRole("button", { name: "Play line 1" }).click();
+  await expect(page.getByText(/could not play the sound/i)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Play line 1" })).toBeVisible();
+});
+
+test("a kanji the learner knows loses its small kana", async ({ page }) => {
+  const known = await page.request.post("/api/kanji", { data: { kanjiId: "七", level: "N5", status: "mastered" } });
+  expect(known.ok()).toBe(true);
+  await page.goto("/stories/story_tama_me");
+  await expect(page.getByRole("button", { name: "七時, new word" }).locator("rt")).toHaveText(["じ"]);
+});
+
+test("a failed save says so and can be tried again", async ({ page }) => {
+  await page.route("**/api/reviews", (route) => route.fulfill({ status: 500, body: "{}" }));
+  await page.goto("/stories/story_tama_me");
+  await page.getByRole("button", { name: "ねこ, new word" }).click();
+  await page.getByRole("button", { name: "Add to my reviews" }).click();
+  await expect(page.getByText(/was not saved/i)).toBeVisible();
+  await page.unroute("**/api/reviews");
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(page.getByText("In your reviews")).toBeVisible();
+});
+
+test("answers are checked against the story", async ({ page }) => {
+  await page.goto("/stories/story_tama_me");
+  await page.getByRole("radio", { name: "7:00" }).check();
+  await page.getByRole("radio", { name: "Bread" }).check();
+  await page.getByRole("button", { name: "Check answers" }).click();
+  await expect(page.getByText("1 of 2 correct")).toBeVisible();
+  await expect(page.getByText(/Line 4 says/)).toBeVisible();
+});
+
+test("the old reading page leads to stories, and unknown stories are not found", async ({ page }) => {
+  await page.goto("/practice/reading");
+  await expect(page).toHaveURL(/\/stories$/);
+  expect((await page.goto("/stories/nope"))?.status()).toBe(404);
+});
+
+test("nothing scrolls sideways", async ({ page }) => {
+  for (const path of ["/stories", "/stories/story_ramen_shop"]) {
+    await page.goto(path);
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
+    ).toBeLessThanOrEqual(0);
+  }
+});

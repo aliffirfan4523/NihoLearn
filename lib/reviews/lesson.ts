@@ -1,0 +1,144 @@
+// What goes into one day's lesson, and in what order. Pure functions.
+import { BASIC_ROWS } from "@/lib/kana-groups";
+import type { Day } from "./schedule";
+
+export const MAX_REVIEWS = 20;
+export const NEW_LETTERS = 5;
+/** A letter tried before being taught takes about half as long. */
+export const CHECK_LETTERS = 10;
+const MAX_CHECK_MISSES = 3;
+
+/** The learner's answer to "What can you read today?" */
+export type StartingPoint = "nothing" | "some" | "all";
+
+export interface Letter {
+  kind: "kana";
+  itemId: string;
+  character: string;
+  script: "hiragana" | "katakana";
+  romaji: string;
+  lastDay: Day | null;
+  /** Ask from memory before teaching: the learner may already know it. */
+  tryFirst?: boolean;
+  hint?: string;
+  example?: { word: string; romaji: string; meaning: string };
+}
+
+export interface WordCard {
+  kind: "word";
+  itemId: string;
+  text: string;
+  reading: string;
+  meaning: string;
+  lastDay: Day | null;
+  hint?: string;
+}
+
+export type LessonItem = Letter | WordCard;
+
+export type StepType =
+  | "meet" // a new letter with its memory hint
+  | "trace" // over the pale guide
+  | "write" // from memory
+  | "check" // from memory, before being taught
+  | "learn" // a new word with its meaning
+  | "card"; // recall a word, then say whether it was known
+
+export interface Step {
+  type: StepType;
+  item: LessonItem;
+}
+
+export interface PlanInput {
+  /** Items due today, in the order they should be asked. */
+  due: LessonItem[];
+  newLetters: Letter[];
+  newWords: WordCard[];
+  /** New items already started today. */
+  startedToday: number;
+  start: StartingPoint;
+  /** The learner asked for another set. */
+  more?: boolean;
+}
+
+export interface LessonPlan {
+  reviews: LessonItem[];
+  fresh: LessonItem[];
+  /** True when every new letter is tried before it is taught. */
+  check: boolean;
+  /** Due items left for the next lesson. */
+  waiting: number;
+}
+
+export function planLesson(input: PlanInput): LessonPlan {
+  const reviews = input.due.slice(0, MAX_REVIEWS);
+  const waiting = input.due.length - reviews.length;
+  const letters = input.start === "all" ? [] : input.newLetters;
+
+  let room = waiting > 0 ? 0 : input.more ? NEW_LETTERS : Math.max(0, NEW_LETTERS - input.startedToday);
+  const fresh: LessonItem[] = [];
+  for (const item of letters.length > 0 ? letters : input.newWords) {
+    const tryFirst = item.kind === "kana" && (input.start === "some" || item.tryFirst === true);
+    const cost = tryFirst ? NEW_LETTERS / CHECK_LETTERS : 1;
+    if (cost > room) break;
+    room -= cost;
+    fresh.push(tryFirst ? { ...item, tryFirst } : item);
+  }
+  return { reviews, fresh, check: fresh.length > 0 && fresh.every(triedFirst), waiting };
+}
+
+const triedFirst = (item: LessonItem) => item.kind === "kana" && item.tryFirst === true;
+
+export function startSteps(plan: LessonPlan): Step[] {
+  const ask = (item: LessonItem): Step => ({ type: item.kind === "kana" ? "write" : "card", item });
+  const checks = plan.fresh.filter(triedFirst);
+  const taught = plan.fresh.filter((item) => !triedFirst(item));
+  return [
+    ...plan.reviews.map(ask),
+    ...checks.map((item): Step => ({ type: "check", item })),
+    ...taught.flatMap((item): Step[] =>
+      item.kind === "kana" ? [{ type: "meet", item }, { type: "trace", item }] : [{ type: "learn", item }]
+    ),
+    ...taught.map(ask),
+  ];
+}
+
+/** The steps that remain once the step at `index` has been answered. */
+export function afterStep(steps: Step[], index: number, correct: boolean, missesBefore = 0): Step[] {
+  const { type, item } = steps[index];
+  if (correct || (type !== "write" && type !== "check")) return steps;
+
+  const done = steps.slice(0, index + 1);
+  const rest = steps.slice(index + 1);
+  if (type === "write") return [...done, { type: "trace", item }, ...rest];
+
+  const enough = missesBefore + 1 >= MAX_CHECK_MISSES;
+  return [
+    ...done,
+    { type: "meet", item },
+    { type: "trace", item },
+    ...rest.filter((s) => !(enough && s.type === "check")),
+    { type: "write", item },
+  ];
+}
+
+const REVIEW_SECONDS = 15;
+const NEW_SECONDS = 40;
+
+export function estimateMinutes(plan: LessonPlan): number {
+  const quick = plan.reviews.length + plan.fresh.filter(triedFirst).length;
+  const slow = plan.fresh.length - plan.fresh.filter(triedFirst).length;
+  return Math.max(1, Math.round((quick * REVIEW_SECONDS + slow * NEW_SECONDS) / 60));
+}
+
+const VOWELS = "aiueo";
+
+/** The 92 basic kana, hiragana first, in chart order (a i u e o, ka ki ku ke ko). */
+export function letterOrder<T extends { type: string; row: string; romaji: string }>(kana: T[]): T[] {
+  const place = (k: T) =>
+    (k.type === "hiragana" ? 0 : 1000) +
+    BASIC_ROWS.indexOf(k.row) * 10 +
+    // ん has no vowel and closes the last row.
+    (k.romaji === "n" ? 9 : VOWELS.indexOf(k.romaji.slice(-1)));
+  return kana.filter((k) => BASIC_ROWS.includes(k.row)).sort((a, b) => place(a) - place(b));
+}

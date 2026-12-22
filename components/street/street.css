@@ -1,0 +1,125 @@
+/* The pixel street. Colours change with .dark; everything stops for reduced motion. */
+:root {
+  --street-sky: #ede7f8;
+  --street-grid: #dcd1f0;
+  --street-sun: #ff9a7b;
+  --street-road: #d3c3b8;
+  --street-stones: #ebe1d9;
+  --street-unbuilt: #f6f2fb;
+  --street-unbuilt-edge: #c3b2de;
+  --street-sign: #ffffff;
+  --street-sign-letter: #9480b5;
+  --street-smoke: #ffffff;
+}
+.dark {
+  --street-sky: #281a15;
+  --street-grid: #33211b;
+  --street-sun: #fbf5f0;
+  --street-road: #77564a;
+  --street-stones: #8d6a5c;
+  --street-unbuilt: #42291f;
+  --street-unbuilt-edge: #77564a;
+  --street-sign: #281a15;
+  --street-sign-letter: #ae95c9;
+  --street-smoke: #b8adb0;
+}
+
+.street-scene {
+  display: block;
+  width: 100%;
+  overflow: hidden;
+}
+.dark .street-day {
+  display: none;
+}
+
+.street-cat {
+  animation: street-walk 14s linear infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.street-legs {
+  animation: street-step 0.5s linear infinite;
+}
+.street-legs-late {
+  animation-delay: -0.25s;
+}
+.street-smoke {
+  fill: var(--street-smoke);
+  animation: street-rise 3.9s linear infinite;
+}
+.street-cloud {
+  animation: street-drift 18s ease-in-out infinite alternate;
+}
+.street-petal {
+  animation: street-fall 11s linear infinite;
+}
+.street-clock-hand {
+  animation: street-turn 12s steps(12) infinite;
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+.street-glow {
+  animation: street-glow 3s ease-in-out infinite;
+}
+.street-build {
+  animation: street-build 1.6s steps(10) 0.3s both;
+}
+.tama-breathe {
+  animation: tama-breathe 3s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: bottom;
+}
+.tama-yarn {
+  animation: street-turn 12s linear infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+@keyframes street-walk {
+  0%, 2% { transform: translateX(0) scaleX(1); }
+  46% { transform: translateX(-13px) scaleX(1); }
+  50% { transform: translateX(-13px) scaleX(-1); }
+  96% { transform: translateX(0) scaleX(-1); }
+  100% { transform: translateX(0) scaleX(1); }
+}
+@keyframes street-step {
+  0%, 49% { opacity: 1; }
+  50%, 100% { opacity: 0; }
+}
+@keyframes street-rise {
+  0% { transform: translate(0, 0); opacity: 0; }
+  15% { opacity: 1; }
+  100% { transform: translate(2px, -6px); opacity: 0; }
+}
+@keyframes street-drift {
+  from { transform: translateX(-5px); }
+  to { transform: translateX(7px); }
+}
+@keyframes street-fall {
+  to { transform: translate(-9px, 42px); }
+}
+@keyframes street-turn {
+  to { transform: rotate(360deg); }
+}
+@keyframes street-glow {
+  0%, 100% { opacity: 0.15; }
+  50% { opacity: 0.75; }
+}
+@keyframes street-build {
+  from { clip-path: inset(100% 0 0 0); }
+  to { clip-path: inset(0); }
+}
+@keyframes tama-breathe {
+  0%, 100% { transform: scaleY(1); }
+  50% { transform: scaleY(1.05); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .street-cat, .street-legs, .street-cloud, .street-clock-hand, .street-glow, .street-build, .tama-breathe, .tama-yarn {
+    animation: none;
+  }
+  .street-smoke, .street-petal, .street-legs-late {
+    display: none;
+  }
+}
