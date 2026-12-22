@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type SubmitEvent } from "react";
+import { Ja } from "@/components/path/Ja";
 import { logPractice } from "@/components/practice/log-practice";
 import { StartPanel } from "@/components/practice/StartPanel";
 import { RoundSummary } from "@/components/practice/RoundSummary";
@@ -120,7 +121,7 @@ function Run({ letters, onEnd }: { letters: SpeedKana[]; onEnd: () => void }) {
         </Button>
       </div>
       <p role="status" className={cn("min-h-7 text-[17px]", last && !last.right && "text-mark-text")}>
-        {last && (last.right ? `Right, ${last.kana.character} is ${last.kana.romaji}.` : `${last.kana.character} is ${last.kana.romaji}.`)}
+        {last && <Ja>{`${last.right ? "Right, " : ""}${last.kana.character} is ${last.kana.romaji}.`}</Ja>}
       </p>
     </form>
   );

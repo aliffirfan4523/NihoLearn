@@ -47,7 +47,7 @@ export function StatusTextTile(props: TileProps) {
         status === "new" && "text-letter-soft",
       )}
     >
-      {character}
+      <span lang="ja">{character}</span>
       {status === "known" && <RedCircle label="" className="absolute top-1.5 right-1.5 size-4" />}
     </Link>
   );

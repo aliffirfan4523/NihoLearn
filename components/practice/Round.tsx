@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Ja } from "@/components/path/Ja";
 import { logPractice } from "@/components/practice/log-practice";
 import { TamaAsks, Verdict } from "@/components/street/TamaAsks";
 import { OrderQuestion } from "@/components/practice/OrderQuestion";
@@ -151,7 +152,7 @@ function ChoiceQuestion({ step, onDone, next }: { step: ChoiceStep; onDone: (cor
   return (
     <section className="flex flex-col gap-4 playing:gap-3">
       <TamaAsks right={picked === null ? null : picked === step.answer}>
-      <h2 className="text-xl leading-snug font-black break-keep playing:text-[17px] sm:text-2xl">{step.question}</h2>
+      <h2 className="text-xl leading-snug font-black break-keep playing:text-[17px] sm:text-2xl"><Ja>{step.question}</Ja></h2>
       {step.sound && (
         <div className="flex items-center gap-4">
           <SoundButton text={step.sound} label="Play it again" />
@@ -163,7 +164,7 @@ function ChoiceQuestion({ step, onDone, next }: { step: ChoiceStep; onDone: (cor
           {step.text}
         </p>
       )}
-      {step.clue && <p className="text-[17px]">{step.clue}</p>}
+      {step.clue && <p className="text-[17px]"><Ja>{step.clue}</Ja></p>}
       </TamaAsks>
       <div className={cn("flex flex-col gap-4 pt-1 playing:gap-3", step.options.every((o) => o.length <= (step.optionsAreJapanese ? 4 : 8)) && "playing:grid playing:grid-cols-2")}>
         {step.options.map((option) => {
@@ -195,7 +196,7 @@ function ChoiceQuestion({ step, onDone, next }: { step: ChoiceStep; onDone: (cor
       </div>
       <ActionBar className="playing:gap-3">
         <Verdict right={picked === null ? null : picked === step.answer}>
-          <strong>{picked === step.answer ? "Right." : "Not this one."}</strong> {step.reveal}
+          <strong>{picked === step.answer ? "Right." : "Not this one."}</strong> <Ja>{step.reveal}</Ja>
         </Verdict>
         {picked !== null && next}
       </ActionBar>

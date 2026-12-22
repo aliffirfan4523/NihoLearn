@@ -36,6 +36,7 @@ export function KanaSquare({
   return (
     <svg
       {...a11y}
+      lang="ja"
       viewBox="0 0 109 109"
       className={cn("px block aspect-square w-full bg-sheet", className)}
     >

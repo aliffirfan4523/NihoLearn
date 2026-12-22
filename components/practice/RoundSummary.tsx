@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
+import { Ja } from "@/components/path/Ja";
 import { DRILLS, type Back } from "@/components/practice/PracticeFrame";
 import { BigTama } from "@/components/street/BigTama";
 import { Fireworks } from "@/components/street/Fireworks";
@@ -45,7 +46,7 @@ export function RoundSummary({ right, total, toReview, toAdd = [], onAgain, back
         <div className="relative flex items-end gap-3">
           <div className="min-w-0 flex-1 self-center pb-7">
             <h2 ref={title} tabIndex={-1} className="font-sign text-[28px] leading-[1.1] text-balance outline-none sm:text-[34px]">
-              {heading ?? `${right} of ${total} right`}
+              <Ja>{heading ?? `${right} of ${total} right`}</Ja>
             </h2>
             {best && <p className="mt-2 text-[17px] font-bold">{best}</p>}
           </div>
@@ -65,7 +66,7 @@ export function RoundSummary({ right, total, toReview, toAdd = [], onAgain, back
           <ul className="board">
             {toReview.map((line, i) => (
               <li key={i} className="py-2.5">
-                {line}
+                <Ja>{line}</Ja>
               </li>
             ))}
           </ul>

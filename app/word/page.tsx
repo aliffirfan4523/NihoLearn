@@ -1,3 +1,4 @@
+import { Ja } from "@/components/path/Ja";
 import { WordAnswer } from "@/components/today/WordAnswer";
 import { SoundButton } from "@/components/lesson/SoundButton";
 import { StreetPicture } from "@/components/street/StreetPicture";
@@ -32,7 +33,7 @@ export default async function WordPage() {
           </div>
           <section className="flex flex-col gap-1.5">
             <h2 className="font-sign text-xl leading-tight">Remember it</h2>
-            <p className="text-lg leading-relaxed">{word.hint}</p>
+            <p className="text-lg leading-relaxed"><Ja>{word.hint}</Ja></p>
           </section>
           <section className="flex flex-col gap-1">
             <h2 className="font-sign text-xl leading-tight">In a sentence</h2>

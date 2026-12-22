@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { LevelTabs } from "@/components/learn/LevelTabs";
+import { Ja } from "@/components/path/Ja";
 import { Button } from "@/components/ui/Button";
 import { PageHeading } from "@/components/ui/PageHeading";
 import { ProgressBar } from "@/components/ui/ProgressBar";
@@ -53,7 +54,7 @@ export default async function LevelPage({ params }: Props) {
         known={kanji.length - kanjiLeft.length}
         total={kanji.length}
       >
-        {kanjiLeft[0] && <Button variant="second" href={`/${slug}/kanji/${kanjiLeft[0]}`}>Learn {kanjiLeft[0]}</Button>}
+        {kanjiLeft[0] && <Button variant="second" href={`/${slug}/kanji/${kanjiLeft[0]}`}><span>Learn <span lang="ja">{kanjiLeft[0]}</span></span></Button>}
         <Button variant="quiet" href={`/${slug}/kanji`}>All {label} kanji</Button>
         <Button variant="quiet" href={`/practice/kanji-quiz?level=${slug}`}>Quiz</Button>
       </Section>
@@ -108,7 +109,7 @@ function Section({ title, picture, next, known, total, children }: {
       </div>
       <div className="flex min-w-0 flex-1 flex-col gap-2.5">
         <h2 className="font-sign text-[22px] leading-tight lg:text-[26px]">{title}</h2>
-        <p>{next ? `Next: ${next}` : "You know all of these."}</p>
+        <p>{next ? <>Next: <Ja>{next}</Ja></> : "You know all of these."}</p>
         <ProgressBar label={`${title} known`} value={known} total={total} />
         <div className="flex flex-wrap gap-2 pt-1">{children}</div>
       </div>

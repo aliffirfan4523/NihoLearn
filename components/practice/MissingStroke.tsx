@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useEffectEvent, useState } from "react";
+import { Ja } from "@/components/path/Ja";
 import { logPractice } from "@/components/practice/log-practice";
 import type { Back } from "@/components/practice/PracticeFrame";
 import { StartPanel } from "@/components/practice/StartPanel";
@@ -126,7 +127,7 @@ function Run({ back, round, best, onResult, onEnd }: { back: Back; round: Puzzle
       <h2 className="text-xl leading-tight font-black">Which stroke is missing?</h2>
       <p role="status" className="min-h-[52px] text-[17px]">
         {message?.title && <strong className="text-mark-text">{message.title}. </strong>}
-        {message ? message.text : <>This is <strong>{puzzle.romaji}</strong>. Draw the stroke that is gone.</>}
+        {message ? <Ja>{message.text}</Ja> : <>This is <strong>{puzzle.romaji}</strong>. Draw the stroke that is gone.</>}
       </p>
       </TamaAsks>
       <svg

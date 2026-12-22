@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { Ja } from "@/components/path/Ja";
 import { logPractice } from "@/components/practice/log-practice";
 import type { Back } from "@/components/practice/PracticeFrame";
 import { StartPanel } from "@/components/practice/StartPanel";
@@ -224,7 +225,7 @@ function Play({ back, deck, way, fallTime, onEnd }: { back: Back; deck: Card[]; 
       <p role="status" className="min-h-[52px] text-[17px]">
         {game.last && (
           <>
-            <strong className={game.last.right ? undefined : "text-mark-text"}>{game.last.right ? "Right." : "Missed."}</strong> {game.last.card.reveal}
+            <strong className={game.last.right ? undefined : "text-mark-text"}>{game.last.right ? "Right." : "Missed."}</strong> <Ja>{game.last.card.reveal}</Ja>
           </>
         )}
       </p>

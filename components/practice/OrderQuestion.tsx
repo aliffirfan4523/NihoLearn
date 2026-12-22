@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
+import { Ja } from "@/components/path/Ja";
 import { TamaAsks, Verdict } from "@/components/street/TamaAsks";
 import { ActionBar } from "@/components/ui/ActionBar";
 import { Button } from "@/components/ui/Button";
@@ -28,7 +29,7 @@ export function OrderQuestion({ step, onDone, next }: { step: OrderStep; onDone:
     <section className="flex flex-col gap-4 playing:gap-3">
       <TamaAsks right={correct}>
         <h2 className="text-xl font-black playing:text-[17px] sm:text-2xl">Put the words in order</h2>
-        <p className="text-[17px]">{step.clue}</p>
+        <p className="text-[17px]"><Ja>{step.clue}</Ja></p>
       </TamaAsks>
       <div role="group" aria-label="Your sentence" className="px flex min-h-24 flex-wrap content-start gap-3 bg-tint p-4 playing:min-h-20 playing:gap-2.5 playing:p-3">
         {placed.length === 0 && <p className="self-center text-muted">Tap the words below. Tap one here to take it back.</p>}
