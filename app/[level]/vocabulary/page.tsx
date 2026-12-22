@@ -1,6 +1,7 @@
 import type { Prisma } from "@prisma/client";
 import Form from "next/form";
 import { BackLink } from "@/components/learn/BackLink";
+import { SourcesLink } from "@/components/learn/SourcesLink";
 import { StatusPicker } from "@/components/learn/StatusPicker";
 import { WordRow } from "@/components/learn/WordRow";
 import { Tama } from "@/components/street/Tama";
@@ -135,6 +136,7 @@ export default async function WordsPage({ params, searchParams }: Props) {
           {page < pages ? <Button variant="second" href={link({ page: page + 1 })}>Next</Button> : <span />}
         </nav>
       )}
+      <SourcesLink />
     </div>
   );
 }

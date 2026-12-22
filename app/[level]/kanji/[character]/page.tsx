@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { BackLink } from "@/components/learn/BackLink";
+import { SourcesLink } from "@/components/learn/SourcesLink";
 import { StatusPicker } from "@/components/learn/StatusPicker";
 import { StrokeOrder } from "@/components/learn/StrokeOrder";
 import { WordRow } from "@/components/learn/WordRow";
@@ -98,6 +99,7 @@ export default async function KanjiDetailPage({ params }: Props) {
           )}
         </div>
       </div>
+      <SourcesLink />
     </div>
   );
 }

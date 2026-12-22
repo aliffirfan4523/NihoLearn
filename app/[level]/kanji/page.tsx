@@ -1,4 +1,5 @@
 import { BackLink } from "@/components/learn/BackLink";
+import { SourcesLink } from "@/components/learn/SourcesLink";
 import { StatusKey } from "@/components/learn/StatusKey";
 import { StatusTile } from "@/components/learn/StatusTile";
 import { PageHeading } from "@/components/ui/PageHeading";
@@ -54,6 +55,7 @@ export default async function KanjiPage({ params }: Props) {
           </li>
         ))}
       </ul>
+      <SourcesLink />
     </div>
   );
 }
