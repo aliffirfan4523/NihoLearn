@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Segmented } from "@/components/ui/Segmented";
 import type { Marked } from "@/lib/learn/status";
 import { cn } from "@/lib/utils";
@@ -20,10 +20,21 @@ export function StatusPicker({ target, name, initial, compact = false }: { targe
   const [value, setValue] = useState(initial);
   const [failed, setFailed] = useState(false);
 
-  async function pick(next: Marked) {
-    const before = value;
+  // Saves go one at a time, so two quick choices can't arrive in the wrong order.
+  const saved = useRef(initial);
+  const latest = useRef(initial);
+  const queue = useRef(Promise.resolve());
+
+  function pick(next: Marked) {
+    latest.current = next;
     setValue(next);
     setFailed(false);
+    queue.current = queue.current.then(() => save(next));
+  }
+
+  async function save(next: Marked) {
+    // Another choice came after this one.
+    if (latest.current !== next) return;
     try {
       const response = await fetch(`/api/${target.kind}`, {
         method: "POST",
@@ -31,8 +42,11 @@ export function StatusPicker({ target, name, initial, compact = false }: { targe
         body: JSON.stringify({ [ID_FIELD[target.kind]]: target.id, level: target.level, status: next }),
       });
       if (!response.ok) throw new Error(`Saving failed with ${response.status}`);
+      saved.current = next;
     } catch {
-      setValue(before);
+      if (latest.current !== next) return;
+      latest.current = saved.current;
+      setValue(saved.current);
       setFailed(true);
     }
   }
