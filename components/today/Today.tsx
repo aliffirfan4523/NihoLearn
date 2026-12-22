@@ -95,7 +95,7 @@ function NextShop({ street }: { street: StreetProgress }) {
             );
           })}
         </ul>
-        <p>Write {missing.length} more from memory.</p>
+        <p>Write {plural(missing.length, "more letter")} from memory to open it.</p>
       </div>
     </section>
   );
