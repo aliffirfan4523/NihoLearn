@@ -1,4 +1,4 @@
-import { strokeData } from "@/components/kana/strokeData";
+import { kanaPaths } from "@/lib/strokes";
 import { cn } from "@/lib/utils";
 
 const TONES = { ink: "var(--ink)", soft: "var(--letter-soft)" };
@@ -9,7 +9,7 @@ const TONES = { ink: "var(--ink)", soft: "var(--letter-soft)" };
  */
 export function KanaSquare({
   character,
-  strokes = strokeData[character],
+  strokes = kanaPaths[character],
   tone = "ink",
   weight = 6,
   upTo,
