@@ -30,6 +30,7 @@ export const ROOM_THINGS: Record<ShopArtId, [Thing, Thing, Thing]> = {
 };
 
 export const ROOM_VIEW = 72;
+export const ROOM_DEPTH = 120;
 export const FLOOR = 56;
 export const ROOM: Ground = { width: 172, steps: [{ from: 0, y: FLOOR }], ledges: [] };
 export const DOOR_X = 15;

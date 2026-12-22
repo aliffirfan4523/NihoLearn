@@ -21,7 +21,7 @@ export interface Cat {
   moving: boolean;
 }
 
-export interface Keys { way: -1 | 0 | 1; jump: boolean }
+export interface Keys { way: -1 | 0 | 1; jump: boolean; /** Lets go of a roof, plank or crate. */ drop?: boolean }
 
 export const SPEED = 46;
 const GRAVITY = 230;
@@ -54,7 +54,7 @@ export function moveCat(ground: Ground, cat: Cat, keys: Keys, seconds: number): 
   return now;
 }
 
-function tick(ground: Ground, cat: Cat, { way, jump }: Keys, dt: number): Cat {
+function tick(ground: Ground, cat: Cat, { way, jump, drop }: Keys, dt: number): Cat {
   let { x, y, fall, standing } = cat;
   const wanted = clampX(ground, x + way * SPEED * dt);
   // A wall is ground more than one step higher than the feet.
@@ -64,6 +64,10 @@ function tick(ground: Ground, cat: Cat, { way, jump }: Keys, dt: number): Cat {
   const floor = under(ground, x);
   if (standing && jump) {
     fall = -JUMP;
+    standing = false;
+  }
+  if (standing && drop && ledgeAt(ground, x, y)) {
+    y += 0.5;
     standing = false;
   }
   if (standing) {

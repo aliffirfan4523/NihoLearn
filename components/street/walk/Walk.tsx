@@ -11,8 +11,8 @@ import { fillScreen, PlayScreen } from "@/components/street/walk/PlayScreen";
 import { Stage, type Did } from "@/components/street/walk/Stage";
 import { LESSONS, saveTutorial, Tutorial, useTutorialDone, type Lesson } from "@/components/street/walk/Tutorial";
 import { playJapaneseAudio } from "@/lib/audio";
-import { DOOR_X, ROOM, ROOM_VIEW } from "@/lib/street/rooms";
-import { GATE_X, houseX, STREET, VIEW } from "@/lib/street/street-map";
+import { DOOR_X, ROOM, ROOM_DEPTH, ROOM_VIEW } from "@/lib/street/rooms";
+import { DEPTH, GATE_X, houseX, STREET, VIEW } from "@/lib/street/street-map";
 
 /** The street Tama walks along, and the houses she goes into. Which house she is in lives in the address, so Back works. */
 export function Walk({ houses, start, title, sky, distance, street }: {
@@ -53,17 +53,19 @@ export function Walk({ houses, start, title, sky, distance, street }: {
     else if (spot.href) router.push(spot.href);
   };
 
-  const extras = (
+  const overlay = (
     <>
       {learning && <Tutorial lesson={lesson} touch={play} />}
       {!play && <PlayPrompt start={() => { setPlay(true); void fillScreen(); }} />}
-      <div className="absolute top-3 right-3 flex gap-3 lg:top-5 lg:right-5">
-        {!learning && <CornerButton label="How to play" className={play ? "" : "walk-help"} onClick={() => { setStep(house ? LESSONS.indexOf("look") : 0); saveTutorial(false); }}>?</CornerButton>}
-        {play && <CornerButton label="Leave the full screen" onClick={() => setPlay(false)}>{"\u00d7"}</CornerButton>}
-      </div>
     </>
   );
-  const shared = { act, did, play, arrived: last.moved || play, children: extras };
+  const buttons = (
+    <>
+        {!learning && <CornerButton label="How to play" className={play ? "" : "walk-help"} onClick={() => { setStep(house ? LESSONS.indexOf("look") : 0); saveTutorial(false); }}>?</CornerButton>}
+        {play && <CornerButton label="Leave the full screen" onClick={() => setPlay(false)}>{"\u00d7"}</CornerButton>}
+    </>
+  );
+  const shared = { houses, act, did, play, arrived: last.moved || play, overlay, children: buttons };
 
   const doorway = houses.find((h) => h.id === (last.door ?? start));
   const stage = house ? (
@@ -71,6 +73,9 @@ export function Walk({ houses, start, title, sky, distance, street }: {
         key={house.id}
         ground={ROOM}
         view={ROOM_VIEW}
+        tallView={96}
+        depth={ROOM_DEPTH}
+        inside={houseX(house.id)}
         startX={DOOR_X + 8}
         spots={roomSpots(house)}
         {...shared}
@@ -83,6 +88,9 @@ export function Walk({ houses, start, title, sky, distance, street }: {
       key="street"
       ground={STREET}
       view={VIEW}
+      tallView={118}
+      depth={DEPTH}
+      inside={null}
       startX={doorway ? houseX(doorway.id) : GATE_X}
       spots={streetSpots(houses)}
       {...shared}
@@ -99,7 +107,7 @@ export function Walk({ houses, start, title, sky, distance, street }: {
 /** On a phone: turn it sideways and play. */
 function PlayPrompt({ start }: { start: () => void }) {
   return (
-    <div data-controls className="walk-prompt px absolute bottom-4 left-1/2 w-max max-w-[calc(100%-32px)] -translate-x-1/2 items-center gap-4 bg-sheet py-2.5 pr-3 pl-4">
+    <div data-controls className="walk-prompt px absolute bottom-6 left-1/2 w-max max-w-[calc(100%-32px)] -translate-x-1/2 items-center gap-4 bg-sheet py-2.5 pr-3 pl-4">
       <svg aria-hidden viewBox="0 0 24 24" shapeRendering="crispEdges" className="walk-turn size-11 shrink-0">
         <path fill="var(--edge)" d="M7 1h10v1h1v20h-1v1H7v-1H6V2h1z" />
         <path fill="var(--gold)" d="M8 4h8v14H8z" />

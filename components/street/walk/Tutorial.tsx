@@ -9,8 +9,8 @@ export type Lesson = "walk" | "jump" | "enter" | "look";
 export const LESSONS: Lesson[] = ["walk", "jump", "enter", "look"];
 
 const WORDS: Record<Lesson, { keys: string; touch: string; caps: string[] }> = {
-  walk: { keys: "Walk with the arrow keys, or with A and D.", touch: "Push the stick left or right to walk.", caps: ["\u2190", "\u2192"] },
-  jump: { keys: "Jump with the up arrow or the space bar.", touch: "Press Jump.", caps: ["\u2191"] },
+  walk: { keys: "Walk with A and D, or with the arrow keys.", touch: "Push the stick left or right to walk.", caps: ["A", "D"] },
+  jump: { keys: "Jump with W, the up arrow or the space bar. S drops down from a roof.", touch: "Press Jump.", caps: ["W", "S"] },
   enter: { keys: "Stand by a house and press Enter to go in.", touch: "Stand by a house and press Go in.", caps: ["Enter"] },
   look: { keys: "Walk up to a thing to learn its name. The door is on the left.", touch: "Walk up to a thing to learn its name. The door is on the left.", caps: [] },
 };

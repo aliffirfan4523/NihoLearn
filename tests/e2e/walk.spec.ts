@@ -1,9 +1,19 @@
 import { expect, test, type Page } from "@playwright/test";
+import { STREET } from "@/lib/street/street-map";
 import { signUp } from "../support/account";
 import { axeFailures } from "../support/axe";
 
 /** The note next to Tama. The list of houses further down has links with similar names. */
 const note = (page: Page) => page.locator("[data-note]");
+
+/** Presses the map where something stands on the street, and waits until Tama is there. */
+async function walkOnMap(page: Page, x: number) {
+  const map = page.locator("[data-map]");
+  const box = (await map.boundingBox())!;
+  await map.click({ position: { x: (box.width * x) / STREET.width, y: box.height / 2 } });
+  await expect(page.getByTestId("tama")).not.toHaveAttribute("data-now", "stand");
+  await expect(page.getByTestId("tama")).toHaveAttribute("data-now", "stand");
+}
 
 test.beforeEach(async ({ page }) => {
   await signUp(page.request);
@@ -46,10 +56,10 @@ test("a tap on a house walks there and goes in", async ({ page, isMobile }) => {
   await expect(note(page)).toBeInViewport();
   const stage = page.getByRole("group", { name: /^Your street/ });
   const box = (await stage.boundingBox())!;
-  const unit = box.height / 92;
   const tama = (await page.getByTestId("tama").boundingBox())!;
+  const unit = tama.height / 12.9;
   // On a computer the next house, 46 units along, is in view too.
-  await stage.click({ position: { x: tama.x + tama.width / 2 - box.x + (isMobile ? 9 : 46) * unit, y: 62 * unit } });
+  await stage.click({ position: { x: tama.x + tama.width / 2 - box.x + (isMobile ? 9 : 46) * unit, y: tama.y + tama.height / 2 - box.y } });
   await expect(page).toHaveURL(isMobile ? /house=house/ : /house=persimmon/);
 });
 
@@ -105,9 +115,9 @@ test("the keyboard tutorial follows what the learner does and shows once", async
   test.skip(isMobile, "Computers only");
   await page.goto("/street");
   const tutorial = page.locator("[data-tutorial]");
-  await expect(tutorial).toContainText("Walk with the arrow keys");
+  await expect(tutorial).toContainText("Walk with A and D");
   await page.keyboard.press("ArrowUp");
-  await expect(tutorial).toContainText("Walk with the arrow keys");
+  await expect(tutorial).toContainText("Walk with A and D");
   await page.keyboard.down("ArrowRight");
   await expect(tutorial).toContainText("Jump with");
   await expect(note(page)).toContainText("かき");
@@ -115,6 +125,9 @@ test("the keyboard tutorial follows what the learner does and shows once", async
   await page.keyboard.press("Space");
   await expect(tutorial).toContainText("press Enter to go in");
   await expect(page.getByTestId("tama")).toHaveAttribute("data-now", "stand");
+  // However far the walk went, end it by the first house.
+  await walkOnMap(page, 110);
+  await expect(note(page)).toContainText("いえ");
   await page.keyboard.press("Enter");
   await expect(tutorial).toContainText("The door is on the left");
   await tutorial.getByRole("button", { name: "Got it" }).click();
@@ -122,7 +135,7 @@ test("the keyboard tutorial follows what the learner does and shows once", async
   await expect(note(page)).toBeInViewport();
   await expect(tutorial).toHaveCount(0);
   await page.getByRole("button", { name: "How to play" }).click();
-  await expect(tutorial).toContainText("Walk with the arrow keys");
+  await expect(tutorial).toContainText("Walk with A and D");
 });
 
 test("every house can be reached from the list", async ({ page }) => {
@@ -150,4 +163,19 @@ test("on a small phone every control is in view without scrolling", async ({ pag
       }
     }
   }
+});
+
+test("the street fills the page, and a press on the map walks there", async ({ page, isMobile }) => {
+  await page.goto("/street");
+  await expect(note(page)).toBeInViewport();
+  const stage = (await page.getByRole("group", { name: /^Your street/ }).boundingBox())!;
+  const { height, width } = page.viewportSize()!;
+  const menu = (await page.getByRole("navigation").filter({ visible: true }).last().boundingBox())!;
+  expect(stage.y).toBe(0);
+  expect(stage.x + stage.width).toBe(width);
+  // Down to the bottom of the window, or to the menu on a phone. The chosen item stands a little above the menu.
+  expect(Math.abs(stage.height - (isMobile ? menu.y : height))).toBeLessThan(12);
+
+  await walkOnMap(page, 56);
+  await expect(note(page)).toContainText("The path");
 });

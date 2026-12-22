@@ -5,6 +5,8 @@ import type { Ground, Ledge } from "@/lib/street/walk";
 /** Where everything stands on the walking street, in scene units. */
 
 export const VIEW = 92;
+/** How far down the earth is drawn, for tall screens that show more of it. */
+export const DEPTH = 150;
 const BASE = 72;
 export const BLOCK = 4;
 /** Both ends leave room for the thumbs on a phone. */

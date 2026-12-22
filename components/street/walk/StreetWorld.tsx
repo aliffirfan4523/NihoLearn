@@ -6,7 +6,7 @@ import { UNBUILT_EDGE } from "@/lib/street/pixels";
 import type { ShopProgress } from "@/lib/street/progress";
 import { crate, gamesStall } from "@/lib/street/room-art";
 import { cloud, fuji, lantern, postbox, sun, torii, train, tree, vending, type TreeKind } from "@/lib/street/scenery";
-import { BLOCK, GATE_X, HOUSES, STALL_X, STREET, VIEW } from "@/lib/street/street-map";
+import { BLOCK, DEPTH, GATE_X, HOUSES, STALL_X, STREET, VIEW } from "@/lib/street/street-map";
 import { groundAt } from "@/lib/street/walk";
 
 const TREES: TreeKind[] = ["blossom", "ginkgo", "blossom", "maple", "wisteria"];
@@ -34,7 +34,7 @@ export function StreetSky() {
 /** Clouds, the train and the woods: they go by more slowly than the street. */
 export function StreetDistance() {
   return (
-    <svg aria-hidden viewBox={`0 0 ${W} ${VIEW}`} style={{ ...frame, width: `calc(var(--u) * ${W})` }}>
+    <svg aria-hidden viewBox={`0 0 ${W} ${DEPTH}`} style={{ ...frame, width: `calc(var(--u) * ${W})` }}>
       <g className="street-day">
         {Array.from({ length: Math.ceil(W / 64) }, (_, i) => (
           <g key={i} className="street-cloud" style={{ animationDelay: `${-i * 5}s` }}><Prop picture={cloud()} x={6 + i * 64} foot={i % 2 ? 14 : 25} /></g>
@@ -43,7 +43,7 @@ export function StreetDistance() {
       <g className="town-train" style={{ "--track": `${W * 0.7}px` } as React.CSSProperties}><Prop picture={train()} x={-84} foot={58} /></g>
       <path fill="var(--scene-kerb)" d={`M0 57h${W}v1h-${W}z` + across(W / 18, (i) => `M${6 + i * 18} 61h3v31h-3z`)} />
       <path fill="var(--scene-far)" d={`M0 58h${W}v3h-${W}z`} />
-      <path fill="var(--scene-hill)" d={across(W / 12, (i) => `M${i * 12} ${62 + ((i * 5) % 4) * 2}h12v40h-12z`)} />
+      <path fill="var(--scene-hill)" d={across(W / 12, (i) => `M${i * 12} ${62 + ((i * 5) % 4) * 2}h12v80h-12z`)} />
       {Array.from({ length: Math.ceil(W / 30) }, (_, i) => <Prop key={i} picture={tree(TREES[(i * 2) % 5])} x={i * 30 - 4} foot={70} scale={0.72} />)}
     </svg>
   );
@@ -53,7 +53,7 @@ export function StreetDistance() {
 export function StreetWorld({ shops }: { shops: ShopProgress[] }) {
   const floor = (x: number) => groundAt(STREET, x);
   return (
-    <svg aria-hidden viewBox={`0 0 ${W} ${VIEW}`} style={{ ...frame, width: `calc(var(--u) * ${W})` }}>
+    <svg aria-hidden viewBox={`0 0 ${W} ${DEPTH}`} style={{ ...frame, width: `calc(var(--u) * ${W})` }}>
       {HOUSES.map(({ x }, i) => <Prop key={x} picture={tree(TREES[i % 5])} x={x + 12} foot={floor(x + 19)} scale={i % 2 ? 1.1 : 0.95} />)}
       <Prop picture={tree("blossom")} x={-8} foot={floor(0)} scale={1.1} />
       <Prop picture={tree("ginkgo")} x={16} foot={floor(20)} scale={0.9} />
@@ -87,8 +87,8 @@ function Soil() {
   const surface = steps.map(({ from, y }, i) => ({ from, y, to: steps[i + 1]?.from ?? W }));
   return (
     <>
-      <path fill="var(--soil)" d={surface.map(({ from, to, y }) => `M${from} ${y}H${to}V${VIEW}H${from}z`).join("")} />
-      <SoilBlocks width={W} height={VIEW} surface={(x) => groundAt(STREET, x) + BLOCK} />
+      <path fill="var(--soil)" d={surface.map(({ from, to, y }) => `M${from} ${y}H${to}V${DEPTH}H${from}z`).join("")} />
+      <SoilBlocks width={W} height={DEPTH} surface={(x) => groundAt(STREET, x) + BLOCK} />
       <path fill="var(--turf)" d={surface.map(({ from, to, y }) => `M${from} ${y}H${to}v2H${from}z` + across((to - from) / 6, (i) => (from + i * 6 + 2 <= to ? `M${from + i * 6} ${y + 2}h2v${1 + (i % 2)}h-2z` : ""))).join("")} />
       <path fill="var(--turf-2)" d={surface.map(({ from, to, y }) => across((to - from) / 9, (i) => (from + i * 9 + 5 <= to ? `M${from + i * 9 + 3} ${y + 1}h2v1h-2z` : ""))).join("")} />
       <path fill="var(--edge)" d={surface.map(({ from, to, y }, i) => {

@@ -2,7 +2,7 @@ import { Prop } from "@/components/street/Pixels";
 import type { WalkHouse } from "@/components/street/walk/houses";
 import { SoilBlocks } from "@/components/street/walk/SoilBlocks";
 import { roomDoor, roomTable, storyStand, thingArt } from "@/lib/street/room-art";
-import { BOARD_TOP, BOARD_X, BOOK_X, DOOR_X, FLOOR, ROOM, ROOM_THINGS, ROOM_VIEW, thingFoot, THINGS_X } from "@/lib/street/rooms";
+import { BOARD_TOP, BOARD_X, BOOK_X, DOOR_X, FLOOR, ROOM, ROOM_DEPTH, ROOM_THINGS, thingFoot, THINGS_X } from "@/lib/street/rooms";
 import type { ShopArtId } from "@/lib/street/pixels";
 import { lantern } from "@/lib/street/scenery";
 
@@ -23,8 +23,8 @@ export function Room({ house }: { house: WalkHouse }) {
   const letterWidth = Math.min(6.4, 32 / house.letters.length);
   const boardLeft = BOARD_X - (letterWidth * house.letters.length) / 2;
   return (
-    <svg aria-hidden viewBox={`0 0 ${W} ${ROOM_VIEW}`} shapeRendering="crispEdges" style={{ height: "100%", width: `calc(var(--u) * ${W})`, display: "block" }}>
-      <SoilBlocks width={W} height={ROOM_VIEW} surface={() => FLOOR + 5} />
+    <svg aria-hidden viewBox={`0 0 ${W} ${ROOM_DEPTH}`} shapeRendering="crispEdges" style={{ overflow: "visible", height: "100%", width: `calc(var(--u) * ${W})`, display: "block" }}>
+      <SoilBlocks from={-160} width={W + 160} height={ROOM_DEPTH} surface={() => -40} />
       <rect y={TOP - 3} width={W} height={FLOOR - TOP + 9} fill="var(--edge)" />
       <rect x={EDGE} y={TOP} width={inside} height={FLOOR - TOP} fill={wall} />
       <path fill={boards} d={`M${EDGE} ${FLOOR - 13}h${inside}v13h-${inside}z`} />

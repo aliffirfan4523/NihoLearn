@@ -31,6 +31,13 @@ describe("moving the cat", () => {
     expect(run(flat, up, { way: 1, jump: false }, 0.7)).toMatchObject({ y: 50, standing: true });
   });
 
+  it("drops down through a ledge, and not through the ground", () => {
+    const onLedge: Cat = { ...placeCat(flat, 45), y: 38 };
+    const down = run(flat, moveCat(flat, onLedge, { way: 0, jump: false, drop: true }, 1 / 120), { way: 0, jump: false }, 1);
+    expect(down).toMatchObject({ y: 50, standing: true });
+    expect(moveCat(flat, down, { way: 0, jump: false, drop: true }, 1 / 60)).toMatchObject({ y: 50, standing: true });
+  });
+
   it("moves the same distance however often the screen is drawn", () => {
     const smooth = run(flat, placeCat(flat, 20), { way: 1, jump: false }, 0.5);
     const slow = Array.from({ length: 5 }).reduce<Cat>((cat) => moveCat(flat, cat, { way: 1, jump: false }, 0.1), placeCat(flat, 20));

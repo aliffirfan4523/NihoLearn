@@ -1,7 +1,8 @@
 /* The walking street. --u is one scene unit; the drawing code works in the same units. */
 .walk {
   /* On a phone the street, its buttons and the menu under it fit one screen. */
-  --h: clamp(250px, 100svh - 92px, 520px);
+  --h: max(250px, 100svh - 69px - env(safe-area-inset-bottom, 0px));
+  --view: var(--short);
   --u: calc(var(--h) / var(--view));
   --soil: #7a4b3a; --soil-2: #633a2c; --soil-3: #925d48; --turf: #ffc2cf; --turf-2: #f291a8;
   position: relative;
@@ -13,13 +14,18 @@
   -webkit-touch-callout: none;
 }
 @media (min-width: 1024px) {
-  .walk { --h: min(600px, 72svh); }
+  .walk { --h: max(420px, 100svh); }
+}
+/* A tall screen shows more sky and earth, a little more of it above. */
+@media (min-height: 600px) {
+  .walk { --view: var(--tall); }
 }
 .dark .walk { --soil: #150c33; --soil-2: #0f0826; --soil-3: #241850; --turf: #7a3b5e; --turf-2: #54294a; }
 .walk-layer {
   position: absolute;
-  top: 0;
+  top: calc(var(--u) * (var(--view) - var(--short)) * 0.55);
   left: 0;
+  height: calc(var(--u) * var(--depth));
   transform-origin: 0 0;
   will-change: transform;
 }
@@ -48,6 +54,10 @@
 .still .walk-open { animation: none; }
 .room-night { opacity: 0; }
 .dark .room-night { opacity: 0.35; }
+@media (max-width: 480px) {
+  /* Room for the map beside it. */
+  .walk-title { scale: 0.76; transform-origin: 0 0; }
+}
 .walk-title { transition: translate 0.35s steps(7); }
 .walk[data-walked] .walk-title { translate: 0 -200px; }
 @media (orientation: landscape) {
@@ -69,7 +79,7 @@
   container-type: inline-size;
   background: var(--soil, #7a4b3a);
 }
-.walk-play .walk { --h: 100dvh; touch-action: none; }
+.walk-play .walk { --h: 100dvh; --view: var(--short); touch-action: none; }
 @media (orientation: portrait) {
   .walk-play {
     width: 100dvh;
