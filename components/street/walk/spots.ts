@@ -144,7 +144,7 @@ export function peopleSpots(street: StreetId, houses: WalkHouse[], { done, now }
     const word = nextWant(person, words, done);
     if (!word) return { ...hello, detail: `Write ${lettersBefore(person)} from memory, then come back for a job.` };
     const { japanese, kana, romaji } = askFor(findThing(word)!.thing, friend);
-    return { ...at, talk: id, japanese, kana, romaji, text: `says ${name}`, detail: `Can you find it in ${findThing(word)!.place}?`, action: "Yes", deed: { kind: "ask", who: id, word } };
+    return { ...at, talk: id, japanese, kana, romaji, text: `says ${name}`, detail: `Can you find it in ${findThing(word)!.place}?`, action: "Yes", say: askFor(findThing(word)!.thing, friend).spoken, deed: { kind: "ask", who: id, word } };
   });
 }
 

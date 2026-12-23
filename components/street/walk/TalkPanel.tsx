@@ -5,6 +5,7 @@ import { logPractice } from "@/components/practice/log-practice";
 import { Verdict } from "@/components/street/TamaAsks";
 import { Conversation } from "@/components/street/walk/Conversation";
 import { GameResult } from "@/components/street/walk/GamePanel";
+import { Unseen, useUnseen } from "@/components/street/walk/listening";
 import { Button } from "@/components/ui/Button";
 import { SoundButton } from "@/components/ui/SoundButton";
 import { playJapaneseAudio } from "@/lib/audio";
@@ -124,17 +125,21 @@ export function TalkTurn({ now, said, reply, next, goOn, rightText, wrongText }:
 /** What someone says, in their balloon. */
 export function Spoken({ who, line, open }: { who: Speaker; line: Said; /** Whether its meaning is shown. */ open: boolean }) {
   const [hint, setHint] = useState(false);
+  const { hidden, show, noSound } = useUnseen(open || Boolean(line.spoken));
   useEffect(() => {
-    // The line is on the screen too, so no message is needed when there is no sound.
-    playJapaneseAudio(line.spoken ?? line.japanese, { speaker: who, onError: () => {} });
-  }, [who, line]);
+    // Without a sound the words have to be read.
+    playJapaneseAudio(line.spoken ?? line.japanese, { speaker: who, onError: noSound });
+  }, [who, line, noSound]);
+  // A line that is read another way is there to be read, so it is never hidden.
   return (
     <div className={cn("walk-spoken flex items-center gap-3", line.japanese.length > 13 && "walk-long-words")}>
       <SoundButton small speaker={who} text={line.spoken ?? line.japanese} label="Hear it again" />
-      <div className="walk-words min-w-0">
-        <Line said={line} />
-        {open || hint ? <p className="text-[16px] leading-snug">{line.english}</p> : <button type="button" onClick={() => setHint(true)} className="min-h-11 text-[16px] font-bold underline underline-offset-4">What does it mean?</button>}
-      </div>
+      {hidden ? <Unseen who={who} text={line.japanese} show={show} /> : (
+        <div className="walk-words min-w-0">
+          <Line said={line} />
+          {open || hint ? <p className="text-[16px] leading-snug">{line.english}</p> : <button type="button" onClick={() => setHint(true)} className="min-h-11 text-[16px] font-bold underline underline-offset-4">What does it mean?</button>}
+        </div>
+      )}
     </div>
   );
 }

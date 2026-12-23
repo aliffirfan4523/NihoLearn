@@ -2,6 +2,7 @@
 
 import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
 import { usePanel } from "@/components/street/walk/GamePanel";
+import { ListeningSwitch } from "@/components/street/walk/listening";
 import { Tail } from "@/components/street/walk/Tail";
 import { EVERYDAY_CHECKED_BY } from "@/lib/everyday/points";
 
@@ -73,6 +74,7 @@ export function Conversation({ title, turn, turns, aside, balloon, close, childr
             {turn < turns && <span className="text-[15px] whitespace-nowrap">{turn + 1} of {turns}</span>}
           </p>
           {aside && <div className="walk-aside px bg-paper px-3 py-1">{aside}</div>}
+          <ListeningSwitch />
           <button type="button" aria-label="Close" onClick={close} className="px-key flex size-10 shrink-0 items-center justify-center bg-sheet pb-1 text-[22px] leading-none font-black">{"\u00d7"}</button>
         </div>
         <div className="walk-box-inside px min-h-0 overflow-y-auto bg-paper p-3">
