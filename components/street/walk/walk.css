@@ -151,6 +151,7 @@
   .walk-long-words [data-romaji] { font-size: 12px; }
   .walk-long-words :is(p, .walk-words > button) { font-size: 14px; }
   .walk-replies button { min-height: 44px; padding-inline: 9px; }
+  .walk-topics button { padding-block: 0 5px; line-height: 1.1; }
   .walk-said > [role="status"] { padding-inline: 12px; font-size: 16px; }
   .walk-choice, .walk-box .walk-end { flex-direction: row; align-items: center; gap: 14px; }
   .walk-choice p { max-width: 190px; }

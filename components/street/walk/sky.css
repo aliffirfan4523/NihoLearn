@@ -1,0 +1,54 @@
+/* The town by the learner's clock. Inside .walk these win over the theme: a dark menu can stand beside a sunny street. */
+.walk[data-time] {
+  --scene-sky-1: #A98BEB; --scene-sky-2: #C3ADF7; --scene-sky-3: #E0D2FF; --scene-sky-4: #FFE0D2;
+  --scene-far: #8D70D6; --scene-snow: #FFFFFF; --scene-sun: #FF7F5C; --scene-hill: #7657B8;
+  --scene-road: #C9B2A4; --scene-stones: #E4D5CA; --scene-kerb: #7A4B3A; --scene-sea: #7FA3F0;
+  --scene-sea-2: #4F7BD9; --scene-foam: #FFFFFF;
+  --soil: #7a4b3a; --soil-2: #633a2c; --soil-3: #925d48; --turf: #ffc2cf; --turf-2: #f291a8;
+  --street-unbuilt: #efe7ff; --street-unbuilt-edge: #8d70d6; --street-sign: #ffffff; --street-sign-letter: #6f55a8; --street-smoke: #ffffff;
+}
+.walk[data-time] .sand { --soil: #d9a875; --soil-2: #c08f5c; --soil-3: #e8bf8d; --turf: #ffe9b8; --turf-2: #f3d49a; }
+.walk[data-time="morning"] { --scene-sky-1: #b7a2ee; --scene-sky-2: #d9c9fa; --scene-sky-3: #ffe0e6; --scene-sky-4: #ffefd6; --scene-sun: #ffb938; }
+.walk[data-time="evening"] { --scene-sky-1: #7657b8; --scene-sky-2: #b98ad0; --scene-sky-3: #ff9a7b; --scene-sky-4: #ffc98a; --scene-sun: #ff5c47; --scene-far: #6f55a8; }
+.walk[data-time="night"] {
+  --scene-sky-1: #150C33; --scene-sky-2: #241850; --scene-sky-3: #3A2A78; --scene-sky-4: #6A4596;
+  --scene-far: #2F2264; --scene-snow: #B7A2F0; --scene-sun: #FFF3DC; --scene-hill: #1B1140;
+  --scene-road: #4A3A7E; --scene-stones: #6A55B4; --scene-kerb: #150C33; --scene-sea: #33307E;
+  --scene-sea-2: #241F63; --scene-foam: #8E82D8;
+  --soil: #150c33; --soil-2: #0f0826; --soil-3: #241850; --turf: #7a3b5e; --turf-2: #54294a;
+  --street-unbuilt: #3a2a78; --street-unbuilt-edge: #8d78d8; --street-sign: #241850; --street-sign-letter: #cfc3ee; --street-smoke: #b8adb0;
+}
+.walk[data-time="night"] .sand { --soil: #2a1f55; --soil-2: #20174a; --soil-3: #372a6a; --turf: #7d6a9a; --turf-2: #5d4d80; }
+
+.walk[data-time] .street-day { display: inline; }
+.walk[data-time] .town-stars { display: none; }
+.walk[data-time="night"] .street-day { display: none; }
+.walk[data-time="night"] .town-stars { display: block; animation: street-glow 5s ease-in-out infinite; }
+.walk[data-time] .room-night { opacity: 0; }
+.walk[data-time="night"] .room-night { opacity: 0.35; }
+
+/* Grey skies hide the sun and the stars. */
+.walk[data-weather="cloudy"], .walk[data-weather="rain"], .walk[data-weather="snow"] { --scene-sky-1: #8c82ae; --scene-sky-2: #a49cc0; --scene-sky-3: #bdb6d3; --scene-sky-4: #d6d1e4; }
+.walk[data-time="night"]:is([data-weather="cloudy"], [data-weather="rain"], [data-weather="snow"]) { --scene-sky-1: #1b1533; --scene-sky-2: #262044; --scene-sky-3: #342d55; --scene-sky-4: #454066; }
+.walk:is([data-weather="cloudy"], [data-weather="rain"], [data-weather="snow"]) :is(.sky-sun, .town-stars) { display: none; }
+
+.sky-layer, .sky-shade, .sky-rain, .sky-snow { position: absolute; pointer-events: none; }
+.sky-layer { inset: 0; overflow: hidden; }
+.sky-shade { inset: 0; }
+.walk[data-time="evening"] .sky-shade { background: rgb(255 127 92 / 0.12); }
+.walk[data-time="night"] .sky-shade { background: rgb(21 12 51 / 0.3); }
+/* One tile more than the screen, moved by one tile, so it never runs out. */
+.sky-rain {
+  inset: -80px 0 0 -80px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80'%3E%3Cpath stroke='%234f6fd0' stroke-width='2' stroke-linecap='round' d='M14 6l-5 14M54 24l-5 14M30 48l-5 14M70 62l-5 14'/%3E%3C/svg%3E");
+  animation: sky-rain 0.45s linear infinite;
+}
+.walk[data-time="night"] .sky-rain { filter: brightness(1.7); }
+.sky-snow {
+  inset: -120px 0 0 0;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' fill='%23fff' shape-rendering='crispEdges'%3E%3Cpath d='M10 14h5v5h-5zM62 6h3v3h-3zM96 38h5v5h-5zM34 56h3v3h-3zM74 76h5v5h-5zM14 96h3v3h-3zM104 104h4v4h-4zM50 108h3v3h-3z'/%3E%3C/svg%3E");
+  animation: sky-snow 7s linear infinite;
+}
+@keyframes sky-rain { to { translate: 0 80px; } }
+@keyframes sky-snow { to { translate: 0 120px; } }
+.still { .sky-rain, .sky-snow, .walk[data-time="night"] .town-stars { animation: none; } }

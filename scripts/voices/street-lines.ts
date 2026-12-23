@@ -1,5 +1,7 @@
 import { sayPrice } from "@/lib/practice/till";
 import type { GoodId } from "@/lib/street/goods";
+import { OUTDOORS } from "@/lib/street/outdoors";
+import { SKY_LINES } from "@/lib/street/talks/weather";
 import { HOSTS } from "@/lib/street/neighbours";
 import { askFor, findThing, PEOPLE } from "@/lib/street/people";
 import type { LookId } from "@/lib/street/people-art";
@@ -35,6 +37,7 @@ export function linesOf(who: LookId): string[] {
     for (const word of person.wants) for (const friend of [true, false]) out.push(askFor(findThing(word)!.thing, friend).spoken);
     for (const level of LEVELS) out.push(helloOf(level).japanese);
   }
+  if (OUTDOORS.has(who)) out.push(...SKY_LINES);
   if (who === "stationWorker") out.push(WHERE_FROM.japanese);
   if (who === "kuroda") {
     for (const level of LEVELS) out.push(helloOf(level, { rough: true }).japanese);

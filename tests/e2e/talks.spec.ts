@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { weatherOf } from "@/lib/street/sky";
 import type { LookId } from "@/lib/street/people-art";
 import { START, type TownSave } from "@/lib/street/save";
 import { STREET } from "@/lib/street/street-map";
@@ -50,10 +51,17 @@ async function goThrough(page: Page, who: LookId, id: string) {
     await panel(page).getByRole("button", { name: i === lines.length - 1 ? "Finish" : "Next" }).click();
   }
 }
-const haveSave = async (page: Page, save: Partial<TownSave>) => expect((await page.request.put("/api/town", { data: { ...START, rev: 10, ...save } })).ok()).toBe(true);
+const haveSave = async (page: Page, save: Partial<TownSave>) => {
+  const res = await page.request.put("/api/town", { data: { ...START, rev: 10, ...save } });
+  expect(res.ok(), `${res.status()} ${await res.text()}`).toBe(true);
+};
+
+const SUNNY_NOON = Array.from({ length: 31 }, (_, i) => new Date(2027, 0, i + 1, 12)).find((date) => weatherOf(date) === "sunny")!;
 
 test.beforeEach(async ({ page }) => {
   await signUp(page.request);
+  // A sunny noon: granny only says "nice weather today" when it is one.
+  await page.clock.setFixedTime(SUNNY_NOON);
   await page.addInitScript(() => localStorage.setItem("niholearn-street-tutorial", "done"));
 });
 

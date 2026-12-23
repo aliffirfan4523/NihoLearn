@@ -28,7 +28,7 @@ export function StreetSky() {
       <rect y={52} width={wide} height={VIEW} fill="var(--scene-sky-4)" />
       {[[16, 1], [34, 2], [50, 3]].map(([y, i]) => <path key={y} fill={`var(--scene-sky-${i + 1})`} d={across(wide / 4, (k) => `M${k * 4} ${y}h2v2h-2z`)} />)}
       <path className="town-stars" fill="#FFF3DC" d={across(wide / 9, (i) => `M${(i * 37 + 5) % wide} ${(i * 11) % 40 + 2}h1v1h-1z`)} />
-      <Prop picture={sun()} x={146} foot={40} />
+      <g className="sky-sun"><Prop picture={sun()} x={146} foot={40} /></g>
       <Prop picture={fuji()} x={72} foot={66} scale={1.1} />
     </svg>
   );
