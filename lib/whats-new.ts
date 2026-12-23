@@ -14,6 +14,7 @@ export const releases: Release[] = [
     date: "2026-12-24",
     changes: [
       { title: "A theme song", text: "Music now plays quietly on the street and in the town, and turns down while someone speaks. The note button turns it off." },
+      { title: "Day, night and weather", text: "The street and town follow your clock, with sun, clouds, rain and winter snow. People outside have something to say about it." },
       { title: "Story quests", text: "Eight stories in the town and by the sea. Each person tells you in Japanese where to go next. Press Quests on the street." },
     ],
   },

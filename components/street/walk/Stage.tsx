@@ -8,6 +8,7 @@ import { Unseen, useUnseen } from "@/components/street/walk/listening";
 import { MAP_WIDTH, MiniMap, mapLeft } from "@/components/street/walk/MiniMap";
 import { Hearts } from "@/components/street/walk/Reward";
 import type { Spot } from "@/components/street/walk/spots";
+import { SkyLayer } from "@/components/street/walk/Sky";
 import { Tail } from "@/components/street/walk/Tail";
 import { PixelLayers } from "@/components/street/PixelLayers";
 import { MusicSwitch } from "@/components/street/ThemeMusic";
@@ -16,6 +17,7 @@ import { playJapaneseAudio } from "@/lib/audio";
 import { tamaStep, WALKER_HEIGHT, WALKER_WIDTH, type TamaStep } from "@/lib/street/room-art";
 import { keepSpot, readSpot } from "@/lib/street/back";
 import type { Picture } from "@/lib/street/scenery";
+import type { Sky } from "@/lib/street/sky";
 import type { AreaId } from "@/lib/street/shops";
 import { cameraX, moveCat, placeCat, within, type Cat, type Ground } from "@/lib/street/walk";
 
@@ -40,7 +42,7 @@ interface Walking { cat: Cat; camera: number; keys: Set<Pad>; jump: boolean; dro
 
 const KEYS: Record<string, Pad> = { ArrowLeft: "left", KeyA: "left", ArrowRight: "right", KeyD: "right", ArrowUp: "jump", KeyW: "jump", Space: "jump", ArrowDown: "drop", KeyS: "drop" };
 
-export function Stage({ address, resume, ground, view, tallView, depth, startX, spots, act, arrived, label, title, sky, distance, world, play, did, houses, inside, goal, carry, worn, area, purse, more, talk, busy, overlay, pastStart = 0, children }: {
+export function Stage({ address, resume, ground, view, tallView, depth, startX, spots, act, arrived, label, title, sky, distance, world, play, did, houses, inside, goal, carry, worn, area, now: today, purse, more, talk, busy, overlay, pastStart = 0, children }: {
   /** Where this place is, for finding the way back to it. */
   address: string;
   /** The page has only just opened, so Tama may still belong where she was left. */
@@ -79,6 +81,8 @@ export function Stage({ address, resume, ground, view, tallView, depth, startX, 
   worn: Picture | null;
   /** Which map belongs here. */
   area: AreaId;
+  /** The time and weather, once the browser has said what time it is. */
+  now: Sky | null;
   /** Under the map. */
   purse: ReactNode;
   /** The second thing to do at a spot. */
@@ -364,6 +368,8 @@ export function Stage({ address, resume, ground, view, tallView, depth, startX, 
       role="group"
       aria-label={`${label}. Use the arrow keys or W, A, S and D to walk, jump and drop down, and Enter to go in.`}
       className={arrived ? "walk walk-open" : "walk"}
+      data-time={today?.time}
+      data-weather={sky ? today?.weather : undefined}
       style={{ "--short": view, "--tall": tallView, "--depth": depth, background: sky ? undefined : "var(--soil)" } as React.CSSProperties}
       onClick={tap}
     >
@@ -394,6 +400,8 @@ export function Stage({ address, resume, ground, view, tallView, depth, startX, 
           )}
         </div>
       </div>
+
+      {today && <SkyLayer weather={sky ? today.weather : null} />}
 
       <div className="walk-title pointer-events-none absolute inset-x-5 top-0 lg:inset-x-16"><div ref={heading} className="mx-auto max-w-[1040px]">{play ? <div className="sr-only">{title}</div> : title}</div></div>
 

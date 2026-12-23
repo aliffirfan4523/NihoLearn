@@ -14,6 +14,7 @@ import { JobTag } from "@/components/street/walk/JobTag";
 import { FishingPanel } from "@/components/street/walk/FishingPanel";
 import { LetterPanel } from "@/components/street/walk/LetterPanel";
 import { nameOf } from "@/components/street/walk/names";
+import { SkyChip, useSky } from "@/components/street/walk/Sky";
 import { People } from "@/components/street/walk/People";
 import { PlaceRoom } from "@/components/street/walk/PlaceRoom";
 import { fillScreen, PlayScreen, useSideways } from "@/components/street/walk/PlayScreen";
@@ -48,6 +49,7 @@ import { hostIdOf, hostOf, readingTalk, type Exchange } from "@/lib/street/neigh
 import { askable, askFor, findThing, nextWant, PEOPLE, personOf } from "@/lib/street/people";
 import type { LookId } from "@/lib/street/people-art";
 import { thingArt } from "@/lib/street/room-art";
+import { OUTDOORS } from "@/lib/street/outdoors";
 import { DOOR_X, ROOM, ROOM_DEPTH, ROOM_VIEW } from "@/lib/street/rooms";
 import { argueBoss, buy, dayOf, didToday, dropQuest, finishChapter, finishErrand, finishFishing, finishJob, finishTalk, followQuest, greetBoss, isFriend, LETTER_PAY, payLetters, type Gain, type Talked, type TownSave } from "@/lib/street/save";
 import type { AreaId, StreetId } from "@/lib/street/shops";
@@ -55,11 +57,14 @@ import { DEPTH, GATE_X, houseX, MAPS, TAMA_X, VIEW } from "@/lib/street/street-m
 import { isTown, placeOf, TOWNS } from "@/lib/street/town";
 import { buyFurniture, freePlace, putFurniture, tamaRoom, teacherOf, type FurnitureId } from "@/lib/street/tama-house";
 import { furnitureArt } from "@/lib/street/tama-house-art";
+import { niceDay, TIME_WORDS, WEATHER_WORDS } from "@/lib/street/sky";
+import { skyTalk } from "@/lib/street/talks/weather";
 import { wornArt } from "@/lib/street/town-art";
 import { thanksFor, TOWNSFOLK, type TownspersonId } from "@/lib/street/townsfolk";
 
 /** What is open over the picture. */
 type Panel = { kind: "game" } | { kind: "talk"; who: LookId } | { kind: "buy"; good: GoodId } | { kind: "gift"; who: LookId } | { kind: "bag" } | { kind: "train" } | { kind: "fish" } | { kind: "furniture" } | { kind: "event" } | { kind: "calendar" } | { kind: "letter"; letter: HiddenLetter } | /** Kept with the panel: finishing the last chapter ends the quest while its scene is still open. */ { kind: "quest"; quest: string; at: number } | { kind: "book" };
+
 
 /** Every talk there is takes some room, so it comes after the street has opened. */
 const loadTalks = () => import("@/components/street/walk/TalkMenu");
@@ -145,6 +150,8 @@ export function Walk({ houses, start, title, sky, distances, worlds, lists, owne
 
   const [store] = useState(() => (typeof window === "undefined" ? null : makeTownStore(owner, account)));
   const save = useTown(store, account);
+  const now = useSky();
+  const outside = !house && !shop && !atHome;
   const tell = (text: string) => setNews((before) => ({ text, id: (before?.id ?? 0) + 1 }));
   /** Applies what happened and says what came of it. */
   const settle = <G extends Gain>(change: (now: TownSave) => [TownSave, G]): G => {
@@ -384,6 +391,8 @@ export function Walk({ houses, start, title, sky, distances, worlds, lists, owne
           );
         }
         const townsperson = who in TOWNSFOLK ? TOWNSFOLK[who as TownspersonId] : null;
+        // Children talk casually with everyone, and the formal ones never do.
+        const casual = townsperson?.child || (!townsperson?.formal && isFriend(save, who));
         return (
           <TalkMenu
             key={who}
@@ -392,6 +401,8 @@ export function Walk({ houses, start, title, sky, distances, worlds, lists, owne
             manner={townsperson ?? undefined}
             first={townsperson ? firstTalk(townsperson, isFriend(save, who)) : undefined}
             save={save}
+            weather={now && outside && OUTDOORS.has(who) ? skyTalk(now, casual) : undefined}
+            stale={now !== null && !niceDay(now)}
             activity="street-chat"
             askCountry={who === "stationWorker" && !save.from ? (id) => store!.update((now) => ({ ...now, from: id })) : undefined}
             finish={(talk) => settle((now) => finishTalk(now, who, talk, dayOf()))}
@@ -432,7 +443,7 @@ export function Walk({ houses, start, title, sky, distances, worlds, lists, owne
     </>
   );
   const shared = {
-    area, houses, goal, busy: panel !== null, act, did, play, overlay, children: buttons,
+    area, now, houses, goal, busy: panel !== null, act, did, play, overlay, children: buttons,
     carry: moving ? furnitureArt(moving) : job?.carrying ? thingArt(findThing(job.carrying)!.thing.art, true) : null,
     worn: save.wearing && wornArt(save.wearing),
     more: (spot: Spot) => {
@@ -440,7 +451,16 @@ export function Walk({ houses, start, title, sky, distances, worlds, lists, owne
       else if (spot.more) show({ kind: "gift", who: spot.more });
     },
     talk: (spot: Spot) => spot.talk && show({ kind: "talk", who: spot.talk }),
-    purse: <PurseButton money={save.money} news={news} open={() => show({ kind: "bag" })} />,
+    purse: (
+      <div className="flex items-start justify-end gap-2">
+        {now && <SkyChip sky={now} say={() => {
+          const [time, weather] = [TIME_WORDS[now.time], WEATHER_WORDS[now.weather]];
+          playJapaneseAudio(`${time.kana}。${weather.kana}。`, { onError: () => {} });
+          tell(`${time.romaji}, ${time.english} \u00b7 ${weather.romaji}, ${weather.english}`);
+        }} />}
+        <PurseButton money={save.money} news={news} open={() => show({ kind: "bag" })} />
+      </div>
+    ),
     arrived: last.moved || play,
     address, resume: !last.moved,
   } as const;

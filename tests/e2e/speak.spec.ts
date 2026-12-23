@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { weatherOf } from "@/lib/street/sky";
 import { START } from "@/lib/street/save";
 import { talksOf } from "@/lib/street/talks/read";
 import { signUp } from "../support/account";
@@ -59,8 +60,12 @@ async function talkToGranny(page: Page) {
   await page.keyboard.press("t");
 }
 
+// A sunny noon: granny only says "nice weather today" when it is one.
+const SUNNY_NOON = Array.from({ length: 31 }, (_, i) => new Date(2027, 0, i + 1, 12)).find((date) => weatherOf(date) === "sunny")!;
+
 test.beforeEach(async ({ page }) => {
   await signUp(page.request);
+  await page.clock.setFixedTime(SUNNY_NOON);
   await page.addInitScript(() => localStorage.setItem("niholearn-street-tutorial", "done"));
 });
 
