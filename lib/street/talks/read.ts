@@ -43,7 +43,7 @@ export function romajiOf(text: string): string {
     .trim();
 }
 
-function said(source: string): Said {
+export function said(source: string): Said {
   const [japanese, english] = source.split(" = ");
   return { japanese: japanese.trim().replaceAll("_", "").replaceAll("-", ""), romaji: romajiOf(japanese.trim()), english: (english ?? "").trim() };
 }

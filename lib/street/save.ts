@@ -24,9 +24,11 @@ export interface TownSave {
   found: string[];
   /** Talks answered without a mistake, as "tanaka days-off". */
   heard: string[];
+  /** The story quests: the one being followed, how far each has got, and those finished at least once. */
+  story: { now: string | null; at: Record<string, number>; done: string[] };
 }
 
-export const START: TownSave = { rev: 0, money: 300, letters: 0, friends: {}, bag: {}, wearing: null, from: null, day: "", did: [], home: {}, found: [], heard: [] };
+export const START: TownSave = { rev: 0, money: 300, letters: 0, friends: {}, bag: {}, wearing: null, from: null, day: "", did: [], home: {}, found: [], heard: [], story: { now: null, at: {}, done: [] } };
 
 export const LETTER_PAY = 50;
 export const PRICE_PAY = 30;
@@ -36,6 +38,10 @@ export const BOSS_PAY = 500;
 export const BOSS_FINE = 100;
 export const FOUND_PAY = 20;
 export const FOUND_ROW_PAY = 100;
+export const CHAPTER_PAY = 100;
+/** When a reply did not fit the first time. */
+export const CHAPTER_MISSED_PAY = 50;
+export const QUEST_PAY = 500;
 
 const MOST_MONEY = 9_999_990;
 const LEAST = -5;
@@ -143,6 +149,38 @@ export function keepLetter(save: TownSave, what: string, character: string, last
   return [next, { yen: next.money - save.money, points: 0 }];
 }
 
+/** Starts a quest, or goes back to it. A finished one starts again from the beginning. */
+export function followQuest(save: TownSave, id: string, chapters: number): TownSave {
+  const at = (save.story.at[id] ?? 0) >= chapters ? 0 : (save.story.at[id] ?? 0);
+  return { ...save, story: { ...save.story, now: id, at: { ...save.story.at, [id]: at } } };
+}
+export const dropQuest = (save: TownSave): TownSave => ({ ...save, story: { ...save.story, now: null } });
+
+/** The next chapter of a quest is through. It pays the first time the quest is played, not when it is played again. */
+export function finishChapter(save: TownSave, id: string, chapter: number, chapters: number, who: LookId, clean: boolean): Outcome {
+  if (save.story.now !== id || (save.story.at[id] ?? 0) !== chapter) return [save, { yen: 0, points: 0 }];
+  const last = chapter + 1 >= chapters;
+  const first = !save.story.done.includes(id);
+  const story = {
+    now: last ? null : id,
+    at: { ...save.story.at, [id]: chapter + 1 },
+    done: last && first ? [...save.story.done, id] : save.story.done,
+  };
+  const next = { ...save, story };
+  if (!first) return [next, { yen: 0, points: 0 }];
+  return reward(next, who, (clean ? CHAPTER_PAY : CHAPTER_MISSED_PAY) + (last ? QUEST_PAY : 0), last ? 2 : 1);
+}
+
+const questId = (id: unknown): id is string => typeof id === "string" && /^[a-z0-9-]{1,40}$/.test(id);
+function cleanStory(value: unknown): TownSave["story"] {
+  const story = (value && typeof value === "object" ? value : {}) as Partial<Record<keyof TownSave["story"], unknown>>;
+  return {
+    now: questId(story.now) ? story.now : null,
+    at: Object.fromEntries(entries(story.at).filter(([id]) => questId(id)).slice(0, 100).map(([id, n]) => [id, whole(n, 0, 50, 0)])),
+    done: Array.isArray(story.done) ? [...new Set(story.done.filter(questId))].slice(0, 100) : [],
+  };
+}
+
 const whole = (value: unknown, from: number, to: number, otherwise: number) => (Number.isInteger(value) ? clamp(value as number, from, to) : otherwise);
 const entries = (value: unknown) => (value && typeof value === "object" && !Array.isArray(value) ? Object.entries(value) : []);
 
@@ -165,6 +203,7 @@ export function cleanSave(value: unknown): TownSave | null {
     day: typeof save.day === "string" && /^\d{4}-\d\d-\d\d$/.test(save.day) ? save.day : "",
     did: Array.isArray(save.did) ? save.did.filter((what): what is string => typeof what === "string" && what.length < 40).slice(0, 200) : [],
     home: cleanHome(save.home),
+    story: cleanStory(save.story),
     found: Array.isArray(save.found) ? [...new Set(save.found.filter((letter): letter is string => typeof letter === "string" && /^[\u3041-\u30ff\u4e00-\u9fff]$/.test(letter)))].slice(0, 1000) : [],
     heard: Array.isArray(save.heard) ? [...new Set(save.heard.filter((talk): talk is string => typeof talk === "string" && /^[A-Za-z-]{1,30} [a-z0-9-]{1,50}$/.test(talk)))].slice(0, 2000) : [],
   };
