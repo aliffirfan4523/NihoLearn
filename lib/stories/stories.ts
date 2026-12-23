@@ -1,5 +1,6 @@
 import { g } from "./glossary";
 import type { Story } from "./model";
+import { moreStories } from "./more-stories";
 import { pathStories } from "./path-stories";
 
 const firstStories: Story[] = [
@@ -146,7 +147,7 @@ const firstStories: Story[] = [
   },
 ];
 
-/** Easiest first: the polite N5 stories, then the N4 ones. */
-export const stories: Story[] = [...firstStories, ...pathStories].sort((a, b) => b.level.localeCompare(a.level));
+/** Easiest first: the polite N5 stories, then N4, then N3. */
+export const stories: Story[] = [...firstStories, ...pathStories, ...moreStories].sort((a, b) => b.level.localeCompare(a.level));
 
 export const getStory = (id: string): Story | undefined => stories.find((s) => s.id === id);

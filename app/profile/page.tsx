@@ -14,6 +14,7 @@ import { getProfile, type Profile } from "@/lib/profile/server";
 import { plural } from "@/lib/reviews/copy";
 import type { Day } from "@/lib/reviews/schedule";
 import { learnerClock } from "@/lib/reviews/server";
+import { countFriends } from "@/lib/social/server";
 import { LEVEL_NAMES } from "@/lib/street/save";
 import { inkToPath } from "@/lib/strokes";
 
@@ -21,7 +22,7 @@ export const metadata = { title: "Profile | NihoLearn" };
 
 export default async function ProfilePage() {
   const user = await requireUser();
-  const profile = await getProfile(user, await learnerClock());
+  const [profile, friends] = await Promise.all([getProfile(user, await learnerClock()), countFriends(user.id)]);
   const { stage, badges, writing, town } = profile;
   const earned = badges.filter((badge) => badge.earned).length;
 
@@ -41,6 +42,14 @@ export default async function ProfilePage() {
         </ProfileCard>
         <Numbers profile={profile} />
       </div>
+
+      {friends && (
+        <Part title="Friends" note={plural(friends.friends, "friend")}>
+          {friends.asking > 0 && <p className="font-bold">{plural(friends.asking, "friend request")} waiting for you.</p>}
+          <p>Add friends and visit each other&apos;s houses, or share your profile with a link.</p>
+          <Button variant="second" href="/friends" className="self-start">Open friends</Button>
+        </Part>
+      )}
 
       <Part title="Days you studied">
         <StudyYear activity={profile.activity} today={profile.today} />
