@@ -11,6 +11,12 @@ export interface Release {
 /** Newest first, both the dates and the changes inside one date. */
 export const releases: Release[] = [
   {
+    date: "2026-12-24",
+    changes: [
+      { title: "Day, night and weather", text: "The street and town follow your clock, with sun, clouds, rain and winter snow. People outside have something to say about it." },
+    ],
+  },
+  {
     date: "2026-12-23",
     changes: [
       { title: "Listening mode", text: "Hear what people on the street say before you read it. Turn it on with the ear button in a talk or in Settings." },
