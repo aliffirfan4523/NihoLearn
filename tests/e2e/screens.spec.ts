@@ -11,9 +11,9 @@ const SIGNED_IN = [
   "/practice/vocabulary", "/practice/vocabulary?level=n1&way=japanese", "/practice/kanji-quiz", "/practice/kanji-quiz?level=n2&ask=reading", "/practice/kana-quiz",
   "/practice/everyday", "/practice/everyday?group=short", "/practice/particles", "/practice/particles?level=n3", "/practice/sentence-scramble", "/practice/conjugation",
   "/practice/conjugation?forms=next", "/practice?show=drills", "/practice/missing-stroke", "/practice/missing-stroke?stage=10", "/practice/pairs", "/practice/shop-till", "/practice/quick-reply", "/practice/quick-reply?stage=20", "/practice/shadowing?lines=path_story", "/path/24", "/practice/shop-till?stage=11", "/practice/shadowing?lines=path_shop", "/path/11", "/path/11/start_ikura", "/practice/pairs?stage=10", "/practice/shiritori", "/practice/falling-words", "/practice/falling-words?stage=1", "/practice/falling-words?stage=10",
-  "/street", "/stories", "/stories/story_tama_me", "/profile", "/friends", "/friends/me", "/progress", "/settings", "/settings/data", "/settings/password", "/sources", "/no/such/page",
+  "/street", "/stories", "/stories/story_tama_me", "/profile", "/friends", "/friends/me", "/progress", "/settings", "/settings/data", "/settings/password", "/sources", "/whats-new", "/no/such/page",
 ];
-const SIGNED_OUT = ["/login", "/login?error=oauth", "/login?error=link", "/login/reset", "/signup", "/sources", "/terms", "/privacy"];
+const SIGNED_OUT = ["/login", "/login?error=oauth", "/login?error=link", "/login/reset", "/signup", "/sources", "/terms", "/privacy", "/whats-new"];
 
 for (const colorScheme of ["light", "dark"] as const) {
   for (const [who, paths] of [["a learner", SIGNED_IN], ["a visitor", SIGNED_OUT]] as const) {

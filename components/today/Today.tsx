@@ -15,6 +15,7 @@ import { readPicture } from "@/lib/profile/pictures";
 import { buildStreet, type StreetProgress } from "@/lib/street/progress";
 import { lessonTitle, longDate, missReason, plural, restDay, weekday } from "@/lib/reviews/copy";
 import type { Stage } from "@/lib/path/stages";
+import { latest, releaseDate } from "@/lib/whats-new";
 import { estimateMinutes, type LessonPlan, type Letter } from "@/lib/reviews/lesson";
 import { getToday, learnerClock, startingPoint, type TodayData } from "@/lib/reviews/server";
 
@@ -52,6 +53,7 @@ export async function Today({ user }: { user: AuthedUser }) {
       </div>
       <MovementNote />
       <NextShop street={street} />
+      <WhatsNew />
       <div className="grid gap-x-9 gap-y-10 lg:grid-cols-2">
         <Week week={data.week} />
         <WordOfTheDay state={data.word} />
@@ -82,6 +84,17 @@ function LessonHero({ plan, stage }: { plan: LessonPlan; stage?: Stage }) {
         </Link>
       )}
     </section>
+  );
+}
+
+function WhatsNew() {
+  return (
+    <Link href="/whats-new" className="px group flex min-h-16 flex-col justify-center gap-0.5 bg-sheet p-4">
+      <span className="font-sign text-xl">What&apos;s new</span>
+      <span className="leading-snug">
+        {latest.title}, {releaseDate(latest.date)}. <span className="font-bold text-main underline underline-offset-4 group-hover:no-underline">See all</span>
+      </span>
+    </Link>
   );
 }
 
