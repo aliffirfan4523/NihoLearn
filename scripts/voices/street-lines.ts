@@ -4,6 +4,7 @@ import type { GoodId } from "@/lib/street/goods";
 import { HOSTS } from "@/lib/street/neighbours";
 import { askFor, findThing, PEOPLE } from "@/lib/street/people";
 import type { LookId } from "@/lib/street/people-art";
+import { questLinesOf } from "@/lib/street/quests/quests";
 import type { HostShopId } from "@/lib/street/pixels";
 import { priceFor, START } from "@/lib/street/save";
 import { talksOf } from "@/lib/street/talks/read";
@@ -28,6 +29,7 @@ export function linesOf(who: LookId): string[] {
   const talks = town ?? (host?.game === "chat" ? host : null);
   if (talks) for (const { text } of [...talks.polite, ...talks.casual]) out.push(text.spoken ?? text.japanese);
   for (const { lines } of talksOf(who)) for (const line of lines) out.push(line.text.japanese, ...("answers" in line ? line.answers.map(({ then }) => then.japanese) : []));
+  out.push(...questLinesOf(who));
   const manner = { rough: town?.rough, formal: town?.formal };
   out.push(askTopic(false, manner).japanese, askTopic(true, manner).japanese);
   if (host?.game === "read") out.push("なんてよむ？", "これはなんとよみますか。");

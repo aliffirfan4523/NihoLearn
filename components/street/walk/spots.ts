@@ -75,6 +75,7 @@ export type Deed =
   | { kind: "place"; id: FurnitureId }
   | { kind: "store" }
   | { kind: "talk"; who: LookId }
+  | { kind: "quest" }
   | { kind: "buy"; good: GoodId }
   | { kind: "train" }
   | { kind: "event" }

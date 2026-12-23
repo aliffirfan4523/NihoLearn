@@ -132,6 +132,15 @@
 @media (max-width: 480px) and (orientation: portrait) {
   .walk:not(.walk-play .walk) .walk-job { top: 68px; }
 }
+/* A story's next step is a whole sentence. */
+.walk-quest { max-width: 240px; }
+/* What can be done here comes before what was heard earlier: the note goes over the quest, but under the buttons. */
+.walk-note { z-index: 1; }
+.walk [data-corner], .walk [data-controls] { z-index: 2; }
+@media (max-height: 480px) {
+  .walk-quest { max-width: 360px; }
+}
+
 /* Panels scroll with a finger although the street does not. */
 .walk-game { touch-action: auto; }
 /* Three long replies on a phone held sideways under the browser's bars. */

@@ -11,6 +11,12 @@ export interface Release {
 /** Newest first, both the dates and the changes inside one date. */
 export const releases: Release[] = [
   {
+    date: "2026-12-24",
+    changes: [
+      { title: "Story quests", text: "Eight stories in the town and by the sea. Each person tells you in Japanese where to go next. Press Quests on the street." },
+    ],
+  },
+  {
     date: "2026-12-23",
     changes: [
       { title: "One way back to the street", text: "Leave the street to learn or practise, then press Back to the street to return to the very spot you left." },
