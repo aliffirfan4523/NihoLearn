@@ -184,6 +184,7 @@ function Slipping({ letter }: { letter: NonNullable<TodayData["slipping"]> }) {
             <strong><span lang="ja">{letter.character}</span><span data-romaji> ({letter.romaji})</span>.</strong> Missed in {letter.misses} of your last {letter.tries} tries. {missReason(letter.mistake)}
           </p>
           <Button variant="second" href={`/lesson?letter=${letter.itemId}`}>Practise&nbsp;<span lang="ja">{letter.character}</span></Button>
+          <Link href="/practice/mistakes" className="inline-flex min-h-11 items-center font-bold underline underline-offset-4 hover:no-underline">All my mistakes</Link>
         </div>
       </div>
     </Card>
