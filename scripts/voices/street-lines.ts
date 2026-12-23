@@ -3,7 +3,7 @@ import type { GoodId } from "@/lib/street/goods";
 import { HOSTS } from "@/lib/street/neighbours";
 import { askFor, findThing, PEOPLE } from "@/lib/street/people";
 import type { LookId } from "@/lib/street/people-art";
-import type { ShopArtId } from "@/lib/street/pixels";
+import type { HostShopId } from "@/lib/street/pixels";
 import { priceFor, START } from "@/lib/street/save";
 import { talksOf } from "@/lib/street/talks/read";
 import { PLACES } from "@/lib/street/town";
@@ -17,7 +17,7 @@ export const TENS = Array.from({ length: 95 }, (_, i) => (i + 5) * 10);
 export function linesOf(who: LookId): string[] {
   const out: string[] = [];
   const town = who in TOWNSFOLK ? TOWNSFOLK[who as TownspersonId] : null;
-  const host = who.startsWith("host-") ? HOSTS[who.slice(5) as ShopArtId] : null;
+  const host = who.startsWith("host-") ? HOSTS[who.slice(5) as HostShopId] : null;
   const person = PEOPLE.find(({ id }) => id === who);
 
   // Thanks for a gift, and at the end of a talk or a job.

@@ -1,5 +1,5 @@
 import { shuffle } from "@/lib/practice/steps";
-import type { ShopArtId } from "@/lib/street/pixels";
+import type { HostShopId, NewShopId, ShopArtId } from "@/lib/street/pixels";
 import { readingOf, ROOM_THINGS } from "@/lib/street/rooms";
 import { KANJI_SHOPS } from "@/lib/street/shops";
 
@@ -34,7 +34,7 @@ const politeMorning = say("おはよう ございます。", "ohayou gozaimasu",
 const politeNight = say("おやすみなさい。", "oyasuminasai", "Good night.");
 const politeThanks = say("ありがとう ございます。", "arigatou gozaimasu", "Thank you very much.");
 
-export const HOSTS: Record<ShopArtId, Host> = {
+export const HOSTS: Record<HostShopId, Host> = {
   house: {
     game: "chat", name: "the person next door",
     polite: [
@@ -197,6 +197,23 @@ export const HOSTS: Record<ShopArtId, Host> = {
   bank: { game: "read", name: "the banker" },
   castle: { game: "read", name: "the lord of the castle" },
 };
+
+/** Who runs each house further along: someone met already, with the same face, voice and talks. */
+const RUN_BY: Record<NewShopId, HostShopId> = {
+  locksmith: "clock", toys: "bird", windows: "house", bags: "butcher", pudding: "riceCake",
+  guitar: "tennis", radio: "phone", doors: "tower", bananas: "iceCream", bakery2: "cake",
+  sevens: "dumplings", tens: "school", family: "photo", hours: "pottery", sizes: "castle", middle: "moon", sides: "mountain", words: "bank",
+};
+
+export const hostIdOf = (house: ShopArtId): HostShopId => (Object.hasOwn(RUN_BY, house) ? RUN_BY[house as NewShopId] : (house as HostShopId));
+
+/** Whoever is at home. A shopkeeper sells what is in the house they stand in. */
+export function hostOf(house: ShopArtId): Host {
+  const host = HOSTS[hostIdOf(house)];
+  if (host.game !== "till" || !Object.hasOwn(RUN_BY, house)) return host;
+  const [one, two] = ROOM_THINGS[house];
+  return { ...host, goods: [one.word, two.word, one.word] };
+}
 
 /** Other readings that are right too, so they are never offered as wrong: 山 is さん in 富士山. */
 const ALSO_READ: Record<string, string[]> = { 山: ["さん"] };

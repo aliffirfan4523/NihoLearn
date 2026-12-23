@@ -449,9 +449,9 @@ export interface WrittenRow {
 }
 
 /** The ten basic rows of hiragana, then of katakana. */
-export async function getWrittenRows(userId: string): Promise<WrittenRow[]> {
+export async function getWrittenRows(userId: string, rows: string[] = BASIC_ROWS): Promise<WrittenRow[]> {
   const [kana, learned, writing] = await Promise.all([
-    prisma.kana.findMany({ where: { row: { in: BASIC_ROWS } } }),
+    prisma.kana.findMany({ where: { row: { in: rows } } }),
     prisma.reviewItem.findMany({ where: { userId, kind: "kana", learnedAt: { not: null } }, select: { itemId: true } }),
     prisma.kanaWriting.findMany({ where: { userId }, select: { kanaId: true, strokes: true } }),
   ]);
@@ -460,7 +460,7 @@ export async function getWrittenRows(userId: string): Promise<WrittenRow[]> {
   const ordered = letterOrder(kana);
 
   return (["hiragana", "katakana"] as const).flatMap((type) =>
-    BASIC_ROWS.map((row) => {
+    rows.map((row) => {
       const letters = ordered
         .filter((k) => k.type === type && k.row === row)
         .map((k) => ({ kanaId: k.id, character: k.character, written: written.has(k.id), strokes: strokes.get(k.id) ?? null }));
