@@ -1,5 +1,6 @@
 "use client";
 
+import { MusicSwitch } from "@/components/street/ThemeMusic";
 import "@/components/street/street.css";
 import "@/components/street/walk/walk.css";
 import { useSearchParams } from "next/navigation";
@@ -556,6 +557,7 @@ function PlayPrompt({ start }: { start: () => void }) {
         <path fill="var(--sheet)" d="M11 20h2v1h-2z" />
       </svg>
       <p className="walk-upright text-[16px] leading-snug font-bold">Turn your phone sideways</p>
+      <MusicSwitch />
       <button type="button" onClick={start} className="px-key min-h-12 bg-start px-5 pt-1 pb-2.5 text-[18px] font-black text-on-start">Play</button>
     </div>
   );

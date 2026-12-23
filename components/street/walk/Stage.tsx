@@ -440,8 +440,8 @@ export function Stage({ address, resume, ground, view, tallView, depth, startX, 
         <div className="flex flex-col items-end gap-2">
           <MiniMap area={area} houses={houses} inside={inside} tama={mapTama} goal={goal} walkTo={walkTo} />
           {purse}
-          {/* Under the others, so the corner gets no wider. Full screen on a phone it sits with the buttons at the bottom. */}
-          {!play && <MusicSwitch />}
+          {/* With a mouse only. A phone has no room up here: its switch is beside Play, and at the bottom when full screen. */}
+          {!play && <div className="pointer-coarse:hidden"><MusicSwitch /></div>}
         </div>
       </div>}
       {overlay}
