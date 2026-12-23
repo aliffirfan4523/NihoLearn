@@ -1,6 +1,8 @@
 import { personArt } from "@/lib/street/people-art";
 import { picture, train, type Picture } from "@/lib/street/scenery";
-import { thingArt } from "@/lib/street/room-art";
+import { tamaStep, thingArt } from "@/lib/street/room-art";
+import { furnitureArt } from "@/lib/street/tama-house-art";
+import { fixtureArt, goodArt, sightArt } from "@/lib/street/town-art";
 
 const INK = "#3B2A35";
 const RED = "#D63A4F";
@@ -42,6 +44,26 @@ const sea = () =>
     for (let i = 0; i < 14; i++) g.rect(i * 6 + (i % 2) * 2, 2 + (i % 3) * 4, 3, 1, WHITE);
   });
 
+const mirror = () =>
+  picture("mirror", 16, 25, (g) => {
+    g.rect(2, 2, 12, 18, DARK_GOLD).rect(3, 20, 2, 4, DARK_GOLD).rect(11, 20, 2, 4, DARK_GOLD).outline(INK);
+    g.rect(4, 4, 8, 14, LIGHT_BLUE).rect(5, 5, 1, 5, WHITE).rect(7, 5, 1, 3, WHITE);
+  });
+
+const piano = () =>
+  picture("piano", 30, 23, (g) => {
+    g.rect(2, 2, 26, 12, "#7A4B3A").rect(1, 13, 28, 4, "#7A4B3A").rect(3, 17, 2, 5, "#7A4B3A").rect(25, 17, 2, 5, "#7A4B3A").outline(INK);
+    g.rect(3, 13, 24, 3, WHITE).rect(10, 5, 10, 6, WHITE);
+    for (let i = 0; i < 8; i++) g.rect(5 + i * 3, 13, 1, 2, INK);
+    for (const y of [6, 8]) g.rect(11, y, 8, 1, STONE);
+  });
+
+const soup = () =>
+  picture("soup", 20, 16, (g) => {
+    g.rect(2, 7, 16, 4, RED).rect(4, 11, 12, 2, RED).rect(7, 13, 6, 2, RED).rect(3, 5, 14, 2, DARK_GOLD).outline(INK);
+    g.rect(5, 5, 2, 2, WHITE).rect(11, 5, 2, 2, WHITE).rect(8, 5, 1, 1, "#7657B8").rect(3, 8, 1, 2, WHITE).rect(7, 0, 1, 3, WHITE).rect(12, 0, 1, 3, WHITE);
+  });
+
 interface Piece { art: Picture; /** From the middle of the picture. */ x: number; scale?: number; /** Up from the road. */ up?: number }
 
 /** Covers for the stories that do not belong to a shop on the street. */
@@ -53,4 +75,20 @@ export const STORY_COVERS: Record<string, { label: string; pieces: Piece[] }> = 
   story_heavy_parcel: { label: "Someone next to a big box", pieces: [{ art: personArt("satou"), x: -24 }, { art: thingArt("box", true), x: -7, scale: 1.4 }] },
   story_spicy_curry: { label: "A plate of curry", pieces: [{ art: personArt("mori"), x: -24 }, { art: curry(), x: -8, scale: 1.3 }] },
   story_wrong_train: { label: "A train beside the sea", pieces: [{ art: sea(), x: -40, up: 11 }, { art: train(), x: -38 }] },
+  story_borrowed_umbrella: { label: "Someone holding out an umbrella", pieces: [{ art: personArt("florist"), x: -20 }, { art: furnitureArt("umbrella"), x: 0 }] },
+  story_no_chopsticks: { label: "A shop clerk and a rice ball", pieces: [{ art: personArt("clerk"), x: -22 }, { art: goodArt("onigiri"), x: -4, scale: 1.3 }] },
+  story_park_photo: { label: "Someone with a camera", pieces: [{ art: personArt("tourist"), x: -22 }, { art: thingArt("camera", true), x: -2 }] },
+  story_cat_name: { label: "A small cat", pieces: [{ art: tamaStep("stand"), x: -14, scale: 1.4 }] },
+  story_too_short: { label: "Someone looking in a mirror", pieces: [{ art: personArt("mori"), x: -22 }, { art: mirror(), x: 0 }] },
+  story_secret_plan: { label: "A friend with a cake", pieces: [{ art: personArt("ken"), x: -22 }, { art: goodArt("cake"), x: -2, scale: 1.3 }] },
+  story_piano_next_door: { label: "A girl beside a piano", pieces: [{ art: personArt("mei"), x: -26 }, { art: piano(), x: -8 }] },
+  story_diet_tomorrow: { label: "Someone staring at a cake", pieces: [{ art: goodArt("cake"), x: -20, scale: 1.3 }, { art: personArt("singer"), x: 4 }] },
+  story_umbrella_returned: { label: "A train and an umbrella", pieces: [{ art: train(), x: -44 }, { art: furnitureArt("umbrella"), x: 8 }] },
+  story_first_shift: { label: "A café worker with a cup of coffee", pieces: [{ art: personArt("suzuki"), x: -22 }, { art: thingArt("coffee", true), x: -2 }] },
+  story_typhoon_night: { label: "A lamp in the rain", pieces: [{ art: thingArt("rain", true), x: -24, up: 10 }, { art: furnitureArt("lamp"), x: 4 }] },
+  story_grandfathers_soup: { label: "An old man with a bowl of soup", pieces: [{ art: personArt("matsuda"), x: -22 }, { art: soup(), x: -3 }] },
+  story_wrong_chat: { label: "Someone with a phone", pieces: [{ art: personArt("tanaka"), x: -22 }, { art: thingArt("smartphone", true), x: -2 }] },
+  story_library_letter: { label: "A bench and a letter", pieces: [{ art: sightArt("bench"), x: -26 }, { art: goodArt("envelope"), x: 6, up: 6 }] },
+  story_too_much_change: { label: "A shopkeeper and a banknote", pieces: [{ art: personArt("chef"), x: -22 }, { art: thingArt("banknote", true), x: -3 }] },
+  story_erai: { label: "An old woman and a student", pieces: [{ art: personArt("granny"), x: -17 }, { art: personArt("student"), x: 4 }] },
 };

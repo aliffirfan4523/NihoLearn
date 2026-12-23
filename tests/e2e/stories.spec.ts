@@ -43,7 +43,7 @@ test("stories can be narrowed to one JLPT level, and the choice is there on the 
   const books = page.getByRole("main").getByRole("listitem");
   const levels = page.getByRole("group", { name: "JLPT level" });
   await expect(books).toHaveCount(stories.length);
-  for (const level of ["N5", "N4"]) {
+  for (const level of ["N5", "N3", "N4"]) {
     await levels.getByRole("button", { name: level }).click();
     await expect(books).toHaveCount(stories.filter((story) => story.level === level).length);
     await expect(books.filter({ hasNotText: `${level}, ` })).toHaveCount(0);
