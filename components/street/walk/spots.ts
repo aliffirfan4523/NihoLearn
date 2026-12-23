@@ -12,9 +12,11 @@ import { BOARD_TOP, BOARD_X, BOOK_X, DOOR_X, FLOOR, HOST_X, lettersIn, readingOf
 import { dayOf, didToday, gaveToday, isAngry, isFriend, levelOf, priceFor, PRICE_PAY, type Gain, type Level, type TownSave } from "@/lib/street/save";
 import { GIFTS, GOODS, type GoodId } from "@/lib/street/goods";
 import { addressOf } from "@/lib/street/line";
-import type { StreetId } from "@/lib/street/shops";
+import type { YearEvent } from "@/lib/street/events";
+import { eventStandX } from "@/lib/street/event-places";
+import type { AreaId, StreetId } from "@/lib/street/shops";
 import { GATE_X, MAPS, STALL_X, STREET } from "@/lib/street/street-map";
-import { TOWNS, type Place, type TownId } from "@/lib/street/town";
+import { isTown, TOWNS, type Place, type TownId } from "@/lib/street/town";
 import type { FurnitureId } from "@/lib/street/tama-house";
 import { building, fixtureArt, goodArt, sightArt } from "@/lib/street/town-art";
 import { helloOf, TOWNSFOLK, type TownspersonId } from "@/lib/street/townsfolk";
@@ -75,6 +77,7 @@ export type Deed =
   | { kind: "talk"; who: LookId }
   | { kind: "buy"; good: GoodId }
   | { kind: "train" }
+  | { kind: "event" }
   | { kind: "letter"; letter: HiddenLetter };
 
 /** What someone says once Tama has brought them something. */
@@ -158,6 +161,20 @@ export function letterSpots(hidden: HiddenLetter[], known: string[], save: TownS
     if (known.includes(character)) return { ...at, text: `This one says ${romaji}. Can you still write it?`, action: `Write ${romaji}` };
     return { ...at, japanese: character, romaji, text: "a hidden letter!", action: "Write it" };
   });
+}
+
+/** Whoever stands out on the street for what is on. */
+export function eventSpots(event: YearEvent | null, area: AreaId, save: TownSave): Spot[] {
+  const x = event && eventStandX(area);
+  if (!event || !x) return [];
+  const foot = groundAt(isTown(area) ? TOWNS[area].ground : MAPS[area].ground, x);
+  const height = PERSON_HEIGHT * sizeOf(event.host);
+  return [{
+    id: "event", x, reach: 8, top: foot - height - 11, foot, head: foot - height,
+    japanese: event.sign, romaji: event.romaji, text: `${event.meaning}, with ${nameOf(event.host)}`,
+    detail: didToday(save, `event ${event.host}`, dayOf()) ? "You have joined in today." : undefined,
+    action: "Join in", deed: { kind: "event" },
+  }];
 }
 
 /** Whoever Tama can talk with in the town. */
