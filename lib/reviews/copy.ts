@@ -5,28 +5,33 @@ import { daysBetween, type Day } from "./schedule";
 
 export const plural = (n: number, noun: string) => `${n} ${noun}${n === 1 ? "" : "s"}`;
 
+const COUNTED = { kana: (n: number) => plural(n, "letter"), word: (n: number) => plural(n, "word"), kanji: (n: number) => `${n} kanji` };
+const KINDS = ["kana", "word", "kanji"] as const;
+
+const list = (parts: string[]) => (parts.length > 2 ? `${parts.slice(0, -1).join(", ")} and ${parts.at(-1)}` : parts.join(" and "));
+
 export function lessonTitle({ reviews, fresh, check }: LessonPlan): string {
-  const letters = reviews.filter((r) => r.kind === "kana").length;
-  const words = reviews.length - letters;
-  const noun = fresh[0]?.kind === "word" ? "word" : "letter";
-  const newLetters = fresh.filter((f) => f.kind === "kana").length;
-  const mixed = newLetters > 0 && newLetters < fresh.length;
-  const both = `${plural(newLetters, "new letter")} and ${plural(fresh.length - newLetters, "new word")}`;
+  const counts = (items: LessonPlan["fresh"]) =>
+    KINDS.map((kind) => ({ kind, n: items.filter((i) => i.kind === kind).length })).filter((c) => c.n > 0);
+  const newOnes = counts(fresh);
+  const mixed = newOnes.length > 1;
+  const noun = newOnes[0]?.kind === "word" ? "word" : newOnes[0]?.kind === "kanji" ? "kanji" : "letter";
+  const nouns = noun === "kanji" || fresh.length === 1 ? noun : `${noun}s`;
+  const each = list(newOnes.map(({ kind, n }) => (kind === "kanji" ? `${n} new kanji` : COUNTED[kind](n).replace(" ", " new "))));
 
   if (reviews.length === 0) {
     if (fresh.length === 0) return "Nothing is due";
-    if (mixed) return `${both} today`;
-    return check ? `${plural(fresh.length, noun)} to try from memory` : `${fresh.length} new ${fresh.length === 1 ? noun : `${noun}s`} today`;
+    if (mixed) return `${each} today`;
+    return check ? `${COUNTED[newOnes[0].kind](fresh.length)} to try from memory` : `${fresh.length} new ${nouns} today`;
   }
 
-  const parts = [letters && plural(letters, "letter"), words && plural(words, "word")].filter(Boolean);
-  const due = `${parts.join(" and ")} ${reviews.length === 1 ? "is" : "are"} due`;
+  const old = counts(reviews);
+  const due = `${list(old.map(({ kind, n }) => COUNTED[kind](n)))} ${reviews.length === 1 ? "is" : "are"} due`;
   if (fresh.length === 0) return due;
-  if (mixed) return `${due}, then ${both}`;
+  if (mixed) return `${due}, then ${each}`;
   if (check) return `${due}, then ${fresh.length} to try`;
-  const sameKind = parts.length === 1 && (letters > 0) === (noun === "letter");
-  const ones = fresh.length === 1 ? "one" : "ones";
-  return `${due}, then ${fresh.length} new ${sameKind ? ones : fresh.length === 1 ? noun : `${noun}s`}`;
+  const sameKind = old.length === 1 && old[0].kind === newOnes[0].kind;
+  return `${due}, then ${fresh.length} new ${sameKind ? (fresh.length === 1 ? "one" : "ones") : nouns}`;
 }
 
 const format = (day: Day, options: Intl.DateTimeFormatOptions) =>

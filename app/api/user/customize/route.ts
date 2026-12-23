@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { unauthorized } from "@/lib/api";
 import { getCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
+import { readPurpose, readStudyWay } from "@/lib/settings";
 
 export async function POST(request: NextRequest) {
   try {
@@ -21,6 +22,8 @@ export async function POST(request: NextRequest) {
         dailyVocabGoal: count(body.dailyVocabGoal),
         dailyGrammarGoal: count(body.dailyGrammarGoal),
         japaneseLevel: typeof body.japaneseLevel === "string" ? body.japaneseLevel.slice(0, 40) : undefined,
+        studyWay: readStudyWay(body.studyWay) ?? undefined,
+        purpose: readPurpose(body.purpose) ?? undefined,
         profileCompleted: true, // mark completed
       },
     });
