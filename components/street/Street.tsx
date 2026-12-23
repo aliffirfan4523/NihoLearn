@@ -4,7 +4,7 @@ import { Ja } from "@/components/path/Ja";
 import { BuildNewShops } from "@/components/street/BuildNewShops";
 import { lessonOf, toHouses } from "@/components/street/walk/houses";
 import { FarStreetWorld, StreetDistance, StreetSky, StreetWorld } from "@/components/street/walk/StreetWorld";
-import { TownWorld } from "@/components/street/walk/TownWorld";
+import { SeasideWorld, TownWorld } from "@/components/street/walk/TownWorld";
 import { Walk } from "@/components/street/walk/Walk";
 import { Button } from "@/components/ui/Button";
 import { addressOf, stopOf } from "@/lib/street/line";
@@ -29,10 +29,11 @@ export function Street({ streets, title, owner = null, town = null }: {
           start={streets.street.next?.shop.id ?? null}
           title={title}
           sky={<StreetSky />}
-          distances={{ street: <StreetDistance />, town: <StreetDistance />, katakana: <StreetDistance behind="katakana" />, kanji: <StreetDistance behind="kanji" /> }}
+          distances={{ street: <StreetDistance />, town: <StreetDistance />, katakana: <StreetDistance behind="katakana" />, kanji: <StreetDistance behind="kanji" />, seaside: <StreetDistance behind="seaside" /> }}
           worlds={{
             street: <StreetWorld shops={streets.street.shops} />,
             town: <TownWorld />,
+            seaside: <SeasideWorld />,
             katakana: <FarStreetWorld street="katakana" shops={streets.katakana.shops} />,
             kanji: <FarStreetWorld street="kanji" shops={streets.kanji.shops} />,
           }}

@@ -41,7 +41,7 @@ import { DOOR_X, ROOM, ROOM_DEPTH, ROOM_VIEW } from "@/lib/street/rooms";
 import { argueBoss, buy, dayOf, didToday, finishErrand, finishJob, finishTalk, greetBoss, isAngry, isFriend, LETTER_PAY, levelOf, payLetters, type Gain, type TownSave } from "@/lib/street/save";
 import type { AreaId, StreetId } from "@/lib/street/shops";
 import { DEPTH, GATE_X, houseX, MAPS, TAMA_X, VIEW } from "@/lib/street/street-map";
-import { OUTSIDE, placeOf, TOWN, TOWN_STATION_X } from "@/lib/street/town";
+import { isTown, placeOf, TOWNS } from "@/lib/street/town";
 import { buyFurniture, freePlace, putFurniture, tamaRoom, teacherOf, type FurnitureId } from "@/lib/street/tama-house";
 import { furnitureArt } from "@/lib/street/tama-house-art";
 import { wornArt } from "@/lib/street/town-art";
@@ -72,8 +72,9 @@ export function Walk({ houses, start, title, sky, distances, worlds, lists, owne
   const house = houses.find((h) => h.id === params.get("house")) ?? null;
   const shop = house ? null : placeOf(params.get("place"));
   const atHome = !house && !shop && params.get("home") === "tama";
-  const area: AreaId = house?.street ?? (shop ? "town" : atHome ? "street" : areaOf(params.get("at")));
-  const street = area === "town" ? null : area;
+  const area: AreaId = house?.street ?? (shop ? shop.area : atHome ? "street" : areaOf(params.get("at")));
+  const town = isTown(area) ? TOWNS[area] : null;
+  const street = isTown(area) ? null : area;
   // One name for wherever Tama is.
   const here = house?.id ?? shop?.id ?? (atHome ? "tama" : area);
   // Coming out again, Tama stands at the door she went in by; coming by train, at the station.
@@ -209,14 +210,14 @@ export function Walk({ houses, start, title, sky, distances, worlds, lists, owne
 
   // Everyone asks for something from their own street. From anywhere else the job leads back to the train.
   const jobHere = job && personOf(job.who).street === area ? job : null;
-  const stationX = street ? MAPS[street].stationX : TOWN_STATION_X;
+  const stationX = street ? MAPS[street].stationX : town!.stationX;
   const goal = !job ? null : !jobHere ? stationX : job.carrying ? personOf(job.who).x : houseX(findThing(job.word)!.house);
   const neighbours = houses.filter((h) => h.street === area);
   const words = askable(neighbours);
   const known = houses.flatMap(({ letters }) => letters.filter((l) => l.written).map((l) => l.character));
   const hidden = hiddenIn(area, save, dayOf());
-  const marked: LookId[] = area === "town"
-    ? OUTSIDE.filter(({ id }) => !didToday(save, `talk ${id}`, dayOf())).map(({ id }) => id)
+  const marked: LookId[] = town
+    ? town.outside.filter(({ id }) => !didToday(save, `talk ${id}`, dayOf())).map(({ id }) => id)
     : job
       ? PEOPLE.filter((p) => p.id === job.who && job.carrying).map((p) => p.id)
       : PEOPLE.filter((p) => p.street === area && p.id !== answered?.who && nextWant(p, words, jobs.done)).map((p) => p.id);
@@ -373,19 +374,7 @@ export function Walk({ houses, start, title, sky, distances, worlds, lists, owne
       title={<RoomSign sign="たまの いえ" place="Tama's house" hidden={job !== null} />}
       world={<TamaHouseRoom home={save.home} />}
     />
-  ) : !street ? (
-    <Stage
-      key="town"
-      {...outdoors}
-      ground={TOWN}
-      startX={placeOf(last.doors.town ?? null)?.x ?? TOWN_STATION_X}
-      spots={[...letterSpots(hidden, known, save), ...townSpots(save)]}
-      {...shared}
-      label="The town"
-      title={<RoomSign sign="まち" place="the town" />}
-      world={<><HiddenLetters letters={hidden} known={known} width={TOWN.width} />{worlds.town}<People people={OUTSIDE} ground={TOWN} marked={marked} /></>}
-    />
-  ) : (
+  ) : street ? (
     <Stage
       key={street}
       {...outdoors}
@@ -398,6 +387,18 @@ export function Walk({ houses, start, title, sky, distances, worlds, lists, owne
       // On a phone the map and the button need the room; the menu says where this is.
       title={<div className={jobHere ? "sr-only" : "max-[480px]:sr-only"}>{street === "street" ? title : <RoomSign sign={stopOf(street).sign} place={`the ${stopOf(street).name.toLowerCase()}`} />}</div>}
       world={<><HiddenLetters letters={hidden} known={known} width={MAPS[street].ground.width} />{worlds[street]}<People people={PEOPLE.filter((p) => p.street === street)} ground={MAPS[street].ground} marked={marked} /></>}
+    />
+  ) : (
+    <Stage
+      key={area}
+      {...outdoors}
+      ground={town!.ground}
+      startX={placeOf(last.doors[area] ?? null)?.x ?? stationX}
+      spots={[...letterSpots(hidden, known, save), ...townSpots(town!.id, save)]}
+      {...shared}
+      label={stopOf(area).name}
+      title={<div className="max-[480px]:sr-only"><RoomSign sign={stopOf(area).sign} place={stopOf(area).name.toLowerCase()} /></div>}
+      world={<><HiddenLetters letters={hidden} known={known} width={town!.ground.width} />{worlds[area]}<People people={town!.outside} ground={town!.ground} marked={marked} /></>}
     />
   );
   return play ? <PlayScreen opened={pressed} close={leave}>{stage}</PlayScreen> : stage;

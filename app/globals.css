@@ -46,6 +46,7 @@
   --scene-sky-1: #A98BEB; --scene-sky-2: #C3ADF7; --scene-sky-3: #E0D2FF; --scene-sky-4: #FFE0D2;
   --scene-far: #8D70D6; --scene-snow: #FFFFFF; --scene-sun: #FF7F5C; --scene-hill: #7657B8;
   --scene-road: #C9B2A4; --scene-stones: #E4D5CA; --scene-kerb: #7A4B3A;
+  --scene-sea: #7FA3F0; --scene-sea-2: #4F7BD9; --scene-foam: #FFFFFF;
   --ground-1: #C6B0F8; --ground-2: #FFB48F; --ground-3: #3A2A78;
   --road: #FFF3DC; --road-dot: #E6CDB4;
   --shade-1: #B79CF2; --shade-2: #8D70D6; --shade-3: #5B3FA0;  /* fewer to more, on a sheet */
@@ -80,6 +81,7 @@
   --scene-sky-1: #150C33; --scene-sky-2: #241850; --scene-sky-3: #3A2A78; --scene-sky-4: #6A4596;
   --scene-far: #2F2264; --scene-snow: #B7A2F0; --scene-sun: #FFF3DC; --scene-hill: #1B1140;
   --scene-road: #4A3A7E; --scene-stones: #6A55B4; --scene-kerb: #150C33;
+  --scene-sea: #33307E; --scene-sea-2: #241F63; --scene-foam: #8E82D8;
   --ground-1: #2A1D5C; --ground-2: #4A2350; --ground-3: #150C33;
   --road: #6A55B4; --road-dot: #8D78D8;
   --shade-1: #8069CC; --shade-2: #AF9BEE; --shade-3: #E0D2FF;

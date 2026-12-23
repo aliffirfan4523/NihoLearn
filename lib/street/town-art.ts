@@ -1,7 +1,8 @@
 import type { GoodId } from "@/lib/street/goods";
+import { MORE_BUILDINGS, MORE_FIXTURES, MORE_GOODS, PARASOL, PINE, SAIL, SIGHT_DRAWINGS, slidingDoors, windowPane, type BuildingDrawing, type SignBoard } from "@/lib/street/more-town-art";
 import { PixelGrid } from "@/lib/street/pixels";
 import { picture, type Picture } from "@/lib/street/scenery";
-import type { Fixture, PlaceId } from "@/lib/street/town";
+import type { Fixture, PlaceId, SightArt } from "@/lib/street/town";
 
 /** The buildings, goods and street furniture of the town. No green. */
 
@@ -28,15 +29,10 @@ const BLUE = "#4F7BD9";
 const LIGHT_BLUE = "#9DB9F2";
 const GLASS = "#E6DDF8";
 
-export interface Building { picture: Picture; /** The board its name is painted on. */ sign: { x: number; y: number; width: number; height: number; ink: string } }
+export interface Building { picture: Picture; /** The board its name is painted on. */ sign: SignBoard }
 
-const slidingDoors = (g: PixelGrid, x: number, y: number, h: number) =>
-  g.rect(x, y, 10, h, INK).rect(x + 1, y + 1, 4, h - 1, GLASS).rect(x + 5, y + 1, 4, h - 1, GLASS).rect(x + 1, y + 1, 1, h - 2, WHITE).rect(x + 5, y + 1, 1, h - 2, WHITE).rect(x + 4, y + 1, 1, h - 1, STONE);
-
-const windowPane = (g: PixelGrid, x: number, y: number, w: number, h: number, frame = DARK_WOOD) =>
-  g.rect(x, y, w, h, frame).rect(x + 1, y + 1, w - 2, h - 2, GLASS).rect(x + 1, y + 1, 1, h - 2, WHITE);
-
-const DRAWINGS: Record<PlaceId | "station", [width: number, height: number, sign: Building["sign"], draw: (g: PixelGrid) => void]> = {
+const DRAWINGS: Record<PlaceId | "station", BuildingDrawing> = {
+  ...MORE_BUILDINGS,
   station: [44, 32, { x: 14, y: 14, width: 16, height: 6, ink: INK }, (g) => {
     for (let j = 0; j < 7; j++) g.rect(15 - j, 1 + j, 14 + j * 2, 1, j % 2 ? DARK_CORAL : CORAL);
     g.rect(1, 8, 42, 4, CORAL).rect(1, 11, 42, 1, DARK_CORAL).rect(3, 12, 38, 19, CREAM);
@@ -136,6 +132,7 @@ export const bossCar = () =>
   });
 
 const GOODS_ART: Record<GoodId, [number, number, (g: PixelGrid) => void]> = {
+  ...MORE_GOODS,
   onigiri: [13, 12, (g) => { for (let j = 0; j < 9; j++) g.rect(6 - Math.ceil(j / 2), 1 + j, 1 + Math.ceil(j / 2) * 2, 1, WHITE); g.outline(INK).rect(4, 6, 5, 4, INK); }],
   tea: [9, 15, (g) => { g.rect(3, 1, 3, 2, WHITE).rect(2, 3, 5, 11, DARK_GOLD).outline(INK).rect(2, 6, 5, 4, CREAM).rect(4, 7, 1, 2, CORAL).rect(2, 3, 1, 3, GOLD); }],
   ice: [9, 16, (g) => { g.ellipse(4.5, 4.5, 3.5, 3.5, PINK).rect(1, 5, 7, 2, PINK).rect(2, 7, 5, 3, WOOD).rect(3, 10, 3, 3, WOOD).rect(4, 13, 1, 2, WOOD).outline(INK).rect(2, 3, 1, 2, WHITE).rect(3, 8, 1, 1, DARK_WOOD).rect(5, 10, 1, 1, DARK_WOOD); }],
@@ -152,6 +149,7 @@ const GOODS_ART: Record<GoodId, [number, number, (g: PixelGrid) => void]> = {
 export const goodArt = (id: GoodId): Picture => picture(`good-${id}`, ...GOODS_ART[id]);
 
 const FIXTURE_ART: Record<Fixture["art"], [number, number, (g: PixelGrid) => void]> = {
+  ...MORE_FIXTURES,
   blackboard: [30, 18, (g) => { g.rect(0, 0, 30, 17, INK).rect(1, 1, 28, 15, WOOD).rect(2, 2, 26, 13, "#4A3F6B").rect(4, 4, 6, 1, WHITE).rect(4, 6, 1, 5, WHITE).rect(4, 11, 6, 1, WHITE).rect(13, 5, 8, 1, PINK).rect(13, 8, 11, 1, WHITE).rect(13, 11, 7, 1, GOLD).rect(20, 16, 4, 1, WHITE); }],
   desk: [20, 17, (g) => { g.rect(1, 6, 12, 2, WOOD).rect(2, 8, 1, 8, STONE).rect(11, 8, 1, 8, STONE).rect(15, 3, 2, 7, WOOD).rect(13, 10, 5, 1, WOOD).rect(17, 10, 1, 6, STONE).rect(14, 11, 1, 5, STONE).rect(3, 3, 6, 3, CORAL).outline(INK).rect(4, 4, 4, 1, WHITE); }],
   schoolbag: [14, 15, (g) => { g.rect(2, 2, 10, 12, RED).rect(4, 1, 6, 1, DARK_CORAL).outline(INK).rect(2, 8, 10, 1, "#A02236").rect(6, 8, 2, 2, GOLD).rect(3, 3, 1, 4, PINK); }],
@@ -163,6 +161,12 @@ const FIXTURE_ART: Record<Fixture["art"], [number, number, (g: PixelGrid) => voi
   phone: [14, 9, (g) => { g.rect(2, 4, 10, 4, DARK_WISTERIA).rect(1, 1, 12, 2, WISTERIA).rect(1, 3, 3, 1, WISTERIA).rect(10, 3, 3, 1, WISTERIA).outline(INK).rect(5, 5, 4, 2, WHITE); }],
 };
 export const fixtureArt = (id: Fixture["art"]): Picture => picture(`fixture-${id}`, ...FIXTURE_ART[id]);
+
+/** Something that stands outside, to learn the word for. */
+export const sightArt = (id: SightArt): Picture => picture(`sight-${id}`, ...SIGHT_DRAWINGS[id]);
+export const parasol = () => picture("parasol", ...PARASOL);
+export const sail = () => picture("sail", ...SAIL);
+export const pine = () => picture("pine", ...PINE);
 
 export const shelf = () =>
   picture("shelf", 24, 12, (g) => { g.rect(1, 1, 22, 2, WOOD).rect(2, 3, 20, 8, DARK_WOOD).outline(INK).rect(2, 7, 20, 1, WOOD); for (let i = 0; i < 6; i++) g.rect(4 + i * 3, 5, 2, 2, [CORAL, GOLD, WISTERIA][i % 3]).rect(4 + i * 3, 9, 2, 2, [WISTERIA, PINK, GOLD][i % 3]); });
@@ -178,6 +182,7 @@ export const purse = () =>
 export const wornArt = (id: GoodId): Picture =>
   picture(`worn-${id}`, 20, 15, (g) => {
     if (id === "hat") g.rect(12, 0, 5, 2, GOLD).rect(10, 2, 9, 1, GOLD).rect(12, 1, 5, 1, CORAL);
+    if (id === "strawHat") g.rect(12, 0, 5, 2, "#F3D49A").rect(9, 2, 11, 1, "#F3D49A").rect(12, 1, 5, 1, RED);
     if (id === "scarf") g.rect(11, 9, 7, 1, WISTERIA).rect(10, 10, 5, 1, WISTERIA).rect(9, 11, 2, 2, DARK_WISTERIA).rect(13, 9, 1, 2, WHITE).rect(16, 9, 1, 1, WHITE);
     if (id === "glasses") for (const x of [12, 15]) g.rect(x, 4, 3, 1, INK).rect(x, 7, 3, 1, INK).rect(x, 4, 1, 4, INK).rect(x + 2, 4, 1, 4, INK);
   });

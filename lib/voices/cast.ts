@@ -90,6 +90,22 @@ export const CAST: Record<LookId, Voice> = {
   officer: voice("離途", 101),
   tetsu: voice("玄野武宏", 40),
   kuroda: voice("青山龍星", 82, -0.03, 0.97),
+  // The rest of the town
+  ogawa: voice("九州そら", 16, 0, 1.12),
+  hayashi: voice("黒沢冴白", 100),
+  itou: voice("東北イタコ", 109),
+  nakamura: voice("東北ずん子", 107),
+  matsuda: voice("ちび式じい", 42),
+  mei: voice("小夜/SAYO", 46, 0.03),
+  // The seaside
+  nami: voice("春日部つむぎ", 8),
+  umino: voice("白上虎太郎", 12),
+  fujita: voice("後鬼", 27, -0.03, 0.9),
+  miko: voice("冥鳴ひまり", 14),
+  okami: voice("東北イタコ", 109, -0.02, 0.95),
+  fisher: voice("麒ヶ島宗麟", 53, -0.03, 0.95),
+  ryou: voice("玄野武宏", 11, 0, 1.05),
+  linh: voice("WhiteCUL", 23),
 };
 
 /** Someone with a voice of their own. */
