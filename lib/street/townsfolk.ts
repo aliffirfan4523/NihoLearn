@@ -1,4 +1,5 @@
 import type { Exchange, Said } from "@/lib/street/neighbours";
+import { NEWCOMERS, type NewcomerId } from "@/lib/street/newcomers";
 import type { Level } from "@/lib/street/save";
 
 /**
@@ -6,7 +7,7 @@ import type { Level } from "@/lib/street/save";
  * friends drop the polite forms, as people do in Japan. Written by Claude, so the Japanese needs a fluent speaker's check.
  */
 
-export type TownspersonId = "stationWorker" | "tanaka" | "yui" | "ken" | "sam" | "teacher" | "satou" | "suzuki" | "mori" | "cook" | "officer" | "tetsu" | "kuroda";
+export type TownspersonId = "stationWorker" | "tanaka" | "yui" | "ken" | "sam" | "teacher" | "satou" | "suzuki" | "mori" | "cook" | "officer" | "tetsu" | "kuroda" | NewcomerId;
 
 export interface Townsperson {
   /** As in "says Tanaka, an office worker". */
@@ -18,6 +19,8 @@ export interface Townsperson {
   rough?: boolean;
   /** Stays polite, even with a good friend. */
   formal?: boolean;
+  /** Never bothers with polite forms. */
+  child?: boolean;
 }
 
 const say = (japanese: string, romaji: string, english: string): Said => ({ japanese, romaji, english });
@@ -92,6 +95,7 @@ export const TOWNSFOLK: Record<TownspersonId, Townsperson> = {
   },
   ken: {
     name: "Ken, a schoolchild",
+    child: true,
     // Children do not bother with polite forms.
     polite: [
       ex(say("わあ、ねこだ！なまえは？", "waa, neko da! namae wa?", "Wow, a cat! What's your name?"), say("たまだよ。", "tama da yo", "I'm Tama."), say("みっつだよ。", "mittsu da yo", "It's three."), say("ここだよ。", "koko da yo", "It's here.")),
@@ -226,6 +230,7 @@ export const TOWNSFOLK: Record<TownspersonId, Townsperson> = {
       ex(say("こまったら、おれに いえ。", "komattara, ore ni ie", "If you're in trouble, tell me."), say("はい、ありがとう ございます。", "hai, arigatou gozaimasu", "Yes, thank you very much."), say("うん、わかった。", "un, wakatta", "Yeah, got it. (Casual.)"), say("いらない。", "iranai", "Don't need it. (Rude.)")),
     ],
   },
+  ...NEWCOMERS,
 };
 
 /** Said to the boss after a lost argument, in place of the first line. */
@@ -249,6 +254,12 @@ export const ARGUMENTS: Exchange[] = [
 export const NERVE = 3;
 export const BOSS_BEATEN = say("はっはっは！きに いった！", "hahhahha! ki ni itta!", "Ha ha ha! I like you!");
 export const BOSS_WINS = say("ふん、でなおして こい。", "fun, denaoshite koi", "Hmph. Come back when you're ready.");
+
+/** Asked before Tama picks something to talk about. */
+export function askTopic(friend: boolean, { rough = false, formal = false } = {}): Said {
+  if (rough) return say("なんの はなしだ？", "nan no hanashi da?", "What is it about?");
+  return friend && !formal ? say("なに はなす？", "nani hanasu?", "What shall we talk about?") : say("なにを はなしましょうか。", "nani o hanashimashou ka", "What shall we talk about?");
+}
 
 /** How someone says hello, from a stranger to a good friend. */
 const HELLOS: [Said, Said, Said, Said] = [

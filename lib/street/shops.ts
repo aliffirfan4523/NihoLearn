@@ -1,8 +1,8 @@
 import type { ShopArtId } from "@/lib/street/pixels";
 
-/** The three streets of houses that open as the learner writes. The town between them has shops of its own. */
+/** The three streets of houses that open as the learner writes. The town and the seaside have shops of their own. */
 export type StreetId = "street" | "katakana" | "kanji";
-export type AreaId = StreetId | "town";
+export type AreaId = StreetId | "town" | "seaside";
 
 export interface Shop {
   id: ShopArtId;

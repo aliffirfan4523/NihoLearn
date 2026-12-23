@@ -41,8 +41,8 @@ test("a sentence can be put in order with Tab and Enter", async ({ page }) => {
   await signUp(page.request);
   await page.goto("/practice/sentence-scramble");
   const words = page.getByRole("group", { name: "Words to use" }).getByRole("button");
-  const count = await words.count();
   await words.first().focus();
+  const count = await words.count();
   for (let left = count; left > 0; left--) {
     await page.keyboard.press("Enter");
     await expect(words).toHaveCount(left - 1);

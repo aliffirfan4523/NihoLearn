@@ -4,7 +4,7 @@ import { DEPTH } from "@/lib/street/street-map";
 import { groundAt, type Ground } from "@/lib/street/walk";
 
 /** Schoolchildren are smaller. */
-export const sizeOf = (id: LookId) => (id === "ken" ? 0.82 : 1);
+export const sizeOf = (id: LookId) => (id === "ken" ? 0.82 : id === "mei" ? 0.76 : 1);
 
 /** Everyone outside, drawn over the street. A gold mark hangs over whoever has something for Tama to do. */
 export function People({ people, ground, marked }: { people: { id: LookId; x: number }[]; ground: Ground; marked: LookId[] }) {

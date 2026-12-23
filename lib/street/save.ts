@@ -22,9 +22,11 @@ export interface TownSave {
   home: Home;
   /** Hidden letters that have been found and written. */
   found: string[];
+  /** Talks answered without a mistake, as "tanaka days-off". */
+  heard: string[];
 }
 
-export const START: TownSave = { rev: 0, money: 300, letters: 0, friends: {}, bag: {}, wearing: null, from: null, day: "", did: [], home: {}, found: [] };
+export const START: TownSave = { rev: 0, money: 300, letters: 0, friends: {}, bag: {}, wearing: null, from: null, day: "", did: [], home: {}, found: [], heard: [] };
 
 export const LETTER_PAY = 50;
 export const PRICE_PAY = 30;
@@ -85,7 +87,18 @@ function daily(save: TownSave, what: string, day: string, who: LookId, yen: numb
 export const finishJob = (save: TownSave, who: LookId): Outcome => reward(save, who, isFriend(save, who) ? FRIEND_JOB_PAY : JOB_PAY, 2);
 /** Paying for a shopkeeper's three things. */
 export const finishErrand = (save: TownSave, who: LookId, right: number, day: string): Outcome => daily(save, `errand ${who}`, day, who, right * PRICE_PAY, right > 0 ? 1 : 0);
-export const finishTalk = (save: TownSave, who: LookId, right: number, day: string): Outcome => daily(save, `talk ${who}`, day, who, 0, right);
+
+/** What came of a talk: how many replies fitted, and which talk it was. */
+export interface Talked { right: number; all: boolean; topic: string }
+export const heardTalk = (save: TownSave, who: LookId, topic: string) => save.heard.includes(`${who} ${topic}`);
+/** The first talk of the day makes friends fastest. After that, a talk that is new still counts a little. */
+function talked(before: TownSave, who: LookId, { all, topic }: Talked, settle: (save: TownSave) => Outcome): Outcome {
+  const isNew = all && !heardTalk(before, who, topic);
+  const [next, gain] = settle(isNew ? { ...before, heard: [...before.heard, `${who} ${topic}`] } : before);
+  return isNew && gain.already ? reward(next, who, 0, 1) : [next, gain];
+}
+export const finishTalk = (save: TownSave, who: LookId, talk: Talked, day: string): Outcome =>
+  talked(save, who, talk, (now) => daily(now, `talk ${who}`, day, who, 0, talk.right));
 
 export const gaveToday = (save: TownSave, who: LookId, day: string) => didToday(save, `gift ${who}`, day);
 export function give(save: TownSave, who: LookId, gift: GoodId, day: string): Outcome {
@@ -113,9 +126,9 @@ export function buy(save: TownSave, good: GoodId, seller: LookId): Outcome {
 export const payLetters = (save: TownSave, written: number): TownSave => (written > save.letters ? pay({ ...save, letters: written }, (written - save.letters) * LETTER_PAY) : save);
 
 /** Greeting the boss politely, or saying sorry. Friends of his get a little money. */
-export function greetBoss(save: TownSave, who: LookId, right: number, day: string): Outcome {
-  if (isAngry(save, who) && right > 0) return reward(save, who, 0, right);
-  return daily(save, `talk ${who}`, day, who, right === 3 && isFriend(save, who) ? BOSS_PAY : 0, right);
+export function greetBoss(save: TownSave, who: LookId, talk: Talked, day: string): Outcome {
+  if (isAngry(save, who) && talk.right > 0) return reward(save, who, 0, talk.right);
+  return talked(save, who, talk, (now) => daily(now, `talk ${who}`, day, who, talk.all && isFriend(now, who) ? BOSS_PAY : 0, talk.right));
 }
 /** Winning wins his respect and his money. Losing costs a coffee and some of his good will. */
 export function argueBoss(save: TownSave, who: LookId, won: boolean, day: string): Outcome {
@@ -153,5 +166,6 @@ export function cleanSave(value: unknown): TownSave | null {
     did: Array.isArray(save.did) ? save.did.filter((what): what is string => typeof what === "string" && what.length < 40).slice(0, 200) : [],
     home: cleanHome(save.home),
     found: Array.isArray(save.found) ? [...new Set(save.found.filter((letter): letter is string => typeof letter === "string" && /^[\u3041-\u30ff\u4e00-\u9fff]$/.test(letter)))].slice(0, 1000) : [],
+    heard: Array.isArray(save.heard) ? [...new Set(save.heard.filter((talk): talk is string => typeof talk === "string" && /^[A-Za-z-]{1,30} [a-z0-9-]{1,50}$/.test(talk)))].slice(0, 2000) : [],
   };
 }

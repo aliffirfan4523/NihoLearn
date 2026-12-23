@@ -107,6 +107,20 @@ const LOOKS: Record<PersonId | `host-${ShopArtId}` | TownspersonId, Look> = {
   officer: { hair: INK, skin: TAN, top: BLUE, legs: INK, tie: INK, sash: INK, hat: { kind: "cap", colour: BLUE } },
   tetsu: { hair: GOLD, spikes: true, top: CORAL, legs: WHITE, collar: GOLD, glasses: "dark" },
   kuroda: { hair: INK, skin: TAN, top: NIGHT, legs: NIGHT, collar: WHITE, tie: RED, glasses: "dark", moustache: true },
+  ogawa: { hair: DARK_WOOD, long: true, top: DARK_WISTERIA, legs: COCOA, collar: WHITE, glasses: "clear" },
+  hayashi: { hair: INK, top: WHITE, legs: INK, collar: RED, tie: RED, apron: CORAL },
+  itou: { hair: COCOA, bun: true, top: WHITE, legs: LIGHT_BLUE, collar: LIGHT_BLUE, glasses: "clear" },
+  nakamura: { hair: CORAL, long: true, top: CREAM, legs: DARK_WOOD, apron: GOLD, hat: { kind: "tall", colour: WHITE } },
+  matsuda: { hair: WHITE, top: WOOD, legs: COCOA, moustache: true, glasses: "clear", hat: { kind: "beret", colour: DARK_WOOD } },
+  mei: { hair: INK, bun: true, top: PINK, legs: SKIN, sash: DEEP_PINK, bag: GOLD },
+  nami: { hair: COCOA, long: true, skin: TAN, top: CORAL, legs: SKIN, apron: LIGHT_BLUE, hat: { kind: "band", colour: GOLD } },
+  umino: { hair: INK, top: BLUE, legs: BLUE, sash: GOLD, hat: { kind: "cap", colour: LIGHT_BLUE } },
+  fujita: { hair: STONE, bun: true, top: DEEP_PINK, legs: DARK_WISTERIA, apron: CREAM },
+  miko: { hair: INK, long: true, top: WHITE, legs: RED, collar: RED, sash: RED },
+  okami: { hair: INK, bun: true, top: WISTERIA, legs: WISTERIA, collar: WHITE, sash: DARK_WISTERIA },
+  fisher: { hair: WHITE, skin: TAN, top: BLUE, legs: GOLD, moustache: true, apron: GOLD, hat: { kind: "band", colour: WHITE } },
+  ryou: { hair: GOLD, spikes: true, skin: TAN, top: INK, legs: INK, sash: CORAL },
+  linh: { hair: INK, long: true, top: GOLD, legs: BLUE, bag: INK, hat: { kind: "straw", colour: CREAM } },
 };
 export type LookId = keyof typeof LOOKS;
 

@@ -1,29 +1,29 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { sayPrice } from "@/lib/practice/till";
 import { START, type TownSave } from "@/lib/street/save";
-import { OUTSIDE, TOWN } from "@/lib/street/town";
+import { TOWNS } from "@/lib/street/town";
 import { ARGUMENTS, NERVE, TOWNSFOLK } from "@/lib/street/townsfolk";
 import { signUp } from "../support/account";
 import { axeFailures } from "../support/axe";
+import { pressMap } from "../support/map";
 
 const note = (page: Page) => page.locator("[data-note]");
 const purse = (page: Page) => page.getByRole("button", { name: /^Your bag/ });
 const panel = (page: Page) => page.locator("[data-street-game]");
-const personX = (id: string) => OUTSIDE.find((p) => p.id === id)!.x;
+const personX = (id: string) => Object.values(TOWNS).flatMap(({ outside }) => outside).find((p) => p.id === id)!.x;
 
 /** Presses the map where something stands in the town. */
 async function walkOnMap(page: Page, x: number, text: string) {
   await expect(note(page)).toBeInViewport();
-  const map = page.locator("[data-map]");
-  const box = (await map.boundingBox())!;
-  await map.click({ position: { x: (box.width * x) / TOWN.width, y: box.height / 2 } });
+  await pressMap(page, x);
   await expect(note(page)).toContainText(text, { timeout: 15_000 });
   await expect(page.getByTestId("tama")).toHaveAttribute("data-now", "stand", { timeout: 15_000 });
 }
 async function walkRight(page: Page, text: string) {
   await expect(note(page)).toBeInViewport();
   await page.keyboard.down("ArrowRight");
-  await expect(note(page)).toContainText(text);
+  // Looked at on every frame: on a busy machine she is past a narrow thing before a slower look.
+  await page.waitForFunction((wanted) => document.querySelector("[data-note]")?.textContent?.includes(wanted), text, { polling: "raf", timeout: 15_000 });
   await page.keyboard.up("ArrowRight");
   await expect(page.getByTestId("tama")).toHaveAttribute("data-now", "stand");
 }
@@ -54,13 +54,13 @@ test.beforeEach(async ({ page }) => {
 test("the train goes to the town and back, and shops open their doors", async ({ page }) => {
   await page.goto("/street?at=town");
   await expect(page.getByRole("heading", { level: 1 })).toContainText("the town");
-  await expect(note(page)).toContainText("The train stops at four places.");
+  await expect(note(page)).toContainText("The train stops at five places.");
   expect(await axeFailures(page)).toEqual([]);
   await page.keyboard.press("Enter");
   await expect(panel(page).getByRole("button", { name: /You are here/ })).toBeDisabled();
   await panel(page).getByRole("button", { name: "Your street" }).click();
   await expect(page).toHaveURL(/\/street$/);
-  await expect(note(page)).toContainText("The train stops at four places.");
+  await expect(note(page)).toContainText("The train stops at five places.");
   await page.keyboard.press("Enter");
   await panel(page).getByRole("button", { name: "The town" }).click();
   await expect(page).toHaveURL(/at=town/);
@@ -105,6 +105,7 @@ test("buying a gift, giving it and finding both on another device", async ({ pag
 
   // Friends speak casually.
   await page.keyboard.press("Enter");
+  await panel(page).getByRole("button", { name: /^Catch up/ }).click();
   await expect(panel(page)).toContainText(TOWNSFOLK.tanaka.casual[0].text.japanese);
 
   await expect.poll(async () => ((await (await page.request.get("/api/user/data")).json()) as { town: TownSave }).town.friends.tanaka).toBe(7);
@@ -248,3 +249,80 @@ for (const [how, size] of Object.entries(SIZES)) {
     await expect(purse(page)).toContainText("700 yen");
   });
 }
+
+test("the longer town has a map that moves along, and more doors to open", async ({ page }) => {
+  test.slow();
+  await page.goto("/street?at=town");
+  const map = page.locator("[data-map]");
+  await expect(map).toHaveAttribute("viewBox", /^0 /);
+  await walkOnMap(page, 934, "bakery");
+  await expect(map).not.toHaveAttribute("viewBox", /^0 /);
+  await walkOnMap(page, 762, "buranko, swings");
+  await walkOnMap(page, personX("mei"), "says Mei");
+  await walkOnMap(page, 716, "post office");
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/place=post/);
+  await walkRight(page, "a postcard");
+  await page.keyboard.press("Enter");
+  for (const coin of [50, 10, 10, 10, 10]) await panel(page).getByRole("button", { name: `Put down ${coin} yen`, exact: true }).click();
+  await panel(page).getByRole("button", { name: "Pay" }).click();
+  await expect(panel(page)).toContainText("You bought a postcard.");
+});
+
+for (const [how, size] of Object.entries(SIZES)) {
+  test(`a day at the seaside, ${how}`, async ({ page, isMobile }) => {
+    test.skip(!isMobile && size !== null, "Phones only");
+    test.slow();
+    if (size) await page.setViewportSize(size);
+    await page.goto("/street?at=seaside");
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("the seaside");
+    expect(await axeFailures(page)).toEqual([]);
+    await walkOnMap(page, 264, "torii, shrine gate");
+    await walkOnMap(page, personX("fisher"), "says Genzou");
+    await page.keyboard.press("Enter");
+    for (const { right } of TOWNSFOLK.fisher.polite) {
+      await allInView(page);
+      await talkFits(page);
+      await panel(page).getByRole("list", { name: "Your reply" }).getByRole("button", { name: right.japanese }).click();
+      await expect(panel(page)).toContainText("That fits.");
+      await panel(page).getByRole("button", { name: /^(Next|Finish)$/ }).click();
+    }
+    await expect(panel(page)).toContainText("+3 friendship");
+    await panel(page).getByRole("button", { name: "Done" }).click();
+    await walkOnMap(page, 318, "shrine");
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(/place=shrine/);
+    await walkRight(page, "clap twice");
+    await expect(note(page)).toBeInViewport({ ratio: 1 });
+    // The door leads back to the seaside.
+    await page.keyboard.down("ArrowLeft");
+    await expect(note(page)).toContainText("The door");
+    await page.keyboard.up("ArrowLeft");
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(/at=seaside/);
+    await expect(note(page)).toContainText("shrine");
+  });
+}
+
+test("every new talk fits on the smallest screen", async ({ page, isMobile }) => {
+  test.skip(!isMobile, "Phones only");
+  test.slow();
+  await page.setViewportSize({ width: 793, height: 226 });
+  for (const { id: town, places } of Object.values(TOWNS)) {
+    for (const { id, host } of places.slice(town === "town" ? 6 : 0)) {
+      await page.goto(`/street?place=${id}`);
+      await expect(note(page)).toBeInViewport();
+      await page.keyboard.down("ArrowRight");
+      await expect(note(page)).toContainText(TOWNSFOLK[host].name, { timeout: 15_000 });
+      await page.keyboard.up("ArrowRight");
+      await page.keyboard.press("Enter");
+      for (const { wrong } of TOWNSFOLK[host].polite) {
+        await allInView(page);
+        await talkFits(page);
+        await panel(page).getByRole("list", { name: "Your reply" }).getByRole("button", { name: wrong[1].japanese }).click();
+        await allInView(page);
+        await panel(page).getByRole("button", { name: /^(Next|Finish)$/ }).click();
+      }
+    }
+  }
+});

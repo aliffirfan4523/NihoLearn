@@ -49,7 +49,7 @@ export function GamePanel({ look, title, turn, turns, aside, close, children }: 
 /** Side by side where there is room, as on a phone held sideways. */
 export const PANEL_SIDES = "grid gap-3 @[560px]:grid-cols-[4fr_5fr] @[560px]:gap-5";
 
-export function GameResult({ right, turns, missed, gain, href, thanked = false, again, close }: { /** They said thank you in a balloon already. */ thanked?: boolean; right: number; turns: number; /** Japanese, then English. */ missed: [string, string][]; gain?: Gain | null; /** The long version of the game. */ href?: string; again: () => void; close: () => void }) {
+export function GameResult({ right, turns, missed, gain, href, thanked = false, again, more, close }: { /** They said thank you in a balloon already. */ thanked?: boolean; right: number; turns: number; /** Japanese, then English. */ missed: [string, string][]; gain?: Gain | null; /** The long version of the game. */ href?: string; again: () => void; /** Something else to talk about, when there is more than one thing. */ more?: () => void; close: () => void }) {
   const back = useRef<HTMLButtonElement>(null);
   useEffect(() => back.current?.focus(), []);
   return (
@@ -66,8 +66,9 @@ export function GameResult({ right, turns, missed, gain, href, thanked = false, 
       {gain && <Reward gain={gain} />}
       <div className="flex flex-wrap items-center gap-3">
         <Button ref={back} className="px-4" onClick={close}>Done</Button>
-        <Button variant="second" className="px-4" onClick={again}>Again</Button>
-        {href && <Button variant="quiet" className="px-1" href={href}>The long game</Button>}
+        {more && <Button variant="second" className="px-4" onClick={more}>Talk more</Button>}
+        {(!more || missed.length > 0) && <Button variant="second" className="px-4" onClick={again}>Again</Button>}
+        {href && !(more && missed.length > 0) && <Button variant="quiet" className="px-1" href={href}>The long game</Button>}
       </div>
       </div>
     </div>

@@ -1,11 +1,11 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { useRouter } from "next/navigation";
 import { FormError } from "@/components/auth/AuthForm";
 import { Ja } from "@/components/path/Ja";
 import { BigTama } from "@/components/street/BigTama";
 import { ActionBar } from "@/components/ui/ActionBar";
+import { useOpenPage } from "@/components/ui/AheadLink";
 import { Button } from "@/components/ui/Button";
 import { KanaSquare } from "@/components/ui/KanaSquare";
 import type { StartingPoint } from "@/lib/reviews/lesson";
@@ -18,7 +18,7 @@ const CHOICES: { value: StartingPoint; character: string; title: string; text: s
 ];
 
 export function StartQuestion({ current, first }: { current: StartingPoint; first: boolean }) {
-  const router = useRouter();
+  const openPage = useOpenPage();
   const [choice, setChoice] = useState(current);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -34,7 +34,7 @@ export function StartQuestion({ current, first }: { current: StartingPoint; firs
         body: JSON.stringify(CHOICES.find((c) => c.value === choice)!.profile),
       });
       if (!response.ok) throw new Error(String(response.status));
-      router.push("/lesson");
+      openPage("/lesson");
     } catch {
       setError("Your answer was not saved. Check your connection and try again.");
       setSaving(false);

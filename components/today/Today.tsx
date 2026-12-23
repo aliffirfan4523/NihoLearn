@@ -75,7 +75,7 @@ function LessonHero({ plan, stage }: { plan: LessonPlan; stage?: Stage }) {
       <BigTama className="absolute -top-[92px] right-1 w-[112px] lg:-top-[148px] lg:right-8 lg:w-[180px]" />
       <h1 className="font-sign text-[32px] leading-[1.1] text-balance lg:text-[52px]">{lessonTitle(plan)}</h1>
       <p className="text-[17px] leading-relaxed lg:text-xl">About {plural(estimateMinutes(plan), "minute")}. {how}</p>
-      <Button variant="start" href="/lesson" className="min-h-16 text-xl lg:self-start lg:px-12">Start today&apos;s lesson</Button>
+      <Button ahead variant="start" href="/lesson" className="min-h-16 text-xl lg:self-start lg:px-12">Start today&apos;s lesson</Button>
       {stage && (
         <Link href={`/path/${stage.number}`} className="inline-flex min-h-11 items-center self-center font-bold underline underline-offset-4 hover:no-underline lg:self-start">
           Stage {stage.number}: {stage.title}

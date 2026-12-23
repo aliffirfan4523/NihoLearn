@@ -9,7 +9,7 @@ import { cloud, fuji, postbox, sun, torii, train, tree, vending, type TreeKind }
 import type { AreaId, StreetId } from "@/lib/street/shops";
 import { BASE, DEPTH, GATE_X, HOUSES, MAPS, STALL_X, STATION_X, STREET, TAMA_X, VIEW } from "@/lib/street/street-map";
 import { tamaHouse } from "@/lib/street/tama-house-art";
-import { pagoda, powerPole, stoneLantern, streetLamp } from "@/lib/street/town-art";
+import { pagoda, powerPole, sail, stoneLantern, streetLamp } from "@/lib/street/town-art";
 import { groundAt, type Ground } from "@/lib/street/walk";
 
 const TREES: TreeKind[] = ["blossom", "ginkgo", "blossom", "maple", "wisteria"];
@@ -46,6 +46,19 @@ function City() {
   );
 }
 
+/** The open sea up to the horizon, with boats on it. It goes on behind the beach. */
+function Sea() {
+  return (
+    <>
+      <path fill="var(--scene-sea)" d={`M-36 50h${W + 36}v${DEPTH - 50}h-${W + 36}z`} />
+      <path fill="var(--scene-sea-2)" d={`M-36 58h${W + 36}v${DEPTH - 58}h-${W + 36}z`} />
+      <path fill="var(--scene-far)" d={[40, 260, 470].map((x) => `M${x} 50h46v-3h-6v-3h-8v-3h-14v3h-8v3h-10z`).join("")} />
+      <path className="sea-waves" fill="var(--scene-foam)" d={across(W / 14, (i) => `M${i * 14 - 6} ${53 + ((i * 7) % 5) * 4}h${3 + (i % 3) * 2}v.7h-${3 + (i % 3) * 2}z`)} />
+      {[18, 118, 206, 330, 420].map((x, i) => <g key={x} className="street-cloud" style={{ animationDelay: `${-i * 7}s` }}><Prop picture={sail()} x={x} foot={i % 2 ? 57 : 64} scale={i % 2 ? 0.5 : 0.8} /></g>)}
+    </>
+  );
+}
+
 /** Clouds, the train and what lies behind the street: they go by more slowly. */
 export function StreetDistance({ behind = "street" }: { behind?: AreaId }) {
   return (
@@ -55,6 +68,7 @@ export function StreetDistance({ behind = "street" }: { behind?: AreaId }) {
           <g key={i} className="street-cloud" style={{ animationDelay: `${-i * 5}s` }}><Prop picture={cloud()} x={6 + i * 64} foot={i % 2 ? 14 : 25} /></g>
         ))}
       </g>
+      {behind === "seaside" ? <Sea /> : <>
       <g className="town-train" style={{ "--track": `${W * 0.7}px` } as React.CSSProperties}><Prop picture={train()} x={-84} foot={58} /></g>
       <g transform="translate(-36 0)">
         <path fill="var(--scene-kerb)" d="M0 57h36v1h-36zM6 61h3v31h-3zM24 61h3v31h-3z" />
@@ -67,6 +81,7 @@ export function StreetDistance({ behind = "street" }: { behind?: AreaId }) {
       {behind === "katakana" && <City />}
       {behind === "kanji" && [70, 215, 360].map((x) => <Prop key={x} picture={pagoda()} x={x} foot={70} />)}
       {behind !== "katakana" && Array.from({ length: Math.ceil(W / 30) }, (_, i) => <Prop key={i} picture={tree(TREES[(i * 2) % 5])} x={i * 30 - 4} foot={70} scale={0.72} />)}
+      </>}
     </svg>
   );
 }

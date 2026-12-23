@@ -10,7 +10,7 @@ import { building } from "@/lib/street/town-art";
 export function TrainPanel({ here, houses, ride, close }: { here: AreaId; houses: WalkHouse[]; ride: (to: AreaId) => void; close: () => void }) {
   return (
     <GamePanel look={building("station").picture} title="Where to?" turn={0} turns={0} close={close}>
-      <ul aria-label="Stops" className="grid gap-2.5 @[560px]:grid-cols-4 @[560px]:gap-3">
+      <ul aria-label="Stops" className="grid gap-2.5 @[560px]:grid-cols-5 @[560px]:gap-2.5">
         {STOPS.map(({ id, sign, name, detail }) => {
           const street = houses.filter((house) => house.street === id);
           const open = street.filter((house) => house.open).length;

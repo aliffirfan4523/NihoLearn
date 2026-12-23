@@ -14,9 +14,9 @@ import { GIFTS, GOODS, type GoodId } from "@/lib/street/goods";
 import { addressOf } from "@/lib/street/line";
 import type { StreetId } from "@/lib/street/shops";
 import { GATE_X, MAPS, STALL_X, STREET } from "@/lib/street/street-map";
-import { OUTSIDE, PLACES, TOWN, TOWN_STATION_X, type Place } from "@/lib/street/town";
+import { TOWNS, type Place, type TownId } from "@/lib/street/town";
 import type { FurnitureId } from "@/lib/street/tama-house";
-import { building, fixtureArt, goodArt } from "@/lib/street/town-art";
+import { building, fixtureArt, goodArt, sightArt } from "@/lib/street/town-art";
 import { helloOf, TOWNSFOLK, type TownspersonId } from "@/lib/street/townsfolk";
 import { kanaToRomaji } from "@/lib/japanese-utils";
 import { yen } from "@/lib/practice/till";
@@ -52,6 +52,8 @@ export interface Spot {
   deed?: Deed;
   /** How well Tama knows whoever this is. */
   level?: Level;
+  /** They like to chat, besides whatever the button does. */
+  talk?: LookId;
   /** There is a gift in the bag for them. */
   more?: LookId;
   /** Furniture that Tama can pick up. */
@@ -70,7 +72,7 @@ export type Deed =
   | { kind: "furniture" }
   | { kind: "place"; id: FurnitureId }
   | { kind: "store" }
-  | { kind: "talk"; who: TownspersonId }
+  | { kind: "talk"; who: LookId }
   | { kind: "buy"; good: GoodId }
   | { kind: "train" }
   | { kind: "letter"; letter: HiddenLetter };
@@ -85,7 +87,7 @@ export const about = (save: TownSave, who: LookId): Pick<Spot, "level" | "more">
 });
 
 const station = (x: number, foot: number): Spot => ({
-  id: "station", x, reach: 17, top: foot - building("station").picture.height, foot, japanese: "えき", romaji: "eki", text: "station", detail: "The train stops at four places.", action: "Take the train", deed: { kind: "train" },
+  id: "station", x, reach: 17, top: foot - building("station").picture.height, foot, japanese: "えき", romaji: "eki", text: "station", detail: "The train stops at five places.", action: "Take the train", deed: { kind: "train" },
 });
 
 const BOARDS = {
@@ -137,12 +139,12 @@ export function peopleSpots(street: StreetId, houses: WalkHouse[], { done, now }
       return { ...at, text: capital(name), detail: "Is waiting for you.", action: "Listen", say: askFor(findThing(now.word)!.thing, friend).spoken };
     }
     const greeting = helloOf(levelOf(save, id));
-    const hello = { ...at, japanese: greeting.japanese, romaji: greeting.romaji, text: `says ${name}`, action: "Say hello", say: greeting.japanese };
+    const hello = { ...at, japanese: greeting.japanese, romaji: greeting.romaji, text: `says ${name}`, action: "Talk", deed: { kind: "talk", who: id } as const };
     if (now) return { ...hello, detail: "You have a job to finish first." };
     const word = nextWant(person, words, done);
     if (!word) return { ...hello, detail: `Write ${lettersBefore(person)} from memory, then come back for a job.` };
     const { japanese, kana, romaji } = askFor(findThing(word)!.thing, friend);
-    return { ...at, japanese, kana, romaji, text: `says ${name}`, detail: `Can you find it in ${findThing(word)!.place}?`, action: "Yes", deed: { kind: "ask", who: id, word } };
+    return { ...at, talk: id, japanese, kana, romaji, text: `says ${name}`, detail: `Can you find it in ${findThing(word)!.place}?`, action: "Yes", deed: { kind: "ask", who: id, word } };
   });
 }
 
@@ -169,21 +171,27 @@ function townsperson(id: TownspersonId, x: number, foot: number, reach: number, 
   };
 }
 
-export function townSpots(save: TownSave): Spot[] {
+export function townSpots(town: TownId, save: TownSave): Spot[] {
+  const { ground, stationX, places, outside, sights } = TOWNS[town];
   return [
-    station(TOWN_STATION_X, groundAt(TOWN, TOWN_STATION_X)),
-    ...PLACES.map(({ id, x, sign, romaji, meaning, detail }): Spot => {
-      const foot = groundAt(TOWN, x);
+    station(stationX, groundAt(ground, stationX)),
+    ...places.map(({ id, x, sign, romaji, meaning, detail }): Spot => {
+      const foot = groundAt(ground, x);
       const { width, height } = building(id).picture;
       return { id, x, reach: Math.min(width / 2, 19), top: foot - height, foot, japanese: sign, romaji, text: meaning, detail, action: "Go in", go: `/street?place=${id}` };
     }),
-    ...OUTSIDE.map(({ id, x }) => townsperson(id, x, groundAt(TOWN, x), 8, save)),
+    ...sights.map(({ art, x, word, romaji, meaning, note }): Spot => {
+      const foot = groundAt(ground, x);
+      const { width, height } = sightArt(art);
+      return { id: art, x, reach: Math.min(width / 2, 14), top: foot - height, foot, japanese: word, romaji, text: meaning, detail: note, action: "Listen", say: word };
+    }),
+    ...outside.map(({ id, x }) => townsperson(id, x, groundAt(ground, x), 8, save)),
   ];
 }
 
 export function placeSpots(place: Place, save: TownSave): Spot[] {
   return [
-    { id: "door", x: DOOR_X, reach: 12, top: FLOOR - 26, foot: FLOOR, text: "The door", action: "Go outside", go: "/street?at=town" },
+    { id: "door", x: DOOR_X, reach: 12, top: FLOOR - 26, foot: FLOOR, text: "The door", action: "Go outside", go: addressOf(place.area) },
     { id: "sign", x: BOARD_X, reach: 14, top: BOARD_TOP, foot: FLOOR, japanese: place.sign, romaji: place.romaji, text: place.meaning, action: "Listen", say: place.sign },
     ...(place.goods ?? []).map((id, i): Spot => {
       const { word, romaji, meaning, use } = GOODS[id];
@@ -193,8 +201,8 @@ export function placeSpots(place: Place, save: TownSave): Spot[] {
       if (save.money < price) return { ...at, detail: `It costs ${yen(price)}. You need ${yen(price - save.money)} more.`, action: "Listen", say: word };
       return { ...at, detail: yen(price), action: use === "meal" ? "Eat it" : "Buy it", deed: { kind: "buy", good: id } };
     }),
-    ...(place.fixtures ?? []).map(({ art, word, romaji, meaning, on }, i): Spot => (
-      { id: art, x: THINGS_X[i], reach: 12, top: thingFoot({ on }) - fixtureArt(art).height, foot: FLOOR, japanese: word, romaji, text: meaning, action: "Listen", say: word }
+    ...(place.fixtures ?? []).map(({ art, word, romaji, meaning, on, note }, i): Spot => (
+      { id: art, x: THINGS_X[i], reach: 12, top: thingFoot({ on }) - fixtureArt(art).height, foot: FLOOR, japanese: word, romaji, text: meaning, detail: note, action: "Listen", say: word }
     )),
     ...(place.visitor ? [townsperson(place.visitor, BOOK_X, FLOOR, 11, save)] : []),
     townsperson(place.host, HOST_X, FLOOR, 17, save),
@@ -228,9 +236,9 @@ export function roomSpots(house: WalkHouse, job: Job | null, save: TownSave): Sp
     }),
     ...(house.storyHref ? [{ id: "story", x: BOOK_X, reach: 11, top: FLOOR - 20, foot: FLOOR, text: "A story", detail: `From ${house.place}.`, action: "Read it", href: house.storyHref }] : []),
     host.game === "read"
-      ? { id: "host", x: HOST_X, reach: 17, top: FLOOR - 24, foot: FLOOR, head: FLOOR - 24, text: capital(host.name), detail: "Asks how these kanji are read.", action: "Answer", deed: { kind: "game" }, ...about(save, hostId) }
+      ? { id: "host", x: HOST_X, reach: 17, top: FLOOR - 24, foot: FLOOR, head: FLOOR - 24, text: capital(host.name), detail: "Asks how these kanji are read.", action: "Answer", deed: { kind: "game" }, talk: hostId, ...about(save, hostId) }
     : host.game === "till"
-      ? { id: "host", x: HOST_X, reach: 17, top: FLOOR - 24, foot: FLOOR, head: FLOOR - 24, japanese: "いらっしゃいませ！", romaji: "irasshaimase", text: "welcome!", detail: `Do some shopping for ${host.name}. ${yen(PRICE_PAY)} for each right price.`, action: "Help", deed: { kind: "game" }, ...about(save, hostId) }
+      ? { id: "host", x: HOST_X, reach: 17, top: FLOOR - 24, foot: FLOOR, head: FLOOR - 24, japanese: "いらっしゃいませ！", romaji: "irasshaimase", text: "welcome!", detail: `Do some shopping for ${host.name}. ${yen(PRICE_PAY)} for each right price.`, action: "Help", deed: { kind: "game" }, talk: hostId, ...about(save, hostId) }
       : { id: "host", x: HOST_X, reach: 17, top: FLOOR - 24, foot: FLOOR, head: FLOOR - 24, text: capital(host.name), detail: "Wants to talk with you.", action: "Talk", deed: { kind: "game" }, ...about(save, hostId) },
   ];
 }

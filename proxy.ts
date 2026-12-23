@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
+import { SAVED_COOKIE } from "@/lib/saved";
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
@@ -61,6 +62,10 @@ export async function proxy(request: NextRequest) {
 
   if (signedIn && (pathname === "/login" || pathname === "/signup")) {
     return redirectTo(new URL("/", request.url));
+  }
+  if (signedIn && pathname.startsWith("/api/") && !["GET", "HEAD"].includes(request.method)) {
+    // Arrives with the answer, so after the change is made. Pages loaded ahead are then out of date.
+    response.cookies.set(SAVED_COOKIE, String(Date.now()), { path: "/", sameSite: "lax" });
   }
   if (signedIn || isPublicPath(pathname)) return response;
 

@@ -1,5 +1,5 @@
-import Link from "next/link";
 import { Pixels } from "@/components/street/Pixels";
+import { AheadLink } from "@/components/ui/AheadLink";
 import { formatLevel, jlptLevels } from "@/lib/routes";
 import { gameArt, menuArt, train, type Picture } from "@/lib/street/scenery";
 import { cn } from "@/lib/utils";
@@ -22,7 +22,7 @@ export function LevelTabs({ current }: { current: string }) {
           const on = href === current || (label === "JLPT" && onLevel);
           return (
             <li key={href}>
-              <Link
+              <AheadLink
                 href={href}
                 aria-current={href === current && !onLevel ? "page" : on ? "true" : undefined}
                 className={cn("hop px-key flex h-full flex-col items-center gap-1.5 px-1 pt-3 pb-4 text-center", on ? "bg-gold text-cocoa" : "bg-sheet text-ink")}
@@ -30,7 +30,7 @@ export function LevelTabs({ current }: { current: string }) {
                 <Pixels picture={art} className="hop-up size-10 sm:size-12" />
                 <span className="text-[15px] leading-tight font-black sm:text-lg">{label}</span>
                 <span className={cn("hidden text-sm leading-tight sm:block", !on && "text-muted")}>{detail}</span>
-              </Link>
+              </AheadLink>
             </li>
           );
         })}
@@ -43,13 +43,13 @@ export function LevelTabs({ current }: { current: string }) {
             {LEVELS.map(({ label, href }) => (
               <li key={href} className="relative">
                 {href === current && <Pixels picture={train()} className="absolute -top-[17px] left-1/2 h-[14px] w-[72px] -translate-x-1/2" />}
-                <Link
+                <AheadLink
                   href={href}
                   aria-current={href === current ? "page" : undefined}
                   className={cn("px-key flex min-h-12 items-center justify-center pb-1.5 text-[17px] font-black", href === current ? "bg-gold text-cocoa" : "bg-sheet text-ink")}
                 >
                   {label}
-                </Link>
+                </AheadLink>
               </li>
             ))}
           </ul>
