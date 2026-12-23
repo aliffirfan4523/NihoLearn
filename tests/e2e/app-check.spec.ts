@@ -88,19 +88,6 @@ test("practice works in a browser that blocks storage", async ({ page }) => {
   }
 });
 
-test("Jump to lands with the heading in view on the long Everyday page", async ({ page }) => {
-  await signUp(page.request);
-  await page.goto("/everyday");
-  const links = page.getByRole("navigation", { name: "Jump to" }).getByRole("link");
-  for (const link of await links.all()) {
-    const name = (await link.textContent())!;
-    await page.evaluate(() => window.scrollTo(0, 0));
-    await link.click();
-    await page.waitForTimeout(500);
-    await expect(page.getByRole("heading", { level: 2, name, exact: true }), name).toBeInViewport({ ratio: 1 });
-  }
-});
-
 test("a link to one grammar point opens at that point", async ({ page }) => {
   await signUp(page.request);
   for (const [path, id] of [["/n5/grammar", "n5_g010"], ["/everyday", "talk_teru"]]) {

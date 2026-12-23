@@ -16,7 +16,7 @@ export type MarkTarget = { kind: "kanji" | "vocab" | "grammar"; id: string; leve
 const ID_FIELD = { kanji: "kanjiId", vocab: "wordId", grammar: "grammarId" };
 
 /** Lets the learner say how well they know something. Goes back if saving fails. */
-export function StatusPicker({ target, name, initial, compact = false }: { target: MarkTarget; name: string; initial: Marked; compact?: boolean }) {
+export function StatusPicker({ target, name, initial, compact = false, onChange }: { target: MarkTarget; name: string; initial: Marked; compact?: boolean; /** Also called with the old value when saving fails. */ onChange?: (value: Marked) => void }) {
   const [value, setValue] = useState(initial);
   const [failed, setFailed] = useState(false);
 
@@ -28,6 +28,7 @@ export function StatusPicker({ target, name, initial, compact = false }: { targe
   function pick(next: Marked) {
     latest.current = next;
     setValue(next);
+    onChange?.(next);
     setFailed(false);
     queue.current = queue.current.then(() => save(next));
   }
@@ -47,6 +48,7 @@ export function StatusPicker({ target, name, initial, compact = false }: { targe
       if (latest.current !== next) return;
       latest.current = saved.current;
       setValue(saved.current);
+      onChange?.(saved.current);
       setFailed(true);
     }
   }
