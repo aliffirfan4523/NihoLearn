@@ -7,6 +7,7 @@ import { gapStep } from "@/lib/practice/grammar";
 import { shuffle, type Step } from "@/lib/practice/steps";
 import { wordStep, type QuizWord } from "@/lib/practice/words";
 import { letterOrder } from "@/lib/reviews/lesson";
+import { readStudyWay } from "@/lib/settings";
 import { canTrace } from "@/lib/strokes";
 import { getPoint } from "./points";
 import { CHECK_QUESTIONS, buildPath, combinedMark, stageMark, type StageProgress } from "./progress";
@@ -49,7 +50,7 @@ async function findWordIds() {
 type Started = { kind: string; itemId: string; learnedAt: Date | null; lastReviewedAt: Date | null };
 
 /** `items` saves a query when the caller already has the learner's review items. */
-export async function loadPath(user: { id: string; knowsKana: boolean }, items?: Started[]): Promise<StageProgress[]> {
+export async function loadPath(user: { id: string; knowsKana: boolean; studyWay?: string | null }, items?: Started[]): Promise<StageProgress[]> {
   const [letters, ids, marks, started] = await Promise.all([
     getSingleKana(),
     getPathWordIds(),
@@ -64,6 +65,7 @@ export async function loadPath(user: { id: string; knowsKana: boolean }, items?:
     letters,
     wordIds: ids,
     marks,
+    way: readStudyWay(user.studyWay),
     written: new Set(started.filter((i) => i.kind === "kana" && i.learnedAt).map((i) => i.itemId)),
     studied: new Set(started.filter((i) => i.kind === "word" && i.lastReviewedAt).map((i) => i.itemId)),
   });

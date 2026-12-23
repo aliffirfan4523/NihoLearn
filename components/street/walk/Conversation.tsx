@@ -1,13 +1,17 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
+import { createContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { usePanel } from "@/components/street/walk/GamePanel";
+import { ListeningSwitch } from "@/components/street/walk/listening";
 import { Tail } from "@/components/street/walk/Tail";
 import { EVERYDAY_CHECKED_BY } from "@/lib/everyday/points";
 
 /** Free pixels above the balloon, and from it to the head. */
 const ABOVE = 9;
 const TAIL = 16;
+
+/** Where the reply box puts buttons of its own, beside the close button, so that they take no height. */
+export const TalkTools = createContext<HTMLElement | null>(null);
 
 /**
  * A talk as in old games: the words in a balloon over the head of whoever Tama stands by, the replies in a box at
@@ -30,6 +34,7 @@ export function Conversation({ title, turn, turns, aside, balloon, close, childr
   const words = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLDivElement>(null);
   const speaks = Boolean(balloon);
+  const [tools, setTools] = useState<HTMLElement | null>(null);
 
   // The button that was pressed is often gone afterwards, and the keys should still work.
   useEffect(() => {
@@ -73,10 +78,12 @@ export function Conversation({ title, turn, turns, aside, balloon, close, childr
             {turn < turns && <span className="text-[15px] whitespace-nowrap">{turn + 1} of {turns}</span>}
           </p>
           {aside && <div className="walk-aside px bg-paper px-3 py-1">{aside}</div>}
+          <div ref={setTools} className="contents" />
+          <ListeningSwitch />
           <button type="button" aria-label="Close" onClick={close} className="px-key flex size-10 shrink-0 items-center justify-center bg-sheet pb-1 text-[22px] leading-none font-black">{"\u00d7"}</button>
         </div>
         <div className="walk-box-inside px min-h-0 overflow-y-auto bg-paper p-3">
-          {children}
+          <TalkTools.Provider value={tools}>{children}</TalkTools.Provider>
           {speaks && !EVERYDAY_CHECKED_BY && <p className="walk-unchecked mt-2 text-[13px] leading-tight text-muted">Not checked by a fluent speaker yet.</p>}
         </div>
       </div>

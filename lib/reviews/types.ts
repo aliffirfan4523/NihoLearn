@@ -1,6 +1,6 @@
 import type { MistakeKind, Point } from "@/lib/strokes";
 
-/** A kanji's item id is the character itself. The daily lesson does not ask for kanji. */
+/** A kanji's item id is the character itself. The daily lesson asks for kanji once the learner has picked a study way. */
 export type ReviewKind = "kana" | "word" | "kanji";
 
 export interface IncomingAnswer {

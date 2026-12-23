@@ -3,6 +3,7 @@ import { getKanjiStrokes } from "@/lib/learn/kanji";
 import { buildCloze, type StorySentence } from "@/lib/practice/cloze";
 import { orderSentences, type OrderSentence } from "@/lib/everyday/sentences";
 import { everydayParticles } from "@/lib/everyday/particles";
+import type { Mistake } from "@/lib/practice/mistakes";
 import { gapStep, orderStep, particleQuestion } from "@/lib/practice/grammar";
 import { kanjiMeaningStep, readingStep, wordReveal, wordStep, type QuizWord, type WordWay } from "@/lib/practice/words";
 import { pickOptions, shuffle, type ChoiceStep, type Step, type WriteStep } from "@/lib/practice/steps";
@@ -113,6 +114,25 @@ export async function getMixedRound(userId: string): Promise<Step[]> {
   const byId = new Map<string, Step>(letters);
   for (const w of words) byId.set(w.id, meaningStep(w, others, { text: firstOf(w.word), save: { kind: "word", itemId: w.id } }));
   return items.flatMap((i) => byId.get(i.itemId) ?? []).slice(0, ROUND);
+}
+
+/** The most missed letters, words and kanji, asked in a mixed order. */
+export async function getMistakeRound(mistakes: Mistake[]): Promise<Step[]> {
+  const chosen = mistakes.slice(0, ROUND);
+  const [letters, others, kanji] = await Promise.all([
+    kanaSteps(chosen.filter((m) => m.kind === "kana").map((m) => m.itemId)),
+    randomWords(40),
+    Promise.all(chosen.filter((m) => m.kind === "kanji").map((m) => kanjiStep(m.itemId, "memory"))),
+  ]);
+  const kanjiSteps = new Map(kanji.flatMap((step) => (step ? [[step.character, step] as const] : [])));
+  return shuffle(chosen.flatMap((m): Step[] => {
+    if (m.kind === "word") {
+      const word = { id: m.itemId, word: m.text, reading: m.reading, meaning: m.meaning };
+      return [meaningStep(word, others, { text: m.text, save: { kind: "word", itemId: m.itemId } })];
+    }
+    const step = m.kind === "kana" ? letters.get(m.itemId) : kanjiSteps.get(m.itemId);
+    return step ? [step] : [];
+  }));
 }
 
 /** Words of one level. The ones being learned come first, up to half the round, so there is always something new. */

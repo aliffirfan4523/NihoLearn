@@ -25,6 +25,7 @@ model User {
   answers         Answer[]
   kanaWritings    KanaWriting[]
   townSave        TownSave?
+  pushSubscriptions PushSubscription[]
   socialProfile   SocialProfile?
   friendsAsked    Friendship[]      @relation("friendsAsked")
   friendsGot      Friendship[]      @relation("friendsGot")
@@ -35,6 +36,9 @@ model User {
   dailyGrammarGoal Int     @default(2)
   japaneseLevel    String  @default("Complete Beginner")
   profileCompleted Boolean @default(false)
+  /// steady, medium or hardcore. Empty until the learner picks one.
+  studyWay         String?
+  purpose          String?
 }
 
 model Kana {
@@ -429,6 +433,29 @@ model TownSave {
   updatedAt DateTime @updatedAt
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// A device that asked for a daily reminder.
+model PushSubscription {
+  endpoint   String   @id // the push service's address for this device
+  userId     String
+  p256dh     String
+  auth       String
+  hour       Int // 0-23 in timeZone
+  timeZone   String
+  lastSentOn String? // the learner's own day, so there is one reminder a day at most
+  createdAt  DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+// The site's own key pair for web push. One row, made the first time it is needed.
+model PushKey {
+  id         Int    @id
+  publicKey  String
+  privateKey String
 }
 
 // A learner's friend code, and whether anyone with the link may see their profile.
