@@ -43,7 +43,6 @@ for (const [how, size] of Object.entries(SIZES)) {
     // What is asked for is not written down.
     await expect(note(page).getByRole("button", { name: "Show the words" })).toBeInViewport({ ratio: 1 });
     await expect(note(page)).not.toContainText("ください");
-    await page.screenshot({ path: `test-results/note-${test.info().project.name}-${page.viewportSize()!.height}.png` });
     await page.keyboard.press("Enter");
     const job = page.locator("[data-job]");
     await expect(job.getByRole("button", { name: "Show the words" })).toBeInViewport({ ratio: 1 });
@@ -51,15 +50,16 @@ for (const [how, size] of Object.entries(SIZES)) {
     await job.getByRole("button", { name: "Show the words" }).click();
     await expect(job).toContainText("え");
 
-    await page.screenshot({ path: `test-results/job-${test.info().project.name}-${page.viewportSize()!.height}.png` });
     await job.getByRole("button", { name: /^Drop/ }).click();
     await page.keyboard.press("t");
     const line = talksOf("granny").find((talk) => talk.id === "the-weather")!.lines[0];
     await expect(balloon(page).getByRole("button", { name: "Show the words" })).toBeVisible();
     await expect(balloon(page)).not.toContainText(line.text.japanese);
-    await page.screenshot({ path: `test-results/talk-${test.info().project.name}-${page.viewportSize()!.height}.png` });
     await allInView(page);
     expect(await axeFailures(page)).toEqual([]);
+    // The microphone, the ear and the way out share one line.
+    const tops = await Promise.all(["Speak your reply", "Listening mode", "Close"].map(async (name) => (await panel(page).getByRole("button", { name }).boundingBox())!.y));
+    expect(new Set(tops.map(Math.round)).size).toBe(1);
     // Answering brings the words out.
     const reply = "answers" in line ? line.answers[0].reply : line.right;
     await panel(page).getByRole("list", { name: "Your reply" }).getByRole("button", { name: reply.japanese }).click();

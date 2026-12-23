@@ -115,9 +115,10 @@ export function SpeakReply({ replies, pick, children }: { replies: Reply[]; pick
   return (
     <>
       {tools && createPortal(
-        <button type="button" aria-label={listening ? "Stop listening" : "Speak your reply"} aria-pressed={listening} disabled={state === "checking"} onClick={press} className={cn("walk-speak px-key flex h-10 shrink-0 items-center gap-1.5 px-2.5 pb-1 text-[15px] font-bold", listening ? "bg-gold text-cocoa" : "bg-sheet")}>
+        <button type="button" aria-label={listening ? "Stop listening" : "Speak your reply"} aria-pressed={listening} disabled={state === "checking"} onClick={press} className={cn("walk-speak px-key flex h-10 min-w-10 shrink-0 items-center justify-center gap-1.5 px-2.5 pb-1 text-[15px] font-bold", listening ? "bg-gold text-cocoa" : "bg-sheet")}>
           {listening ? <Square aria-hidden className="size-4 fill-current" /> : <Mic aria-hidden className="size-5" />}
-          {listening ? "Stop" : "Speak"}
+          {/* On a narrow phone the picture is enough, and the buttons stay on one line. */}
+          <span className="hidden @[380px]:inline">{listening ? "Stop" : "Speak"}</span>
         </button>,
         tools,
       )}
