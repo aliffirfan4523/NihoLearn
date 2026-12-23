@@ -79,6 +79,13 @@ createServer(async (request, response) => {
     users.set(user.email, user);
     return send(200, session(user));
   }
+  if (pathname.endsWith("/token") && body.id_token) {
+    // A made-up credential is the address to sign in as. "bad" is refused.
+    if (body.id_token === "bad") return send(400, { code: "validation_failed", msg: "Bad ID token" });
+    const user = users.get(body.id_token) ?? { id: randomUUID(), email: body.id_token, metadata: { full_name: "Test Learner" }, createdAt: new Date().toISOString() };
+    users.set(user.email, user);
+    return send(200, session(user));
+  }
   if (pathname.endsWith("/token")) {
     const user = body.refresh_token
       ? [...users.values()].find((candidate) => candidate.id === body.refresh_token)
