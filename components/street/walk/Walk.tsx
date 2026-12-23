@@ -19,8 +19,10 @@ import { PlaceRoom } from "@/components/street/walk/PlaceRoom";
 import { fillScreen, PlayScreen, useSideways } from "@/components/street/walk/PlayScreen";
 import { Room } from "@/components/street/walk/Room";
 import { RoomTill } from "@/components/street/walk/RoomTill";
+import { EventDecor } from "@/components/street/walk/EventDecor";
+import { CalendarPanel, EventPanel } from "@/components/street/walk/EventPanel";
 import { BuyPanel, GiftPanel } from "@/components/street/walk/ShopPanels";
-import { letterSpots, peopleSpots, placeSpots, roomSpots, streetSpots, townSpots, type Answered, type Deed, type Spot } from "@/components/street/walk/spots";
+import { eventSpots, letterSpots, peopleSpots, placeSpots, roomSpots, streetSpots, townSpots, type Answered, type Deed, type Spot } from "@/components/street/walk/spots";
 import { Stage, type Did } from "@/components/street/walk/Stage";
 import { TamaHousePanel } from "@/components/street/walk/TamaHousePanel";
 import { TamaHouseRoom } from "@/components/street/walk/TamaHouseRoom";
@@ -30,11 +32,16 @@ import { TalkPanel } from "@/components/street/walk/TalkPanel";
 import { TrainPanel } from "@/components/street/walk/TrainPanel";
 import { makeTownStore, useTown } from "@/components/street/walk/town-store";
 import { LESSONS, saveTutorial, Tutorial, useTutorialDone, type Lesson } from "@/components/street/walk/Tutorial";
+import { useToday } from "@/components/street/walk/today";
+import { Pixels } from "@/components/street/Pixels";
 import { useOpenPage } from "@/components/ui/AheadLink";
 import { playJapaneseAudio } from "@/lib/audio";
 import { yen } from "@/lib/practice/till";
 import type { GoodId } from "@/lib/street/goods";
 import { addressOf, areaOf, stopOf } from "@/lib/street/line";
+import { eventArt } from "@/lib/street/event-art";
+import { eventOf, eventOn, yearFrom, type YearEvent } from "@/lib/street/events";
+import { eventStandX } from "@/lib/street/event-places";
 import { findLetter, hiddenIn, type HiddenLetter } from "@/lib/street/hidden";
 import { HOSTS, readingTalk, type Exchange } from "@/lib/street/neighbours";
 import { askable, askFor, findThing, nextWant, PEOPLE, personOf } from "@/lib/street/people";
@@ -51,7 +58,7 @@ import { wornArt } from "@/lib/street/town-art";
 import { thanksFor, TOWNSFOLK, type TownspersonId } from "@/lib/street/townsfolk";
 
 /** What is open over the picture. */
-type Panel = { kind: "game" } | { kind: "talk"; who: LookId } | { kind: "buy"; good: GoodId } | { kind: "gift"; who: LookId } | { kind: "bag" } | { kind: "train" } | { kind: "fish" } | { kind: "furniture" } | { kind: "letter"; letter: HiddenLetter };
+type Panel = { kind: "game" } | { kind: "talk"; who: LookId } | { kind: "buy"; good: GoodId } | { kind: "gift"; who: LookId } | { kind: "bag" } | { kind: "train" } | { kind: "fish" } | { kind: "furniture" } | { kind: "event" } | { kind: "calendar" } | { kind: "letter"; letter: HiddenLetter };
 
 /** Every talk there is takes some room, so it comes after the street has opened. */
 const loadTalks = () => import("@/components/street/walk/TalkMenu");
@@ -108,6 +115,11 @@ export function Walk({ houses, start, title, sky, distances, worlds, lists, owne
     setPressed(false);
     setLeft(sideways);
   };
+  // What is on today, by the learner's own calendar. ?event= in the address shows one ahead of time, without rewards.
+  const today = useToday();
+  const [asked] = useState(() => eventOf(params.get("event")));
+  const event = asked ?? (today ? eventOn(today) : null);
+  const preview = asked !== null && asked !== (today ? eventOn(today) : null);
   const [step, setStep] = useState(0);
   const learning = !useTutorialDone();
   const lesson = LESSONS[step];
@@ -203,6 +215,7 @@ export function Walk({ houses, start, title, sky, distances, worlds, lists, owne
         show(deed);
         break;
       case "game":
+      case "event":
       case "talk":
       case "buy":
       case "train":
@@ -290,6 +303,10 @@ export function Walk({ houses, start, title, sky, distances, worlds, lists, owne
           />
         );
       }
+      case "event":
+        return event && <EventPanel event={event} day={dayOf()} save={save} settle={settle} preview={preview} close={close} />;
+      case "calendar":
+        return <CalendarPanel day={dayOf()} save={save} go={() => { close(); go(addressOf("town")); }} close={close} />;
       case "gift":
         return <GiftPanel who={panel.who} name={nameOf(panel.who)} save={save} settle={settle} close={close} />;
       case "buy": {
@@ -350,6 +367,7 @@ export function Walk({ houses, start, title, sky, distances, worlds, lists, owne
   const buttons = (
     <>
         {!play && here === street && <HousesPanel key={street}>{lists[street]}</HousesPanel>}
+        {!learning && today && <CornerButton label="Events of the year" onClick={() => show({ kind: "calendar" })}><Pixels picture={eventArt((event ?? yearFrom(today)[0].event).id)} className="h-7 w-auto" /></CornerButton>}
         {!learning && <CornerButton label="How to play" className={play ? "" : "walk-help"} onClick={() => { setStep(house || shop || atHome ? LESSONS.indexOf("look") : 0); saveTutorial(false); }}>?</CornerButton>}
         {play && <CornerButton label="Leave the full screen" onClick={leave}>{"\u00d7"}</CornerButton>}
     </>
@@ -412,12 +430,12 @@ export function Walk({ houses, start, title, sky, distances, worlds, lists, owne
       ground={MAPS[street].ground}
       pastStart={street === "street" ? 46 : undefined}
       startX={doorX}
-      spots={[...letterSpots(hidden, known, save), ...streetSpots(street, neighbours), ...peopleSpots(street, neighbours, jobs, answered, save)]}
+      spots={[...letterSpots(hidden, known, save), ...streetSpots(street, neighbours), ...peopleSpots(street, neighbours, jobs, answered, save), ...eventSpots(event, area, save)]}
       {...shared}
       label={street === "street" ? "Your street" : `The ${stopOf(street).name.toLowerCase()}`}
       // On a phone the map and the button need the room; the menu says where this is.
       title={<div className={jobHere ? "sr-only" : "max-[480px]:sr-only"}>{street === "street" ? title : <RoomSign sign={stopOf(street).sign} place={`the ${stopOf(street).name.toLowerCase()}`} />}</div>}
-      world={<><HiddenLetters letters={hidden} known={known} width={MAPS[street].ground.width} />{worlds[street]}<People people={PEOPLE.filter((p) => p.street === street)} ground={MAPS[street].ground} marked={marked} /></>}
+      world={<><HiddenLetters letters={hidden} known={known} width={MAPS[street].ground.width} />{worlds[street]}{event && <EventDecor event={event} area={area} />}<People people={[...PEOPLE.filter((p) => p.street === street), ...hostAt(event, area)]} ground={MAPS[street].ground} marked={marked} /></>}
     />
   ) : (
     <Stage
@@ -425,14 +443,20 @@ export function Walk({ houses, start, title, sky, distances, worlds, lists, owne
       {...outdoors}
       ground={town!.ground}
       startX={placeOf(last.doors[area] ?? null)?.x ?? stationX}
-      spots={[...letterSpots(hidden, known, save), ...townSpots(town!.id, save)]}
+      spots={[...letterSpots(hidden, known, save), ...townSpots(town!.id, save), ...eventSpots(event, area, save)]}
       {...shared}
       label={stopOf(area).name}
       title={<div className="max-[480px]:sr-only"><RoomSign sign={stopOf(area).sign} place={stopOf(area).name.toLowerCase()} /></div>}
-      world={<><HiddenLetters letters={hidden} known={known} width={town!.ground.width} />{worlds[area]}<People people={town!.outside} ground={town!.ground} marked={marked} /></>}
+      world={<><HiddenLetters letters={hidden} known={known} width={town!.ground.width} />{worlds[area]}{event && <EventDecor event={event} area={area} />}<People people={[...town!.outside, ...hostAt(event, area)]} ground={town!.ground} marked={marked} /></>}
     />
   );
   return play ? <PlayScreen opened={pressed} close={leave}>{stage}</PlayScreen> : stage;
+}
+
+/** The event's host, where they wait on this street. */
+function hostAt(event: YearEvent | null, area: AreaId) {
+  const x = event && eventStandX(area);
+  return event && x ? [{ id: event.host, x }] : [];
 }
 
 const firstTalk = ({ polite, casual }: { polite: Exchange[]; casual: Exchange[] }, friend: boolean) =>
