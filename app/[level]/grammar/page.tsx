@@ -1,10 +1,10 @@
 import { BackLink } from "@/components/learn/BackLink";
-import { StatusPicker } from "@/components/learn/StatusPicker";
+import { Examples } from "@/components/learn/Examples";
+import { PointList } from "@/components/learn/PointList";
 import { BigTama } from "@/components/street/BigTama";
 import { Button } from "@/components/ui/Button";
 import { Notice } from "@/components/ui/Notice";
 import { PageHeading } from "@/components/ui/PageHeading";
-import { SoundButton } from "@/components/ui/SoundButton";
 import { requireUser } from "@/lib/auth";
 import { n5Grammar } from "@/lib/data/n5-grammar";
 import { readLevel } from "@/lib/learn/levels";
@@ -44,40 +44,25 @@ export default async function GrammarPage({ params }: Props) {
   return (
     <div className="flex flex-col gap-6">
       <PageHeading place="market" back={{ label: "Back to N5", href: "/n5" }} intro={`${n5Grammar.length} points, each with sentences you can hear.`}>N5 grammar</PageHeading>
-      <div className="flex flex-col gap-5">
-        {n5Grammar.map((point) => (
-          <div key={point.id} className="when-near">
-          <article id={point.id} className="flex scroll-mt-24 flex-col gap-4 px bg-sheet p-5 lg:p-7">
-            <div className="flex flex-col gap-1">
-              <h2 lang="ja" className="font-kana text-[28px] leading-tight font-semibold">
-                {point.title}
-              </h2>
-              <p className="text-[17px]">{point.meaning}</p>
-              <p className="text-muted">
-                Pattern: <span lang="ja">{point.structure}</span>
-              </p>
-            </div>
-            <ul className="flex flex-col gap-3">
-              {point.examples.map((example) => (
-                <li key={example.japanese} className="flex items-center gap-4">
-                  <SoundButton small text={example.japanese} />
-                  <div>
-                    <p lang="ja" className="font-kana text-xl font-semibold">
-                      {example.japanese}
-                    </p>
-                    <p lang="ja" className="text-muted">
-                      {example.reading}
-                    </p>
-                    <p>{example.english}</p>
-                  </div>
-                </li>
-              ))}
-            </ul>
-            <StatusPicker target={{ kind: "grammar", id: point.id, level: label }} name={point.title} initial={marks.get(point.id) ?? "unlearned"} />
-          </article>
-          </div>
-        ))}
-      </div>
+      <PointList
+        level={label}
+        groups={[{
+          id: "points",
+          name: "Grammar",
+          points: n5Grammar.map((point) => ({
+            id: point.id,
+            title: point.title,
+            meaning: point.meaning,
+            mark: marks.get(point.id) ?? "unlearned",
+            body: (
+              <>
+                <p className="text-muted">Pattern: <span lang="ja">{point.structure}</span></p>
+                <Examples examples={point.examples} />
+              </>
+            ),
+          })),
+        }]}
+      />
     </div>
   );
 }

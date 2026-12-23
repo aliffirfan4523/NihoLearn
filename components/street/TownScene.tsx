@@ -11,7 +11,7 @@ const TREES: TreeKind[] = ["blossom", "ginkgo", "blossom", "maple", "wisteria"];
 const repeat = (count: number, draw: (i: number) => string) => Array.from({ length: Math.ceil(count) }, (_, i) => draw(i)).join("");
 
 /** The whole town: sky, mountain, train line and the learner's shops. */
-export function TownScene({ shops, width, className }: { shops: ShopProgress[]; width: number; className?: string }) {
+export function TownScene({ shops, width, corner = true, className }: { shops: ShopProgress[]; width: number; /** Off where something else hangs in the top right corner. */ corner?: boolean; className?: string }) {
   const start = (width - shops.length * 27) / 2;
   const label = `Your street: ${shops.map((s) => `${s.shop.sign}, ${shopStatus(s)}`).join("; ")}`;
   return (
@@ -48,7 +48,7 @@ export function TownScene({ shops, width, className }: { shops: ShopProgress[]; 
       <path fill="var(--scene-stones)" d={repeat(width / 9, (i) => `M${i * 9} ${GROUND + 2}h7v2h-7zM${i * 9 - 4} ${GROUND + 6}h7v2h-7zM${i * 9 - 1} ${GROUND + 10}h7v2h-7z`)} />
       <g transform={`translate(${start + shops.length * 20} ${GROUND + 2})`}><WalkingTama /></g>
       <Prop picture={lantern()} x={2} foot={18} className="town-sway" />
-      <Prop picture={lantern()} x={width - 16} foot={18} className="town-sway" />
+      {corner && <Prop picture={lantern()} x={width - 16} foot={18} className="town-sway" />}
       <g className="street-day">
         {Array.from({ length: Math.ceil(width / 13) }, (_, i) => (
           <rect key={i} className="street-petal" style={{ animationDelay: `${-i * 1.1}s`, animationDuration: `${9 + (i % 4) * 2}s` }} x={(i * 29 + 9) % width} y={-2} width={1.4} height={1.4} fill={i % 3 ? "#FFC2CF" : "#FFFFFF"} />
