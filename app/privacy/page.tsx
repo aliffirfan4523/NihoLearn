@@ -7,7 +7,7 @@ export const metadata = {
 
 export default function PrivacyPolicyPage() {
   return (
-    <TextPage title="Privacy Policy" intro="Building your Japanese island with trust and transparency. Last updated: 22/12/2026">
+    <TextPage title="Privacy Policy" intro="Building your Japanese island with trust and transparency. Last updated: 23/12/2026">
       <section>
         <h2>Our Commitment to Your Privacy</h2>
         <p>
@@ -56,6 +56,17 @@ export default function PrivacyPolicyPage() {
             <strong>Service Improvements:</strong> Usage patterns help us identify areas where we can make the platform more effective.
           </li>
         </ul>
+      </section>
+
+      <section>
+        <h2>Speaking Your Replies</h2>
+        <p>
+          In a talk you can say your reply instead of tapping it. The microphone is only on after you press Speak, and you
+          are told this first. Your browser turns your voice into text: Chrome sends the recording to Google, Edge to
+          Microsoft and Safari to Apple, under their own privacy terms. NihoLearn never receives or keeps the recording.
+          When the text has kanji or numbers, the text alone is sent to our server to find how it is read, and is not
+          stored. You can turn speaking off in Settings.
+        </p>
       </section>
 
       <section>

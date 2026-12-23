@@ -20,6 +20,8 @@ interface Preferences {
   showRomaji: boolean;
   /** Who reads letters, words and sentences. The people on the street keep their own voices. */
   voice: VoiceChoice;
+  /** Saying replies out loud. "ask" tells the learner where their voice goes before the microphone first turns on. */
+  speaking: "ask" | "on" | "off";
 }
 
 interface AppStore extends Preferences {
@@ -36,6 +38,7 @@ export const useStore = create<AppStore>()(
       strokeChecking: "relaxed",
       showRomaji: true,
       voice: "sora",
+      speaking: "ask",
       setPreference: (change) => set(change),
     }),
     {
@@ -46,7 +49,7 @@ export const useStore = create<AppStore>()(
         const saved = old as { darkMode?: boolean };
         return version === 0 ? { appearance: saved.darkMode ? "night" : "auto" } : old;
       },
-      partialize: ({ appearance, movement, strokeChecking, showRomaji, voice }) => ({ appearance, movement, strokeChecking, showRomaji, voice }),
+      partialize: ({ appearance, movement, strokeChecking, showRomaji, voice, speaking }) => ({ appearance, movement, strokeChecking, showRomaji, voice, speaking }),
     },
   ),
 );

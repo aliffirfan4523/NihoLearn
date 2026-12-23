@@ -161,6 +161,13 @@
   .walk-long button span { line-height: 1.12; }
   .walk-long [lang="ja"] { font-size: 16px; }
   .walk-long [data-romaji] { font-size: 12px; }
+  .walk-notice { flex-direction: row; align-items: center; gap: 12px; }
+  .walk-notice p { font-size: 13px; line-height: 1.2; }
+  .walk-notice > div { flex-direction: column-reverse; flex-wrap: nowrap; gap: 6px; flex-shrink: 0; }
+  .walk-notice button { min-height: 36px; padding-block: 3px 9px; font-size: 14px; }
+  /* What was heard takes the place of this line, so that the face stays in view. */
+  .walk-box-inside:has(.walk-heard:not(:empty)) .walk-unchecked { display: none; }
+  .walk-heard { font-size: 13px; line-height: 1.1; }
 }
 
 /* A hidden letter leans out from behind a roof or a tree now and then. */

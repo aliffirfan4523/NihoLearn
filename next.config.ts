@@ -26,6 +26,8 @@ const moved: Record<string, string> = {
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  // The dictionary for reading what a browser heard is loaded by its path, which the build cannot follow.
+  outputFileTracingIncludes: { "/api/speech/reading": ["./node_modules/@sglkc/kuromoji/dict/**"] },
   async headers() {
     // A recording is heard many times and hardly ever made again.
     return [{ source: "/voices/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=2592000" }] }];
