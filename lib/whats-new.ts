@@ -13,6 +13,7 @@ export const releases: Release[] = [
   {
     date: "2026-12-23",
     changes: [
+      { title: "Longer streets", text: "18 new houses for the voiced kana and 29 more kanji, and more to see at the far ends of the town and the seaside." },
       { title: "Listening mode", text: "Hear what people on the street say before you read it. Turn it on with the ear button in a talk or in Settings." },
       { title: "My mistakes", text: "See what you have missed in one place and practise only those. Find it in Practice and on Progress." },
       { title: "Start at your own pace", text: "New learners choose why they are learning, a steady, medium or hardcore order and how much to do a day. The pace can be changed in Settings." },
