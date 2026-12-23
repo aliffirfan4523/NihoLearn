@@ -7,7 +7,6 @@ const moved: Record<string, string> = {
   "/sessions": "/progress",
   "/sessions/new": "/progress",
   "/progress/:part": "/progress",
-  "/profile": "/progress",
   "/profile/settings": "/settings",
   "/practice/reading": "/stories",
   "/practice/words": "/practice/vocabulary",
