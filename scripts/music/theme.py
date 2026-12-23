@@ -89,25 +89,23 @@ def pad(f, held):
     return edges(wave, 0.6, 0.7)
 
 
-mix = np.zeros((LENGTH, 2))
-
-
-def place(wave, beat, volume, pan=0.0):
-    """pan runs from -1 (left) to 1 (right)."""
-    at = (int(round(beat * BEAT * RATE)) + np.arange(len(wave))) % LENGTH
+def put(track, wave, beat, volume, pan=0.0):
+    """Adds a sound to a stereo track. pan runs from -1 (left) to 1 (right). Past the end it starts over."""
+    at = (int(round(beat * BEAT * RATE)) + np.arange(len(wave))) % len(track)
     angle = (pan + 1) * np.pi / 4
-    np.add.at(mix[:, 0], at, wave * volume * np.cos(angle))
-    np.add.at(mix[:, 1], at, wave * volume * np.sin(angle))
+    np.add.at(track[:, 0], at, wave * volume * np.cos(angle))
+    np.add.at(track[:, 1], at, wave * volume * np.sin(angle))
 
 
-def melody(instrument, start_bar, bars, volume, pan):
+def notes_of(bars, start_bar=0):
+    """("B4 1.5, C5 .5, D5 2", ...) as (note, beat it starts on, beats it lasts). "-" is a rest."""
     for i, bar in enumerate(bars):
         beat = 0.0
         for part in bar.split(","):
             note, length = part.split()
             length = float(length)
             if note != "-":
-                place(instrument(freq(note), length * BEAT), (start_bar + i) * 4 + beat, volume, pan)
+                yield note, (start_bar + i) * 4 + beat, length
             beat += length
         assert beat == 4, f"bar {start_bar + i + 1} has {beat} beats"
 
@@ -147,38 +145,44 @@ SONG = [
 ]
 UNDER = ["D5 4", "D5 2, A4 2", "B4 4", "G4 2, C5 2", "D5 4", "C5 4", "G4 2, A4 2", "G4 4"]
 
-melody(koto, 0, TUNE, 0.34, -0.2)
-melody(violin, 8, SONG, 0.105, 0.2)
-melody(koto, 16, TUNE, 0.31, -0.25)
-melody(violin, 16, UNDER, 0.055, 0.35)
-melody(flute, 20, ["B5 4", "A5 4", "G5 2, F#5 2", "G5 3, - 1"], 0.028, 0.1)
 
-for bar, chord in enumerate(HOME + AWAY + HOME):
-    beats = 4 / len(chord.split())
-    for half, name in enumerate(chord.split()):
-        low, notes = CHORDS[name]
-        start = bar * 4 + half * beats
-        for note in notes:
-            place(pad(freq(note), beats * BEAT), start, 0.012)
-        place(bass(freq(low), beats * BEAT), start, 0.11)
-        place(piano(freq(low), beats * BEAT), start, 0.09, -0.05)
-        # The right hand rolls up and down the chord in even eighths, the first of each beat a little stronger.
-        for step in range(int(beats * 2)):
-            note = notes[[0, 1, 2, 1][step % 4]]
-            place(piano(freq(note), BEAT), start + step / 2, 0.075 if step % 2 == 0 else 0.055, 0.15)
 
-# A small room. Multiplying the spectra wraps the echo round the end of the song.
-for side in range(2):
-    t = times(1.4)
-    room = rng.standard_normal(len(t)) * np.exp(-t * 5)
-    room[: int(0.02 * RATE)] = 0
-    room = np.convolve(room, np.ones(8) / 8, "same")
-    room *= 0.22 / np.sqrt(np.sum(room**2))
-    room[0] = 1
-    mix[:, side] = np.fft.irfft(np.fft.rfft(mix[:, side]) * np.fft.rfft(room, LENGTH), LENGTH)
+def backing(chords, start_bar=0):
+    """(part, note, beat, beats, volume, pan) for the pad, bass and piano under one chord name (or two) a bar."""
+    for bar, chord in enumerate(chords, start_bar):
+        beats = 4 / len(chord.split())
+        for half, name in enumerate(chord.split()):
+            low, notes = CHORDS[name]
+            start = bar * 4 + half * beats
+            for note in notes:
+                yield "pad", note, start, beats, 0.012, 0.0
+            yield "bass", low, start, beats, 0.11, 0.0
+            yield "piano left hand", low, start, beats, 0.09, -0.05
+            # The right hand rolls up and down the chord in even eighths, the first of each beat a little stronger.
+            for step in range(int(beats * 2)):
+                yield "piano right hand", notes[[0, 1, 2, 1][step % 4]], start + step / 2, 1.0, 0.075 if step % 2 == 0 else 0.055, 0.15
 
-mix *= 0.11 / np.sqrt(np.mean(mix**2))
-mix = np.tanh(mix / 0.85) * 0.85
+
+INSTRUMENTS = {"koto": koto, "violin": violin, "flute": flute, "pad": pad, "bass": bass, "piano left hand": piano, "piano right hand": piano}
+
+
+def room():
+    """The echo of a small room, one for each ear."""
+    for _ in range(2):
+        t = times(1.4)
+        echo = rng.standard_normal(len(t)) * np.exp(-t * 5)
+        echo[: int(0.02 * RATE)] = 0
+        echo = np.convolve(echo, np.ones(8) / 8, "same")
+        echo *= 0.22 / np.sqrt(np.sum(echo**2))
+        echo[0] = 1
+        yield echo
+
+
+def echoed(track, echoes):
+    # Multiplying the spectra wraps the echo round the end of the track.
+    for side, echo in enumerate(echoes):
+        track[:, side] = np.fft.irfft(np.fft.rfft(track[:, side]) * np.fft.rfft(echo, len(track)), len(track))
+    return track
 
 
 def save(path, sound):
@@ -190,10 +194,31 @@ def save(path, sound):
     )
 
 
-out = Path(__file__).resolve().parents[2] / "public" / "music" / "theme.mp3"
-save(out, np.concatenate([mix[-PAD:], mix, mix[:PAD]]))
-if len(sys.argv) > 1:
-    # Once through and on into the second time, to hear the join.
-    tail = mix[: 16 * RATE] * np.clip(np.linspace(3, 0, 16 * RATE), 0, 1)[:, None]
-    save(sys.argv[1], np.concatenate([mix, tail]))
-print(f"{LENGTH / RATE:.3f} s, peak {np.abs(mix).max():.2f}")
+def main():
+    mix = np.zeros((LENGTH, 2))
+    for part, bars, start_bar, volume, pan in [
+        ("koto", TUNE, 0, 0.34, -0.2),
+        ("violin", SONG, 8, 0.105, 0.2),
+        ("koto", TUNE, 16, 0.31, -0.25),
+        ("violin", UNDER, 16, 0.055, 0.35),
+        ("flute", ["B5 4", "A5 4", "G5 2, F#5 2", "G5 3, - 1"], 20, 0.028, 0.1),
+    ]:
+        for note, beat, beats in notes_of(bars, start_bar):
+            put(mix, INSTRUMENTS[part](freq(note), beats * BEAT), beat, volume, pan)
+    for part, note, beat, beats, volume, pan in backing(HOME + AWAY + HOME):
+        put(mix, INSTRUMENTS[part](freq(note), beats * BEAT), beat, volume, pan)
+    echoed(mix, list(room()))
+    mix *= 0.11 / np.sqrt(np.mean(mix**2))
+    mix = np.tanh(mix / 0.85) * 0.85
+
+    out = Path(__file__).resolve().parents[2] / "public" / "music" / "theme.mp3"
+    save(out, np.concatenate([mix[-PAD:], mix, mix[:PAD]]))
+    if len(sys.argv) > 1:
+        # Once through and on into the second time, to hear the join.
+        tail = mix[: 16 * RATE] * np.clip(np.linspace(3, 0, 16 * RATE), 0, 1)[:, None]
+        save(sys.argv[1], np.concatenate([mix, tail]))
+    print(f"{LENGTH / RATE:.3f} s, peak {np.abs(mix).max():.2f}")
+
+
+if __name__ == "__main__":
+    main()
