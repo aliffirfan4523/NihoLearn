@@ -108,3 +108,16 @@ test("the name of a street stays clear of the buttons on a small laptop", async 
     expect(sign.x + sign.width, path).toBeLessThan(buttons.x);
   }
 });
+
+test("the tab shows the NihoLearn logo to a visitor", async ({ page }) => {
+  await page.goto("/");
+  const icons = await page.locator('link[rel="icon"], link[rel="apple-touch-icon"]').evaluateAll((links) =>
+    links.map((link) => (link as HTMLLinkElement).href),
+  );
+  expect(icons.map((href) => new URL(href).pathname).sort()).toEqual(["/apple-icon.png", "/favicon.ico", "/icon.svg"]);
+  for (const href of icons) {
+    const answer = await page.request.get(href);
+    expect(answer.status(), href).toBe(200);
+    expect(answer.headers()["content-type"], href).toContain("image/");
+  }
+});
