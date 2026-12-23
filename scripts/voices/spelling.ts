@@ -1,3 +1,6 @@
+import { cleanJapaneseText } from "@/lib/audio";
+import { spokenLine } from "@/lib/voices/recording";
+
 /** The kana lines of the street in their usual spelling, so that VOICEVOX finds the words and stresses them right. */
 const PAIRS = `
 にほんは はじめてですか。=日本は初めてですか。
@@ -945,4 +948,5 @@ const PAIRS = `
 おまえに はなして よかった。=お前に話してよかった。
 `;
 
-export const SPELLING = new Map(PAIRS.trim().split("\n").map((pair) => pair.split("=").map((side) => side.replace(/\s+/g, "")) as [string, string]));
+/** The lines go through cleanJapaneseText before they are looked up, which takes off marks such as an opening 「. */
+export const SPELLING = new Map(PAIRS.trim().split("\n").map((pair) => pair.split("=").map((side) => spokenLine(cleanJapaneseText(side))) as [string, string]));
