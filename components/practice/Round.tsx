@@ -194,7 +194,8 @@ function ChoiceQuestion({ step, onDone, next }: { step: ChoiceStep; onDone: (cor
           );
         })}
       </div>
-      <ActionBar className="playing:gap-3">
+      {/* Empty until an answer is picked, so it must not lie over the last one. */}
+      <ActionBar className={picked === null ? "contents" : "playing:gap-3"}>
         <Verdict right={picked === null ? null : picked === step.answer}>
           <strong>{picked === step.answer ? "Right." : "Not this one."}</strong> <Ja>{step.reveal}</Ja>
         </Verdict>
