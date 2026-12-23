@@ -419,5 +419,5 @@ export const FORTUNES: { word: string; romaji: string; meaning: string; yen: num
 /** Everything said aloud for an event, by its host. */
 export function eventLines(event: YearEvent): string[] {
   const lines = talkOfEvent(event).flatMap((line) => [line.text.japanese, ...("answers" in line ? line.answers.map(({ then }) => then.japanese) : [])]);
-  return [event.sign, ...lines, ...event.words.map(({ word }) => word), ...(event.id === "new-year" ? FORTUNES.map(({ word }) => word) : [])];
+  return [event.sign, event.write.word, ...lines, ...event.words.map(({ word }) => word), ...(event.id === "new-year" ? FORTUNES.map(({ word }) => word) : [])];
 }
