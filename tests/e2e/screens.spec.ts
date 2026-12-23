@@ -74,7 +74,7 @@ test("being offline is explained", async ({ page, context }) => {
 
 test("a sound that cannot play is explained", async ({ page }) => {
   await signUp(page.request);
-  await page.route("**/api/tts**", (route) => route.fulfill({ status: 502 }));
+  await page.route(/\/api\/tts|\/voices\//, (route) => route.fulfill({ status: 502 }));
   await page.goto("/kana/ぬ");
   await page.getByRole("button", { name: "Play ぬ" }).first().click();
   await expect(page.getByText("We could not play that sound.")).toBeVisible();
