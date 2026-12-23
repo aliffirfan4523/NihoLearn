@@ -55,7 +55,7 @@ describe("townspeople", () => {
     expect(askFor(findThing("いぬ")!.thing)).toMatchObject({ japanese: "いぬは どこですか。", romaji: "inu wa doko desu ka", spoken: "犬はどこですか。" });
     expect(askFor(findThing("水")!.thing)).toEqual({ japanese: "水を ください。", kana: "みずを ください。", romaji: "mizu o kudasai", spoken: "みずをください。" });
     expect(askFor(findThing("いぬ")!.thing, true).japanese).toBe("いぬは どこ？");
-    expect(askFor(findThing("いか")!.thing, true).japanese).toBe("いか、ちょうだい！");
+    expect(askFor(findThing("いか")!.thing, true).japanese).toBe("いかを ちょうだい！");
   });
 });
 
@@ -85,6 +85,8 @@ describe("hosts", () => {
           expect(new Set([right, ...wrong].map((r) => r.japanese)).size, text.japanese).toBe(3);
           expect(right.japanese).toMatch(/^[ぁ-ん]+$/);
           expect(text.spoken).not.toContain(text.japanese[0]);
+          // 山 is also read さん.
+          if (text.japanese.startsWith("山")) expect(wrong.map((w) => w.japanese)).not.toContain("さん");
         }
       }
     }

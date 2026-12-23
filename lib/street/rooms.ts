@@ -50,7 +50,7 @@ export const ROOM_THINGS: Record<ShopArtId, [Thing, Thing, Thing]> = {
   photo: [kanji("男", "おとこ", "otoko", "man", "man", "wall"), kanji("女", "おんな", "onna", "woman", "woman", "wall"), kanji("子", "こ", "ko", "child", "child", "wall")],
   school: [kanji("本", "ほん", "hon", "book", "openBook", "table"), kanji("学生", "がくせい", "gakusei", "student", "student", "wall"), kanji("日本", "にほん", "nihon", "Japan", "japan", "wall")],
   trains: [kanji("電車", "でんしゃ", "densha", "train", "modelTrain", "table"), kanji("車", "くるま", "kuruma", "car", "car"), kanji("電気", "でんき", "denki", "electric light", "lamp", "table")],
-  bank: [kanji("百円", "ひゃくえん", "hyakuen", "100 yen", "coin", "table"), kanji("千円", "せんえん", "senen", "1,000 yen", "banknote", "table"), kanji("金", "きん", "kin", "gold", "gold", "table")],
+  bank: [kanji("百円", "ひゃくえん", "hyakuen", "100 yen", "coin", "table"), kanji("千円", "せんえん", "sen'en", "1,000 yen", "banknote", "table"), kanji("金", "きん", "kin", "gold", "gold", "table")],
   castle: [kanji("東", "ひがし", "higashi", "east", "east", "wall"), kanji("西", "にし", "nishi", "west", "west", "wall"), kanji("北", "きた", "kita", "north", "north", "wall")],
 };
 

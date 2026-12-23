@@ -26,7 +26,7 @@ export function BossPanel({ level, angry, greeted, argued, close }: {
 }) {
   const [way, setWay] = useState<"greet" | "argue" | null>(null);
   const [mood] = useState({ level, angry });
-  const hello = mood.angry ? APOLOGY.text : helloOf(mood.level, true);
+  const hello = mood.angry ? APOLOGY.text : helloOf(mood.level, { rough: true });
 
   if (way === "greet") {
     const talk = mood.angry ? [APOLOGY, ...polite.slice(1)] : mood.level >= 2 ? casual : polite;

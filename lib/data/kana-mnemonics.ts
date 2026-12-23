@@ -120,7 +120,7 @@ export const kanaMnemonicMap: Record<string, KanaExampleItem> = {
     meaning: "Caterpillar",
     emoji: "🐛",
     mnemonic: "け looks like a beer keg tap pouring into a glass: KE!",
-    secondaryWord: { word: "ねこ", kanji: "猫", wordRomaji: "neko", meaning: "Cat", emoji: "🐱" },
+    secondaryWord: { word: "いけ", kanji: "池", wordRomaji: "ike", meaning: "Pond", emoji: "🦆" },
   },
   こ: {
     character: "こ",
@@ -571,11 +571,11 @@ export const kanaMnemonicMap: Record<string, KanaExampleItem> = {
   べ: { character: "べ", romaji: "be", word: "べんきょう", kanji: "勉強", wordRomaji: "benkyou", meaning: "Study", emoji: "📚", mnemonic: "へ with tenten: BE as in べんきょう (study)." },
   ぼ: { character: "ぼ", romaji: "bo", word: "ぼうし", kanji: "帽子", wordRomaji: "boushi", meaning: "Hat / Cap", emoji: "🧢", mnemonic: "ほ with tenten: BO as in ぼうし (hat)." },
 
-  ぱ: { character: "ぱ", romaji: "pa", word: "パン", kanji: "Bread", wordRomaji: "pan", meaning: "Bread", emoji: "🍞", mnemonic: "は with circle (maru): PA." },
-  ぴ: { character: "ぴ", romaji: "pi", word: "ぴかぴか", kanji: "閃く", wordRomaji: "pikapika", meaning: "Sparkling / Shiny", emoji: "✨", mnemonic: "ひ with maru: PI as in ぴかぴか (sparkling)." },
+  ぱ: { character: "ぱ", romaji: "pa", word: "はっぱ", kanji: "葉っぱ", wordRomaji: "happa", meaning: "Leaf", emoji: "🍃", mnemonic: "は with circle (maru): PA as in はっぱ (leaf)." },
+  ぴ: { character: "ぴ", romaji: "pi", word: "ぴかぴか", wordRomaji: "pikapika", meaning: "Sparkling / Shiny", emoji: "✨", mnemonic: "ひ with maru: PI as in ぴかぴか (sparkling)." },
   ぷ: { character: "ぷ", romaji: "pu", word: "ぷりん", kanji: "プリン", wordRomaji: "purin", meaning: "Pudding / Custard", emoji: "🍮", mnemonic: "ふ with maru: PU as in ぷりん (pudding)." },
   ぺ: { character: "ぺ", romaji: "pe", word: "ぺん", kanji: "ペン", wordRomaji: "pen", meaning: "Pen", emoji: "🖊️", mnemonic: "へ with maru: PE as in ペン (pen)." },
-  ぽ: { character: "ぽ", romaji: "po", word: "ポスト", kanji: "郵便箱", wordRomaji: "posuto", meaning: "Mailbox / Post", emoji: "📮", mnemonic: "ほ with maru: PO as in ポスト (postbox)." },
+  ぽ: { character: "ぽ", romaji: "po", word: "さんぽ", kanji: "散歩", wordRomaji: "sanpo", meaning: "Walk / Stroll", emoji: "🚶", mnemonic: "ほ with maru: PO as in さんぽ (a walk)." },
 
   // ─── Combination Hiragana (拗音 - Youon) ──────────────────────────────────
   きゃ: { character: "きゃ", romaji: "kya", word: "きゃく", kanji: "客", wordRomaji: "kyaku", meaning: "Guest / Customer", emoji: "👥", mnemonic: "き + small ゃ = KYA as in きゃく (guest 👥) or キャベツ (cabbage 🥬)." },
@@ -592,10 +592,10 @@ export const kanaMnemonicMap: Record<string, KanaExampleItem> = {
 
   にゃ: { character: "にゃ", romaji: "nya", word: "にゃんこ", kanji: "猫", wordRomaji: "nyanko", meaning: "Kitty Cat", emoji: "🐱", mnemonic: "に + small ゃ = NYA as in にゃんこ (kitty meow 🐱)." },
   にゅ: { character: "にゅ", romaji: "nyu", word: "ぎゅうにゅう", kanji: "牛乳", wordRomaji: "gyuunyuu", meaning: "Milk (contains にゅ)", emoji: "🥛", mnemonic: "に + small ゅ = NYU as in ぎゅうにゅう (milk 🥛) and にゅうがく (school entrance 🎒)." },
-  にょ: { character: "にょ", romaji: "nyo", word: "にょろにょろ", kanji: "如露如露", wordRomaji: "nyoronyoro", meaning: "Slithering / Wiggling", emoji: "🐍", mnemonic: "に + small ょ = NYO as in にょろにょろ (wiggling snake 🐍)." },
+  にょ: { character: "にょ", romaji: "nyo", word: "にょろにょろ", wordRomaji: "nyoronyoro", meaning: "Slithering / Wiggling", emoji: "🐍", mnemonic: "に + small ょ = NYO as in にょろにょろ (wiggling snake 🐍)." },
 
   ひゃ: { character: "ひゃ", romaji: "hya", word: "ひゃく", kanji: "百", wordRomaji: "hyaku", meaning: "One Hundred (100)", emoji: "💯", mnemonic: "ひ + small ゃ = HYA as in ひゃく (100 💯)." },
-  ひゅ: { character: "ひゅ", romaji: "hyu", word: "ひゅうひゅう", kanji: "ピューピュー", wordRomaji: "hyuuhyuu", meaning: "Whistling wind sound", emoji: "💨", mnemonic: "ひ + small ゅ = HYU as in whistling wind 💨." },
+  ひゅ: { character: "ひゅ", romaji: "hyu", word: "ひゅうひゅう", wordRomaji: "hyuuhyuu", meaning: "Whistling wind sound", emoji: "💨", mnemonic: "ひ + small ゅ = HYU as in whistling wind 💨." },
   ひょ: { character: "ひょ", romaji: "hyo", word: "ひょう", kanji: "豹", wordRomaji: "hyou", meaning: "Leopard / Hail", emoji: "🐆", mnemonic: "ひ + small ょ = HYO as in ひょう (leopard 🐆) and ひょうざん (iceberg 🧊)." },
 
   みゃ: { character: "みゃ", romaji: "mya", word: "みゃく", kanji: "脈", wordRomaji: "myaku", meaning: "Pulse / Heartbeat", emoji: "💓", mnemonic: "み + small ゃ = MYA as in みゃく (pulse 💓)." },
@@ -619,8 +619,8 @@ export const kanaMnemonicMap: Record<string, KanaExampleItem> = {
   びょ: { character: "びょ", romaji: "byo", word: "びょういん", kanji: "病院", wordRomaji: "byouin", meaning: "Hospital", emoji: "🏥", mnemonic: "び + small ょ = BYO as in びょういん (hospital 🏥) and びょうき (illness 🤒)." },
 
   ぴゃ: { character: "ぴゃ", romaji: "pya", word: "ろっぴゃく", kanji: "六百", wordRomaji: "roppyaku", meaning: "Six Hundred (600)", emoji: "💯", mnemonic: "ぴ + small ゃ = PYA as in ろっぴゃく (600 💯)." },
-  ぴゅ: { character: "ぴゅ", romaji: "pyu", word: "ピューマ", kanji: "Puma", wordRomaji: "pyuuma", meaning: "Puma / Cougar", emoji: "🐆", mnemonic: "ぴ + small ゅ = PYU as in ピューレ (purée 🍲) and ピューマ (puma 🐆)." },
-  ぴょ: { character: "ぴょ", romaji: "pyo", word: "ぴょんぴょん", kanji: "跳ねる", wordRomaji: "pyonpyon", meaning: "Bouncing / Hopping", emoji: "🐇", mnemonic: "ぴ + small ょ = PYO as in ぴょんぴょん (rabbit hopping 🐇)." },
+  ぴゅ: { character: "ぴゅ", romaji: "pyu", word: "ぴゅうぴゅう", wordRomaji: "pyuupyuu", meaning: "Whistling wind sound", emoji: "💨", mnemonic: "ぴ + small ゅ = PYU as in ぴゅうぴゅう (whistling wind 💨)." },
+  ぴょ: { character: "ぴょ", romaji: "pyo", word: "ぴょんぴょん", wordRomaji: "pyonpyon", meaning: "Bouncing / Hopping", emoji: "🐇", mnemonic: "ぴ + small ょ = PYO as in ぴょんぴょん (rabbit hopping 🐇)." },
 
   // ─── Basic Katakana ───────────────────────────────────────────────────────
   ア: { character: "ア", romaji: "a", word: "アイス", kanji: "Ice Cream", wordRomaji: "aisu", meaning: "Ice Cream", emoji: "🍨", mnemonic: "ア looks like an Axe: AH!" },
@@ -693,7 +693,7 @@ export const kanaMnemonicMap: Record<string, KanaExampleItem> = {
   ゾ: { character: "ゾ", romaji: "zo", word: "ゾーン", kanji: "Zone", wordRomaji: "zoon", meaning: "Zone / Area", emoji: "🚧", mnemonic: "ソ with tenten: ZO." },
 
   ダ: { character: "ダ", romaji: "da", word: "ダンス", kanji: "Dance", wordRomaji: "dansu", meaning: "Dance", emoji: "💃", mnemonic: "タ with tenten: DA as in ダンス (dance)." },
-  ヂ: { character: "ヂ", romaji: "ji", word: "ラジオヂャック", kanji: "Radio jack", wordRomaji: "rajiojakku", meaning: "Radio Jack", emoji: "📻", mnemonic: "チ with tenten: DJI (pronounced ji)." },
+  ヂ: { character: "ヂ", romaji: "ji", word: "チヂミ", kanji: "Korean pancake", wordRomaji: "chijimi", meaning: "Korean pancake", emoji: "🥞", mnemonic: "チ with tenten: DJI (pronounced ji)." },
   ヅ: { character: "ヅ", romaji: "zu", word: "アイヅチ", kanji: "相槌", wordRomaji: "aizuchi", meaning: "Agreement response", emoji: "🗣️", mnemonic: "ツ with tenten: DZU (pronounced zu)." },
   デ: { character: "デ", romaji: "de", word: "デザート", kanji: "Dessert", wordRomaji: "dezaato", meaning: "Dessert", emoji: "🍰", mnemonic: "テ with tenten: DE as in デザート (dessert) and デスク (desk 🖥️)." },
   ド: { character: "ド", romaji: "do", word: "ドア", kanji: "Door", wordRomaji: "doa", meaning: "Door", emoji: "🚪", mnemonic: "ト with tenten: DO as in ドア (door) and ドーナツ (donut 🍩)." },
@@ -712,8 +712,8 @@ export const kanaMnemonicMap: Record<string, KanaExampleItem> = {
 
   // ─── Combination Katakana (拗音) ───────────────────────────────────────────
   キャ: { character: "キャ", romaji: "kya", word: "キャンプ", kanji: "Camp", wordRomaji: "kyanpu", meaning: "Camp / Camping", emoji: "⛺", mnemonic: "キ + small ャ = KYA as in キャンプ (camp ⛺) and キャベツ (cabbage 🥬)." },
-  キュ: { character: "キュ", romaji: "kyu", word: "キューイ", kanji: "Kiwi Fruit", wordRomaji: "kyuui", meaning: "Kiwi Fruit", emoji: "🥝", mnemonic: "キ + small ュ = KYU as in キューイ (kiwi 🥝) and キュート (cute ✨)." },
-  キョ: { character: "キョ", romaji: "kyo", word: "キロ", kanji: "Kilogram / Kilometer", wordRomaji: "kiro", meaning: "Kilo", emoji: "⚖️", mnemonic: "キ + small ョ = KYO." },
+  キュ: { character: "キュ", romaji: "kyu", word: "キューブ", kanji: "Cube", wordRomaji: "kyuubu", meaning: "Cube", emoji: "🧊", mnemonic: "キ + small ュ = KYU as in キューブ (cube 🧊) and キュート (cute ✨)." },
+  キョ: { character: "キョ", romaji: "kyo", word: "キョロキョロ", wordRomaji: "kyorokyoro", meaning: "Looking around", emoji: "👀", mnemonic: "キ + small ョ = KYO as in キョロキョロ (looking around 👀)." },
 
   シャ: { character: "シャ", romaji: "sha", word: "シャツ", kanji: "Shirt", wordRomaji: "shatsu", meaning: "Shirt", emoji: "👕", mnemonic: "シ + small ャ = SHA as in シャツ (shirt 👕) and シャワー (shower 🚿)." },
   シュ: { character: "シュ", romaji: "shu", word: "シュークリーム", kanji: "Cream Puff", wordRomaji: "shuukuriimu", meaning: "Cream Puff", emoji: "🧁", mnemonic: "シ + small ュ = SHU as in シュークリーム (cream puff 🧁)." },

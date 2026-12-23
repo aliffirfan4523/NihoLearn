@@ -46,7 +46,7 @@ export const talks: Talk[] = [
     lines: [
       line("Yuki", "ただいま。", "ただいま。", "I'm home."),
       line("Aki", "おかえり。今日、どうだった？", "おかえり。きょう、どうだった？", "Welcome back. How was today?"),
-      line("Yuki", "忙しかった。昼ごはん、食べなかったよ。", "いそがしかった。ひるごはん、たべなかったよ。", "Busy. I didn't have lunch."),
+      line("Yuki", "忙しかった。昼ごはん、食べられなかったよ。", "いそがしかった。ひるごはん、たべられなかったよ。", "Busy. I couldn't have lunch."),
       line("Aki", "大丈夫？晩ごはん、もう作ったよ。", "だいじょうぶ？ばんごはん、もう つくったよ。", "Are you OK? I've already made dinner."),
       line("Yuki", "ありがとう。先にお風呂に入るね。", "ありがとう。さきに おふろに はいるね。", "Thanks. I'll have a bath first."),
       line("Aki", "うん。明日も早い？", "うん。あしたも はやい？", "OK. Is it an early start tomorrow too?"),

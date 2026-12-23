@@ -267,7 +267,7 @@ export const STAGES: Stage[] = [
     title: "Tell a story",
     character: "話",
     goal: "Say what happened, and why.",
-    words: words("でも/でも それから/それから そして/そうして しかし/しかし 去年/きょねん 今年/ことし 来年/らいねん 春/はる 夏/なつ 財布/さいふ 無くす/なくす 困る/こまる 警官/けいかん 交番/こうばん 死ぬ/しぬ 生まれる/うまれる 町/まち 鳥/とり"),
+    words: words("でも/でも それから/それから そして/そして しかし/しかし 去年/きょねん 今年/ことし 来年/らいねん 春/はる 夏/なつ 財布/さいふ 無くす/なくす 困る/こまる 警官/けいかん 交番/こうばん 死ぬ/しぬ 生まれる/うまれる 町/まち 鳥/とり"),
     patterns: ["n5_g014", "talk_kara", "talk_shi", "talk_toka", "talk_bakka", "talk_ndakedo", "talk_flip"],
     talk: "path_story",
     story: "story_wrong_train",
