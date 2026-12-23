@@ -59,6 +59,11 @@ if (typeof window !== "undefined") {
   window.addEventListener("keydown", flushGestureRetry, opts);
 }
 
+/** Whether someone is being heard just now. */
+export function voicePlaying(): boolean {
+  return Boolean(activeUtterance) || Boolean(activeAudioElement && !activeAudioElement.paused && !activeAudioElement.ended);
+}
+
 /** Stops whatever is playing. Its onEnd callback will not run. */
 export function stopJapaneseAudio(): void {
   gestureRetry = null;
