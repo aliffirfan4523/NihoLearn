@@ -142,11 +142,15 @@ test("the old reading page leads to stories, and unknown stories are not found",
   expect((await page.goto("/stories/nope"))?.status()).toBe(404);
 });
 
-test("nothing scrolls sideways", async ({ page }) => {
-  for (const path of ["/stories", ...stories.map(({ id }) => `/stories/${id}`)]) {
-    await page.goto(path);
-    expect(
-      await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
-    ).toBeLessThanOrEqual(0);
+test("nothing scrolls sideways, even on a narrow phone", async ({ page }) => {
+  test.slow();
+  const { width, height } = page.viewportSize()!;
+  for (const wide of width < 768 ? [360, width] : [width]) {
+    await page.setViewportSize({ width: wide, height });
+    for (const path of ["/stories", ...stories.map(({ id }) => `/stories/${id}`)]) {
+      await page.goto(path);
+      // Not innerWidth: a phone zooms out to fit a page that is too wide, and innerWidth grows with it.
+      expect(await page.evaluate(() => document.documentElement.scrollWidth), `${path} at ${wide}`).toBeLessThanOrEqual(wide);
+    }
   }
 });
