@@ -8,7 +8,7 @@ export function formatLevel(slug: string) {
   return slug.toUpperCase();
 }
 
-export type NavName = "Today" | "Learn" | "Stories" | "Practice" | "Street" | "Progress" | "Settings";
+export type NavName = "Today" | "Learn" | "Stories" | "Practice" | "Street" | "Profile" | "Progress" | "Settings";
 
 export interface NavItem {
   label: NavName;
@@ -26,6 +26,7 @@ export const mainNav: NavItem[] = [
 ];
 
 export const secondaryNav: NavItem[] = [
+  { label: "Profile", href: "/profile", match: ["/profile"] },
   { label: "Progress", href: "/progress", match: ["/progress"] },
   { label: "Settings", href: "/settings", match: ["/settings", "/sources"] },
 ];

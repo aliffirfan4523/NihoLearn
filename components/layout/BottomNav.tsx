@@ -3,7 +3,7 @@ import { NavIcon } from "@/components/layout/NavIcon";
 import { mainNav, type NavName } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
-/** The five-item bar on phones. Progress and Settings are linked from page headings instead. */
+/** The five-item bar on phones. The rest is reached through the profile, from the picture on Today. */
 export function BottomNav({ active }: { active?: NavName }) {
   return (
     <nav

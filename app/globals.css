@@ -48,6 +48,7 @@
   --scene-road: #C9B2A4; --scene-stones: #E4D5CA; --scene-kerb: #7A4B3A;
   --ground-1: #C6B0F8; --ground-2: #FFB48F; --ground-3: #3A2A78;
   --road: #FFF3DC; --road-dot: #E6CDB4;
+  --shade-1: #B79CF2; --shade-2: #8D70D6; --shade-3: #5B3FA0;  /* fewer to more, on a sheet */
 }
 
 .dark {
@@ -81,6 +82,7 @@
   --scene-road: #4A3A7E; --scene-stones: #6A55B4; --scene-kerb: #150C33;
   --ground-1: #2A1D5C; --ground-2: #4A2350; --ground-3: #150C33;
   --road: #6A55B4; --road-dot: #8D78D8;
+  --shade-1: #8069CC; --shade-2: #AF9BEE; --shade-3: #E0D2FF;
 }
 
 @theme inline {
@@ -110,6 +112,9 @@
   --color-gold: var(--gold);
   --color-pink: var(--pink);
   --color-edge: var(--edge);
+  --color-shade-1: var(--shade-1);
+  --color-shade-2: var(--shade-2);
+  --color-shade-3: var(--shade-3);
   --font-sign: "Dela Gothic One", "Zen Kaku Latin", "Zen Kaku Gothic New", sans-serif;
   --font-sans: "Zen Kaku Latin", "Zen Kaku Gothic New", "Hiragino Sans", "Noto Sans JP", Meiryo, system-ui, sans-serif;
   --font-kana: "Klee One", "Zen Kaku Gothic New", cursive;

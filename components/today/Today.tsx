@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { NothingDue } from "@/components/lesson/NothingDue";
+import { Avatar } from "@/components/profile/Avatar";
 import { BigTama } from "@/components/street/BigTama";
 import { MovementNote } from "@/components/street/MovementNote";
 import { ShopDrawing } from "@/components/street/ShopDrawing";
@@ -10,6 +11,7 @@ import { Button } from "@/components/ui/Button";
 import { KanaSquare } from "@/components/ui/KanaSquare";
 import { RedCircle } from "@/components/ui/Marks";
 import type { AuthedUser } from "@/lib/auth";
+import { readPicture } from "@/lib/profile/pictures";
 import { buildStreet, type StreetProgress } from "@/lib/street/progress";
 import { lessonTitle, longDate, missReason, plural, restDay, weekday } from "@/lib/reviews/copy";
 import type { Stage } from "@/lib/path/stages";
@@ -29,10 +31,15 @@ export async function Today({ user }: { user: AuthedUser }) {
   return (
     <div className="flex flex-col gap-10">
       <SyncAnswers userId={user.id} />
-      <div>
+      <div className="relative">
+        {/* The bar on phones has no room for it. */}
+        <Link href="/profile" className="absolute -top-3 right-0 z-10 lg:hidden">
+          <span className="sr-only">Your profile</span>
+          <Avatar picture={readPicture(user.avatarUrl)} className="w-12" />
+        </Link>
         <Link href="/street" className="bleed -mt-6 block border-b-[3px] border-edge lg:-mt-11">
           <span className="sr-only">Open your street. </span>
-          <span className="block sm:hidden"><TownScene shops={around(street, 4)} width={118} /></span>
+          <span className="block sm:hidden"><TownScene shops={around(street, 4)} width={118} corner={false} /></span>
           <span className="hidden sm:block"><TownScene shops={street.shops.slice(0, 8)} width={300} /></span>
         </Link>
         {hasLesson ? (
