@@ -1,13 +1,11 @@
-// The theme song on the street (scripts/music/theme.py makes it). It plays quietly, gets much quieter while anyone
-// speaks, and is silent while the microphone listens or the page is out of sight.
+// The theme song on the street, mixed by Aliff. It plays quietly, gets much quieter while anyone speaks, and is
+// silent while the microphone listens or the page is out of sight.
 import { voicePlaying } from "@/lib/audio";
 
+/** It fades out at the end, so it can simply start again. Browsers keep it for a while: a new mix needs a new name. */
 const FILE = "/music/theme.mp3";
-/** The file repeats a second of the song on each side, so the loop never touches what an mp3 adds at its ends. */
-const LOOP_FROM = 1;
-const LOOP_LENGTH = (24 * 4 * 60) / 72;
-const LOUD = 0.3;
-const UNDER_VOICE = 0.06;
+const LOUD = 0.21;
+const UNDER_VOICE = 0.045;
 
 let holds = 0;
 
@@ -28,6 +26,12 @@ export function startTheme(): () => void {
   const volume = context.createGain();
   volume.gain.value = 0;
   volume.connect(context.destination);
+  // Played as it arrives, not unpacked into memory first: the song is long. The gain node, unlike the element's own
+  // volume, also works on iPhones.
+  const song = new Audio();
+  song.loop = true;
+  song.preload = "none";
+  context.createMediaElementSource(song).connect(volume);
   let stopped = false;
   let target = -1;
 
@@ -41,39 +45,36 @@ export function startTheme(): () => void {
     target = next;
   };
   const wake = () => {
-    if (!stopped && !document.hidden && context.state !== "running") void context.resume().catch(() => {});
+    if (stopped || document.hidden) return;
+    if (context.state !== "running") void context.resume().catch(() => {});
+    // Refused until there has been a tap or a key, and then the next one tries again.
+    if (song.src && song.paused) void song.play().catch(() => {});
   };
   const sight = () => {
-    if (document.hidden) void context.suspend().catch(() => {});
-    else wake();
+    if (!document.hidden) return wake();
+    song.pause();
+    void context.suspend().catch(() => {});
+  };
+  // The page comes first.
+  const load = () => {
+    song.src = FILE;
+    wake();
   };
   const gestures = ["pointerup", "keydown"] as const;
   for (const gesture of gestures) window.addEventListener(gesture, wake, { capture: true });
   document.addEventListener("visibilitychange", sight);
   const watch = setInterval(follow, 150);
-  wake();
-
-  fetch(FILE)
-    .then((response) => (response.ok ? response.arrayBuffer() : Promise.reject(response.status)))
-    .then((bytes) => context.decodeAudioData(bytes))
-    .then((buffer) => {
-      if (stopped) return;
-      const source = context.createBufferSource();
-      source.buffer = buffer;
-      source.loop = true;
-      source.loopStart = LOOP_FROM;
-      source.loopEnd = LOOP_FROM + LOOP_LENGTH;
-      source.connect(volume);
-      source.start(0, LOOP_FROM);
-    })
-    // No music is not worth a message.
-    .catch(() => {});
+  if (document.readyState === "complete") load();
+  else window.addEventListener("load", load, { once: true });
 
   return () => {
     stopped = true;
     clearInterval(watch);
     for (const gesture of gestures) window.removeEventListener(gesture, wake, { capture: true });
+    window.removeEventListener("load", load);
     document.removeEventListener("visibilitychange", sight);
+    song.pause();
+    song.removeAttribute("src");
     void context.close().catch(() => {});
   };
 }

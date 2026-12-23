@@ -413,6 +413,8 @@ export function Stage({ address, resume, ground, view, tallView, depth, startX, 
         <div data-controls className="pointer-events-none absolute inset-x-5 bottom-4 flex items-end justify-between">
           <Joystick press={press} isSideways={isSideways} />
           <div className="pointer-events-auto flex items-end gap-4">
+            {/* Down here on a phone: the top corner has no room left beside the talk buttons. */}
+            <MusicSwitch />
             <button
               type="button"
               disabled={!near}
@@ -438,7 +440,7 @@ export function Stage({ address, resume, ground, view, tallView, depth, startX, 
         <div className="flex flex-col items-end gap-2">
           <MiniMap area={area} houses={houses} inside={inside} tama={mapTama} goal={goal} walkTo={walkTo} />
           <div className="flex items-start gap-3">
-            <MusicSwitch />
+            {!play && <MusicSwitch />}
             {purse}
           </div>
         </div>
