@@ -97,6 +97,12 @@ class Program:
                 raise RuntimeError(answer)
 
 
+def inside(line: str, heard: str) -> bool:
+    """Whether the line is somewhere in what was heard, but for a sound or so."""
+    spots = range(max(1, len(heard) - len(line) + 1))
+    return bool(line) and (line in heard or max(difflib.SequenceMatcher(None, heard[at : at + len(line)], line, autojunk=False).ratio() for at in spots) >= GOOD)
+
+
 class Ear:
     """Writes down what it hears, and says how close that is to the line."""
 
@@ -112,13 +118,23 @@ class Ear:
         read = "".join(word.reading_form() if word.part_of_speech()[0] != "補助記号" else "" for word in self.words.tokenize(text))
         return re.sub(r"[^ァ-ヴ]", "", read.translate(str.maketrans("ヲヅヂハヘ", "オズジワエ")))
 
-    def hears(self, sound: np.ndarray, say: str, reading: str) -> tuple[float, str]:
+    def write_down(self, sounds: list[np.ndarray]) -> str:
         # Very short clips are only understood with some silence around them.
         quiet = np.zeros(RATE // 2, np.float32)
-        padded = np.concatenate([quiet, sound, quiet, quiet])
+        padded = np.concatenate([quiet] + [piece for sound in sounds for piece in (sound, quiet, quiet)])
         padded = padded[: len(padded) // 3 * 3].reshape(-1, 3).mean(axis=1)
         parts, _ = self.model.transcribe(padded, language="ja", beam_size=1, condition_on_previous_text=False, without_timestamps=True)
-        heard = "".join(part.text for part in parts)
+        return "".join(part.text for part in parts)
+
+    def hears_all(self, sounds: list[np.ndarray], lines: list[dict]) -> list[bool]:
+        """Which of these lines are surely right, listening only once. One time takes as long as one line alone."""
+        heard = self.write_down(sounds)
+        numbers = set(re.findall(r"\d+", heard.replace(",", "")))
+        kana = self.kana(heard)
+        return [str(price_in(line["say"])) in numbers if price_in(line["say"]) else any(inside(self.kana(text), kana) for text in (line["say"], script(line["say"]), line["reading"])) for line in lines]
+
+    def hears(self, sound: np.ndarray, say: str, reading: str) -> tuple[float, str]:
+        heard = self.write_down([sound])
         price = price_in(say)
         if price:
             number = re.search(r"\d+", heard.replace(",", ""))
@@ -159,11 +175,26 @@ def main() -> None:
         if not part:
             continue
         program = Program(model, sorted({who for who, _ in part}))
-        for at, (who, line) in enumerate(part):
+        def record(who: str, line: dict, seed: int) -> np.ndarray:
             before, after = ("[polite, friendly]", "") if prices else mood(who, line["say"], people[who]["mood"])
+            return program.say(before + script(line["say"]) + after, who, seed=seed, **({} if prices else {"steps": 24}))
+
+        unsure = []
+        for at in range(0, len(part), 7):
+            group = part[at : at + 7]
+            sounds = [record(who, line, 1) for who, line in group]
+            for (who, line), sound, sure in zip(group, sounds, ear.hears_all(sounds, [line for _, line in group])):
+                if sure:
+                    write(sound, PUBLIC / line["file"].lstrip("/"))
+                else:
+                    unsure.append((who, line, sound))
+            if at % 70 == 0:
+                print(model, at, "of", len(part), "unsure", len(unsure), flush=True)
+        for who, line, sound in unsure:
             best = (-1.0, "", None)
-            for seed in range(TRIES):
-                sound = program.say(before + script(line["say"]) + after, who, seed=seed + 1)
+            for seed in range(1, TRIES + 1):
+                if seed > 1:
+                    sound = record(who, line, seed)
                 close, heard = ear.hears(sound, line["say"], line["reading"])
                 if close > best[0]:
                     best = (close, heard, sound)
@@ -173,8 +204,6 @@ def main() -> None:
             if best[0] < GOOD:
                 doubtful.append(f"{who}\t{line['say']}\t{best[1]}\t{best[0]:.2f}\t{line['file']}")
                 print("?", doubtful[-1], flush=True)
-            if at % 100 == 0:
-                print(model, at, "of", len(part), flush=True)
         program.process.kill()
     print("heard differently:", *doubtful or ["none"], sep="\n")
     left = [str(file) for file in (PUBLIC / "voices" / "people").rglob("*.mp3") if "/" + str(file.relative_to(PUBLIC)) not in wanted]
