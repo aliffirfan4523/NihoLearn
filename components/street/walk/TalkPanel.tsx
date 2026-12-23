@@ -5,6 +5,7 @@ import { logPractice } from "@/components/practice/log-practice";
 import { Verdict } from "@/components/street/TamaAsks";
 import { Conversation } from "@/components/street/walk/Conversation";
 import { GameResult } from "@/components/street/walk/GamePanel";
+import { SpeakReply } from "@/components/street/walk/SpeakReply";
 import { Button } from "@/components/ui/Button";
 import { SoundButton } from "@/components/ui/SoundButton";
 import { playJapaneseAudio } from "@/lib/audio";
@@ -113,11 +114,13 @@ export function TalkTurn({ now, said, reply, next, goOn, rightText, wrongText }:
     );
   }
   return (
+    <SpeakReply replies={now.choices.map((choice) => ({ japanese: choice.japanese, fits: !now.right || choice === now.right }))} pick={(i) => reply(now.choices[i])}>
     <ul aria-label="Your reply" className={cn("walk-replies grid gap-2.5", now.choices.length === 2 ? "@[560px]:grid-cols-2" : "@[560px]:grid-cols-3", now.choices.some(({ japanese }) => japanese.length > 9) && "walk-long")}>
       {now.choices.map((choice) => (
         <li key={choice.japanese}><button type="button" onClick={() => reply(choice)} className="px-key h-full min-h-12 w-full bg-sheet px-3 pt-1 pb-2.5 text-left"><Line said={choice} /></button></li>
       ))}
     </ul>
+    </SpeakReply>
   );
 }
 
