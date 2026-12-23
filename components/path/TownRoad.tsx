@@ -3,6 +3,7 @@ import { Ja } from "@/components/path/Ja";
 import { BigTama } from "@/components/street/BigTama";
 import { ShopDrawing } from "@/components/street/ShopDrawing";
 import { Pixels } from "@/components/street/Pixels";
+import { AheadLink } from "@/components/ui/AheadLink";
 import { RedCircle } from "@/components/ui/Marks";
 import type { StageProgress } from "@/lib/path/progress";
 import { PARTS } from "@/lib/path/stages";
@@ -56,6 +57,7 @@ function Stop({ progress: { stage, state, lessons }, left, first, last, end, par
   const now = state === "current";
   const done = lessons.filter((l) => l.done).length;
   const side = left ? "left-[24%]" : "left-[76%]";
+  const StageLink = now ? AheadLink : Link;
   return (
     <li className={cn("relative", now ? "min-h-[250px]" : "min-h-[164px]")}>
       {/* The road: into this stage from above, out at the bottom, then across. */}
@@ -70,7 +72,7 @@ function Stop({ progress: { stage, state, lessons }, left, first, last, end, par
 
       {/* The box keeps it on the road: a key moves itself when it hops or is pressed. */}
       <div className={cn("absolute z-[4] -translate-x-1/2", side, now ? "top-3" : "top-5")}>
-      <Link
+      <StageLink
         href={`/path/${stage.number}`}
         aria-label={`Stage ${stage.number}: ${stage.title}${state === "done" ? ", done" : now ? ", you are here" : ""}`}
         className={cn(
@@ -81,7 +83,7 @@ function Stop({ progress: { stage, state, lessons }, left, first, last, end, par
       >
         <span lang="ja" aria-hidden>{stage.character}</span>
         {state === "done" && <span className="px absolute -right-3 -bottom-2 bg-white p-0.5"><RedCircle label="" /></span>}
-      </Link>
+      </StageLink>
       </div>
 
       <div className={cn("absolute z-[3] w-[52%]", now ? "top-3" : "top-5", left ? "left-[42%]" : "right-[42%] flex justify-end")}>

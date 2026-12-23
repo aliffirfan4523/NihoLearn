@@ -2,7 +2,7 @@
 
 import "@/components/street/street.css";
 import "@/components/street/walk/walk.css";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { BagPanel, PurseButton } from "@/components/street/walk/Bag";
 import { BossPanel } from "@/components/street/walk/BossPanel";
@@ -28,6 +28,7 @@ import { TalkPanel } from "@/components/street/walk/TalkPanel";
 import { TrainPanel } from "@/components/street/walk/TrainPanel";
 import { makeTownStore, useTown } from "@/components/street/walk/town-store";
 import { LESSONS, saveTutorial, Tutorial, useTutorialDone, type Lesson } from "@/components/street/walk/Tutorial";
+import { useOpenPage } from "@/components/ui/AheadLink";
 import { playJapaneseAudio } from "@/lib/audio";
 import { yen } from "@/lib/practice/till";
 import type { GoodId } from "@/lib/street/goods";
@@ -67,7 +68,7 @@ export function Walk({ houses, start, title, sky, distances, worlds, lists, owne
   /** The town save as the account has it. */
   account: TownSave | null;
 }) {
-  const router = useRouter();
+  const openPage = useOpenPage();
   const params = useSearchParams();
   const house = houses.find((h) => h.id === params.get("house")) ?? null;
   const shop = house ? null : placeOf(params.get("place"));
@@ -204,7 +205,7 @@ export function Walk({ houses, start, title, sky, distances, worlds, lists, owne
       go(spot.go);
     }
     else if (spot.say) playJapaneseAudio(spot.say, { speaker: spot.speaker });
-    else if (spot.href) router.push(spot.href);
+    else if (spot.href) openPage(spot.href);
   };
 
   // Everyone asks for something from their own street. From anywhere else the job leads back to the train.
@@ -247,7 +248,7 @@ export function Walk({ houses, start, title, sky, distances, worlds, lists, owne
               return [next, { yen: next.money - now.money, points: 0 }];
             })}
             carry={pickUp}
-            learn={(letter) => router.push(houses.find((h) => h.id === teacherOf(letter))!.lessonHref)}
+            learn={(letter) => openPage(houses.find((h) => h.id === teacherOf(letter))!.lessonHref)}
             close={close}
           />
         );

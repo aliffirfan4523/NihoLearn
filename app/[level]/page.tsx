@@ -54,8 +54,8 @@ export default async function LevelPage({ params }: Props) {
         known={kanji.length - kanjiLeft.length}
         total={kanji.length}
       >
-        {kanjiLeft[0] && <Button variant="second" href={`/${slug}/kanji/${kanjiLeft[0]}`}><span>Learn <span lang="ja">{kanjiLeft[0]}</span></span></Button>}
-        <Button variant="quiet" href={`/${slug}/kanji`}>All {label} kanji</Button>
+        {kanjiLeft[0] && <Button ahead variant="second" href={`/${slug}/kanji/${kanjiLeft[0]}`}><span>Learn <span lang="ja">{kanjiLeft[0]}</span></span></Button>}
+        <Button ahead variant="quiet" href={`/${slug}/kanji`}>All {label} kanji</Button>
         <Button variant="quiet" href={`/practice/kanji-quiz?level=${slug}`}>Quiz</Button>
       </Section>
       <Section
@@ -65,7 +65,7 @@ export default async function LevelPage({ params }: Props) {
         known={words.length - wordsLeft.length}
         total={words.length}
       >
-        <Button variant="second" href={`/${slug}/vocabulary`}>See {label} words</Button>
+        <Button ahead variant="second" href={`/${slug}/vocabulary`}>See {label} words</Button>
         <Button variant="quiet" href={`/practice/vocabulary?level=${slug}`}>Practise {label} words</Button>
       </Section>
       {grammar.length > 0 ? (
@@ -76,7 +76,7 @@ export default async function LevelPage({ params }: Props) {
           known={grammar.length - grammarLeft.length}
           total={grammar.length}
         >
-          <Button variant="second" href={`/${slug}/grammar${grammarLeft[0] ? `#${grammarLeft[0].id}` : ""}`}>
+          <Button ahead variant="second" href={`/${slug}/grammar${grammarLeft[0] ? `#${grammarLeft[0].id}` : ""}`}>
             Read {grammarLeft[0] ? "the next point" : "the points again"}
           </Button>
         </Section>
