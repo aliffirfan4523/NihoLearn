@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { Job } from "@/components/street/walk/jobs";
+import { Unseen, useUnseen } from "@/components/street/walk/listening";
 import { SoundButton } from "@/components/ui/SoundButton";
 import { askFor, findThing, PEOPLE } from "@/lib/street/people";
 
@@ -10,11 +11,13 @@ export function JobTag({ job, friend, stop }: { job: Job; /** Asks casually. */ 
   const [hint, setHint] = useState(false);
   const { thing, place } = findThing(job.word)!;
   const person = PEOPLE.find((p) => p.id === job.who)!;
+  const { hidden, show, noSound } = useUnseen(false);
+  const said = askFor(thing, friend).spoken;
   return (
     <section data-job aria-label="Your job" className="walk-job px absolute top-3 left-3 flex flex-col bg-sheet px-3 pt-2 pb-2.5 select-text lg:top-5 lg:left-5">
       <div className="flex items-center gap-2.5">
-        <SoundButton small speaker={job.who} text={askFor(thing, friend).spoken} label={`Hear ${person.name} again`} />
-        <p lang="ja" className="font-kana text-[26px] leading-none font-semibold">{job.word}</p>
+        <SoundButton small speaker={job.who} text={said} label={`Hear ${person.name} again`} />
+        {hidden ? <Unseen who={job.who} text={said} show={show} noSound={noSound} /> : <p lang="ja" className="font-kana text-[26px] leading-none font-semibold">{job.word}</p>}
       </div>
       <div>
         <p role="status" className="text-[15px] leading-snug font-bold">
