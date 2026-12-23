@@ -40,6 +40,8 @@ export type AuthedUser = {
   dailyGrammarGoal: number;
   japaneseLevel: string;
   profileCompleted: boolean;
+  studyWay: string | null;
+  purpose: string | null;
 };
 
 type Metadata = Record<string, unknown>;
@@ -60,6 +62,8 @@ function toAuthedUser(row: User): AuthedUser {
     dailyGrammarGoal: row.dailyGrammarGoal,
     japaneseLevel: row.japaneseLevel,
     profileCompleted: row.profileCompleted,
+    studyWay: row.studyWay,
+    purpose: row.purpose,
   };
 }
 

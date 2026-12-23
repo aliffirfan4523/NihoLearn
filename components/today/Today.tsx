@@ -12,9 +12,11 @@ import { KanaSquare } from "@/components/ui/KanaSquare";
 import { RedCircle } from "@/components/ui/Marks";
 import type { AuthedUser } from "@/lib/auth";
 import { readPicture } from "@/lib/profile/pictures";
+import { PURPOSES } from "@/lib/settings";
 import { buildStreet, type StreetProgress } from "@/lib/street/progress";
 import { lessonTitle, longDate, missReason, plural, restDay, weekday } from "@/lib/reviews/copy";
 import type { Stage } from "@/lib/path/stages";
+import { latest, releaseDate } from "@/lib/whats-new";
 import { estimateMinutes, type LessonPlan, type Letter } from "@/lib/reviews/lesson";
 import { getToday, learnerClock, startingPoint, type TodayData } from "@/lib/reviews/server";
 
@@ -51,7 +53,9 @@ export async function Today({ user }: { user: AuthedUser }) {
         )}
       </div>
       <MovementNote />
+      <ForYou purpose={user.purpose} />
       <NextShop street={street} />
+      <WhatsNew />
       <div className="grid gap-x-9 gap-y-10 lg:grid-cols-2">
         <Week week={data.week} />
         <WordOfTheDay state={data.word} />
@@ -67,7 +71,7 @@ const letters = (items: LessonPlan["fresh"]) => items.filter((i): i is Letter =>
 function LessonHero({ plan, stage }: { plan: LessonPlan; stage?: Stage }) {
   const { reviews, fresh, check } = plan;
   const how =
-    letters([...reviews, ...fresh]).length === 0 ? "You will recall each one before you see the answer."
+    [...reviews, ...fresh].every((i) => i.kind === "word") ? "You will recall each one before you see the answer."
     : reviews.length > 0 || check ? "You will write each one from memory."
     : "Each one starts with a way to remember it.";
   return (
@@ -81,6 +85,32 @@ function LessonHero({ plan, stage }: { plan: LessonPlan; stage?: Stage }) {
           Stage {stage.number}: {stage.title}
         </Link>
       )}
+    </section>
+  );
+}
+
+function WhatsNew() {
+  return (
+    <Link href="/whats-new" className="px group flex min-h-16 flex-col justify-center gap-0.5 bg-sheet p-4">
+      <span className="font-sign text-xl">What&apos;s new</span>
+      <span className="leading-snug">
+        {latest.title}, {releaseDate(latest.date)}. <span className="font-bold text-main underline underline-offset-4 group-hover:no-underline">See all</span>
+      </span>
+    </Link>
+  );
+}
+
+/** One place to go next, chosen by why the learner said they are here. */
+function ForYou({ purpose }: { purpose: string | null }) {
+  const suggestion = PURPOSES.find((p) => p.value === purpose)?.suggestion;
+  if (!suggestion) return null;
+  return (
+    <section className="px flex flex-wrap items-center justify-between gap-x-6 gap-y-3 bg-sheet p-4 lg:p-6">
+      <div className="min-w-0 flex-[1_1_220px]">
+        <h2 className="text-lg leading-snug font-black lg:text-2xl">{suggestion.title}</h2>
+        <p className="text-muted">{suggestion.text}</p>
+      </div>
+      <Button variant="second" href={suggestion.href}>{suggestion.action}</Button>
     </section>
   );
 }
@@ -154,6 +184,7 @@ function Slipping({ letter }: { letter: NonNullable<TodayData["slipping"]> }) {
             <strong><span lang="ja">{letter.character}</span><span data-romaji> ({letter.romaji})</span>.</strong> Missed in {letter.misses} of your last {letter.tries} tries. {missReason(letter.mistake)}
           </p>
           <Button variant="second" href={`/lesson?letter=${letter.itemId}`}>Practise&nbsp;<span lang="ja">{letter.character}</span></Button>
+          <Link href="/practice/mistakes" className="inline-flex min-h-11 items-center font-bold underline underline-offset-4 hover:no-underline">All my mistakes</Link>
         </div>
       </div>
     </Card>

@@ -26,9 +26,11 @@ export interface TownSave {
   heard: string[];
   /** The story quests: the one being followed, how far each has got, and those finished at least once. */
   story: { now: string | null; at: Record<string, number>; done: string[] };
+  /** Stamps from the events of the year, as "new-year-2027". */
+  stamps: string[];
 }
 
-export const START: TownSave = { rev: 0, money: 300, letters: 0, friends: {}, bag: {}, wearing: null, from: null, day: "", did: [], home: {}, found: [], heard: [], story: { now: null, at: {}, done: [] } };
+export const START: TownSave = { rev: 0, money: 300, letters: 0, friends: {}, bag: {}, wearing: null, from: null, day: "", did: [], home: {}, found: [], heard: [], story: { now: null, at: {}, done: [] }, stamps: [] };
 
 export const LETTER_PAY = 50;
 export const PRICE_PAY = 30;
@@ -185,6 +187,24 @@ function cleanStory(value: unknown): TownSave["story"] {
   };
 }
 
+export const EVENT_PAY = 200;
+export const STAMP_PAY = 500;
+/** Joining in an event's talk, once a day. */
+export const finishEventTalk = (save: TownSave, who: LookId, right: number, day: string): Outcome => daily(save, `event ${who}`, day, who, right === 0 ? 0 : EVENT_PAY, right > 0 ? 1 : 0);
+/** Writing an event's word, once a year for each. */
+export function keepStamp(save: TownSave, keepsake: string): Outcome {
+  if (save.stamps.includes(keepsake)) return [save, { yen: 0, points: 0, already: true }];
+  const next = pay({ ...save, stamps: [...save.stamps, keepsake] }, STAMP_PAY);
+  return [next, { yen: next.money - save.money, points: 0 }];
+}
+export const drewToday = (save: TownSave, day: string) => didToday(save, "fortune", day);
+/** One paper fortune a day. */
+export function drawFortune(save: TownSave, yen: number, day: string): Outcome {
+  if (drewToday(save, day)) return [save, { yen: 0, points: 0, already: true }];
+  const next = pay(mark(save, "fortune", day), yen);
+  return [next, { yen: next.money - save.money, points: 0 }];
+}
+
 const whole = (value: unknown, from: number, to: number, otherwise: number) => (Number.isInteger(value) ? clamp(value as number, from, to) : otherwise);
 const entries = (value: unknown) => (value && typeof value === "object" && !Array.isArray(value) ? Object.entries(value) : []);
 
@@ -210,5 +230,6 @@ export function cleanSave(value: unknown): TownSave | null {
     story: cleanStory(save.story),
     found: Array.isArray(save.found) ? [...new Set(save.found.filter((letter): letter is string => typeof letter === "string" && /^[\u3041-\u30ff\u4e00-\u9fff]$/.test(letter)))].slice(0, 1000) : [],
     heard: Array.isArray(save.heard) ? [...new Set(save.heard.filter((talk): talk is string => typeof talk === "string" && /^[A-Za-z-]{1,30} [a-z0-9-]{1,50}$/.test(talk)))].slice(0, 2000) : [],
+    stamps: Array.isArray(save.stamps) ? [...new Set(save.stamps.filter((stamp): stamp is string => typeof stamp === "string" && /^[a-z-]{1,20}-\d{4}$/.test(stamp)))].slice(0, 500) : [],
   };
 }

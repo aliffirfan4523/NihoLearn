@@ -19,7 +19,7 @@ export const metadata = { title: "Lesson | NihoLearn" };
  */
 export default async function LessonPage({ searchParams }: PageProps<"/lesson">) {
   const [user, params, clock] = await Promise.all([requireUser(), searchParams, learnerClock()]);
-  const [loaded, dueTomorrow] = await Promise.all([loadPlan(), loadDueTomorrow(user.id, clock)]);
+  const [loaded, dueTomorrow] = await Promise.all([loadPlan(), loadDueTomorrow(user.id, clock, user.studyWay)]);
   if (!loaded) notFound();
   const { plan, stage } = loaded;
 
@@ -27,7 +27,7 @@ export default async function LessonPage({ searchParams }: PageProps<"/lesson">)
   if (plan.reviews.length + plan.fresh.length === 0) {
     return (
       <main className="mx-auto flex min-h-dvh max-w-[640px] flex-col justify-center gap-6 bg-paper px-5 py-12 text-ink">
-        <NothingDue nextDue={await getNextDue(user.id, clock)} today={today} noun={startingPoint(user) === "all" ? "words" : "letters"} headingLevel="h1" />
+        <NothingDue nextDue={await getNextDue(user.id, clock, user.studyWay)} today={today} noun={startingPoint(user) === "all" ? "words" : "letters"} headingLevel="h1" />
         <Link href="/" className="self-start text-base font-bold text-main underline underline-offset-4">Back to Today</Link>
       </main>
     );

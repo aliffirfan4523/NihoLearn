@@ -27,6 +27,7 @@ function heading(outcomes: Outcome[]): string {
   if (group.every((o) => o.item.kind === "kana")) {
     return `You wrote ${right} of ${group.length} ${what}${group.length === 1 ? "letter" : "letters"} from memory`;
   }
+  if (group.every((o) => o.item.kind === "kanji")) return `You remembered ${right} of ${group.length} ${what}kanji`;
   return `You remembered ${right} of ${plural(group.length, `${what}${group.every((o) => o.item.kind === "word") ? "word" : "item"}`)}`;
 }
 
@@ -44,7 +45,7 @@ export function LessonDone({ outcomes, tomorrow, waiting, unsaved, onPractise, s
   const reviews = outcomes.filter((o) => !o.isNew);
   const missed = outcomes.find((o) => !o.correct) ?? outcomes.find((o) => o.missed);
   const missedLetter = outcomes.find((o) => !o.correct && o.item.kind === "kana")?.item as Letter | undefined;
-  const name = missed && (missed.item.kind === "kana" ? missed.item.character : missed.item.text);
+  const name = missed && (missed.item.kind === "word" ? missed.item.text : missed.item.character);
 
   return (
     <div className="mx-auto flex max-w-[640px] flex-col gap-7">
@@ -57,7 +58,7 @@ export function LessonDone({ outcomes, tomorrow, waiting, unsaved, onPractise, s
             {item.kind === "kana" ? (
               <KanaSquare character={item.character} weight={7} />
             ) : (
-              <span lang="ja" className="flex aspect-square w-full items-center justify-center px bg-sheet p-1 text-center font-kana text-lg leading-tight font-semibold break-all">{item.text}</span>
+              <span lang="ja" className={`flex aspect-square w-full items-center justify-center px bg-sheet p-1 text-center font-kana leading-tight font-semibold break-all ${item.kind === "kanji" ? "text-3xl" : "text-lg"}`}>{item.kind === "kanji" ? item.character : item.text}</span>
             )}
             {correct ? <RedCircle label="From memory" animate /> : <span className="text-[15px] font-bold text-mark-text">Again</span>}
           </li>

@@ -18,7 +18,7 @@ export interface NavItem {
 }
 
 export const mainNav: NavItem[] = [
-  { label: "Today", href: "/", match: ["/word"] },
+  { label: "Today", href: "/", match: ["/word", "/whats-new"] },
   { label: "Learn", href: "/path", match: ["/path", "/kana", "/everyday", ...jlptLevels.map((level) => `/${level}`)] },
   { label: "Stories", href: "/stories", match: ["/stories"] },
   { label: "Practice", href: "/practice", match: ["/practice"] },

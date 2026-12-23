@@ -6,9 +6,10 @@ import { Segmented } from "@/components/ui/Segmented";
 import { Switch } from "@/components/ui/Switch";
 import { cn } from "@/lib/utils";
 import { SettingRow } from "@/components/settings/SettingRow";
-import { DAILY_AMOUNTS, type DailyAmount } from "@/lib/settings";
+import { DAILY_AMOUNTS, STUDY_WAYS, type DailyAmount, type StudyWay } from "@/lib/settings";
 import { playJapaneseAudio } from "@/lib/audio";
 import { useStore } from "@/lib/store";
+import { WHERE_VOICE_GOES } from "@/lib/speech/notice";
 import { unsubscribeThisDevice } from "@/lib/reminders/client";
 import { NARRATORS, type NarratorId, type VoiceChoice } from "@/lib/voices/cast";
 
@@ -50,6 +51,45 @@ export function DailyAmountSetting({ initial }: { initial: number }) {
   );
 }
 
+/** Saved with the account. Changing it keeps everything already learned. */
+export function StudyWaySetting({ initial }: { initial: StudyWay | null }) {
+  const [way, setWay] = useState(initial);
+  const [message, setMessage] = useState("");
+
+  async function save(next: StudyWay) {
+    const before = way;
+    setWay(next);
+    setMessage("");
+    const response = await fetch("/api/user/settings", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ studyWay: next }),
+    }).catch(() => null);
+    if (response?.ok) return setMessage("Saved.");
+    setWay(before);
+    setMessage("That did not save. Check your connection and try again.");
+  }
+
+  return (
+    <SettingRow
+      title="Your pace"
+      detail={
+        <>
+          {STUDY_WAYS.find((w) => w.value === way)?.text ?? "Not picked yet. Pick one to get kanji in your daily lesson"}.{" "}
+          <span role="status">{message}</span>
+        </>
+      }
+    >
+      <Segmented<StudyWay | "">
+        label="Your pace"
+        options={STUDY_WAYS.map(({ value, label }) => ({ label, value }))}
+        value={way ?? ""}
+        onChange={(value) => value && save(value)}
+      />
+    </SettingRow>
+  );
+}
+
 const VOICES: { label: string; value: VoiceChoice }[] = [
   ...(Object.keys(NARRATORS) as NarratorId[]).map((id) => ({ label: NARRATORS[id].name, value: id })),
   { label: "My device", value: "device" },
@@ -82,7 +122,7 @@ function VoiceSetting() {
 
 /** Kept on this device. */
 export function DeviceSettings() {
-  const { strokeChecking, showRomaji, appearance, movement, setPreference } = useStore();
+  const { strokeChecking, showRomaji, listening, appearance, movement, speaking, setPreference } = useStore();
   return (
     <>
       <SettingRow title="Stroke checking" detail="Relaxed forgives shaky lines. Order and direction always count.">
@@ -101,6 +141,12 @@ export function DeviceSettings() {
         <Switch label="Show romaji" checked={showRomaji} onChange={(value) => setPreference({ showRomaji: value })} />
       </SettingRow>
       <VoiceSetting />
+      <SettingRow title="Listening mode" detail="People on the street are heard first. Their words show when you answer, or when you ask.">
+        <Switch label="Listening mode" checked={listening} onChange={(value) => setPreference({ listening: value })} />
+      </SettingRow>
+      <SettingRow title="Speak your replies" detail={WHERE_VOICE_GOES}>
+        <Switch label="Speak your replies" checked={speaking !== "off"} onChange={(value) => setPreference({ speaking: value ? "ask" : "off" })} />
+      </SettingRow>
       <SettingRow title="Appearance" detail="Auto follows your device.">
         <Segmented
           label="Appearance"
