@@ -19,6 +19,25 @@ export async function POST(request: NextRequest) {
       },
     });
 
+    // From Google's own button: the credential is checked by Supabase and nobody leaves the site.
+    // Only JSON, which another site cannot send here without being allowed to.
+    const body = request.headers.get("content-type")?.startsWith("application/json")
+      ? ((await request.json().catch(() => null)) as { credential?: unknown; nonce?: unknown } | null)
+      : null;
+    if (body?.credential !== undefined) {
+      if (typeof body.credential !== "string" || typeof body.nonce !== "string") {
+        return NextResponse.json({ error: "Google sign-in failed." }, { status: 400 });
+      }
+      const { error } = await supabase.auth.signInWithIdToken({ provider: "google", token: body.credential, nonce: body.nonce });
+      if (error) {
+        console.error("Google credential sign-in error:", error);
+        return NextResponse.json({ error: error.message }, { status: 400 });
+      }
+      const response = NextResponse.json({ signedIn: true });
+      cookiesToSetArray.forEach(({ name, value, options }) => response.cookies.set(name, value, options));
+      return response;
+    }
+
     const { data, error } = await supabase.auth.signInWithOAuth({
       provider: "google",
       options: {

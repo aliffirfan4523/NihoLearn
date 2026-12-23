@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState, type FormEvent, type ReactNode } from "react";
+import { GoogleButton } from "@/components/auth/GoogleButton";
 import { Button } from "@/components/ui/Button";
 
 export function FormError({ children }: { children: ReactNode }) {
@@ -36,6 +37,8 @@ export function AuthForm({ kind, next, problem }: {
   const [error, setError] = useState<ReactNode>(problem && { google: GOOGLE_FAILED, link: OLD_LINK }[problem]);
   const [checkEmail, setCheckEmail] = useState("");
   const [busy, setBusy] = useState(false);
+  // If signing in with Google's button fails, ours comes back and goes the long way.
+  const [longWay, setLongWay] = useState(false);
 
   async function attempt(action: () => Promise<ReactNode | void>) {
     setBusy(true);
@@ -55,6 +58,16 @@ export function AuthForm({ kind, next, problem }: {
       const { url } = await post("/api/auth/google", {});
       if (!url) return GOOGLE_FAILED;
       window.location.assign(url);
+    });
+
+  const withCredential = (credential: string, nonce: string) =>
+    attempt(async () => {
+      const result = await post("/api/auth/google", { credential, nonce });
+      if (!result.ok) {
+        setLongWay(true);
+        return GOOGLE_FAILED;
+      }
+      window.location.assign(next);
     });
 
   function withEmail(event: FormEvent<HTMLFormElement>) {
@@ -82,7 +95,11 @@ export function AuthForm({ kind, next, problem }: {
   return (
     <>
       <FormError>{error}</FormError>
-      <Button variant="second" full disabled={busy} onClick={withGoogle}>Continue with Google</Button>
+      {longWay ? (
+        <Button variant="second" full disabled={busy} onClick={withGoogle}>Continue with Google</Button>
+      ) : (
+        <GoogleButton disabled={busy} onCredential={withCredential} onRedirect={withGoogle} />
+      )}
       {/* "post" keeps the password out of the address if the button is pressed before the page is ready. */}
       <form method="post" onSubmit={withEmail} className="flex flex-col gap-[18px] max-md:gap-3">
         <Field id="email" label="Email" type="email" autoComplete="email" />
