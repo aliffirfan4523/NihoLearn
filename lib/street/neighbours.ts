@@ -94,7 +94,7 @@ export const HOSTS: Record<ShopArtId, Host> = {
     polite: [
       { text: say("なにを よんでいますか。", "nani o yonde imasu ka", "What are you reading?"), right: say("ねこの ほんです。", "neko no hon desu", "It's a book about cats."), wrong: [say("ねこの みずです。", "neko no mizu desu", "It's the cat's water."), say("ねこの くつです。", "neko no kutsu desu", "They're the cat's shoes.")] },
       { text: say("おもしろいですか。", "omoshiroi desu ka", "Is it interesting?"), right: say("はい、おもしろいです。", "hai, omoshiroi desu", "Yes, it's interesting."), wrong: [say("はい、おいしいです。", "hai, oishii desu", "Yes, it's tasty."), say("はい、さむいです。", "hai, samui desu", "Yes, it's cold.")] },
-      { text: say("かして くれませんか。", "kashite kuremasen ka", "Would you lend it to me?"), right: say("はい、どうぞ。", "hai, douzo", "Yes, here you are."), wrong: [say("はい、ただいま。", "hai, tadaima", "Yes, I'm home."), politeNight] },
+      { text: say("かして くれませんか。", "kashite kuremasen ka", "Would you lend it to me?"), right: say("はい、どうぞ。", "hai, douzo", "Yes, here you are."), wrong: [say("はい、にちようびです。", "hai, nichiyoubi desu", "Yes, it's Sunday."), politeNight] },
     ],
     casual: [
       { text: say("なに よんでるの？", "nani yonderu no?", "What are you reading?"), right: say("ねこの ほん。", "neko no hon", "A book about cats."), wrong: [say("ねこの みず。", "neko no mizu", "The cat's water."), say("ねこの くつ。", "neko no kutsu", "The cat's shoes.")] },
@@ -107,7 +107,7 @@ export const HOSTS: Record<ShopArtId, Host> = {
     polite: [
       { text: say("スポーツは すきですか。", "supootsu wa suki desu ka", "Do you like sports?"), right: say("はい、すきです。", "hai, suki desu", "Yes, I like them."), wrong: [say("はい、つきです。", "hai, tsuki desu", "Yes, it's the moon."), say("はい、ここです。", "hai, koko desu", "Yes, it's here.")] },
       { text: say("サイズは いくつですか。", "saizu wa ikutsu desu ka", "What size are you?"), right: say("エスです。", "esu desu", "Small."), wrong: [say("ろくじです。", "rokuji desu", "It's six o'clock."), say("アイスです。", "aisu desu", "It's ice cream.")] },
-      { text: say("きてみますか。", "kite mimasu ka", "Would you like to try it on?"), right: say("はい、おねがいします。", "hai, onegai shimasu", "Yes, please."), wrong: [say("はい、いただきます。", "hai, itadakimasu", "Yes, let me eat."), politeNight] },
+      { text: say("きてみますか。", "kite mimasu ka", "Would you like to try it on?"), right: say("はい、おねがいします。", "hai, onegai shimasu", "Yes, please."), wrong: [say("はい、いってきます。", "hai, ittekimasu", "Yes, I'm off."), politeNight] },
     ],
     casual: [
       { text: say("きょうも はしるの？", "kyou mo hashiru no?", "Are you running again today?"), right: say("うん、はしるよ。", "un, hashiru yo", "Yes, I'm running."), wrong: [say("うん、はしだよ。", "un, hashi da yo", "Yes, it's a bridge."), say("うん、きのう はしる。", "un, kinou hashiru", "Yes, I'll run yesterday.")] },
@@ -135,7 +135,7 @@ export const HOSTS: Record<ShopArtId, Host> = {
   phone: {
     game: "chat", name: "the phone seller",
     polite: [
-      { text: say("スマホは ありますか。", "sumaho wa arimasu ka", "Do you have a smartphone?"), right: say("はい、あります。", "hai, arimasu", "Yes, I have one."), wrong: [say("はい、あるきます。", "hai, arukimasu", "Yes, I walk."), say("はい、あまいです。", "hai, amai desu", "Yes, it's sweet.")] },
+      { text: say("スマホを もっていますか。", "sumaho o motte imasu ka", "Do you have a smartphone?"), right: say("はい、もっています。", "hai, motte imasu", "Yes, I have one."), wrong: [say("はい、まっています。", "hai, matte imasu", "Yes, I'm waiting."), say("はい、あまいです。", "hai, amai desu", "Yes, it's sweet.")] },
       { text: say("でんわばんごうは なんばんですか。", "denwa bangou wa nanban desu ka", "What is your phone number?"), right: say("すみません、わかりません。", "sumimasen, wakarimasen", "Sorry, I don't know."), wrong: [say("すみません、おいしいです。", "sumimasen, oishii desu", "Sorry, it's tasty."), say("すみません、つくえです。", "sumimasen, tsukue desu", "Sorry, it's a desk.")] },
       { text: say("しゃしんを とりますか。", "shashin o torimasu ka", "Do you take photos?"), right: say("はい、よく とります。", "hai, yoku torimasu", "Yes, often."), wrong: [say("はい、とりです。", "hai, tori desu", "Yes, it's a bird."), say("はい、よく のみます。", "hai, yoku nomimasu", "Yes, I often drink it.")] },
     ],
@@ -149,7 +149,7 @@ export const HOSTS: Record<ShopArtId, Host> = {
     game: "chat", name: "the mechanic",
     polite: [
       { text: say("どうしましたか。", "dou shimashita ka", "What's the matter?"), right: say("タイヤが ふるいです。", "taiya ga furui desu", "My tyre is old."), wrong: [say("タイヤが おいしいです。", "taiya ga oishii desu", "My tyre is tasty."), say("タイヤを のみます。", "taiya o nomimasu", "I drink a tyre.")] },
-      { text: say("くるまは なにいろですか。", "kuruma wa nani iro desu ka", "What colour is your car?"), right: say("あかいです。", "akai desu", "It's red."), wrong: [say("あついです。", "atsui desu", "It's hot."), say("あさです。", "asa desu", "It's morning.")] },
+      { text: say("くるまは なにいろですか。", "kuruma wa nani iro desu ka", "What colour is your car?"), right: say("あかです。", "aka desu", "It's red."), wrong: [say("あついです。", "atsui desu", "It's hot."), say("あさです。", "asa desu", "It's morning.")] },
       { text: say("あしたまで かかります。", "ashita made kakarimasu", "It will take until tomorrow."), right: say("わかりました。おねがいします。", "wakarimashita. onegai shimasu", "I see. Please go ahead."), wrong: [say("わすれました。おやすみなさい。", "wasuremashita. oyasuminasai", "I forgot. Good night."), politeMorning] },
     ],
     casual: [
@@ -180,7 +180,7 @@ export const HOSTS: Record<ShopArtId, Host> = {
     ],
     casual: [
       { text: say("みて！いえが ちいさい！", "mite! ie ga chiisai!", "Look! The houses are tiny!"), right: say("ほんとだ、ちいさいね。", "honto da, chiisai ne", "You're right, they're tiny."), wrong: [say("ほんとだ、にがいね。", "honto da, nigai ne", "You're right, it's bitter."), say("ほんだよ。", "hon da yo", "It's a book.")] },
-      { text: say("こわくない？", "kowaku nai?", "Aren't you scared?"), right: say("ぜんぜん！", "zenzen!", "Not at all!"), wrong: [say("ぜんぶで！", "zenbu de!", "Altogether!"), say("せんえん！", "sen en!", "1,000 yen!")] },
+      { text: say("こわくない？", "kowaku nai?", "Aren't you scared?"), right: say("ぜんぜん！", "zenzen!", "Not at all!"), wrong: [say("ぜんぶで！", "zenbu de!", "Altogether!"), say("せんえん！", "sen'en!", "1,000 yen!")] },
       { text: say("よるも きれいだよ。", "yoru mo kirei da yo", "It's beautiful at night too."), right: say("じゃ、よるも くるね！", "ja, yoru mo kuru ne!", "Then I'll come at night too!"), wrong: [say("じゃ、よるを たべるね！", "ja, yoru o taberu ne!", "Then I'll eat the night!"), morning] },
     ],
   },
@@ -195,6 +195,9 @@ export const HOSTS: Record<ShopArtId, Host> = {
   castle: { game: "read", name: "the lord of the castle" },
 };
 
+/** Other readings that are right too, so they are never offered as wrong: 山 is さん in 富士山. */
+const ALSO_READ: Record<string, string[]> = { 山: ["さん"] };
+
 /** How are these read? The three words in a house, with wrong readings from words met by then. */
 export function readingTalk(house: ShopArtId, friend: boolean, random = Math.random): Exchange[] {
   const at = KANJI_SHOPS.findIndex(({ id }) => id === house);
@@ -203,7 +206,7 @@ export function readingTalk(house: ShopArtId, friend: boolean, random = Math.ran
     const read = ({ romaji, meaning, ...word }: (typeof near)[number]) => say(readingOf(word), romaji, meaning);
     // 日 and 火 are both read ひ, so the choices go by reading.
     const others = new Map(shuffle(near, random).map((other) => [readingOf(other), other]));
-    others.delete(readingOf(thing));
+    for (const reading of [readingOf(thing), ...(ALSO_READ[thing.word] ?? [])]) others.delete(reading);
     const [one, two] = [...others.values()];
     const text = friend
       ? say(`${thing.word}、なんて よむ？`, "nante yomu?", "How do you read it?")

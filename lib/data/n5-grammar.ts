@@ -75,7 +75,7 @@ export const n5Grammar: GrammarPoint[] = [
     structure: "Noun と Noun / Noun と Verb",
     examples: [
       { japanese: "友だちと行く。", reading: "ともだちといく。", english: "I go with a friend." },
-      { japanese: "りんごとみかん。", reading: "りんごとみかん。", english: "Apple and orange." },
+      { japanese: "りんごとみかん。", reading: "りんごとみかん。", english: "An apple and a mandarin orange." },
     ],
   },
   {
@@ -97,7 +97,7 @@ export const n5Grammar: GrammarPoint[] = [
     structure: "Noun の Noun",
     examples: [
       { japanese: "私の本です。", reading: "わたしのほんです。", english: "It is my book." },
-      { japanese: "日本語の先生。", reading: "にほんごのせんせい。", english: "Japanese teacher." },
+      { japanese: "日本語の先生。", reading: "にほんごのせんせい。", english: "A teacher of Japanese." },
     ],
   },
   {

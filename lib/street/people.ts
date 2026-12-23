@@ -41,7 +41,7 @@ export const PEOPLE: Person[] = [
 export const personOf = (id: PersonId) => PEOPLE.find((p) => p.id === id)!;
 
 /** Things people have lost: "Where is the dog?" Everything else is "Some meat, please". */
-const LOST = new Set(["いぬ", "さくら", "くつ", "はち", "おかね", "とり", "わに", "カメラ", "スマホ", "キー", "ライオン", "車", "山", "月", "電車"]);
+const LOST = new Set(["いぬ", "さくら", "くつ", "はち", "おかね", "とり", "わに", "カメラ", "スマホ", "キー", "ライオン", "車", "山", "月", "電車", "電気"]);
 
 /** The usual spelling, so that the voice reads the sentence naturally. */
 const SPELLING: Record<string, string> = {
@@ -56,12 +56,12 @@ export function askFor(thing: Thing, friend = false): Request {
   const lost = LOST.has(thing.word);
   const [before, after, romaji] = lost
     ? friend ? ["は ", "どこ？", "wa doko?"] : ["は ", "どこですか。", "wa doko desu ka"]
-    : friend ? ["、", "ちょうだい！", "choudai!"] : ["を ", "ください。", "o kudasai"];
+    : friend ? ["を ", "ちょうだい！", "o choudai!"] : ["を ", "ください。", "o kudasai"];
   const ask = (word: string) => `${word}${before}${after}`;
   return {
     japanese: ask(thing.word),
     kana: thing.reading && ask(thing.reading),
-    romaji: `${thing.romaji}${!lost && friend ? "," : ""} ${romaji}`,
+    romaji: `${thing.romaji} ${romaji}`,
     spoken: ask(SPELLING[thing.word] ?? readingOf(thing)).replace(" ", ""),
   };
 }

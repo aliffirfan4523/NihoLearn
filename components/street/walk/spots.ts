@@ -158,8 +158,7 @@ export function letterSpots(hidden: HiddenLetter[], known: string[], save: TownS
 
 /** Whoever Tama can talk with in the town. */
 function townsperson(id: TownspersonId, x: number, foot: number, reach: number, save: TownSave): Spot {
-  const { rough } = TOWNSFOLK[id];
-  const hello = helloOf(isAngry(save, id) ? 0 : levelOf(save, id), rough);
+  const hello = helloOf(isAngry(save, id) ? 0 : levelOf(save, id), TOWNSFOLK[id]);
   return {
     id, x, reach, top: foot - PERSON_HEIGHT * sizeOf(id) - 11, foot, head: foot - PERSON_HEIGHT * sizeOf(id), ...about(save, id),
     japanese: hello.japanese, romaji: hello.romaji, text: `says ${nameOf(id)}`,

@@ -116,7 +116,7 @@ export function GiftPanel({ who, name, save, settle, close }: { who: LookId; nam
   useEffect(() => {
     if (given) done.current?.focus();
   }, [given]);
-  const thanks = (gift: GoodId) => thanksFor(friend || who === "ken", { loved: LIKES[who] === gift, rough: who === "kuroda" || who === "tetsu" });
+  const thanks = (gift: GoodId) => thanksFor((friend && who !== "teacher") || who === "ken", { loved: LIKES[who] === gift, rough: who === "kuroda" || who === "tetsu" });
 
   function hand(gift: GoodId) {
     setGiven({ gift, gain: settle((now) => give(now, who, gift, dayOf())) });
