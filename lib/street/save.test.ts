@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { GOODS, type GoodId } from "./goods";
-import { argueBoss, buy, cleanSave, dayOf, didToday, finishErrand, finishJob, finishTalk, give, greetBoss, isAngry, isFriend, levelOf, payLetters, priceFor, START } from "./save";
+import { argueBoss, buy, cleanSave, dayOf, didToday, finishErrand, finishJob, finishTalk, give, greetBoss, heardTalk, isAngry, isFriend, levelOf, payLetters, priceFor, START } from "./save";
 
 const TODAY = "2026-12-22";
 const NEXT = "2026-12-23";
+
+const HELLO = { right: 3, all: true, topic: "first" };
 
 describe("money", () => {
   it("pays once for each letter", () => {
@@ -50,9 +52,9 @@ describe("money", () => {
 
 describe("friendship", () => {
   it("grows with talks and gifts, each once a day", () => {
-    const [talked] = finishTalk({ ...START, bag: { tea: 1, apple: 1 } }, "granny", 3, TODAY);
+    const [talked] = finishTalk({ ...START, bag: { tea: 1, apple: 1 } }, "granny", HELLO, TODAY);
     expect(levelOf(talked, "granny")).toBe(1);
-    expect(finishTalk(talked, "granny", 3, TODAY)[1].already).toBe(true);
+    expect(finishTalk(talked, "granny", HELLO, TODAY)[1].already).toBe(true);
     const [given, gain] = give(talked, "granny", "tea", TODAY);
     expect(gain).toMatchObject({ points: 4, level: 2 });
     expect(isFriend(given, "granny")).toBe(true);
@@ -67,7 +69,7 @@ describe("friendship", () => {
     const [lost, loss] = argueBoss({ ...START, money: 40 }, "kuroda", false, TODAY);
     expect(loss.yen).toBe(-40);
     expect(isAngry(lost, "kuroda")).toBe(true);
-    const [sorry] = greetBoss(lost, "kuroda", 3, TODAY);
+    const [sorry] = greetBoss(lost, "kuroda", HELLO, TODAY);
     expect(isAngry(sorry, "kuroda")).toBe(false);
     const [won, gain] = argueBoss(sorry, "kuroda", true, TODAY);
     expect(gain).toMatchObject({ yen: 500, points: 3 });
@@ -75,9 +77,32 @@ describe("friendship", () => {
   });
 });
 
+describe("talks", () => {
+  it("count a little when they are new, also later the same day", () => {
+    const [one, first] = finishTalk(START, "ken", HELLO, TODAY);
+    expect(first).toMatchObject({ points: 3, level: 1 });
+    expect(heardTalk(one, "ken", "first")).toBe(true);
+    const slip = finishTalk(one, "ken", { right: 2, all: false, topic: "animals" }, TODAY);
+    expect(slip[1].already).toBe(true);
+    expect(heardTalk(slip[0], "ken", "animals")).toBe(false);
+    const [two, second] = finishTalk(slip[0], "ken", { right: 3, all: true, topic: "animals" }, TODAY);
+    expect(second.points).toBe(1);
+    expect(finishTalk(two, "ken", { right: 3, all: true, topic: "animals" }, TODAY)[1].already).toBe(true);
+    // The next day even an old one makes friends.
+    expect(finishTalk(two, "ken", HELLO, NEXT)[1].points).toBe(3);
+  });
+
+  it("with the boss pay his friends once a day", () => {
+    const friend = { ...START, friends: { kuroda: 7 } };
+    const [paid, gain] = greetBoss(friend, "kuroda", HELLO, TODAY);
+    expect(gain).toMatchObject({ yen: 500, points: 3 });
+    expect(greetBoss(paid, "kuroda", { ...HELLO, topic: "shogi" }, TODAY)[1]).toMatchObject({ yen: 0, points: 1 });
+  });
+});
+
 describe("a stored save", () => {
   it("comes back as it was", () => {
-    const save = { ...START, rev: 4, money: 1230, friends: { ken: 3, kuroda: -2 }, bag: { hat: 1 }, wearing: "hat" as const, from: "malaysia", day: dayOf(new Date(2026, 0, 5)), did: ["talk ken"], found: ["あ", "が"] };
+    const save = { ...START, rev: 4, money: 1230, friends: { ken: 3, kuroda: -2 }, bag: { hat: 1 }, wearing: "hat" as const, from: "malaysia", day: dayOf(new Date(2026, 0, 5)), did: ["talk ken"], found: ["あ", "が"], heard: ["ken first", "host-bath after-the-bath"] };
     expect(save.day).toBe("2026-01-05");
     expect(cleanSave(JSON.parse(JSON.stringify(save)))).toEqual(save);
   });
@@ -89,8 +114,8 @@ describe("a stored save", () => {
 
   it("keeps only what makes sense", () => {
     for (const bad of [null, 3, "x", {}, { rev: "1" }]) expect(cleanSave(bad)).toBeNull();
-    expect(cleanSave({ rev: 1, money: -5, friends: { nobody: 4, constructor: 1, ken: 1000 }, bag: { sword: 1, tea: 2 }, wearing: "hat", did: [1, "a"], found: ["あ", "あ", "ab", "x", 2], from: "<b>" })).toEqual({
-      ...START, rev: 1, money: 0, friends: { ken: 99 }, bag: { tea: 2 }, did: ["a"], found: ["あ"],
+    expect(cleanSave({ rev: 1, money: -5, friends: { nobody: 4, constructor: 1, ken: 1000 }, bag: { sword: 1, tea: 2 }, wearing: "hat", did: [1, "a"], found: ["あ", "あ", "ab", "x", 2], heard: ["ken first", "ken first", 3, "<b>"], from: "<b>" })).toEqual({
+      ...START, rev: 1, money: 0, friends: { ken: 99 }, bag: { tea: 2 }, did: ["a"], found: ["あ"], heard: ["ken first"],
     });
   });
 });

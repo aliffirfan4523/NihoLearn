@@ -22,6 +22,9 @@
   .walk { --view: var(--tall); }
 }
 .dark .walk { --soil: #150c33; --soil-2: #0f0826; --soil-3: #241850; --turf: #7a3b5e; --turf-2: #54294a; }
+/* Sand in place of fallen petals. */
+.sand { --soil: #d9a875; --soil-2: #c08f5c; --soil-3: #e8bf8d; --turf: #ffe9b8; --turf-2: #f3d49a; }
+.dark .sand { --soil: #2a1f55; --soil-2: #20174a; --soil-3: #372a6a; --turf: #7d6a9a; --turf-2: #5d4d80; }
 .walk-layer {
   position: absolute;
   top: calc(var(--u) * (var(--view) - var(--short)) * 0.55);
@@ -142,7 +145,11 @@
   .walk-balloon [lang="ja"] { font-size: 18px; }
   .walk-balloon [data-romaji] { font-size: 14px; }
   .walk-spoken button { min-height: 40px; }
+  .walk-long-words .walk-words > button { min-height: 24px; }
   .walk-words { display: flex; flex-wrap: wrap; align-items: center; column-gap: 16px; }
+  .walk-long-words [lang="ja"] { font-size: 16px; }
+  .walk-long-words [data-romaji] { font-size: 12px; }
+  .walk-long-words :is(p, .walk-words > button) { font-size: 14px; }
   .walk-replies button { min-height: 44px; padding-inline: 9px; }
   .walk-said > [role="status"] { padding-inline: 12px; font-size: 16px; }
   .walk-choice, .walk-box .walk-end { flex-direction: row; align-items: center; gap: 14px; }

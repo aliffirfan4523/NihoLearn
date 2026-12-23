@@ -15,7 +15,7 @@ import { GIFTS, GOODS, LIKES, type GoodId } from "@/lib/street/goods";
 import type { LookId } from "@/lib/street/people-art";
 import { dayOf, give, isFriend, priceFor, type Gain, type TownSave } from "@/lib/street/save";
 import { goodArt } from "@/lib/street/town-art";
-import { HERE_YOU_ARE, thanksFor } from "@/lib/street/townsfolk";
+import { HERE_YOU_ARE, thanksFor, TOWNSFOLK, type TownspersonId } from "@/lib/street/townsfolk";
 import { cn } from "@/lib/utils";
 
 const COINS: Money[] = [500, 100, 50, 10];
@@ -116,7 +116,8 @@ export function GiftPanel({ who, name, save, settle, close }: { who: LookId; nam
   useEffect(() => {
     if (given) done.current?.focus();
   }, [given]);
-  const thanks = (gift: GoodId) => thanksFor((friend && who !== "teacher") || who === "ken", { loved: LIKES[who] === gift, rough: who === "kuroda" || who === "tetsu" });
+  const person = who in TOWNSFOLK ? TOWNSFOLK[who as TownspersonId] : null;
+  const thanks = (gift: GoodId) => thanksFor((friend && !person?.formal) || person?.child === true, { loved: LIKES[who] === gift, rough: who === "kuroda" || who === "tetsu" });
 
   function hand(gift: GoodId) {
     setGiven({ gift, gain: settle((now) => give(now, who, gift, dayOf())) });

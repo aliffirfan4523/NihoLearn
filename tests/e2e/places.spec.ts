@@ -35,11 +35,11 @@ for (const [how, size] of Object.entries(SIZES)) {
     test.skip(!isMobile && size !== null, "Phones only");
     if (size) await page.setViewportSize(size);
     await page.goto("/street?at=town");
-    for (const [name, address] of [["Katakana street", /at=katakana/], ["Kanji town", /at=kanji/], ["Your street", /\/street$/], ["The town", /at=town/]] as const) {
-      await expect(note(page)).toContainText("The train stops at four places.");
+    for (const [name, address] of [["Katakana street", /at=katakana/], ["Kanji town", /at=kanji/], ["The seaside", /at=seaside/], ["Your street", /\/street$/], ["The town", /at=town/]] as const) {
+      await expect(note(page)).toContainText("The train stops at five places.");
       await expect(note(page)).toBeInViewport();
       await page.keyboard.press("Enter");
-      await expect(panel(page).getByRole("list", { name: "Stops" }).getByRole("button")).toHaveCount(4);
+      await expect(panel(page).getByRole("list", { name: "Stops" }).getByRole("button")).toHaveCount(5);
       await allInView(page);
       if (name === "Kanji town") expect(await axeFailures(page)).toEqual([]);
       await panel(page).getByRole("button", { name }).click();

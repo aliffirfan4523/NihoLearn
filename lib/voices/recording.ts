@@ -18,7 +18,8 @@ export function nameOfLine(line: string): string {
 /** Spaces only help a beginner to read, so they do not make another recording. */
 export const spokenLine = (text: string) => text.normalize("NFC").replace(/\s+/g, "");
 
-export const recordingOf = (who: Speaker | NarratorId, text: string) => `/voices/${who}/${nameOfLine(spokenLine(text))}.mp3`;
+export const recordingOf = (who: Speaker | NarratorId, text: string) =>
+  `/voices/${who in NARRATORS ? who : `people/${who}`}/${nameOfLine(spokenLine(text))}.mp3`;
 
 /** Words read like an easier word but stressed another way, such as 飴 and 雨. Their recording goes by the word, not the reading. */
 export const WORDS_APART = new Set(["厚い", "飴", "億", "変える", "急", "着る", "～代", "漬ける", "鳴る", "箸", "貼る", "服", "寄る", "様"]);

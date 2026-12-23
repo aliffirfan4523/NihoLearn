@@ -1,36 +1,41 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ComponentType } from "react";
 import { logPractice } from "@/components/practice/log-practice";
 import { Conversation } from "@/components/street/walk/Conversation";
 import { PANEL_SIDES } from "@/components/street/walk/GamePanel";
 import { Reward } from "@/components/street/walk/Reward";
+import type { TalkMenuProps } from "@/components/street/walk/TalkMenu";
 import { Spoken, TalkPanel, TalkTurn } from "@/components/street/walk/TalkPanel";
 import { Button } from "@/components/ui/Button";
 import { shuffle } from "@/lib/practice/steps";
 import { dealTalk, type Said } from "@/lib/street/neighbours";
-import type { Gain, Level } from "@/lib/street/save";
+import { isAngry, levelOf, type Gain, type Talked, type TownSave } from "@/lib/street/save";
 import { APOLOGY, ARGUMENTS, BOSS_BEATEN, BOSS_WINS, helloOf, NERVE, TOWNSFOLK } from "@/lib/street/townsfolk";
 import { useStudyTimer } from "@/lib/use-study-timer";
 
 const { name, polite, casual } = TOWNSFOLK.kuroda;
 
+const FIRST = { title: "Greet him", lines: polite };
+const FRIENDLY = { title: "Greet him as a friend", lines: casual };
+
 /** Meeting the boss: greet him with your best manners, or stand up to him. */
-export function BossPanel({ level, angry, greeted, argued, close }: {
-  level: Level;
-  /** He has not forgiven the last argument. */
-  angry: boolean;
-  greeted: (right: number) => Gain;
+export function BossPanel({ save, Menu, greeted, argued, close }: {
+  save: TownSave;
+  /** Everything to talk with him about. */
+  Menu: ComponentType<TalkMenuProps>;
+  greeted: (talk: Talked) => Gain;
   argued: (won: boolean) => Gain;
   close: () => void;
 }) {
   const [way, setWay] = useState<"greet" | "argue" | null>(null);
-  const [mood] = useState({ level, angry });
+  const [mood] = useState({ level: levelOf(save, "kuroda"), /** He has not forgiven the last argument. */ angry: isAngry(save, "kuroda") });
   const hello = mood.angry ? APOLOGY.text : helloOf(mood.level, { rough: true });
 
   if (way === "greet") {
-    const talk = mood.angry ? [APOLOGY, ...polite.slice(1)] : mood.level >= 2 ? casual : polite;
-    return <TalkPanel who="kuroda" name={name} talk={talk} activity="street-boss" wrongText="Not polite enough for him." finish={greeted} close={close} />;
+    const shared = { who: "kuroda", name, activity: "street-boss", wrongText: "Not polite enough for him.", close } as const;
+    if (mood.angry) return <TalkPanel {...shared} talk={[APOLOGY, ...polite.slice(1)]} finish={(right, all) => greeted({ right, all, topic: "sorry" })} />;
+    return <Menu {...shared} manner={{ rough: true }} first={levelOf(save, "kuroda") >= 2 ? FRIENDLY : FIRST} save={save} finish={greeted} />;
   }
   if (way === "argue") return <Argument finish={argued} close={close} />;
   return (
@@ -38,7 +43,7 @@ export function BossPanel({ level, angry, greeted, argued, close }: {
       <div className="walk-choice flex flex-col gap-2.5">
         <p className="text-[16px] leading-snug">{mood.angry ? "He is still angry with you." : "People here are careful around him."}</p>
         <div className="grid flex-1 gap-2.5 @[560px]:grid-cols-2">
-          <Button full className="min-h-12 px-3 pt-2 pb-3" onClick={() => setWay("greet")}>{mood.angry ? "Say sorry" : "Greet him politely"}</Button>
+          <Button full className="min-h-12 px-3 pt-2 pb-3" onClick={() => setWay("greet")}>{mood.angry ? "Say sorry" : mood.level > 0 ? "Talk politely" : "Greet him politely"}</Button>
           <Button full variant="start" className="min-h-12 px-3 pt-2 pb-3" onClick={() => setWay("argue")}>Argue with him</Button>
         </div>
       </div>

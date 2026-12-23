@@ -4,8 +4,9 @@ import { countFound, findLetter, hiddenIn, HIDING_PLACES } from "./hidden";
 import { PEOPLE } from "./people";
 import { FOUND_PAY, FOUND_ROW_PAY, START } from "./save";
 import { MAPS, STREET } from "./street-map";
+import { standable } from "./standable";
 import { OUTSIDE, TOWN } from "./town";
-import { moveCat, placeCat, type Cat, type Ground } from "./walk";
+import type { Ground } from "./walk";
 
 const DAY = "2026-12-22";
 const NEXT = "2026-12-23";
@@ -15,26 +16,6 @@ const AREAS: Record<string, { ground: Ground; people: { x: number }[] }> = {
   kanji: { ground: MAPS.kanji.ground, people: PEOPLE.filter((p) => p.street === "kanji") },
   town: { ground: TOWN, people: OUTSIDE },
 };
-
-/** Everywhere Tama can stand, found by walking and jumping there. */
-function standable(ground: Ground): Cat[] {
-  const seen = new Map<string, Cat>();
-  const open = [placeCat(ground, 20)];
-  while (open.length) {
-    const cat = open.pop()!;
-    const key = `${Math.round(cat.x / 2)} ${cat.y}`;
-    if (seen.has(key)) continue;
-    seen.set(key, cat);
-    for (const jump of [false, true]) {
-      for (const way of [-1, 0, 1] as const) {
-        let next = moveCat(ground, cat, { way, jump }, 0.05);
-        for (let i = 0; i < 60 && !next.standing; i++) next = moveCat(ground, next, { way, jump: false }, 0.05);
-        if (next.standing) open.push(next);
-      }
-    }
-  }
-  return [...seen.values()];
-}
 
 describe("hiding places", () => {
   it("hold every hiragana and katakana once, and each can be written", () => {
