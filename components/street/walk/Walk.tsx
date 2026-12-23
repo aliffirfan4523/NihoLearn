@@ -283,6 +283,20 @@ export function Walk({ houses, start, title, sky, distances, worlds, lists, owne
           />
         );
       }
+      case "train":
+        return (
+          <TrainPanel
+            here={area}
+            houses={houses}
+            close={close}
+            ride={(to) => {
+              if (learning) setStep(LESSONS.indexOf("enter"));
+              go(addressOf(to));
+            }}
+          />
+        );
+      case "bag":
+        return <BagPanel save={save} wear={(id) => store!.update((now) => ({ ...now, wearing: id }))} close={close} />;
       case "furniture":
         return (
           <TamaHousePanel
