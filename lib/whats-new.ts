@@ -13,6 +13,7 @@ export const releases: Release[] = [
   {
     date: "2026-12-23",
     changes: [
+      { title: "Listening mode", text: "Hear what people on the street say before you read it. Turn it on with the ear button in a talk or in Settings." },
       { title: "My mistakes", text: "See what you have missed in one place and practise only those. Find it in Practice and on Progress." },
       { title: "Start at your own pace", text: "New learners choose why they are learning, a steady, medium or hardcore order and how much to do a day. The pace can be changed in Settings." },
       { title: "Events all year", text: "14 events on the streets and in the town on their real dates, each with a talk, words and a stamp to collect." },
