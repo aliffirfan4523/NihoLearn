@@ -9,6 +9,7 @@ import { SettingRow } from "@/components/settings/SettingRow";
 import { DAILY_AMOUNTS, type DailyAmount } from "@/lib/settings";
 import { playJapaneseAudio } from "@/lib/audio";
 import { useStore } from "@/lib/store";
+import { WHERE_VOICE_GOES } from "@/lib/speech/notice";
 import { unsubscribeThisDevice } from "@/lib/reminders/client";
 import { NARRATORS, type NarratorId, type VoiceChoice } from "@/lib/voices/cast";
 
@@ -82,7 +83,7 @@ function VoiceSetting() {
 
 /** Kept on this device. */
 export function DeviceSettings() {
-  const { strokeChecking, showRomaji, appearance, movement, setPreference } = useStore();
+  const { strokeChecking, showRomaji, appearance, movement, speaking, setPreference } = useStore();
   return (
     <>
       <SettingRow title="Stroke checking" detail="Relaxed forgives shaky lines. Order and direction always count.">
@@ -101,6 +102,9 @@ export function DeviceSettings() {
         <Switch label="Show romaji" checked={showRomaji} onChange={(value) => setPreference({ showRomaji: value })} />
       </SettingRow>
       <VoiceSetting />
+      <SettingRow title="Speak your replies" detail={WHERE_VOICE_GOES}>
+        <Switch label="Speak your replies" checked={speaking !== "off"} onChange={(value) => setPreference({ speaking: value ? "ask" : "off" })} />
+      </SettingRow>
       <SettingRow title="Appearance" detail="Auto follows your device.">
         <Segmented
           label="Appearance"

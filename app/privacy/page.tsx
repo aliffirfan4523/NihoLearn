@@ -68,6 +68,17 @@ export default function PrivacyPolicyPage() {
       </section>
 
       <section>
+        <h2>Speaking Your Replies</h2>
+        <p>
+          In a talk you can say your reply instead of tapping it. The microphone is only on after you press Speak, and you
+          are told this first. Your browser turns your voice into text: Chrome sends the recording to Google, Edge to
+          Microsoft and Safari to Apple, under their own privacy terms. NihoLearn never receives or keeps the recording.
+          When the text has kanji or numbers, the text alone is sent to our server to find how it is read, and is not
+          stored. You can turn speaking off in Settings.
+        </p>
+      </section>
+
+      <section>
         <h2>What Other Learners See</h2>
         <p>
           Nothing, unless you choose it. Friends you have accepted, and anyone with your public link while you have it
