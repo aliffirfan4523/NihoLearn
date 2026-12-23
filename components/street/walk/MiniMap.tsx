@@ -21,16 +21,14 @@ const FACE = [
   "coocccccddc",
   "coowwwwwddc",
   "cwwwwwwwwwc",
-  "cwcwwwwwcwc",
+  "cwewwwwwewc",
   "cwwwwpwwwwc",
   ".cwwwwwwwc.",
   "..ccccccc..",
 ];
-const FACE_COLOURS = { c: "#4B2A20", o: "#FF7F5C", d: "#8A5A44", w: "#FFFFFF", p: "#F291A8" };
-const face = Object.entries(FACE_COLOURS).map(([key, fill]) => ({
-  fill,
-  d: FACE.flatMap((row, y) => [...row].map((c, x) => (c === key ? `M${(x - 5.5) * P} ${(y - 19) * P}h${P}v${P}h-${P}z` : ""))).join(""),
-}));
+const FACE_COLOURS = { c: "#4B2A20", o: "#FF7F5C", d: "#8A5A44", w: "#FFFFFF", p: "#F291A8", e: "#4B2A20" };
+const squares = (key: string) => FACE.flatMap((row, y) => [...row].map((c, x) => (c === key ? `M${(x - 5.5) * P} ${(y - 19) * P}h${P}v${P}h-${P}z` : ""))).join("");
+const SHAPES = Object.fromEntries(Object.keys(FACE_COLOURS).map((key) => [key, squares(key)])) as Record<keyof typeof FACE_COLOURS, string>;
 
 const WALLS = { open: ["#FFF3DC", "#FFB938", "#C97F1E"], next: ["#FFF3DC", "#FF7F5C", "#D9553A"], later: ["#EFE6FF", "#A98BEB", "#A98BEB"] };
 
@@ -73,11 +71,13 @@ function TownPlaces({ town: { ground, stationX, places, sights } }: { town: Town
 }
 
 /** The whole street or town, small, always by day: gold roofs are open, the coral one is next. Decorative; the list of houses says the same. */
-export function MiniMap({ area, houses, inside, tama, goal, walkTo }: {
+export function MiniMap({ area, houses, inside, colours, tama, goal, walkTo }: {
   area: AreaId;
   houses: WalkHouse[];
   /** Where Tama is while she is in a house. */
   inside: number | null;
+  /** The face of the cat on the map. Left out, it is Tama's. */
+  colours?: typeof FACE_COLOURS | null;
   tama: RefObject<SVGGElement | null>;
   /** Where the job leads next. */
   goal: number | null;
@@ -138,7 +138,7 @@ export function MiniMap({ area, houses, inside, tama, goal, walkTo }: {
         </>}
         {goal !== null && <g data-goal={snap(goal)} transform={`translate(${snap(goal)} 0)`}><path className="walk-mark" fill="#7657B8" d="M-12 -44h24v12h-4v4h-4v4h-8v-4h-4v-4h-4z" /></g>}
         <g ref={inside === null ? tama : undefined} transform={inside === null ? undefined : `translate(${snap(inside)} ${groundAt(ground, inside)})`}>
-          {face.map(({ fill, d }) => <path key={fill} fill={fill} d={d} />)}
+          {Object.entries(SHAPES).map(([key, d]) => <path key={key} fill={(colours ?? FACE_COLOURS)[key as keyof typeof FACE_COLOURS]} d={d} />)}
         </g>
       </g>
     </svg>

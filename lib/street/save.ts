@@ -1,3 +1,4 @@
+import { CAT_IDS, isCat, type CatId } from "@/lib/street/cats";
 import { GOODS, isGood, LIKES, type GoodId } from "@/lib/street/goods";
 import type { LookId } from "@/lib/street/people-art";
 import { cleanHome, type Home } from "@/lib/street/tama-house";
@@ -28,9 +29,13 @@ export interface TownSave {
   story: { now: string | null; at: Record<string, number>; done: string[] };
   /** Stamps from the events of the year, as "new-year-2027". */
   stamps: string[];
+  /** The other cats Tama has said hello to. */
+  cats: CatId[];
+  /** Which of them the learner walks as. Null is Tama. */
+  as: CatId | null;
 }
 
-export const START: TownSave = { rev: 0, money: 300, letters: 0, friends: {}, bag: {}, wearing: null, from: null, day: "", did: [], home: {}, found: [], heard: [], story: { now: null, at: {}, done: [] }, stamps: [] };
+export const START: TownSave = { rev: 0, money: 300, letters: 0, friends: {}, bag: {}, wearing: null, from: null, day: "", did: [], home: {}, found: [], heard: [], story: { now: null, at: {}, done: [] }, stamps: [], cats: [], as: null };
 
 export const LETTER_PAY = 50;
 export const PRICE_PAY = 30;
@@ -177,6 +182,11 @@ export function finishChapter(save: TownSave, id: string, chapter: number, chapt
   return reward(next, who, (clean ? CHAPTER_PAY : CHAPTER_MISSED_PAY) + (last ? QUEST_PAY : 0), last ? 2 : 1);
 }
 
+/** Saying hello to a cat: from then on the learner can walk as it. */
+export const meetCat = (save: TownSave, id: CatId): TownSave => (save.cats.includes(id) ? save : { ...save, cats: [...save.cats, id] });
+/** Walk as a cat that has been met, or as Tama again. */
+export const walkAs = (save: TownSave, id: CatId | null): TownSave => (save.as === id || (id && !save.cats.includes(id)) ? save : { ...save, as: id });
+
 const questId = (id: unknown): id is string => typeof id === "string" && /^[a-z0-9-]{1,40}$/.test(id);
 function cleanStory(value: unknown): TownSave["story"] {
   const story = (value && typeof value === "object" ? value : {}) as Partial<Record<keyof TownSave["story"], unknown>>;
@@ -215,6 +225,7 @@ export function cleanSave(value: unknown): TownSave | null {
   const rev = whole(save.rev, 0, 2_000_000_000, -1);
   if (rev < 0) return null;
   const bag = Object.fromEntries(entries(save.bag).filter(([id]) => isGood(id)).map(([id, n]) => [id, whole(n, 0, 999, 0)])) as TownSave["bag"];
+  const cats = CAT_IDS.filter((id) => Array.isArray(save.cats) && save.cats.includes(id));
   const wearing = typeof save.wearing === "string" && isGood(save.wearing) && GOODS[save.wearing].use === "wear" && bag[save.wearing] ? save.wearing : null;
   return {
     rev,
@@ -231,5 +242,7 @@ export function cleanSave(value: unknown): TownSave | null {
     found: Array.isArray(save.found) ? [...new Set(save.found.filter((letter): letter is string => typeof letter === "string" && /^[\u3041-\u30ff\u4e00-\u9fff]$/.test(letter)))].slice(0, 1000) : [],
     heard: Array.isArray(save.heard) ? [...new Set(save.heard.filter((talk): talk is string => typeof talk === "string" && /^[A-Za-z-]{1,30} [a-z0-9-]{1,50}$/.test(talk)))].slice(0, 2000) : [],
     stamps: Array.isArray(save.stamps) ? [...new Set(save.stamps.filter((stamp): stamp is string => typeof stamp === "string" && /^[a-z-]{1,20}-\d{4}$/.test(stamp)))].slice(0, 500) : [],
+    cats,
+    as: isCat(save.as) && cats.includes(save.as) ? save.as : null,
   };
 }

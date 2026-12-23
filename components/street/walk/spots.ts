@@ -1,3 +1,4 @@
+import { CATS, type CatId } from "@/lib/street/cats";
 import type { WalkHouse } from "@/components/street/walk/houses";
 import { tamaDoor } from "@/components/street/walk/tama-spots";
 import type { Job, Jobs } from "@/components/street/walk/jobs";
@@ -80,7 +81,8 @@ export type Deed =
   | { kind: "train" }
   | { kind: "event" }
   | { kind: "fish" }
-  | { kind: "letter"; letter: HiddenLetter };
+  | { kind: "letter"; letter: HiddenLetter }
+  | { kind: "cat"; id: CatId };
 
 /** What someone says once Tama has brought them something. */
 export interface Answered { who: PersonId; asked: string; given: string; gain: Gain | null }
@@ -162,6 +164,22 @@ export function letterSpots(hidden: HiddenLetter[], known: string[], save: TownS
     const at = { id: `letter-${place}`, x, reach: 8, stand, top: y, foot: y + TILE_HEIGHT, deed: { kind: "letter", letter } as const, detail: `${found} of ${all} found so far.` };
     if (known.includes(character)) return { ...at, text: `This one says ${romaji}. Can you still write it?`, action: `Write ${romaji}` };
     return { ...at, japanese: character, romaji, text: "a hidden letter!", action: "Write it" };
+  });
+}
+
+/** The other cats out here. The one the learner walks as is not waiting anywhere. */
+export function catSpots(area: AreaId, save: TownSave): Spot[] {
+  const ground = isTown(area) ? TOWNS[area].ground : MAPS[area].ground;
+  return CATS.filter((cat) => cat.area === area && cat.id !== save.as).map((cat): Spot => {
+    const { id, name, japanese, x } = cat;
+    const foot = groundAt(ground, x);
+    const met = save.cats.includes(id);
+    return {
+      id: `cat-${id}`, x, reach: 7, top: foot - 15, foot,
+      japanese: met ? japanese : "にゃあ", romaji: met ? name : "nyaa",
+      text: met ? "the cat" : "says a cat", detail: met ? undefined : "Someone you have not met.",
+      action: met ? "Visit" : "Say hello", deed: { kind: "cat", id }, say: met ? japanese : "にゃあ",
+    };
   });
 }
 
