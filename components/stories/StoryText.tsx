@@ -66,7 +66,8 @@ export function StoryText({
           data-story-word
           aria-pressed={isSelected}
           onClick={(e) => onSelect(token, e.currentTarget)}
-          className={`cursor-pointer border-b-[3px] px-0.5 ${
+          // A word wider than a phone breaks inside itself, leaving room for the marks beside it.
+          className={`max-w-[calc(100%-2em)] cursor-pointer border-b-[3px] px-0.5 text-left whitespace-normal ${
             isSelected
               ? "border-main bg-start text-on-start"
               : isNew
