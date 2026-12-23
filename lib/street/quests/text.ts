@@ -400,13 +400,13 @@ export const QUESTS_TEXT = `
 > つり_の おじいさん_に たのんで みて。 = Try asking the old fisher.
 @ fisher
 また おまえ_か。こんど_は なん_だ。 = You again. What now?
-+ ペンギン_に あげる さかな_が ほしい_です。 = I want fish for a penguin.
-- さかな_に あげる ペンギン_が ほしい_です。 = I want a penguin for a fish.
++ ペンギン_の さかな_が ほしい_です。 = I want fish for a penguin.
+- さかな_の ペンギン_が ほしい_です。 = I want a fish's penguin.
 - ペンギン_を つって ください。 = Please fish up a penguin.
 きょう_は なみ_が たかくて、つれない_ん_だ。 = The waves are high today, so nothing bites.
-+ なみ_の こと_は だれ_が よく しって いますか。 = Who knows about the waves?
-- なみ_は だれ_が のみますか。 = Who drinks the waves?
-- なみ_は いくら_です_か。 = How much is a wave?
++ だれ_が くわしい_です_か。 = Who knows about it?
+- だれ_が のみます_か。 = Who will drink it?
+- いくら_です_か。 = How much is it?
 > サーフィン_の わかい の_に きけ。 = Ask the young surfer.
 @ ryou
 よう！なみ、さいこう_だ_よ！ = Yo! The waves are great!

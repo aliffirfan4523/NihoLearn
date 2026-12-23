@@ -134,8 +134,9 @@
 }
 /* A story's next step is a whole sentence. */
 .walk-quest { max-width: 240px; }
-/* What can be done here comes before what was heard earlier. */
+/* What can be done here comes before what was heard earlier: the note goes over the quest, but under the buttons. */
 .walk-note { z-index: 1; }
+.walk [data-corner], .walk [data-controls] { z-index: 2; }
 @media (max-height: 480px) {
   .walk-quest { max-width: 360px; }
 }
