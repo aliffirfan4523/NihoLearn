@@ -359,7 +359,7 @@ export function Stage({ ground, view, tallView, depth, startX, spots, act, arriv
         </div>
       </div>
 
-      <div className="walk-title pointer-events-none absolute inset-x-5 top-0 lg:inset-x-16"><div ref={heading} className="mx-auto max-w-[1040px]">{!play && title}</div></div>
+      <div className="walk-title pointer-events-none absolute inset-x-5 top-0 lg:inset-x-16"><div ref={heading} className="mx-auto max-w-[1040px]">{play ? <div className="sr-only">{title}</div> : title}</div></div>
 
       <div aria-live="polite">
         {near && !busy && <Note key={`${near.id} ${near.action} ${near.text}`} ref={setNote} spot={near} act={play ? undefined : () => act(near, walking.current!.cat.x)} more={() => more(near)} />}

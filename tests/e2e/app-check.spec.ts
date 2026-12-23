@@ -115,6 +115,7 @@ test("the name of a street stays clear of the buttons on a small laptop", async 
   await signUp(page.request);
   for (const path of ["/street", "/street?at=katakana", "/street?at=kanji", "/street?at=town", "/street?home=tama"]) {
     await page.goto(path);
+    await expect(page.locator(".walk-title h1")).toBeVisible();
     const sign = (await page.locator(".walk-title h1").boundingBox())!;
     const buttons = (await page.locator("[data-corner]").boundingBox())!;
     expect(sign.x + sign.width, path).toBeLessThan(buttons.x);
