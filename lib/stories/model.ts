@@ -63,7 +63,7 @@ export const tokensText = (tokens: StoryToken[]) =>
   tokens.map((t) => (isWord(t) ? textOf(t) : t)).join("");
 
 // Particles whose sound differs from their spelling.
-const PARTICLE_SOUND: Record<string, string> = { は: "wa", へ: "e", を: "o", には: "niwa" };
+const PARTICLE_SOUND: Record<string, string> = { は: "wa", へ: "e", を: "o", には: "niwa", では: "dewa" };
 
 export function romajiOf(word: StoryWord): string {
   const reading = readingOf(word);
