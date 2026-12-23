@@ -32,6 +32,9 @@ model User {
   dailyGrammarGoal Int     @default(2)
   japaneseLevel    String  @default("Complete Beginner")
   profileCompleted Boolean @default(false)
+  /// steady, medium or hardcore. Empty until the learner picks one.
+  studyWay         String?
+  purpose          String?
 }
 
 model Kana {

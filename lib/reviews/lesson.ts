@@ -39,10 +39,22 @@ export interface WordCard {
   hint?: string;
 }
 
-export type LessonItem = Letter | WordCard;
+export interface KanjiCard {
+  kind: "kanji";
+  /** The character itself. */
+  itemId: string;
+  character: string;
+  meaning: string;
+  reading: string;
+  /** KanjiVG paths in writing order. */
+  strokes: string[];
+  lastDay: Day | null;
+}
+
+export type LessonItem = Letter | WordCard | KanjiCard;
 
 export type StepType =
-  | "meet" // a new letter with its memory hint
+  | "meet" // a new letter with its memory hint, or a new kanji with its meaning
   | "trace" // over the pale guide
   | "write" // from memory
   | "check" // from memory, before being taught
@@ -57,7 +69,7 @@ export interface Step {
 export interface PlanInput {
   /** Items due today, in the order they should be asked. */
   due: LessonItem[];
-  /** Letters and words not met yet, in the order they should be taught. */
+  /** Letters, words and kanji not met yet, in the order they should be taught. */
   next: LessonItem[];
   /** New items already started today. */
   startedToday: number;
@@ -99,14 +111,14 @@ export function planLesson(input: PlanInput): LessonPlan {
 const triedFirst = (item: LessonItem) => item.kind === "kana" && item.tryFirst === true;
 
 export function startSteps(plan: LessonPlan): Step[] {
-  const ask = (item: LessonItem): Step => ({ type: item.kind === "kana" ? "write" : "card", item });
+  const ask = (item: LessonItem): Step => ({ type: item.kind === "word" ? "card" : "write", item });
   const checks = plan.fresh.filter(triedFirst);
   const taught = plan.fresh.filter((item) => !triedFirst(item));
   return [
     ...plan.reviews.map(ask),
     ...checks.map((item): Step => ({ type: "check", item })),
     ...taught.flatMap((item): Step[] =>
-      item.kind === "kana" ? [{ type: "meet", item }, { type: "trace", item }] : [{ type: "learn", item }]
+      item.kind === "word" ? [{ type: "learn", item }] : [{ type: "meet", item }, { type: "trace", item }]
     ),
     ...taught.map(ask),
   ];
