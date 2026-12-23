@@ -57,6 +57,9 @@
   to { clip-path: inset(0); }
 }
 .still .walk-open { animation: none; }
+/* Tama's house shown on its own, on a profile. */
+.house-view { --soil: #7a4b3a; --soil-2: #633a2c; --soil-3: #925d48; --turf: #ffc2cf; --turf-2: #f291a8; }
+.dark .house-view { --soil: #150c33; --soil-2: #0f0826; --soil-3: #241850; --turf: #7a3b5e; --turf-2: #54294a; }
 .room-night { opacity: 0; }
 .dark .room-night { opacity: 0.35; }
 .walk-title { transition: translate 0.35s steps(7); }
