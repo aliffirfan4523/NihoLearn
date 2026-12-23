@@ -14,9 +14,9 @@ import { GIFTS, GOODS, type GoodId } from "@/lib/street/goods";
 import { addressOf } from "@/lib/street/line";
 import type { StreetId } from "@/lib/street/shops";
 import { GATE_X, MAPS, STALL_X, STREET } from "@/lib/street/street-map";
-import { OUTSIDE, PLACES, TOWN, TOWN_STATION_X, type Place } from "@/lib/street/town";
+import { TOWNS, type Place, type TownId } from "@/lib/street/town";
 import type { FurnitureId } from "@/lib/street/tama-house";
-import { building, fixtureArt, goodArt } from "@/lib/street/town-art";
+import { building, fixtureArt, goodArt, sightArt } from "@/lib/street/town-art";
 import { helloOf, TOWNSFOLK, type TownspersonId } from "@/lib/street/townsfolk";
 import { kanaToRomaji } from "@/lib/japanese-utils";
 import { yen } from "@/lib/practice/till";
@@ -87,7 +87,7 @@ export const about = (save: TownSave, who: LookId): Pick<Spot, "level" | "more">
 });
 
 const station = (x: number, foot: number): Spot => ({
-  id: "station", x, reach: 17, top: foot - building("station").picture.height, foot, japanese: "えき", romaji: "eki", text: "station", detail: "The train stops at four places.", action: "Take the train", deed: { kind: "train" },
+  id: "station", x, reach: 17, top: foot - building("station").picture.height, foot, japanese: "えき", romaji: "eki", text: "station", detail: "The train stops at five places.", action: "Take the train", deed: { kind: "train" },
 });
 
 const BOARDS = {
@@ -171,21 +171,27 @@ function townsperson(id: TownspersonId, x: number, foot: number, reach: number, 
   };
 }
 
-export function townSpots(save: TownSave): Spot[] {
+export function townSpots(town: TownId, save: TownSave): Spot[] {
+  const { ground, stationX, places, outside, sights } = TOWNS[town];
   return [
-    station(TOWN_STATION_X, groundAt(TOWN, TOWN_STATION_X)),
-    ...PLACES.map(({ id, x, sign, romaji, meaning, detail }): Spot => {
-      const foot = groundAt(TOWN, x);
+    station(stationX, groundAt(ground, stationX)),
+    ...places.map(({ id, x, sign, romaji, meaning, detail }): Spot => {
+      const foot = groundAt(ground, x);
       const { width, height } = building(id).picture;
       return { id, x, reach: Math.min(width / 2, 19), top: foot - height, foot, japanese: sign, romaji, text: meaning, detail, action: "Go in", go: `/street?place=${id}` };
     }),
-    ...OUTSIDE.map(({ id, x }) => townsperson(id, x, groundAt(TOWN, x), 8, save)),
+    ...sights.map(({ art, x, word, romaji, meaning, note }): Spot => {
+      const foot = groundAt(ground, x);
+      const { width, height } = sightArt(art);
+      return { id: art, x, reach: Math.min(width / 2, 14), top: foot - height, foot, japanese: word, romaji, text: meaning, detail: note, action: "Listen", say: word };
+    }),
+    ...outside.map(({ id, x }) => townsperson(id, x, groundAt(ground, x), 8, save)),
   ];
 }
 
 export function placeSpots(place: Place, save: TownSave): Spot[] {
   return [
-    { id: "door", x: DOOR_X, reach: 12, top: FLOOR - 26, foot: FLOOR, text: "The door", action: "Go outside", go: "/street?at=town" },
+    { id: "door", x: DOOR_X, reach: 12, top: FLOOR - 26, foot: FLOOR, text: "The door", action: "Go outside", go: addressOf(place.area) },
     { id: "sign", x: BOARD_X, reach: 14, top: BOARD_TOP, foot: FLOOR, japanese: place.sign, romaji: place.romaji, text: place.meaning, action: "Listen", say: place.sign },
     ...(place.goods ?? []).map((id, i): Spot => {
       const { word, romaji, meaning, use } = GOODS[id];
@@ -195,8 +201,8 @@ export function placeSpots(place: Place, save: TownSave): Spot[] {
       if (save.money < price) return { ...at, detail: `It costs ${yen(price)}. You need ${yen(price - save.money)} more.`, action: "Listen", say: word };
       return { ...at, detail: yen(price), action: use === "meal" ? "Eat it" : "Buy it", deed: { kind: "buy", good: id } };
     }),
-    ...(place.fixtures ?? []).map(({ art, word, romaji, meaning, on }, i): Spot => (
-      { id: art, x: THINGS_X[i], reach: 12, top: thingFoot({ on }) - fixtureArt(art).height, foot: FLOOR, japanese: word, romaji, text: meaning, action: "Listen", say: word }
+    ...(place.fixtures ?? []).map(({ art, word, romaji, meaning, on, note }, i): Spot => (
+      { id: art, x: THINGS_X[i], reach: 12, top: thingFoot({ on }) - fixtureArt(art).height, foot: FLOOR, japanese: word, romaji, text: meaning, detail: note, action: "Listen", say: word }
     )),
     ...(place.visitor ? [townsperson(place.visitor, BOOK_X, FLOOR, 11, save)] : []),
     townsperson(place.host, HOST_X, FLOOR, 17, save),

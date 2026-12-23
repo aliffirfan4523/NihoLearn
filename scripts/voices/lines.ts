@@ -21,7 +21,7 @@ import { GOODS } from "@/lib/street/goods";
 import type { LookId } from "@/lib/street/people-art";
 import { readingOf as readingOfThing, ROOM_THINGS } from "@/lib/street/rooms";
 import { FURNITURE } from "@/lib/street/tama-house";
-import { PLACES } from "@/lib/street/town";
+import { PLACES, TOWNS } from "@/lib/street/town";
 import { CAST, NARRATORS, type NarratorId } from "@/lib/voices/cast";
 import { markOf, recordingOf, spokenLine, WORDS_APART } from "@/lib/voices/recording";
 import { SPELLING } from "./spelling";
@@ -62,6 +62,7 @@ async function narrated(): Promise<Omit<Line, "file">[]> {
 
   for (const thing of Object.values(ROOM_THINGS).flat()) add(readingOfThing(thing), thing.reading ? thing.word : undefined, readingOfThing(thing));
   for (const place of PLACES) for (const word of [place.sign, ...(place.fixtures ?? []).map((fixture) => fixture.word)]) add(word);
+  for (const { sights } of Object.values(TOWNS)) for (const { word } of sights) add(word);
   for (const { word } of Object.values(GOODS)) add(word);
   for (const { word } of Object.values(FURNITURE)) add(word);
   for (const price of TENS) add(sayPrice(price));

@@ -27,6 +27,20 @@ export const GOODS = {
   hat: good("hat", "ぼうし", "boushi", "a hat", 900, "wear"),
   scarf: good("scarf", "マフラー", "mafuraa", "a scarf", 500, "wear"),
   glasses: good("glasses", "めがね", "megane", "glasses", 600, "wear"),
+  // The longer town
+  melonBread: good("melonBread", "メロンパン", "meronpan", "melon bread", 180),
+  sandwich: good("sandwich", "サンドイッチ", "sandoicchi", "a sandwich", 350),
+  cake: good("cake", "ケーキ", "keeki", "cake", 420),
+  postcard: good("postcard", "はがき", "hagaki", "a postcard", 90),
+  stamps: good("stamps", "きって", "kitte", "stamps", 110),
+  envelope: good("envelope", "ふうとう", "fuutou", "an envelope", 120),
+  // The seaside
+  cracker: good("cracker", "せんべい", "senbei", "rice crackers", 300),
+  daruma: good("daruma", "だるま", "daruma", "a lucky daruma doll", 800),
+  luckyCat: good("luckyCat", "まねきねこ", "manekineko", "a beckoning cat", 950),
+  shavedIce: good("shavedIce", "かきごおり", "kakigoori", "shaved ice", 400, "meal"),
+  watermelon: good("watermelon", "すいか", "suika", "a watermelon", 500),
+  strawHat: good("strawHat", "むぎわらぼうし", "mugiwara boushi", "a straw hat", 800, "wear"),
 } satisfies Record<string, Good>;
 
 export type GoodId = keyof typeof GOODS;
@@ -47,4 +61,6 @@ export const LIKES: Record<LookId, GoodId> = {
   "host-school": "apple", "host-trains": "onigiri", "host-bank": "tea", "host-castle": "fish",
   stationWorker: "tea", tanaka: "onigiri", yui: "ice", ken: "sweets", sam: "fish", teacher: "apple",
   satou: "sweets", suzuki: "ice", mori: "sweets", cook: "fish", officer: "onigiri", tetsu: "ice", kuroda: "sweets",
+  ogawa: "tea", hayashi: "sandwich", itou: "apple", nakamura: "postcard", matsuda: "cracker", mei: "melonBread",
+  nami: "ice", umino: "fish", fujita: "cake", miko: "sweets", okami: "daruma", fisher: "onigiri", ryou: "watermelon", linh: "stamps",
 };

@@ -15,6 +15,7 @@ export const STOPS: Stop[] = [
   { id: "town", sign: "まち", romaji: "machi", name: "The town", detail: "Shops and people" },
   { id: "katakana", sign: "カタカナ", romaji: "katakana", name: "Katakana street" },
   { id: "kanji", sign: "かんじ", romaji: "kanji", name: "Kanji town" },
+  { id: "seaside", sign: "うみ", romaji: "umi", name: "The seaside", detail: "Beach, shrine and hot spring" },
 ];
 export const stopOf = (id: AreaId) => STOPS.find((stop) => stop.id === id)!;
 

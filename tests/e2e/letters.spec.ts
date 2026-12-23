@@ -2,12 +2,11 @@ import { PrismaClient } from "@prisma/client";
 import { expect, test, type Page } from "@playwright/test";
 import { HIDING_PLACES } from "@/lib/street/hidden";
 import type { TownSave } from "@/lib/street/save";
-import { STREET } from "@/lib/street/street-map";
-import { TOWN } from "@/lib/street/town";
 import { referenceStrokes } from "@/lib/strokes/judge";
 import { signUp } from "../support/account";
 import { axeFailures } from "../support/axe";
 import { drawWithFinger, drawWithMouse } from "../support/handwriting";
+import { pressMap } from "../support/map";
 
 const prisma = new PrismaClient({ datasourceUrl: process.env.TEST_DATABASE_URL ?? "postgresql://lab:lab@localhost:5432/niho" });
 test.afterAll(() => prisma.$disconnect());
@@ -17,11 +16,9 @@ const panel = (page: Page) => page.locator("[data-street-game]");
 const square = (page: Page) => page.getByRole("img", { name: /^Writing square/ });
 const spot = (id: string, turn: number) => HIDING_PLACES.find((place) => place.id === id)!.spots[turn];
 
-async function walkTo(page: Page, x: number, width = STREET.width) {
+async function walkTo(page: Page, x: number) {
   await expect(note(page)).toBeInViewport();
-  const map = page.locator("[data-map]");
-  const box = (await map.boundingBox())!;
-  await map.click({ position: { x: (box.width * x) / width, y: box.height / 2 } });
+  await pressMap(page, x);
   await expect(page.getByTestId("tama")).not.toHaveAttribute("data-now", "stand");
   await expect(page.getByTestId("tama")).toHaveAttribute("data-now", "stand", { timeout: 15_000 });
 }
@@ -117,7 +114,7 @@ test("a letter on a roof is only reached from the roof", async ({ page, isMobile
 test("voiced letters hide in the town", async ({ page }) => {
   await page.goto("/street?at=town");
   await expect(page.locator("[data-hidden]")).toHaveCount(5);
-  await walkTo(page, spot("town-pa", 0).x, TOWN.width);
+  await walkTo(page, spot("town-pa", 0).x);
   await expect(note(page)).toContainText("ぱ");
 });
 

@@ -4,7 +4,7 @@ import { useCallback, useEffect, useEffectEvent, useRef, useState, type MouseEve
 import { Ja } from "@/components/path/Ja";
 import { Joystick } from "@/components/street/walk/Joystick";
 import type { WalkHouse } from "@/components/street/walk/houses";
-import { MiniMap } from "@/components/street/walk/MiniMap";
+import { MAP_WIDTH, MiniMap, mapLeft } from "@/components/street/walk/MiniMap";
 import { Hearts } from "@/components/street/walk/Reward";
 import type { Spot } from "@/components/street/walk/spots";
 import { Tail } from "@/components/street/walk/Tail";
@@ -137,9 +137,21 @@ export function Stage({ ground, view, tallView, depth, startX, spots, act, arriv
       catBox.current!.style.transform = `translate3d(${(cat.x - CAT_WIDTH / 2) * unit}px, ${(cat.y - CAT_HEIGHT + 0.6) * unit}px, 0) scaleX(${cat.facing})`;
       catBox.current!.dataset.now = !cat.standing ? "jump" : cat.moving ? (Math.floor(now.travelled / 4) % 2 ? "step" : "stride") : "stand";
       mapTama.current?.setAttribute("transform", `translate(${Math.round(cat.x / 4) * 4} ${Math.round(cat.y / 4) * 4})`);
+      if (ground.width > MAP_WIDTH) moveMap(cat.x);
       placeNote(unit);
       placeSpeaker(unit);
       return settled;
+    }
+
+    /** A place too long for the map: it follows Tama, and the way to a job stays at its edge. */
+    function moveMap(x: number) {
+      const map = mapTama.current?.ownerSVGElement;
+      if (!map) return;
+      const left = mapLeft(ground.width, x);
+      const { y, height } = map.viewBox.baseVal;
+      map.setAttribute("viewBox", `${left} ${y} ${MAP_WIDTH} ${height}`);
+      const goal = map.querySelector<SVGGElement>("[data-goal]");
+      goal?.setAttribute("transform", `translate(${Math.min(left + MAP_WIDTH - 16, Math.max(left + 16, Number(goal.dataset.goal)))} 0)`);
     }
 
     /** Tells the balloon of a talk where the head of whoever Tama stands by is. */

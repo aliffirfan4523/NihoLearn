@@ -1,7 +1,7 @@
 import type { TownspersonId } from "@/lib/street/townsfolk";
 
 /** More to talk about with the people of the town. How to write a talk is explained in read.ts. Written by Claude, so the Japanese needs a fluent speaker's check. */
-export const TOWN_TALKS: Record<TownspersonId, string> = {
+export const TOWN_TALKS: Partial<Record<TownspersonId, string>> = {
   stationWorker: `
 # 1 | Which train to take
 どの でんしゃ_に のります_か。 = Which train are you taking?
