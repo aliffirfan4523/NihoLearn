@@ -3,7 +3,7 @@
 import "@/components/street/street.css";
 import "@/components/street/walk/walk.css";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from "react";
 import { BagPanel, PurseButton } from "@/components/street/walk/Bag";
 import { BossPanel } from "@/components/street/walk/BossPanel";
 import { HiddenLetters } from "@/components/street/walk/HiddenLetters";
@@ -24,6 +24,7 @@ import { Stage, type Did } from "@/components/street/walk/Stage";
 import { TamaHousePanel } from "@/components/street/walk/TamaHousePanel";
 import { TamaHouseRoom } from "@/components/street/walk/TamaHouseRoom";
 import { tamaSpots } from "@/components/street/walk/tama-spots";
+import type { TalkMenuProps } from "@/components/street/walk/TalkMenu";
 import { TalkPanel } from "@/components/street/walk/TalkPanel";
 import { TrainPanel } from "@/components/street/walk/TrainPanel";
 import { makeTownStore, useTown } from "@/components/street/walk/town-store";
@@ -33,12 +34,12 @@ import { yen } from "@/lib/practice/till";
 import type { GoodId } from "@/lib/street/goods";
 import { addressOf, areaOf, stopOf } from "@/lib/street/line";
 import { findLetter, hiddenIn, type HiddenLetter } from "@/lib/street/hidden";
-import { HOSTS, readingTalk } from "@/lib/street/neighbours";
+import { HOSTS, readingTalk, type Exchange } from "@/lib/street/neighbours";
 import { askable, askFor, findThing, nextWant, PEOPLE, personOf } from "@/lib/street/people";
 import type { LookId } from "@/lib/street/people-art";
 import { thingArt } from "@/lib/street/room-art";
 import { DOOR_X, ROOM, ROOM_DEPTH, ROOM_VIEW } from "@/lib/street/rooms";
-import { argueBoss, buy, dayOf, didToday, finishErrand, finishJob, finishTalk, greetBoss, isAngry, isFriend, LETTER_PAY, levelOf, payLetters, type Gain, type TownSave } from "@/lib/street/save";
+import { argueBoss, buy, dayOf, didToday, finishErrand, finishJob, finishTalk, greetBoss, isFriend, LETTER_PAY, payLetters, type Gain, type Talked, type TownSave } from "@/lib/street/save";
 import type { AreaId, StreetId } from "@/lib/street/shops";
 import { DEPTH, GATE_X, houseX, MAPS, TAMA_X, VIEW } from "@/lib/street/street-map";
 import { OUTSIDE, placeOf, TOWN, TOWN_STATION_X } from "@/lib/street/town";
@@ -48,7 +49,16 @@ import { wornArt } from "@/lib/street/town-art";
 import { thanksFor, TOWNSFOLK, type TownspersonId } from "@/lib/street/townsfolk";
 
 /** What is open over the picture. */
-type Panel = { kind: "game" } | { kind: "talk"; who: TownspersonId } | { kind: "buy"; good: GoodId } | { kind: "gift"; who: LookId } | { kind: "bag" } | { kind: "train" } | { kind: "furniture" } | { kind: "letter"; letter: HiddenLetter };
+type Panel = { kind: "game" } | { kind: "talk"; who: LookId } | { kind: "buy"; good: GoodId } | { kind: "gift"; who: LookId } | { kind: "bag" } | { kind: "train" } | { kind: "furniture" } | { kind: "letter"; letter: HiddenLetter };
+
+/** Every talk there is takes some room, so it comes after the street has opened. */
+const loadTalks = () => import("@/components/street/walk/TalkMenu");
+const TalkMenu = lazy(() => loadTalks().then(({ TalkMenu }) => ({ default: TalkMenu })).catch(() => ({ default: FirstTalk })));
+/** Without a connection there is still the talk everyone starts with. */
+function FirstTalk({ first, finish, ...shared }: TalkMenuProps) {
+  if (!first) return null;
+  return <TalkPanel {...shared} talk={first.lines} href={first.href} finish={(right, all) => finish({ right, all, topic: "first" })} />;
+}
 
 /** The streets Tama walks along, the town between them and every room in them. Where she is lives in the address, so Back works. */
 export function Walk({ houses, start, title, sky, distances, worlds, lists, owner, account }: {
@@ -129,6 +139,8 @@ export function Walk({ houses, start, title, sky, distances, worlds, lists, owne
     // eslint-disable-next-line react-hooks/set-state-in-effect -- the purse lives outside React and has just changed
     setNews({ text: `+${yen(newly * LETTER_PAY)} for writing ${newly} new ${newly === 1 ? "letter" : "letters"}`, id: 1 });
   }, [store, written]);
+
+  useEffect(() => void loadTalks().catch(() => {}), []);
 
   const jobs = useJobs();
   const job = jobs.now;
@@ -274,24 +286,26 @@ export function Walk({ houses, start, title, sky, distances, worlds, lists, owne
         if (who === "kuroda") {
           return (
             <BossPanel
-              level={levelOf(save, who)}
-              angry={isAngry(save, who)}
-              greeted={(right) => settle((now) => greetBoss(now, who, right, dayOf()))}
+              save={save}
+              Menu={TalkMenu}
+              greeted={(talk) => settle((now) => greetBoss(now, who, talk, dayOf()))}
               argued={(won) => settle((now) => argueBoss(now, who, won, dayOf()))}
               close={close}
             />
           );
         }
-        const { name, polite, casual } = TOWNSFOLK[who];
+        const townsperson = who in TOWNSFOLK ? TOWNSFOLK[who as TownspersonId] : null;
         return (
-          <TalkPanel
+          <TalkMenu
             key={who}
             who={who}
-            name={name}
-            talk={isFriend(save, who) ? casual : polite}
+            name={nameOf(who)}
+            manner={townsperson ?? undefined}
+            first={townsperson ? firstTalk(townsperson, isFriend(save, who)) : undefined}
+            save={save}
             activity="street-chat"
             askCountry={who === "stationWorker" && !save.from ? (id) => store!.update((now) => ({ ...now, from: id })) : undefined}
-            finish={(right) => settle((now) => finishTalk(now, who, right, dayOf()))}
+            finish={(talk) => settle((now) => finishTalk(now, who, talk, dayOf()))}
             close={close}
           />
         );
@@ -301,15 +315,17 @@ export function Walk({ houses, start, title, sky, distances, worlds, lists, owne
         const who = `host-${house!.id}` as const;
         if (host.game === "till") return <RoomTill house={house!} finish={(right) => settle((now) => finishErrand(now, who, right, dayOf()))} close={close} />;
         const friend = isFriend(save, who);
-        const talk = host.game === "read" ? readingTalk(house!.id, friend) : friend ? host.casual : host.polite;
-        return <TalkPanel who={who} name={host.name} talk={talk} activity="street-chat" href={host.game === "read" ? "/practice/kanji-quiz" : "/practice/quick-reply"} finish={(right) => settle((now) => finishTalk(now, who, right, dayOf()))} close={close} />;
+        const finish = (talk: Talked) => settle((now) => finishTalk(now, who, talk, dayOf()));
+        const shared = { who, name: host.name, activity: "street-chat", close };
+        if (host.game === "read") return <TalkPanel {...shared} talk={readingTalk(house!.id, friend)} href="/practice/kanji-quiz" finish={(right) => finish({ right, all: false, topic: "kanji" })} />;
+        return <TalkMenu {...shared} first={{ ...firstTalk(host, friend), href: "/practice/quick-reply" }} save={save} finish={finish} />;
       }
       default:
         return null;
     }
   }
 
-  const overlay = panel ? openPanel() : (
+  const overlay = panel ? <Suspense fallback={null}>{openPanel()}</Suspense> : (
     <>
       {jobHere && job && <JobTag key={`${job.who} ${job.word}`} job={job} friend={isFriend(save, job.who)} stop={() => saveJobs({ ...jobs, now: null })} />}
       {learning && !job && <Tutorial lesson={lesson} touch={play} />}
@@ -331,6 +347,7 @@ export function Walk({ houses, start, title, sky, distances, worlds, lists, owne
       if (spot.move) pickUp(spot.move);
       else if (spot.more) show({ kind: "gift", who: spot.more });
     },
+    talk: (spot: Spot) => spot.talk && show({ kind: "talk", who: spot.talk }),
     purse: <PurseButton money={save.money} news={news} open={() => show({ kind: "bag" })} />,
     arrived: last.moved || play,
   } as const;
@@ -402,6 +419,9 @@ export function Walk({ houses, start, title, sky, distances, worlds, lists, owne
   );
   return play ? <PlayScreen opened={pressed} close={leave}>{stage}</PlayScreen> : stage;
 }
+
+const firstTalk = ({ polite, casual }: { polite: Exchange[]; casual: Exchange[] }, friend: boolean) =>
+  friend ? { title: "Catch up", lines: casual } : { title: "Get to know each other", lines: polite };
 
 const RoomSign = ({ sign, place, hidden = false }: { sign: string; place: string; /** The job tag has this corner. */ hidden?: boolean }) => (
   <h1 className={`px mt-4 w-fit ${hidden ? "sr-only" : ""} bg-white px-3 py-1.5 font-sign text-[20px] leading-tight text-cocoa lg:mt-6 lg:px-5 lg:py-2.5 lg:text-[28px]`}><span lang="ja">{sign}</span>, {place}</h1>

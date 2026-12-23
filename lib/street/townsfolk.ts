@@ -250,6 +250,12 @@ export const NERVE = 3;
 export const BOSS_BEATEN = say("はっはっは！きに いった！", "hahhahha! ki ni itta!", "Ha ha ha! I like you!");
 export const BOSS_WINS = say("ふん、でなおして こい。", "fun, denaoshite koi", "Hmph. Come back when you're ready.");
 
+/** Asked before Tama picks something to talk about. */
+export function askTopic(friend: boolean, { rough = false, formal = false } = {}): Said {
+  if (rough) return say("なんの はなしだ？", "nan no hanashi da?", "What is it about?");
+  return friend && !formal ? say("なに はなす？", "nani hanasu?", "What shall we talk about?") : say("なにを はなしましょうか。", "nani o hanashimashou ka", "What shall we talk about?");
+}
+
 /** How someone says hello, from a stranger to a good friend. */
 const HELLOS: [Said, Said, Said, Said] = [
   say("こんにちは。", "konnichiwa", "Hello."),

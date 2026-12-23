@@ -5,8 +5,9 @@ import { askFor, findThing, PEOPLE } from "@/lib/street/people";
 import type { LookId } from "@/lib/street/people-art";
 import type { ShopArtId } from "@/lib/street/pixels";
 import { priceFor, START } from "@/lib/street/save";
+import { talksOf } from "@/lib/street/talks/read";
 import { PLACES } from "@/lib/street/town";
-import { APOLOGY, ARGUMENTS, BOSS_BEATEN, BOSS_WINS, helloOf, thanksFor, TOWNSFOLK, WHERE_FROM, type TownspersonId } from "@/lib/street/townsfolk";
+import { APOLOGY, ARGUMENTS, BOSS_BEATEN, BOSS_WINS, askTopic, helloOf, thanksFor, TOWNSFOLK, WHERE_FROM, type TownspersonId } from "@/lib/street/townsfolk";
 
 const LEVELS = [0, 1, 2, 3] as const;
 /** Every price in the houses on the street, and in the small shop of the till game. */
@@ -25,6 +26,9 @@ export function linesOf(who: LookId): string[] {
 
   const talks = town ?? (host?.game === "chat" ? host : null);
   if (talks) for (const { text } of [...talks.polite, ...talks.casual]) out.push(text.spoken ?? text.japanese);
+  for (const { lines } of talksOf(who)) for (const line of lines) out.push(line.text.japanese, ...("answers" in line ? line.answers.map(({ then }) => then.japanese) : []));
+  const manner = { rough: town?.rough, formal: town?.formal };
+  out.push(askTopic(false, manner).japanese, askTopic(true, manner).japanese);
   if (host?.game === "read") out.push("なんてよむ？", "これはなんとよみますか。");
   if (host?.game === "till") out.push(...TENS.map(sayPrice));
   if (person) {

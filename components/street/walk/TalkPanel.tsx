@@ -8,26 +8,28 @@ import { GameResult } from "@/components/street/walk/GamePanel";
 import { Button } from "@/components/ui/Button";
 import { SoundButton } from "@/components/ui/SoundButton";
 import { playJapaneseAudio } from "@/lib/audio";
-import { dealTalk, type ChatTurn, type Exchange, type Said } from "@/lib/street/neighbours";
+import { dealTalk, type ChatTurn, type OpenTurn, type Said, type TalkLine } from "@/lib/street/neighbours";
 import type { Gain } from "@/lib/street/save";
 import { cameFrom, COUNTRIES, thanksFor, WHERE_FROM } from "@/lib/street/townsfolk";
 import { useStudyTimer } from "@/lib/use-study-timer";
 import { cn } from "@/lib/utils";
 import type { Speaker } from "@/lib/voices/cast";
 
-/** A few lines from someone, each with one reply that fits. */
-export function TalkPanel({ who, name, talk, activity, wrongText = "That does not fit.", askCountry, finish, href, close }: {
+/** A few lines from someone. Most have one reply that fits; to some every reply does, and they say something back. */
+export function TalkPanel({ who, name, talk, activity, wrongText = "That does not fit.", askCountry, finish, href, more, close }: {
   who: Speaker;
   name: string;
-  talk: Exchange[];
+  talk: TalkLine[];
   /** What the round is logged as. */
   activity: string;
   wrongText?: string;
   /** Asks a newcomer where they are from first, and hears the answer's id. */
   askCountry?: (id: string) => void;
-  finish: (right: number) => Gain;
+  finish: (right: number, all: boolean) => Gain;
   /** The long version of the game. */
   href?: string;
+  /** Back to the other things to talk about. */
+  more?: () => void;
   close: () => void;
 }) {
   // The talk stays the same while it is open, also when the round makes them friends.
@@ -39,17 +41,17 @@ export function TalkPanel({ who, name, talk, activity, wrongText = "That does no
   const [missed, setMissed] = useState<ChatTurn[]>([]);
   const [gain, setGain] = useState<Gain | null>(null);
   const minutes = useStudyTimer();
-  const now = round[turn] as ChatTurn | undefined;
+  const now = round[turn] as ChatTurn | OpenTurn | undefined;
 
   function reply(choice: Said) {
     setSaid(choice);
-    if (choice !== now!.right) setMissed([...missed, now!]);
+    if (now!.right && choice !== now!.right) setMissed([...missed, now!]);
   }
   function goOn() {
     if (turn + 1 === round.length) {
       const right = round.length - missed.length;
       logPractice({ activity, minutes: minutes(), right, total: round.length });
-      setGain(finish(right));
+      setGain(finish(right, right === round.length));
     }
     setTurn(turn + 1);
     setSaid(null);
@@ -84,32 +86,34 @@ export function TalkPanel({ who, name, talk, activity, wrongText = "That does no
     const pleased = missed.length === 0;
     return (
       <Conversation {...frame} balloon={pleased && <Spoken who={who} line={thanksFor(true)} open />}>
-        <GameResult thanked={pleased} right={round.length - missed.length} turns={round.length} gain={gain} missed={missed.map(({ text, right }) => [`${text.japanese} ${right.japanese}`, right.english])} href={href} again={again} close={close} />
+        <GameResult thanked={pleased} right={round.length - missed.length} turns={round.length} gain={gain} missed={missed.map(({ text, right }) => [`${text.japanese} ${right.japanese}`, right.english])} href={href} again={again} more={more} close={close} />
       </Conversation>
     );
   }
+  // Whatever Tama said, they have something to say to it.
+  const then = said && !now.right ? now.answers.find(({ reply }) => reply === said)!.then : null;
   return (
-    <Conversation {...frame} balloon={<Spoken key={turn} who={who} line={now.text} open={said !== null} />}>
+    <Conversation {...frame} balloon={<Spoken key={then ? `${turn} then` : turn} who={who} line={then ?? now.text} open={said !== null} />}>
       <TalkTurn now={now} said={said} reply={reply} next={turn + 1 === round.length ? "Finish" : "Next"} goOn={goOn} rightText="That fits." wrongText={wrongText} />
     </Conversation>
   );
 }
 
 /** The replies to a line, then what came of the one that was picked. */
-export function TalkTurn({ now, said, reply, next, goOn, rightText, wrongText }: { now: ChatTurn; said: Said | null; reply: (choice: Said) => void; next: string; goOn: () => void; rightText: string; wrongText: string }) {
-  const right = said === now.right;
+export function TalkTurn({ now, said, reply, next, goOn, rightText, wrongText }: { now: ChatTurn | OpenTurn; said: Said | null; reply: (choice: Said) => void; next: string; goOn: () => void; rightText: string; wrongText: string }) {
+  const right = !now.right || said === now.right;
   if (said) {
     return (
       <Answered next={next} goOn={goOn}>
         <Verdict right={right}>
-          <strong>{right ? rightText : wrongText}</strong> <Kana>{said.japanese}</Kana> {said.english}
-          {!right && <span className="block">Say <Kana>{now.right.japanese}</Kana> {now.right.english}</span>}
+          <strong>{!now.right ? "You said" : right ? rightText : wrongText}</strong> <Kana>{said.japanese}</Kana> {said.english}
+          {now.right && !right && <span className="block">Say <Kana>{now.right.japanese}</Kana> {now.right.english}</span>}
         </Verdict>
       </Answered>
     );
   }
   return (
-    <ul aria-label="Your reply" className={cn("walk-replies grid gap-2.5 @[560px]:grid-cols-3", now.choices.some(({ japanese }) => japanese.length > 13) && "walk-long")}>
+    <ul aria-label="Your reply" className={cn("walk-replies grid gap-2.5", now.choices.length === 2 ? "@[560px]:grid-cols-2" : "@[560px]:grid-cols-3", now.choices.some(({ japanese }) => japanese.length > 9) && "walk-long")}>
       {now.choices.map((choice) => (
         <li key={choice.japanese}><button type="button" onClick={() => reply(choice)} className="px-key h-full min-h-12 w-full bg-sheet px-3 pt-1 pb-2.5 text-left"><Line said={choice} /></button></li>
       ))}
@@ -125,7 +129,7 @@ export function Spoken({ who, line, open }: { who: Speaker; line: Said; /** Whet
     playJapaneseAudio(line.spoken ?? line.japanese, { speaker: who, onError: () => {} });
   }, [who, line]);
   return (
-    <div className="walk-spoken flex items-center gap-3">
+    <div className={cn("walk-spoken flex items-center gap-3", line.japanese.length > 13 && "walk-long-words")}>
       <SoundButton small speaker={who} text={line.spoken ?? line.japanese} label="Hear it again" />
       <div className="walk-words min-w-0">
         <Line said={line} />

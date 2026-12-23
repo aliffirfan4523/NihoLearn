@@ -35,7 +35,7 @@ interface Walking { cat: Cat; camera: number; keys: Set<Pad>; jump: boolean; dro
 
 const KEYS: Record<string, Pad> = { ArrowLeft: "left", KeyA: "left", ArrowRight: "right", KeyD: "right", ArrowUp: "jump", KeyW: "jump", Space: "jump", ArrowDown: "drop", KeyS: "drop" };
 
-export function Stage({ ground, view, tallView, depth, startX, spots, act, arrived, label, title, sky, distance, world, play, did, houses, inside, goal, carry, worn, area, purse, more, busy, overlay, pastStart = 0, children }: {
+export function Stage({ ground, view, tallView, depth, startX, spots, act, arrived, label, title, sky, distance, world, play, did, houses, inside, goal, carry, worn, area, purse, more, talk, busy, overlay, pastStart = 0, children }: {
   ground: Ground;
   /** Height of the picture, in scene units. */
   view: number;
@@ -74,6 +74,8 @@ export function Stage({ ground, view, tallView, depth, startX, spots, act, arriv
   purse: ReactNode;
   /** The second thing to do at a spot. */
   more: (spot: Spot) => void;
+  /** A chat with someone who has something else to do as well. */
+  talk: (spot: Spot) => void;
   /** A game is open over the room, so nothing else takes a press. */
   busy: boolean;
   overlay?: ReactNode;
@@ -105,6 +107,9 @@ export function Stage({ ground, view, tallView, depth, startX, spots, act, arriv
     if (near) act(near, walking.current!.cat.x);
   });
 
+  const pressTalk = useEffectEvent(() => {
+    if (near?.talk) talk(near);
+  });
   const pressMore = useEffectEvent(() => {
     if (near?.more || near?.move) more(near);
   });
@@ -228,6 +233,10 @@ export function Stage({ ground, view, tallView, depth, startX, spots, act, arriv
       }
       if (event.code === "KeyG") {
         if (!event.repeat) pressMore();
+        return;
+      }
+      if (event.code === "KeyT") {
+        if (!event.repeat) pressTalk();
         return;
       }
       const pad = KEYS[event.code];
@@ -362,7 +371,7 @@ export function Stage({ ground, view, tallView, depth, startX, spots, act, arriv
       <div className="walk-title pointer-events-none absolute inset-x-5 top-0 lg:inset-x-16"><div ref={heading} className="mx-auto max-w-[1040px]">{play ? <div className="sr-only">{title}</div> : title}</div></div>
 
       <div aria-live="polite">
-        {near && !busy && <Note key={`${near.id} ${near.action} ${near.text}`} ref={setNote} spot={near} act={play ? undefined : () => act(near, walking.current!.cat.x)} more={() => more(near)} />}
+        {near && !busy && <Note key={`${near.id} ${near.action} ${near.text}`} ref={setNote} spot={near} act={play ? undefined : () => act(near, walking.current!.cat.x)} more={() => more(near)} talk={() => talk(near)} />}
       </div>
 
       {play && !busy && (
@@ -401,7 +410,7 @@ export function Stage({ ground, view, tallView, depth, startX, spots, act, arriv
   );
 }
 
-function Note({ spot, act, more, ref }: { spot: Spot; more: () => void; /** Left out when there is a button for it on the screen already. */ act?: () => void; ref: React.Ref<HTMLDivElement> }) {
+function Note({ spot, act, more, talk, ref }: { spot: Spot; more: () => void; talk: () => void; /** Left out when there is a button for it on the screen already. */ act?: () => void; ref: React.Ref<HTMLDivElement> }) {
   return (
     <div ref={ref} data-note className="walk-note px absolute top-0 left-0 flex w-max max-w-[min(300px,calc(100%-20px))] flex-col items-center gap-2 bg-sheet px-4 pt-2.5 pb-3 text-center select-text" style={{ transform: "translate(-200vw, 0)" }}>
       <div>
@@ -414,10 +423,14 @@ function Note({ spot, act, more, ref }: { spot: Spot; more: () => void; /** Left
         </p>
         {spot.detail && <p className="text-[15px] leading-snug text-muted"><Ja>{spot.detail}</Ja></p>}
       </div>
-      {(act || spot.more || spot.move) && <div className="flex gap-2.5">
+      {(act || spot.talk || spot.more || spot.move) && <div className="flex flex-wrap justify-center gap-2.5">
         {act && <button type="button" onClick={act} className="px-key inline-flex min-h-11 items-center gap-2 bg-start px-4 pt-1.5 pb-2.5 text-[16px] font-black text-on-start">
           {spot.action}
           <span aria-hidden className="walk-key-hint border-2 border-current px-1 text-[12px] leading-tight">Enter</span>
+        </button>}
+        {spot.talk && <button type="button" onClick={talk} className="px-key inline-flex min-h-11 items-center gap-2 bg-sheet px-3 pt-1.5 pb-2.5 text-[16px] font-black">
+          Talk
+          <span aria-hidden className="walk-key-hint border-2 border-current px-1 text-[12px] leading-tight">T</span>
         </button>}
         {(spot.more || spot.move) && <button type="button" onClick={more} className="px-key inline-flex min-h-11 items-center gap-2 bg-gold px-3 pt-1.5 pb-2.5 text-[16px] font-black text-cocoa">
           {spot.move ? "Pick up" : "Give"}

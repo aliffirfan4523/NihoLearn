@@ -7,6 +7,9 @@ import { KANJI_SHOPS } from "@/lib/street/shops";
 
 export interface Said { japanese: string; romaji: string; english: string; /** What the voice says instead, where hearing the line would give the answer away. */ spoken?: string }
 export interface Exchange { text: Said; right: Said; wrong: [Said, Said] }
+/** A line where every reply fits, and what they say to each. */
+export interface OpenLine { text: Said; answers: { reply: Said; then: Said }[] }
+export type TalkLine = Exchange | OpenLine;
 
 export type Host =
   | { game: "till"; name: string; /** What is bought, one thing for each price. */ goods: string[] }
@@ -216,10 +219,18 @@ export function readingTalk(house: ShopArtId, friend: boolean, random = Math.ran
 }
 
 export interface ChatTurn { text: Said; right: Said; choices: Said[] }
+/** Nothing is wrong here, so there is no right reply either. */
+export interface OpenTurn { text: Said; right: null; choices: Said[]; answers: OpenLine["answers"] }
 
 /** The talk in its own order, as it runs from hello to goodbye, with the replies mixed. */
-export const dealTalk = (talk: Exchange[], random = Math.random): ChatTurn[] =>
-  talk.map(({ text, right, wrong }) => ({ text, right, choices: shuffle([right, ...wrong], random) }));
+export function dealTalk(talk: Exchange[], random?: () => number): ChatTurn[];
+export function dealTalk(talk: TalkLine[], random?: () => number): (ChatTurn | OpenTurn)[];
+export function dealTalk(talk: TalkLine[], random = Math.random): (ChatTurn | OpenTurn)[] {
+  return talk.map((line) =>
+    "answers" in line
+      ? { text: line.text, right: null, choices: shuffle(line.answers.map(({ reply }) => reply), random), answers: line.answers }
+      : { text: line.text, right: line.right, choices: shuffle([line.right, ...line.wrong], random) });
+}
 
 /** Three prices below 1,000 yen. Until the house is open they are whole hundreds. */
 export function shopPrices(open: boolean, random = Math.random): number[] {

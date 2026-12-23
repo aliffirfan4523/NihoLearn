@@ -105,6 +105,7 @@ test("buying a gift, giving it and finding both on another device", async ({ pag
 
   // Friends speak casually.
   await page.keyboard.press("Enter");
+  await panel(page).getByRole("button", { name: /^Catch up/ }).click();
   await expect(panel(page)).toContainText(TOWNSFOLK.tanaka.casual[0].text.japanese);
 
   await expect.poll(async () => ((await (await page.request.get("/api/user/data")).json()) as { town: TownSave }).town.friends.tanaka).toBe(7);

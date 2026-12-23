@@ -52,6 +52,8 @@ export interface Spot {
   deed?: Deed;
   /** How well Tama knows whoever this is. */
   level?: Level;
+  /** They like to chat, besides whatever the button does. */
+  talk?: LookId;
   /** There is a gift in the bag for them. */
   more?: LookId;
   /** Furniture that Tama can pick up. */
@@ -70,7 +72,7 @@ export type Deed =
   | { kind: "furniture" }
   | { kind: "place"; id: FurnitureId }
   | { kind: "store" }
-  | { kind: "talk"; who: TownspersonId }
+  | { kind: "talk"; who: LookId }
   | { kind: "buy"; good: GoodId }
   | { kind: "train" }
   | { kind: "letter"; letter: HiddenLetter };
@@ -137,12 +139,12 @@ export function peopleSpots(street: StreetId, houses: WalkHouse[], { done, now }
       return { ...at, text: capital(name), detail: "Is waiting for you.", action: "Listen", say: askFor(findThing(now.word)!.thing, friend).spoken };
     }
     const greeting = helloOf(levelOf(save, id));
-    const hello = { ...at, japanese: greeting.japanese, romaji: greeting.romaji, text: `says ${name}`, action: "Say hello", say: greeting.japanese };
+    const hello = { ...at, japanese: greeting.japanese, romaji: greeting.romaji, text: `says ${name}`, action: "Talk", deed: { kind: "talk", who: id } as const };
     if (now) return { ...hello, detail: "You have a job to finish first." };
     const word = nextWant(person, words, done);
     if (!word) return { ...hello, detail: `Write ${lettersBefore(person)} from memory, then come back for a job.` };
     const { japanese, kana, romaji } = askFor(findThing(word)!.thing, friend);
-    return { ...at, japanese, kana, romaji, text: `says ${name}`, detail: `Can you find it in ${findThing(word)!.place}?`, action: "Yes", deed: { kind: "ask", who: id, word } };
+    return { ...at, talk: id, japanese, kana, romaji, text: `says ${name}`, detail: `Can you find it in ${findThing(word)!.place}?`, action: "Yes", deed: { kind: "ask", who: id, word } };
   });
 }
 
@@ -228,9 +230,9 @@ export function roomSpots(house: WalkHouse, job: Job | null, save: TownSave): Sp
     }),
     ...(house.storyHref ? [{ id: "story", x: BOOK_X, reach: 11, top: FLOOR - 20, foot: FLOOR, text: "A story", detail: `From ${house.place}.`, action: "Read it", href: house.storyHref }] : []),
     host.game === "read"
-      ? { id: "host", x: HOST_X, reach: 17, top: FLOOR - 24, foot: FLOOR, head: FLOOR - 24, text: capital(host.name), detail: "Asks how these kanji are read.", action: "Answer", deed: { kind: "game" }, ...about(save, hostId) }
+      ? { id: "host", x: HOST_X, reach: 17, top: FLOOR - 24, foot: FLOOR, head: FLOOR - 24, text: capital(host.name), detail: "Asks how these kanji are read.", action: "Answer", deed: { kind: "game" }, talk: hostId, ...about(save, hostId) }
     : host.game === "till"
-      ? { id: "host", x: HOST_X, reach: 17, top: FLOOR - 24, foot: FLOOR, head: FLOOR - 24, japanese: "いらっしゃいませ！", romaji: "irasshaimase", text: "welcome!", detail: `Do some shopping for ${host.name}. ${yen(PRICE_PAY)} for each right price.`, action: "Help", deed: { kind: "game" }, ...about(save, hostId) }
+      ? { id: "host", x: HOST_X, reach: 17, top: FLOOR - 24, foot: FLOOR, head: FLOOR - 24, japanese: "いらっしゃいませ！", romaji: "irasshaimase", text: "welcome!", detail: `Do some shopping for ${host.name}. ${yen(PRICE_PAY)} for each right price.`, action: "Help", deed: { kind: "game" }, talk: hostId, ...about(save, hostId) }
       : { id: "host", x: HOST_X, reach: 17, top: FLOOR - 24, foot: FLOOR, head: FLOOR - 24, text: capital(host.name), detail: "Wants to talk with you.", action: "Talk", deed: { kind: "game" }, ...about(save, hostId) },
   ];
 }
