@@ -5,7 +5,7 @@ import { SAVED_COOKIE } from "@/lib/saved";
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
 
-const PUBLIC_PATHS = ["/", "/login", "/signup", "/terms", "/privacy", "/sources", "/api/auth"];
+const PUBLIC_PATHS = ["/", "/login", "/signup", "/terms", "/privacy", "/sources", "/api/auth", "/api/reminders/send"];
 
 // ─── MAINTENANCE MODE ────────────────────────────────────────────────────────
 // HOW TO USE:
@@ -79,6 +79,6 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|mp3)$).*)",
+    "/((?!_next/static|_next/image|favicon.ico|manifest.webmanifest|sw.js|offline.html|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|mp3)$).*)",
   ],
 };

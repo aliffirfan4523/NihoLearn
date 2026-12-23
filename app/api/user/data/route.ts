@@ -20,6 +20,7 @@ export async function GET() {
       kanjiProgress: true,
       grammarProgress: true,
       studySessions: true,
+      pushSubscriptions: { select: { hour: true, timeZone: true, createdAt: true } },
     },
   });
   return new NextResponse(JSON.stringify({ ...data, town: await getTownSave(user.id) }, null, 2), {

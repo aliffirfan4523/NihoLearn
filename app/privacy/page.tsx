@@ -7,7 +7,7 @@ export const metadata = {
 
 export default function PrivacyPolicyPage() {
   return (
-    <TextPage title="Privacy Policy" intro="Building your Japanese island with trust and transparency. Last updated: 22/12/2026">
+    <TextPage title="Privacy Policy" intro="Building your Japanese island with trust and transparency. Last updated: 23/12/2026">
       <section>
         <h2>Our Commitment to Your Privacy</h2>
         <p>
@@ -33,6 +33,15 @@ export default function PrivacyPolicyPage() {
           <li>
             <strong>Learning Data:</strong> Your answers and mistakes, the letters you write by hand, your study
             times, and your learning preferences.
+          </li>
+          <li>
+            <strong>Reminders:</strong> If you turn on the daily reminder, we keep your device&apos;s notification
+            address, the hour you chose and your time zone. Your browser&apos;s notification service (for example Google,
+            Apple or Mozilla) delivers the message. Turn it off and we delete them.
+          </li>
+          <li>
+            <strong>On your device:</strong> Copies of pages you opened are kept there so the app can open offline.
+            Logging out removes them.
           </li>
           <li>
             <strong>Google Log In:</strong> If you log in with Google, we receive your email, name and picture from Google.

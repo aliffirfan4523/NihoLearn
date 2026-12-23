@@ -25,6 +25,7 @@ model User {
   answers         Answer[]
   kanaWritings    KanaWriting[]
   townSave        TownSave?
+  pushSubscriptions PushSubscription[]
 
   // Customization fields
   knowsKana        Boolean @default(false)
@@ -426,4 +427,27 @@ model TownSave {
   updatedAt DateTime @updatedAt
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// A device that asked for a daily reminder.
+model PushSubscription {
+  endpoint   String   @id // the push service's address for this device
+  userId     String
+  p256dh     String
+  auth       String
+  hour       Int // 0-23 in timeZone
+  timeZone   String
+  lastSentOn String? // the learner's own day, so there is one reminder a day at most
+  createdAt  DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+// The site's own key pair for web push. One row, made the first time it is needed.
+model PushKey {
+  id         Int    @id
+  publicKey  String
+  privateKey String
 }
