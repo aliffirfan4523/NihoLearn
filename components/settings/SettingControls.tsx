@@ -9,6 +9,8 @@ import { SettingRow } from "@/components/settings/SettingRow";
 import { DAILY_AMOUNTS, type DailyAmount } from "@/lib/settings";
 import { playJapaneseAudio } from "@/lib/audio";
 import { useStore } from "@/lib/store";
+import { WHERE_VOICE_GOES } from "@/lib/speech/notice";
+import { unsubscribeThisDevice } from "@/lib/reminders/client";
 import { NARRATORS, type NarratorId, type VoiceChoice } from "@/lib/voices/cast";
 
 /** Saved with the account, so it is the same on every device. */
@@ -81,7 +83,7 @@ function VoiceSetting() {
 
 /** Kept on this device. */
 export function DeviceSettings() {
-  const { strokeChecking, showRomaji, listening, appearance, movement, setPreference } = useStore();
+  const { strokeChecking, showRomaji, listening, appearance, movement, speaking, setPreference } = useStore();
   return (
     <>
       <SettingRow title="Stroke checking" detail="Relaxed forgives shaky lines. Order and direction always count.">
@@ -102,6 +104,9 @@ export function DeviceSettings() {
       <VoiceSetting />
       <SettingRow title="Listening mode" detail="People on the street are heard first. Their words show when you answer, or when you ask.">
         <Switch label="Listening mode" checked={listening} onChange={(value) => setPreference({ listening: value })} />
+      </SettingRow>
+      <SettingRow title="Speak your replies" detail={WHERE_VOICE_GOES}>
+        <Switch label="Speak your replies" checked={speaking !== "off"} onChange={(value) => setPreference({ speaking: value ? "ask" : "off" })} />
       </SettingRow>
       <SettingRow title="Appearance" detail="Auto follows your device.">
         <Segmented
@@ -135,6 +140,8 @@ export function LogOut() {
   const [state, setState] = useState<"idle" | "working" | "failed">("idle");
   async function logOut() {
     setState("working");
+    // Never keeps anyone from logging out.
+    await unsubscribeThisDevice().catch(() => {});
     const response = await fetch("/api/auth/logout", { method: "POST" }).catch(() => null);
     if (!response?.ok) return setState("failed");
     // A full load, so nothing of this account stays in memory.

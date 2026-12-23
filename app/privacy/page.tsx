@@ -35,6 +35,15 @@ export default function PrivacyPolicyPage() {
             times, and your learning preferences.
           </li>
           <li>
+            <strong>Reminders:</strong> If you turn on the daily reminder, we keep your device&apos;s notification
+            address, the hour you chose and your time zone. Your browser&apos;s notification service (for example Google,
+            Apple or Mozilla) delivers the message. Turn it off and we delete them.
+          </li>
+          <li>
+            <strong>On your device:</strong> Copies of pages you opened are kept there so the app can open offline.
+            Logging out removes them.
+          </li>
+          <li>
             <strong>Google Log In:</strong> If you log in with Google, we receive your email, name and picture from Google.
           </li>
         </ul>
@@ -56,6 +65,17 @@ export default function PrivacyPolicyPage() {
             <strong>Service Improvements:</strong> Usage patterns help us identify areas where we can make the platform more effective.
           </li>
         </ul>
+      </section>
+
+      <section>
+        <h2>Speaking Your Replies</h2>
+        <p>
+          In a talk you can say your reply instead of tapping it. The microphone is only on after you press Speak, and you
+          are told this first. Your browser turns your voice into text: Chrome sends the recording to Google, Edge to
+          Microsoft and Safari to Apple, under their own privacy terms. NihoLearn never receives or keeps the recording.
+          When the text has kanji or numbers, the text alone is sent to our server to find how it is read, and is not
+          stored. You can turn speaking off in Settings.
+        </p>
       </section>
 
       <section>
