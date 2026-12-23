@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { ConnectionNotice } from "@/components/layout/ConnectionNotice";
 import { BottomNav } from "@/components/layout/BottomNav";
 import { SideNav } from "@/components/layout/SideNav";
+import { useFreshLinks } from "@/components/ui/AheadLink";
 import { activeNav, isFullScreen } from "@/lib/routes";
 import { useStore } from "@/lib/store";
 
@@ -17,6 +18,7 @@ export function AppShell({ children, signedIn }: { children: ReactNode; signedIn
   useNightMode();
   useMovement();
   useRomajiSetting();
+  useFreshLinks();
 
   if (!signedIn || isFullScreen(pathname)) return (
     <div className="min-h-dvh">

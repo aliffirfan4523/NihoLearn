@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
+import { AheadLink } from "@/components/ui/AheadLink";
 import { cn } from "@/lib/utils";
 
 const VARIANTS = {
@@ -12,7 +13,11 @@ const VARIANTS = {
 };
 
 type Common = { variant?: keyof typeof VARIANTS; full?: boolean; className?: string; children: ReactNode };
-type AsLink = Common & { href: string } & Omit<ComponentProps<typeof Link>, "href" | "className" | "children">;
+type AsLink = Common & {
+  href: string;
+  /** Loads the whole page before it is tapped. See AheadLink for when not to. */
+  ahead?: boolean;
+} & Omit<ComponentProps<typeof Link>, "href" | "className" | "children" | "prefetch">;
 type AsButton = Common & { href?: undefined } & Omit<ComponentProps<"button">, "className" | "children">;
 
 export function Button({ variant = "primary", full = false, className, ...props }: AsLink | AsButton) {
@@ -22,6 +27,9 @@ export function Button({ variant = "primary", full = false, className, ...props 
     full && "w-full",
     className,
   );
-  if (props.href !== undefined) return <Link {...props} className={classes} />;
+  if (props.href !== undefined) {
+    const { ahead, ...link } = props;
+    return ahead ? <AheadLink {...link} className={classes} /> : <Link {...link} className={classes} />;
+  }
   return <button type="button" {...props} className={classes} />;
 }
