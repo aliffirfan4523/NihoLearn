@@ -13,6 +13,8 @@ export const releases: Release[] = [
   {
     date: "2026-12-23",
     changes: [
+      { title: "Start at your own pace", text: "New learners choose why they are learning, a steady, medium or hardcore order and how much to do a day. The pace can be changed in Settings." },
+      { title: "Events all year", text: "14 events on the streets and in the town on their real dates, each with a talk, words and a stamp to collect." },
       { title: "Say your reply out loud", text: "In a talk, press Speak and answer with your voice. It works in browsers that can recognise Japanese speech." },
       { title: "Install NihoLearn like an app", text: "Put it on your home screen, open today's pages without a connection and turn on a daily reminder. Both are in Settings." },
       { title: "Friends and public profiles", text: "Add friends with a code, visit their profile and Tama's house, or share a public link. The link is off until you turn it on." },

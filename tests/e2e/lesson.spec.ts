@@ -2,6 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { PrismaClient } from "@prisma/client";
 import { expect, test, type Page } from "@playwright/test";
 import { referenceStrokes } from "@/lib/strokes/judge";
+import strokes from "@/lib/data/kanji-strokes/n5.json";
 import { signUp } from "../support/account";
 import { drawWithFinger, drawWithMouse } from "../support/handwriting";
 
@@ -15,9 +16,9 @@ test.afterAll(() => prisma.$disconnect());
 
 const square = (page: Page) => page.getByRole("img", { name: /^Writing square/ });
 
-async function draw(page: Page, character: string) {
+async function draw(page: Page, character: string, paths?: string[]) {
   const byFinger = test.info().project.name === "phone";
-  for (const stroke of referenceStrokes(character)) await (byFinger ? drawWithFinger : drawWithMouse)(page, square(page), stroke);
+  for (const stroke of referenceStrokes(character, paths)) await (byFinger ? drawWithFinger : drawWithMouse)(page, square(page), stroke);
 }
 
 async function writeFromMemory(page: Page, romaji: string, character: string) {
@@ -52,7 +53,15 @@ async function learnerWithDue(page: Page, itemIds: string[], extra: { stage?: nu
   return user.id;
 }
 
-test("a new learner reaches the first letter after one question, and finishes a lesson", async ({ page }) => {
+/** Takes the rest of the start questions as they are and starts the lesson. */
+async function finishStart(page: Page) {
+  const start = page.getByRole("button", { name: /^Start my/ });
+  const next = page.getByRole("button", { name: "Next", exact: true });
+  while (!(await start.isVisible())) await next.click();
+  await start.click();
+}
+
+test("a new learner reaches the first letter after the start questions, and finishes a lesson", async ({ page }) => {
   test.setTimeout(90_000);
   await page.goto("/signup");
   await expect(page.getByText(/robot/i)).toHaveCount(0);
@@ -65,6 +74,12 @@ test("a new learner reaches the first letter after one question, and finishes a 
   await expect(page.getByRole("heading", { name: "What can you read today?" })).toBeVisible();
   await expectAccessible(page);
   await picture(page, "start");
+  for (const [n, question] of ["Why are you learning?", "How hard do you want it?", "How much new a day?"].entries()) {
+    await page.getByRole("button", { name: "Next", exact: true }).click();
+    await expect(page.getByRole("heading", { name: question })).toBeVisible();
+    await expectAccessible(page);
+    await picture(page, `start-${n + 2}`);
+  }
   await page.getByRole("button", { name: "Start my first lesson" }).click();
 
   for (const [romaji, character] of VOWELS) {
@@ -130,7 +145,7 @@ test("someone who knows some hiragana is asked before being taught", async ({ pa
   await signUp(page.request);
   await page.goto("/start");
   await page.getByText("Some hiragana").click();
-  await page.getByRole("button", { name: /Start my/ }).click();
+  await finishStart(page);
   await expect(page.getByText("Letter 1 of 10")).toBeVisible();
   await draw(page, "あ");
   await expect(page.getByText("You already know this one.")).toBeVisible();
@@ -143,11 +158,15 @@ test("someone who knows all kana gets words", async ({ page }) => {
   await signUp(page.request);
   await page.goto("/start");
   await page.getByText("All kana").click();
-  await page.getByRole("button", { name: /Start my/ }).click();
-  for (let i = 1; i <= 5; i++) {
+  await finishStart(page);
+  // Four words, then a kanji.
+  for (let i = 1; i <= 4; i++) {
     await expect(page.getByText(`New word ${i} of 5`)).toBeVisible();
     await page.getByRole("button", { name: "Next", exact: true }).click();
   }
+  await expect(page.getByText("New kanji 5 of 5")).toBeVisible();
+  await page.getByRole("button", { name: "Trace 一" }).click();
+  await page.getByRole("button", { name: "Skip tracing" }).click();
   await page.getByRole("button", { name: "Show the answer" }).click();
   await expectAccessible(page);
   await picture(page, "word-card");
@@ -246,4 +265,49 @@ test("the new pages are readable at night", async ({ page }) => {
     await expectAccessible(page);
     await picture(page, `night${path.replace("/", "-")}`);
   }
+});
+
+test("a hardcore learner meets hiragana, katakana and a kanji on the first day", async ({ page }) => {
+  const { email } = await signUp(page.request);
+  await page.goto("/start");
+  await page.getByRole("button", { name: "Next", exact: true }).click();
+  await page.getByText("A Japanese exam").click();
+  await page.getByRole("button", { name: "Next", exact: true }).click();
+  await page.getByText("Hardcore").click();
+  await finishStart(page);
+
+  for (const [romaji, character] of [["a", "あ"], ["a", "ア"], ["i", "い"], ["i", "イ"]]) {
+    await expect(page.getByRole("heading", { level: 1, name: romaji, exact: true })).toBeVisible();
+    await page.getByRole("button", { name: `Trace ${character}` }).click();
+    await page.getByRole("button", { name: "Skip tracing" }).click();
+  }
+  await expect(page.getByText("New kanji 5 of 5")).toBeVisible();
+  await expectAccessible(page);
+  await picture(page, "kanji-meet");
+  await page.getByRole("button", { name: "Trace 一" }).click();
+  await draw(page, "一", strokes["一"]);
+  await picture(page, "kanji-trace");
+  await page.getByRole("button", { name: "Next", exact: true }).click();
+  for (let i = 0; i < 4; i++) {
+    await page.getByRole("button", { name: "I don't remember" }).click();
+    await page.getByRole("button", { name: "Skip tracing" }).click();
+  }
+  await expect(page.getByText("Write the kanji from memory")).toBeVisible();
+  await expectAccessible(page);
+  await picture(page, "kanji-write");
+  await draw(page, "一", strokes["一"]);
+  await expect(page.getByText("Remembered.")).toBeVisible();
+
+  const user = await prisma.user.findUniqueOrThrow({ where: { email } });
+  expect(user).toMatchObject({ studyWay: "hardcore", purpose: "exam", dailyVocabGoal: 5 });
+  await expect.poll(() => prisma.reviewItem.count({ where: { userId: user.id, kind: "kanji", itemId: "一", learnedAt: { not: null } } })).toBe(1);
+
+  await page.goto("/");
+  await expect(page.getByRole("link", { name: "Exam practice" })).toBeVisible();
+  await page.goto("/settings");
+  await expect(page.getByRole("button", { name: "Hardcore" })).toHaveAttribute("aria-pressed", "true");
+  const saved = page.waitForResponse("**/api/user/settings");
+  await page.getByRole("button", { name: "Medium" }).click();
+  expect((await saved).ok()).toBe(true);
+  expect((await page.request.patch("/api/user/settings", { data: { studyWay: "extreme" } })).status()).toBe(400);
 });
