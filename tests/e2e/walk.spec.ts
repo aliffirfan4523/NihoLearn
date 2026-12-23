@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
-import { STREET } from "@/lib/street/street-map";
 import { signUp } from "../support/account";
+import { pressMap } from "../support/map";
 import { axeFailures } from "../support/axe";
 
 /** The note next to Tama. The list of houses has links with similar names. */
@@ -8,9 +8,7 @@ const note = (page: Page) => page.locator("[data-note]");
 
 /** Presses the map where something stands on the street, and waits until Tama is there. */
 async function walkOnMap(page: Page, x: number) {
-  const map = page.locator("[data-map]");
-  const box = (await map.boundingBox())!;
-  await map.click({ position: { x: (box.width * x) / STREET.width, y: box.height / 2 } });
+  await pressMap(page, x);
   await expect(page.getByTestId("tama")).not.toHaveAttribute("data-now", "stand");
   await expect(page.getByTestId("tama")).toHaveAttribute("data-now", "stand");
 }

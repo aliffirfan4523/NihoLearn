@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { talksOf } from "@/lib/street/talks/read";
-import { STREET } from "@/lib/street/street-map";
 import { signUp } from "../support/account";
+import { pressMap } from "../support/map";
 import { axeFailures } from "../support/axe";
 
 const note = (page: Page) => page.locator("[data-note]");
@@ -10,9 +10,7 @@ const balloon = (page: Page) => panel(page).locator("[data-balloon]");
 
 async function walkOnMap(page: Page, x: number) {
   await expect(note(page)).toBeInViewport();
-  const map = page.locator("[data-map]");
-  const box = (await map.boundingBox())!;
-  await map.click({ position: { x: (box.width * x) / STREET.width, y: box.height / 2 } });
+  await pressMap(page, x);
   await expect(page.getByTestId("tama")).toHaveAttribute("data-now", "stand", { timeout: 15_000 });
 }
 const allInView = async (page: Page) => {

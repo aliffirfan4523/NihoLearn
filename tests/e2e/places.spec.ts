@@ -1,18 +1,16 @@
 import { expect, test, type Page } from "@playwright/test";
 import { MAPS } from "@/lib/street/street-map";
-import type { StreetId } from "@/lib/street/shops";
 import { signUp } from "../support/account";
+import { pressMap } from "../support/map";
 import { axeFailures } from "../support/axe";
 
 const note = (page: Page) => page.locator("[data-note]");
 const panel = (page: Page) => page.locator("[data-street-game]");
 const title = (page: Page) => page.getByRole("heading", { level: 1 });
 
-async function walkOnMap(page: Page, street: StreetId, x: number, text: string) {
+async function walkOnMap(page: Page, x: number, text: string) {
   await expect(note(page)).toBeInViewport();
-  const map = page.locator("[data-map]");
-  const box = (await map.boundingBox())!;
-  await map.click({ position: { x: (box.width * x) / MAPS[street].ground.width, y: box.height / 2 } });
+  await pressMap(page, x);
   await expect(note(page)).toContainText(text, { timeout: 15_000 });
   await expect(page.getByTestId("tama")).toHaveAttribute("data-now", "stand", { timeout: 15_000 });
 }
@@ -78,7 +76,7 @@ test("a beginner finds a job, a house and the way out on Katakana street", async
   await expect(title(page)).toContainText("the katakana street");
   expect(await axeFailures(page)).toEqual([]);
   const { houses } = MAPS.katakana;
-  await walkOnMap(page, "katakana", houses[0].x, "ウエア");
+  await walkOnMap(page, houses[0].x, "ウエア");
   await expect(note(page)).toContainText("uea, sportswear");
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/house=wear/);

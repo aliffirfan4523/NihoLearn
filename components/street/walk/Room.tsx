@@ -4,7 +4,7 @@ import type { WalkHouse } from "@/components/street/walk/houses";
 import { SoilBlocks } from "@/components/street/walk/SoilBlocks";
 import { roomDoor, roomTable, storyStand, thingArt } from "@/lib/street/room-art";
 import { BOARD_TOP, BOARD_X, BOOK_X, DOOR_X, FLOOR, HOST_X, ROOM, ROOM_DEPTH, ROOM_THINGS, thingFoot, THINGS_X } from "@/lib/street/rooms";
-import { HOSTS } from "@/lib/street/neighbours";
+import { hostIdOf, hostOf } from "@/lib/street/neighbours";
 import { counter, personArt } from "@/lib/street/people-art";
 import type { ShopArtId } from "@/lib/street/pixels";
 import { lantern } from "@/lib/street/scenery";
@@ -20,6 +20,9 @@ const WALLS: Record<ShopArtId, [string, string]> = {
   coffee: ["#F3E2CC", "#A9805F"], phone: ["#FFFFFF", "#A9B8DC"], tyre: ["#EFE8E9", "#B8ADB0"], hotel: ["#FBEFF5", "#C9A4D8"], tower: ["#FFFFFF", "#E58A95"],
   dumplings: ["#FFE9C4", "#D9A875"], mountain: ["#F2DDBD", "#B98A5C"], pottery: ["#F6E3D6", "#D08F6E"], moon: ["#E4DAF6", "#8E74C9"], photo: ["#FFF3DC", "#C9A27C"],
   school: ["#FBE8CB", "#C08A5A"], trains: ["#EBDAD2", "#B5735A"], bank: ["#F1ECEE", "#B8ADB0"], castle: ["#FFF8E6", "#E0B04E"],
+  locksmith: ["#FFF3DC", "#C9A27C"], toys: ["#FFE6EC", "#F2B0C0"], windows: ["#E4ECFA", "#A9B8DC"], bags: ["#F3E2CC", "#A9805F"], pudding: ["#FFF0D6", "#E0A868"],
+  guitar: ["#FFE6D8", "#EFA98C"], radio: ["#EAF1FF", "#9DB9F2"], doors: ["#F4EAFF", "#B79AE8"], bananas: ["#FFF7D6", "#E0B04E"], bakery2: ["#FFE9D2", "#C98F62"],
+  sevens: ["#FFE9C4", "#D9A875"], tens: ["#FBE8CB", "#C08A5A"], family: ["#FFF3DC", "#E9C99F"], hours: ["#FFFFFF", "#C9D6F2"], sizes: ["#F2DDBD", "#B98A5C"], middle: ["#E4DAF6", "#8E74C9"], sides: ["#FFF0E0", "#F2B9A4"], words: ["#EAF1FF", "#9DB9F2"],
 };
 
 /** Earth, walls, floor, lanterns and the door of any room. */
@@ -70,8 +73,8 @@ export function Room({ house, away }: { house: WalkHouse; /** The thing Tama is 
         );
       })}
       {house.storyHref && <Prop picture={storyStand()} x={BOOK_X - 9} foot={FLOOR} />}
-      <g className="walk-person"><Prop picture={personArt(`host-${house.id}`)} x={HOST_X - 7.5} foot={FLOOR + 0.7} scale={1.06} /></g>
-      {HOSTS[house.id].game === "till" && <Prop picture={counter()} x={HOST_X - 15} foot={FLOOR} scale={0.94} />}
+      <g className="walk-person"><Prop picture={personArt(`host-${hostIdOf(house.id)}`)} x={HOST_X - 7.5} foot={FLOOR + 0.7} scale={1.06} /></g>
+      {hostOf(house.id).game === "till" && <Prop picture={counter()} x={HOST_X - 15} foot={FLOOR} scale={0.94} />}
     </RoomShell>
   );
 }

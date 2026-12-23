@@ -2,7 +2,8 @@ import { Street } from "@/components/street/Street";
 import { Sign } from "@/components/ui/PageHeading";
 import { requireUser } from "@/lib/auth";
 import { buildStreet } from "@/lib/street/progress";
-import { KANJI_SHOPS, KATAKANA_SHOPS } from "@/lib/street/shops";
+import { BASIC_ROWS, DAKUTEN_ROWS } from "@/lib/kana-groups";
+import { KANJI_SHOPS, STREETS } from "@/lib/street/shops";
 import { getTownSave } from "@/lib/street/save-server";
 import { getWrittenKanji, getWrittenRows } from "@/lib/reviews/server";
 
@@ -13,8 +14,8 @@ export const metadata = {
 
 export default async function StreetPage() {
   const user = await requireUser();
-  const [rows, kanji, town] = await Promise.all([getWrittenRows(user.id), getWrittenKanji(user.id, KANJI_SHOPS.flatMap((shop) => shop.letters)), getTownSave(user.id)]);
-  const streets = { street: buildStreet(rows), katakana: buildStreet(rows, KATAKANA_SHOPS), kanji: buildStreet([{ type: "kanji", letters: kanji }], KANJI_SHOPS) };
+  const [rows, kanji, town] = await Promise.all([getWrittenRows(user.id, [...BASIC_ROWS, ...DAKUTEN_ROWS]), getWrittenKanji(user.id, KANJI_SHOPS.flatMap((shop) => shop.letters)), getTownSave(user.id)]);
+  const streets = { street: buildStreet(rows, STREETS.street), katakana: buildStreet(rows, STREETS.katakana), kanji: buildStreet([{ type: "kanji", letters: kanji }], KANJI_SHOPS) };
 
   // The street is the whole page, so it takes back the room the page keeps under its last line, except for the menu on phones.
   return (
