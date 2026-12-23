@@ -190,7 +190,7 @@
 @media (forced-colors: active) {
   .px, .px-key, .px-field, .board { border: 2px solid; }
   .px-key:disabled { border-color: GrayText; }
-  [aria-pressed="true"], [aria-current="page"], [aria-checked="true"], .px-key:has(:checked) { forced-color-adjust: none; }
+  [aria-pressed="true"], [aria-current], [aria-checked="true"], .px-key:has(:checked) { forced-color-adjust: none; }
   [role="progressbar"], [role="switch"] { forced-color-adjust: none; }
 }
 

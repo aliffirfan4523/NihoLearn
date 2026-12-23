@@ -3,7 +3,6 @@ import { Ja } from "@/components/path/Ja";
 import { BigTama } from "@/components/street/BigTama";
 import { ShopDrawing } from "@/components/street/ShopDrawing";
 import { Pixels } from "@/components/street/Pixels";
-import { Button } from "@/components/ui/Button";
 import { RedCircle } from "@/components/ui/Marks";
 import type { StageProgress } from "@/lib/path/progress";
 import { PARTS } from "@/lib/path/stages";
@@ -18,17 +17,20 @@ const LOOKS: { ground: string; props: Picture[]; size: number[] }[] = [
   { ground: "var(--ground-3)", props: [lantern(), torii(), tree("blossom"), lantern(), tree("wisteria")], size: [48, 128, 88, 48, 88] },
 ];
 
-/** Every stage, on one road that winds through three parts of town. */
-export function TownRoad({ path }: { path: StageProgress[] }) {
+/** The stages, on one road that winds through three parts of town. It starts at stage `from`. */
+export function TownRoad({ path, from = 1 }: { path: StageProgress[]; from?: number }) {
   return PARTS.map((part, i) => {
     const stages = path.filter(({ stage }) => stage.number >= part.from && stage.number <= part.to);
     const done = stages.filter((s) => s.state === "done").length;
     const look = LOOKS[i];
+    if (part.to < from) return null;
+    // Stages above are out of sight, so no road comes in from them.
+    const start = part.from <= from;
     return (
       <section key={part.title} className="bleed relative overflow-hidden border-t-[3px] border-edge" style={{ background: look.ground }}>
         <GroundTexture id={`ground-${i}`} />
-        <div className={cn("relative mx-auto max-w-[640px] px-5 pt-8 text-center", i === 0 ? "pb-10" : "pb-20")}>
-          {i > 0 && (
+        <div className={cn("relative mx-auto max-w-[640px] px-5 pt-8 text-center", start ? "pb-10" : "pb-20")}>
+          {!start && (
             <>
               <span aria-hidden className={cn(road, "top-0 left-[76%] bottom-[18px] w-9 -translate-x-1/2 border-x-[3px] border-edge")} />
               <span aria-hidden className={cn(road, "right-[24%] bottom-0 left-[24%] -mx-[18px] h-9 border-[3px] border-edge")} />
@@ -39,8 +41,8 @@ export function TownRoad({ path }: { path: StageProgress[] }) {
             <p className="font-bold">{done === stages.length ? `All ${done} stages done` : `${done} of ${stages.length} stages done`}</p>
           </div>
         </div>
-        <ol start={part.from} className="relative mx-auto max-w-[640px]">
-          {stages.map((s, at) => <Stop key={s.stage.number} progress={s} left={at % 2 === 0} first={i === 0 && at === 0} last={at === stages.length - 1} end={i === PARTS.length - 1 && at === stages.length - 1} part={i} prop={look.props[at % 5]} size={look.size[at % 5]} />)}
+        <ol start={Math.max(from, part.from)} className="relative mx-auto max-w-[640px]">
+          {stages.map((s, at) => s.stage.number >= from && <Stop key={s.stage.number} progress={s} left={at % 2 === 0} first={s.stage.number === from} last={at === stages.length - 1} end={i === PARTS.length - 1 && at === stages.length - 1} part={i} prop={look.props[at % 5]} size={look.size[at % 5]} />)}
         </ol>
       </section>
     );
@@ -66,18 +68,21 @@ function Stop({ progress: { stage, state, lessons }, left, first, last, end, par
         {part < 2 && stage.number % 2 === 1 ? <TownShop at={stage.number} className="w-32" /> : <Pixels picture={tree(NEAR[(stage.number + part) % 3])} className="w-24" />}
       </span>
 
+      {/* The box keeps it on the road: a key moves itself when it hops or is pressed. */}
+      <div className={cn("absolute z-[4] -translate-x-1/2", side, now ? "top-3" : "top-5")}>
       <Link
         href={`/path/${stage.number}`}
         aria-label={`Stage ${stage.number}: ${stage.title}${state === "done" ? ", done" : now ? ", you are here" : ""}`}
         className={cn(
-          "px-key absolute z-[4] flex -translate-x-1/2 items-center justify-center font-kana font-semibold", side,
-          now ? "stage-now top-3 size-[104px] bg-start pb-1.5 text-6xl text-on-start" : "top-5 size-20 pb-1.5 text-[44px]",
+          "px-key relative flex items-center justify-center font-kana font-semibold",
+          now ? "stage-now size-[104px] bg-start pb-1.5 text-6xl text-on-start" : "size-20 pb-1.5 text-[44px]",
           state === "done" && "bg-gold text-cocoa", state === "ahead" && "bg-tint text-letter-soft",
         )}
       >
         <span lang="ja" aria-hidden>{stage.character}</span>
         {state === "done" && <span className="px absolute -right-3 -bottom-2 bg-white p-0.5"><RedCircle label="" /></span>}
       </Link>
+      </div>
 
       <div className={cn("absolute z-[3] w-[52%]", now ? "top-3" : "top-5", left ? "left-[42%]" : "right-[42%] flex justify-end")}>
         {now ? (
@@ -85,8 +90,7 @@ function Stop({ progress: { stage, state, lessons }, left, first, last, end, par
             <BigTama pose="happy" className={cn("absolute -top-[74px] w-[92px]", left ? "right-0" : "left-0")} />
             <h3 className="font-sign text-xl leading-tight"><Ja>{stage.title}</Ja></h3>
             <p className="mt-1.5 text-[15px] leading-snug font-bold">{done} of {lessons.length} lessons done</p>
-            <p className="mb-4 text-[15px] leading-snug">Next: {next ? <Ja>{next.title}</Ja> : "the stage check"}</p>
-            <Button variant="start" full className="px-3" href={next?.href ?? `/path/${stage.number}/check`}>{next ? "Continue" : "Take the check"}</Button>
+            <p className="text-[15px] leading-snug">Next: {next ? <Ja>{next.title}</Ja> : "the stage check"}</p>
           </div>
         ) : (
           <div className="px w-fit bg-sheet px-3 py-2 text-left">

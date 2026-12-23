@@ -1,13 +1,12 @@
+import { Examples } from "@/components/learn/Examples";
 import { LevelTabs } from "@/components/learn/LevelTabs";
-import { StatusPicker } from "@/components/learn/StatusPicker";
+import { PointList } from "@/components/learn/PointList";
 import { Ja } from "@/components/path/Ja";
 import { Button } from "@/components/ui/Button";
 import { PageHeading } from "@/components/ui/PageHeading";
-import { SoundButton } from "@/components/ui/SoundButton";
 import { requireUser } from "@/lib/auth";
 import { EVERYDAY_CHECKED_BY, EVERYDAY_GROUPS, everydayPoints, type EverydayGroup, type EverydayPoint } from "@/lib/everyday/points";
 import { getGrammarMarks } from "@/lib/learn/server";
-import type { Marked } from "@/lib/learn/status";
 
 export const metadata = { title: "Everyday Japanese | NihoLearn" };
 
@@ -21,40 +20,27 @@ export default async function EverydayPage() {
     <div className="flex flex-col gap-7">
       <PageHeading place="market" intro={`${everydayPoints.length} things people say all the time when they talk, with the textbook form beside each one.`}>Everyday Japanese</PageHeading>
       <LevelTabs current="/everyday" />
-      {!EVERYDAY_CHECKED_BY && (
-        <p className="px bg-start-soft px-4 py-3 text-[15px]">
-          These sentences have not been checked by a fluent speaker yet, so one may sound a little off.
-        </p>
-      )}
-      <div>
-        <Button variant="start" href="/practice/everyday">
-          Practise ten
-        </Button>
-      </div>
-      <nav aria-label="Jump to" className="flex flex-wrap gap-x-5">
-        {GROUPS.map(([group, name]) => (
-          <a key={group} href={`#${group}`} className="inline-flex min-h-11 items-center font-bold text-main underline underline-offset-4">
-            {name}
-          </a>
-        ))}
-      </nav>
-      {GROUPS.map(([group, name]) => (
-        <section key={group} id={group} className="scroll-mt-24">
-          <div className="flex flex-wrap items-center justify-between gap-x-4 pb-3">
-            <h2 className="font-sign text-[22px] leading-tight lg:text-[26px]">{name}</h2>
-            <Button variant="quiet" href={`/practice/everyday?group=${group}`} className="px-0">
-              Practise these
-            </Button>
-          </div>
-          <div className="flex flex-col gap-5">
-            {everydayPoints
-              .filter((point) => point.group === group)
-              .map((point) => (
-                <div key={point.id} className="when-near"><Point point={point} mark={marks.get(point.id) ?? "unlearned"} /></div>
-              ))}
-          </div>
-        </section>
-      ))}
+      <PointList
+        level="Everyday"
+        action={<Button variant="second" href="/practice/everyday">Practise ten</Button>}
+        note={!EVERYDAY_CHECKED_BY && (
+          <p className="px bg-start-soft px-4 py-3 text-[15px]">
+            These sentences have not been checked by a fluent speaker yet, so one may sound a little off.
+          </p>
+        )}
+        groups={GROUPS.map(([id, name]) => ({
+          id,
+          name,
+          practise: `/practice/everyday?group=${id}`,
+          points: everydayPoints.filter((point) => point.group === id).map((point) => ({
+            id: point.id,
+            title: point.title,
+            meaning: point.meaning,
+            mark: marks.get(point.id) ?? "unlearned",
+            body: <PointBody point={point} />,
+          })),
+        }))}
+      />
       <section className="flex max-w-[44em] flex-col px gap-3 bg-sheet p-5 lg:p-7">
         <h2 className="font-sign text-[22px] leading-tight lg:text-[26px]">Why these ones?</h2>
         <p>
@@ -83,38 +69,14 @@ function Out({ href, children }: { href: string; children: string }) {
   );
 }
 
-function Point({ point, mark }: { point: EverydayPoint; mark: Marked }) {
+function PointBody({ point }: { point: EverydayPoint }) {
   return (
-    <article id={point.id} className="flex scroll-mt-24 flex-col gap-3.5 px bg-sheet p-5 lg:p-7">
+    <>
       <div className="flex flex-col gap-1">
-        <h3 lang="ja" className="font-kana text-[28px] leading-tight font-semibold">
-          {point.title}
-        </h3>
-        <p className="text-[17px] font-bold"><Ja>{point.meaning}</Ja></p>
-        {point.instead && (
-          <p className="text-muted">
-            Textbook: <span lang="ja">{point.instead}</span>
-          </p>
-        )}
+        {point.instead && <p className="text-muted">Textbook: <span lang="ja">{point.instead}</span></p>}
         <p className="max-w-[44em]"><Ja>{point.use}</Ja></p>
       </div>
-      <ul className="flex flex-col gap-3">
-        {point.examples.map((example) => (
-          <li key={example.japanese} className="flex items-center gap-4">
-            <SoundButton small text={example.japanese} />
-            <div>
-              <p lang="ja" className="font-kana text-xl font-semibold">
-                {example.japanese}
-              </p>
-              <p lang="ja" className="text-muted">
-                {example.reading}
-              </p>
-              <p>{example.english}</p>
-            </div>
-          </li>
-        ))}
-      </ul>
-      <StatusPicker target={{ kind: "grammar", id: point.id, level: "Everyday" }} name={point.title} initial={mark} />
-    </article>
+      <Examples examples={point.examples} />
+    </>
   );
 }

@@ -105,9 +105,11 @@ test("kanji can be searched by meaning, reading and character", async ({ page })
 test("an everyday point can be marked", async ({ page }) => {
   await page.goto("/everyday");
   const point = page.locator("article").first();
-  await point.getByRole("button").last().click();
+  await point.getByRole("button", { name: "Known", exact: true }).click();
   await expect(point.locator('[aria-pressed="true"], [aria-checked="true"]')).toBeVisible();
   await page.waitForLoadState("networkidle");
   await page.reload();
-  await expect(point.getByRole("button").last()).toHaveAttribute("aria-pressed", "true");
+  await expect(point.getByRole("img", { name: "Known" })).toBeVisible();
+  await point.getByRole("button").first().click();
+  await expect(point.getByRole("button", { name: "Known", exact: true })).toHaveAttribute("aria-pressed", "true");
 });
