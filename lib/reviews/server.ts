@@ -57,7 +57,7 @@ function vocabularyInfo(row: { word: string; reading: string; meaning: string })
 }
 
 /** Text, reading and meaning by item id. Unknown ids are left out. */
-async function findWords(itemIds: string[]): Promise<Map<string, WordInfo>> {
+export async function findWords(itemIds: string[]): Promise<Map<string, WordInfo>> {
   const found = new Map<string, WordInfo>();
   const inTable: string[] = [];
   for (const id of itemIds) {
