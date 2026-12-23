@@ -13,6 +13,7 @@ export const releases: Release[] = [
   {
     date: "2026-12-23",
     changes: [
+      { title: "One way back to the street", text: "Leave the street to learn or practise, then press Back to the street to return to the very spot you left." },
       { title: "Longer streets", text: "18 new houses for the voiced kana and 29 more kanji, and more to see at the far ends of the town and the seaside." },
       { title: "Listening mode", text: "Hear what people on the street say before you read it. Turn it on with the ear button in a talk or in Settings." },
       { title: "My mistakes", text: "See what you have missed in one place and practise only those. Find it in Practice and on Progress." },
