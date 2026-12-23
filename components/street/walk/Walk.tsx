@@ -26,7 +26,7 @@ import { eventSpots, letterSpots, peopleSpots, placeSpots, roomSpots, streetSpot
 import { Stage, type Did } from "@/components/street/walk/Stage";
 import { TamaHousePanel } from "@/components/street/walk/TamaHousePanel";
 import { TamaHouseRoom } from "@/components/street/walk/TamaHouseRoom";
-import { tamaSpots } from "@/components/street/walk/tama-spots";
+import { TAMA_HOME, tamaSpots } from "@/components/street/walk/tama-spots";
 import type { TalkMenuProps } from "@/components/street/walk/TalkMenu";
 import { TalkPanel } from "@/components/street/walk/TalkPanel";
 import { TrainPanel } from "@/components/street/walk/TrainPanel";
@@ -37,6 +37,7 @@ import { Pixels } from "@/components/street/Pixels";
 import { useOpenPage } from "@/components/ui/AheadLink";
 import { playJapaneseAudio } from "@/lib/audio";
 import { yen } from "@/lib/practice/till";
+import { readSpot } from "@/lib/street/back";
 import type { GoodId } from "@/lib/street/goods";
 import { addressOf, areaOf, stopOf } from "@/lib/street/line";
 import { eventArt } from "@/lib/street/event-art";
@@ -115,6 +116,16 @@ export function Walk({ houses, start, title, sky, distances, worlds, lists, owne
     setPressed(false);
     setLeft(sideways);
   };
+  // Where this is, as an address.
+  const address = house ? `/street?house=${house.id}` : shop ? `/street?place=${shop.id}` : atHome ? TAMA_HOME : addressOf(area);
+  // Coming back to a street that filled the screen fills it again.
+  // Read while drawing: the stage keeps its own place before any effect up here runs.
+  const [before] = useState(() => (typeof window === "undefined" ? null : readSpot()));
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- only the browser knows how the page was left
+    if (before?.play && before.address === address) setPressed(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, as the page opens
+  }, []);
   // What is on today, by the learner's own calendar. ?event= in the address shows one ahead of time, without rewards.
   const today = useToday();
   const [asked] = useState(() => eventOf(params.get("event")));
@@ -383,6 +394,7 @@ export function Walk({ houses, start, title, sky, distances, worlds, lists, owne
     talk: (spot: Spot) => spot.talk && show({ kind: "talk", who: spot.talk }),
     purse: <PurseButton money={save.money} news={news} open={() => show({ kind: "bag" })} />,
     arrived: last.moved || play,
+    address, resume: !last.moved,
   } as const;
   const indoors = { ground: ROOM, view: ROOM_VIEW, tallView: 96, depth: ROOM_DEPTH, startX: DOOR_X + 8 };
   const outdoors = { view: VIEW, tallView: 118, depth: DEPTH, inside: null, sky, distance: distances[area] };

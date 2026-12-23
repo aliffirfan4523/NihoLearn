@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/Button";
 import { KanaSquare } from "@/components/ui/KanaSquare";
 import { FlowerMark, RedCircle } from "@/components/ui/Marks";
 import { missReason, plural } from "@/lib/reviews/copy";
+import { placeName, useStreetSpot } from "@/lib/street/back";
 import type { Unsaved } from "@/components/lesson/useOutbox";
 import type { LessonItem, Letter } from "@/lib/reviews/lesson";
 
@@ -41,6 +42,7 @@ export function LessonDone({ outcomes, tomorrow, waiting, unsaved, onPractise, s
   onPractise: (letter: Letter) => void;
   stage?: { number: number; title: string };
 }) {
+  const spot = useStreetSpot();
   const fresh = outcomes.filter((o) => o.isNew);
   const reviews = outcomes.filter((o) => !o.isNew);
   const missed = outcomes.find((o) => !o.correct) ?? outcomes.find((o) => o.missed);
@@ -83,7 +85,7 @@ export function LessonDone({ outcomes, tomorrow, waiting, unsaved, onPractise, s
       </div>
 
       <ActionBar className="gap-3 max-md:gap-2 sm:flex-row">
-        <Button href="/">Finish</Button>
+        <Button href={spot?.address ?? "/"}>{spot ? `Back to ${placeName(spot.address)}` : "Finish"}</Button>
         {missedLetter && (
           <Button variant="second" onClick={() => onPractise(missedLetter)}>Practise <span lang="ja">{missedLetter.character}</span> now</Button>
         )}

@@ -1,15 +1,20 @@
+"use client";
+
 import { Logo } from "@/components/layout/Logo";
 import { NavIcon } from "@/components/layout/NavIcon";
 import { AheadLink } from "@/components/ui/AheadLink";
 import { mainNav, secondaryNav, type NavItem, type NavName } from "@/lib/routes";
+import { useStreetSpot } from "@/lib/street/back";
 import { cn } from "@/lib/utils";
 
 /** The cocoa menu on wide screens. */
 export function SideNav({ active }: { active?: NavName }) {
+  // The menu leads back to the very place the learner left.
+  const spot = useStreetSpot();
   const link = (item: NavItem, icon: boolean) => (
     <AheadLink
       key={item.href}
-      href={item.href}
+      href={item.label === "Street" && active !== "Street" && spot ? spot.address : item.href}
       aria-current={item.label === active ? "page" : undefined}
       className={cn(
         "flex min-h-14 items-center gap-3.5 px-3.5 transition focus-visible:outline-start",
