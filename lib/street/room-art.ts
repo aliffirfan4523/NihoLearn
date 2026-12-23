@@ -200,7 +200,10 @@ const THINGS = {
   cheese: [18, 12, (g) => { for (let j = 0; j < 5; j++) g.rect(13 - j * 3, 1 + j, 3 + j * 3, 1, "#FFD98A"); g.rect(1, 6, 16, 5, GOLD).outline(INK).rect(4, 7, 2, 2, DARK_GOLD).rect(10, 8, 2, 2, DARK_GOLD).rect(13, 6, 1, 1, DARK_GOLD); }],
   door: [16, 27, (g) => { g.rect(1, 1, 14, 25, DARK_WOOD).rect(3, 3, 10, 23, WOOD).outline(INK).rect(4, 5, 8, 7, DARK_WOOD).rect(4, 15, 8, 8, DARK_WOOD).rect(11, 13, 1, 2, GOLD); }],
   salad: [18, 13, (g) => { g.ellipse(9, 7, 7.5, 4.5, WHITE).rect(1, 2, 16, 4, "#FFD98A").rect(3, 2, 3, 2, RED).rect(8, 1, 3, 3, CORAL).rect(12, 2, 3, 2, WHITE).outline(INK).rect(2, 6, 14, 1, LILAC); }],
-  banana: [20, 12, (g) => { g.ellipse(10, 4, 8.5, 6.5, GOLD).ellipse(10, 1, 8, 4.6, "#00000000").outline(INK).rect(1, 2, 2, 2, DARK_WOOD).rect(6, 8, 8, 1, "#FFD98A"); }],
+  banana: [20, 12, (g) => {
+    g.art(1, 1, ["................n.", "...............gg.", "gg............ggg.", "ggg..........gggg.", ".ggggg....gggggg..", "..ggggggggggggg...", "....ggggggggg....."], { g: GOLD, n: DARK_WOOD });
+    g.outline(INK).rect(6, 7, 8, 1, "#FFD98A");
+  }],
   ball: [13, 13, (g) => { g.ellipse(6.5, 6.5, 5.4, 5.4, CORAL).outline(INK).rect(1, 6, 11, 1, WHITE).rect(6, 1, 1, 11, WHITE).rect(3, 3, 2, 2, LIGHT_CORAL); }],
   tv: [22, 17, (g) => { g.rect(1, 1, 20, 13, COCOA).rect(3, 3, 16, 9, LIGHT_BLUE).rect(9, 14, 4, 1, COCOA).rect(5, 15, 12, 1, COCOA).outline(INK).rect(4, 4, 4, 1, WHITE).ellipse(14, 8, 2.4, 2.4, GOLD); }],
   piano: [26, 22, (g) => { g.rect(1, 1, 24, 13, COCOA).rect(1, 14, 24, 4, WHITE).rect(2, 18, 3, 3, COCOA).rect(21, 18, 3, 3, COCOA).outline(INK).rect(4, 4, 18, 5, DARK_WOOD).rect(11, 3, 4, 5, CREAM); for (let x = 4; x < 24; x += 3) g.rect(x, 14, 1, 2, INK); }],
