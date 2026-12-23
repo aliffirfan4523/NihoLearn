@@ -413,7 +413,7 @@ export function Stage({ address, resume, ground, view, tallView, depth, startX, 
         <div data-controls className="pointer-events-none absolute inset-x-5 bottom-4 flex items-end justify-between">
           <Joystick press={press} isSideways={isSideways} />
           <div className="pointer-events-auto flex items-end gap-4">
-            {/* Down here on a phone: the top corner has no room left beside the talk buttons. */}
+            {/* Down here full screen: the top corner has no room left beside the talk buttons. */}
             <MusicSwitch />
             <button
               type="button"
@@ -439,10 +439,9 @@ export function Stage({ address, resume, ground, view, tallView, depth, startX, 
         {children}
         <div className="flex flex-col items-end gap-2">
           <MiniMap area={area} houses={houses} inside={inside} tama={mapTama} goal={goal} walkTo={walkTo} />
-          <div className="flex items-start gap-3">
-            {!play && <MusicSwitch />}
-            {purse}
-          </div>
+          {purse}
+          {/* Under the others, so the corner gets no wider. Full screen on a phone it sits with the buttons at the bottom. */}
+          {!play && <MusicSwitch />}
         </div>
       </div>}
       {overlay}
