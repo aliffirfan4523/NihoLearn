@@ -28,7 +28,11 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
   async headers() {
     // A recording is heard many times and hardly ever made again.
-    return [{ source: "/voices/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=2592000" }] }];
+    return [
+      { source: "/voices/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=2592000" }] },
+      // Always asked for again, so a fix to offline opening arrives at once.
+      { source: "/sw.js", headers: [{ key: "Cache-Control", value: "no-cache" }] },
+    ];
   },
   async redirects() {
     return Object.entries(moved).map(([source, destination]) => ({ source, destination, permanent: false }));
