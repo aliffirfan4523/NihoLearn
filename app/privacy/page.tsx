@@ -70,6 +70,17 @@ export default function PrivacyPolicyPage() {
       </section>
 
       <section>
+        <h2>What Other Learners See</h2>
+        <p>
+          Nothing, unless you choose it. Friends you have accepted, and anyone with your public link while you have it
+          turned on, see your name, picture, the month you joined, your stage, days studied, how many letters, words and
+          kanji you know, your badges and Tama&apos;s house. They never see your email, answers, handwriting, study
+          calendar or money. When you ask someone to be friends, they see your name and picture. You can turn the
+          link off, get a new code or remove a friend at any time.
+        </p>
+      </section>
+
+      <section>
         <h2>Keeping Your Data Safe</h2>
         <p>
           Security is our priority. We limit access to user data only to essential systems and

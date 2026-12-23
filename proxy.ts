@@ -5,7 +5,7 @@ import { SAVED_COOKIE } from "@/lib/saved";
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
 
-const PUBLIC_PATHS = ["/", "/login", "/signup", "/terms", "/privacy", "/sources", "/api/auth"];
+const PUBLIC_PATHS = ["/", "/login", "/signup", "/terms", "/privacy", "/sources", "/u", "/api/auth"];
 
 // ─── MAINTENANCE MODE ────────────────────────────────────────────────────────
 // HOW TO USE:
