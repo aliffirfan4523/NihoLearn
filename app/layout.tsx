@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { AppShell } from "@/components/layout/AppShell";
 import { isSignedIn } from "@/lib/auth";
 import { SpeedInsights } from "@vercel/speed-insights/next";
@@ -9,6 +9,14 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "NihoLearn | 日本語トラッカー",
   description: "Japanese learning progress tracker for kana and JLPT study.",
+  appleWebApp: { capable: true, title: "NihoLearn" },
+};
+
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#D5C4FB" },
+    { media: "(prefers-color-scheme: dark)", color: "#1E1440" },
+  ],
 };
 
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
