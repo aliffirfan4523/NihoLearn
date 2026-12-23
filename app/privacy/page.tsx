@@ -45,6 +45,8 @@ export default function PrivacyPolicyPage() {
           </li>
           <li>
             <strong>Google Log In:</strong> If you log in with Google, we receive your email, name and picture from Google.
+            The sign-up and log-in pages load Google&apos;s button from Google, so Google sees that your browser opened
+            them and may use its own cookies.
           </li>
         </ul>
       </section>
