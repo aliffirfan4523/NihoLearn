@@ -11,6 +11,7 @@ import type { Spot } from "@/components/street/walk/spots";
 import { SkyLayer } from "@/components/street/walk/Sky";
 import { Tail } from "@/components/street/walk/Tail";
 import { PixelLayers } from "@/components/street/PixelLayers";
+import { MusicSwitch } from "@/components/street/ThemeMusic";
 import { SoundButton } from "@/components/ui/SoundButton";
 import { playJapaneseAudio } from "@/lib/audio";
 import { tamaStep, WALKER_HEIGHT, WALKER_WIDTH, type TamaStep } from "@/lib/street/room-art";
@@ -412,6 +413,8 @@ export function Stage({ address, resume, ground, view, tallView, depth, startX, 
         <div data-controls className="pointer-events-none absolute inset-x-5 bottom-4 flex items-end justify-between">
           <Joystick press={press} isSideways={isSideways} />
           <div className="pointer-events-auto flex items-end gap-4">
+            {/* Down here full screen: the top corner has no room left beside the talk buttons. */}
+            <MusicSwitch />
             <button
               type="button"
               disabled={!near}
@@ -437,6 +440,8 @@ export function Stage({ address, resume, ground, view, tallView, depth, startX, 
         <div className="flex flex-col items-end gap-2">
           <MiniMap area={area} houses={houses} inside={inside} tama={mapTama} goal={goal} walkTo={walkTo} />
           {purse}
+          {/* With a mouse only. A phone has no room up here: its switch is beside Play, and at the bottom when full screen. */}
+          {!play && <div className="pointer-coarse:hidden"><MusicSwitch /></div>}
         </div>
       </div>}
       {overlay}

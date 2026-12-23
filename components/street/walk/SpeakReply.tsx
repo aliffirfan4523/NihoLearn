@@ -6,6 +6,7 @@ import { createPortal } from "react-dom";
 import { TalkTools } from "@/components/street/walk/Conversation";
 import { Button } from "@/components/ui/Button";
 import { stopJapaneseAudio } from "@/lib/audio";
+import { holdMusic } from "@/lib/music";
 import { needsReading, replySaid, type Reply } from "@/lib/speech/match";
 import { WHERE_VOICE_GOES } from "@/lib/speech/notice";
 import { recognition, troubleOf, type Recognition } from "@/lib/speech/recognition";
@@ -48,6 +49,8 @@ export function SpeakReply({ replies, pick, children }: { replies: Reply[]; pick
     old?.abort();
   }
   useEffect(() => drop, []);
+  // The music would be heard along with the learner.
+  useEffect(() => (state === "listening" ? holdMusic() : undefined), [state]);
   // The next line has other replies.
   const line = replies.map(({ japanese }) => japanese).join();
   useEffect(() => {

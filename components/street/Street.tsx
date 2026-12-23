@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { Ja } from "@/components/path/Ja";
 import { BuildNewShops } from "@/components/street/BuildNewShops";
+import { ThemeMusic } from "@/components/street/ThemeMusic";
 import { lessonOf, toHouses } from "@/components/street/walk/houses";
 import { FarStreetWorld, StreetDistance, StreetSky, StreetWorld } from "@/components/street/walk/StreetWorld";
 import { SeasideWorld, TownWorld } from "@/components/street/walk/TownWorld";
@@ -22,6 +23,7 @@ export function Street({ streets, title, owner = null, town = null }: {
 }) {
   return (
     <>
+      <ThemeMusic />
       <BuildNewShops open={STREET_IDS.flatMap((id) => streets[id].shops.filter((s) => s.open).map((s) => s.shop.id))} />
       <div className="bleed relative -mt-6 border-b-[3px] border-edge lg:-mt-11 lg:border-b-0">
         <Walk
