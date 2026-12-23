@@ -11,6 +11,7 @@ import type { WalkHouse } from "@/components/street/walk/houses";
 import { HousesPanel } from "@/components/street/walk/HousesPanel";
 import { saveJobs, useJobs } from "@/components/street/walk/jobs";
 import { JobTag } from "@/components/street/walk/JobTag";
+import { FishingPanel } from "@/components/street/walk/FishingPanel";
 import { LetterPanel } from "@/components/street/walk/LetterPanel";
 import { nameOf } from "@/components/street/walk/names";
 import { People } from "@/components/street/walk/People";
@@ -41,7 +42,7 @@ import { askable, askFor, findThing, nextWant, PEOPLE, personOf } from "@/lib/st
 import type { LookId } from "@/lib/street/people-art";
 import { thingArt } from "@/lib/street/room-art";
 import { DOOR_X, ROOM, ROOM_DEPTH, ROOM_VIEW } from "@/lib/street/rooms";
-import { argueBoss, buy, dayOf, didToday, finishErrand, finishJob, finishTalk, greetBoss, isFriend, LETTER_PAY, payLetters, type Gain, type Talked, type TownSave } from "@/lib/street/save";
+import { argueBoss, buy, dayOf, didToday, finishErrand, finishFishing, finishJob, finishTalk, greetBoss, isFriend, LETTER_PAY, payLetters, type Gain, type Talked, type TownSave } from "@/lib/street/save";
 import type { AreaId, StreetId } from "@/lib/street/shops";
 import { DEPTH, GATE_X, houseX, MAPS, TAMA_X, VIEW } from "@/lib/street/street-map";
 import { isTown, placeOf, TOWNS } from "@/lib/street/town";
@@ -51,7 +52,7 @@ import { wornArt } from "@/lib/street/town-art";
 import { thanksFor, TOWNSFOLK, type TownspersonId } from "@/lib/street/townsfolk";
 
 /** What is open over the picture. */
-type Panel = { kind: "game" } | { kind: "talk"; who: LookId } | { kind: "buy"; good: GoodId } | { kind: "gift"; who: LookId } | { kind: "bag" } | { kind: "train" } | { kind: "furniture" } | { kind: "letter"; letter: HiddenLetter };
+type Panel = { kind: "game" } | { kind: "talk"; who: LookId } | { kind: "buy"; good: GoodId } | { kind: "gift"; who: LookId } | { kind: "bag" } | { kind: "train" } | { kind: "fish" } | { kind: "furniture" } | { kind: "letter"; letter: HiddenLetter };
 
 /** Every talk there is takes some room, so it comes after the street has opened. */
 const loadTalks = () => import("@/components/street/walk/TalkMenu");
@@ -207,6 +208,10 @@ export function Walk({ houses, start, title, sky, distances, worlds, lists, owne
         } else saveJobs({ ...jobs, now: { ...job, carrying: null } });
         break;
       }
+      case "fish":
+        playJapaneseAudio("ふね", { onError: () => {} });
+        show(deed);
+        break;
       case "game":
       case "talk":
       case "buy":
@@ -257,6 +262,14 @@ export function Walk({ houses, start, title, sky, distances, worlds, lists, owne
               if (learning) setStep(LESSONS.indexOf("enter"));
               go(addressOf(to));
             }}
+          />
+        );
+      case "fish":
+        return (
+          <FishingPanel
+            known={new Set(known)}
+            finish={(game, right) => settle((now) => finishFishing(now, game, right, dayOf()))}
+            close={close}
           />
         );
       case "bag":
