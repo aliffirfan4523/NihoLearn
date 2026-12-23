@@ -30,11 +30,11 @@ export function BossPanel({ level, angry, greeted, argued, close }: {
 
   if (way === "greet") {
     const talk = mood.angry ? [APOLOGY, ...polite.slice(1)] : mood.level >= 2 ? casual : polite;
-    return <TalkPanel name={name} talk={talk} activity="street-boss" wrongText="Not polite enough for him." finish={greeted} close={close} />;
+    return <TalkPanel who="kuroda" name={name} talk={talk} activity="street-boss" wrongText="Not polite enough for him." finish={greeted} close={close} />;
   }
   if (way === "argue") return <Argument finish={argued} close={close} />;
   return (
-    <Conversation title={name} turn={0} turns={0} balloon={<Spoken line={hello} open />} close={close}>
+    <Conversation title={name} turn={0} turns={0} balloon={<Spoken who="kuroda" line={hello} open />} close={close}>
       <div className="walk-choice flex flex-col gap-2.5">
         <p className="text-[16px] leading-snug">{mood.angry ? "He is still angry with you." : "People here are careful around him."}</p>
         <div className="grid flex-1 gap-2.5 @[560px]:grid-cols-2">
@@ -83,7 +83,7 @@ function Argument({ finish, close }: { finish: (won: boolean) => Gain; close: ()
     const won = his === 0;
     const last = won ? BOSS_BEATEN : BOSS_WINS;
     return (
-      <Conversation title={name} turn={0} turns={0} aside={nerve} balloon={<Spoken line={last} open />} close={close}>
+      <Conversation title={name} turn={0} turns={0} aside={nerve} balloon={<Spoken who="kuroda" line={last} open />} close={close}>
         <div className={PANEL_SIDES}>
           <div role="status" className="flex flex-col gap-1">
             <p className="walk-sum font-sign text-[24px] leading-tight">{won ? "You won the argument" : "You gave in"}</p>
@@ -101,7 +101,7 @@ function Argument({ finish, close }: { finish: (won: boolean) => Gain; close: ()
     );
   }
   return (
-    <Conversation title="The argument" turn={0} turns={0} aside={nerve} balloon={<Spoken key={turn} line={now.text} open={said !== null} />} close={close}>
+    <Conversation title="The argument" turn={0} turns={0} aside={nerve} balloon={<Spoken key={turn} who="kuroda" line={now.text} open={said !== null} />} close={close}>
       <TalkTurn now={now} said={said} reply={reply} next={over ? "Finish" : "Next"} goOn={goOn} rightText="He has no answer." wrongText="That is no answer." />
     </Conversation>
   );

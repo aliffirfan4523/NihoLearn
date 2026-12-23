@@ -4,9 +4,12 @@ import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Segmented } from "@/components/ui/Segmented";
 import { Switch } from "@/components/ui/Switch";
+import { cn } from "@/lib/utils";
 import { SettingRow } from "@/components/settings/SettingRow";
 import { DAILY_AMOUNTS, type DailyAmount } from "@/lib/settings";
+import { playJapaneseAudio } from "@/lib/audio";
 import { useStore } from "@/lib/store";
+import { NARRATORS, type NarratorId, type VoiceChoice } from "@/lib/voices/cast";
 
 /** Saved with the account, so it is the same on every device. */
 export function DailyAmountSetting({ initial }: { initial: number }) {
@@ -46,6 +49,36 @@ export function DailyAmountSetting({ initial }: { initial: number }) {
   );
 }
 
+const VOICES: { label: string; value: VoiceChoice }[] = [
+  ...(Object.keys(NARRATORS) as NarratorId[]).map((id) => ({ label: NARRATORS[id].name, value: id })),
+  { label: "My device", value: "device" },
+];
+
+/** Who reads aloud. Each voice introduces itself when it is picked. */
+function VoiceSetting() {
+  const { voice, setPreference } = useStore();
+  return (
+    <SettingRow title="Voice" detail="Reads letters, words and sentences. Harder words, from N3 up, use your device's voice. People on the street have their own.">
+      <div role="group" aria-label="Voice" className="flex flex-wrap gap-2.5">
+        {VOICES.map(({ label, value }) => (
+          <button
+            key={value}
+            type="button"
+            aria-pressed={voice === value}
+            onClick={() => {
+              setPreference({ voice: value });
+              playJapaneseAudio("はじめまして。", { voice: value });
+            }}
+            className={cn("min-h-11 px-key px-3.5 pt-1.5 pb-2.5 font-bold", voice === value ? "bg-gold text-cocoa" : "bg-sheet")}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+    </SettingRow>
+  );
+}
+
 /** Kept on this device. */
 export function DeviceSettings() {
   const { strokeChecking, showRomaji, appearance, movement, setPreference } = useStore();
@@ -66,6 +99,7 @@ export function DeviceSettings() {
       <SettingRow title="Show romaji" detail="Turn off once you can read kana.">
         <Switch label="Show romaji" checked={showRomaji} onChange={(value) => setPreference({ showRomaji: value })} />
       </SettingRow>
+      <VoiceSetting />
       <SettingRow title="Appearance" detail="Auto follows your device.">
         <Segmented
           label="Appearance"

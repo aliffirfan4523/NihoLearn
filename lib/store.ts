@@ -3,6 +3,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import type { Strictness } from "@/lib/strokes";
+import type { VoiceChoice } from "@/lib/voices/cast";
 
 /** "auto" follows the device. */
 export type Appearance = "auto" | "day" | "night";
@@ -17,6 +18,8 @@ interface Preferences {
   strokeChecking: Strictness;
   /** Romaji beside kana, on elements marked with data-romaji. */
   showRomaji: boolean;
+  /** Who reads letters, words and sentences. The people on the street keep their own voices. */
+  voice: VoiceChoice;
 }
 
 interface AppStore extends Preferences {
@@ -32,6 +35,7 @@ export const useStore = create<AppStore>()(
       movement: "auto",
       strokeChecking: "relaxed",
       showRomaji: true,
+      voice: "sora",
       setPreference: (change) => set(change),
     }),
     {
@@ -42,7 +46,7 @@ export const useStore = create<AppStore>()(
         const saved = old as { darkMode?: boolean };
         return version === 0 ? { appearance: saved.darkMode ? "night" : "auto" } : old;
       },
-      partialize: ({ appearance, movement, strokeChecking, showRomaji }) => ({ appearance, movement, strokeChecking, showRomaji }),
+      partialize: ({ appearance, movement, strokeChecking, showRomaji, voice }) => ({ appearance, movement, strokeChecking, showRomaji, voice }),
     },
   ),
 );

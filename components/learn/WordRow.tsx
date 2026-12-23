@@ -29,7 +29,7 @@ export function WordRow({
       </span>
       <span className="flex items-center gap-3">
         {children}
-        <SoundButton small text={reading} label={`Play ${text}`} />
+        <SoundButton small text={reading} word={text} label={`Play ${text}`} />
       </span>
     </li>
   );

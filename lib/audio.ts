@@ -1,6 +1,11 @@
 // ─── High-Fidelity Japanese Audio Player Utility ─────────────────────────────
-// Supports SpeechSynthesis (with ja-JP voice auto-detection) and online fallback
+// Recordings made ahead of time come first (lib/voices): everyone on the street has a voice of
+// their own, and the learner picks one for the rest. Lines without a recording use SpeechSynthesis (with ja-JP voice auto-detection) and online fallback
 // streaming (Google Japanese Studio Voice / Youdao JP Voice) with automatic text cleaning.
+
+import { useStore } from "@/lib/store";
+import type { Speaker, VoiceChoice } from "@/lib/voices/cast";
+import { findRecording, WORDS_APART } from "@/lib/voices/recording";
 
 /**
  * Strips non-Japanese annotations, brackets, translation notes, and punctuation.
@@ -70,9 +75,21 @@ export function stopJapaneseAudio(): void {
 /**
  * Plays clean Japanese pronunciation with multi-tier fallback and duplicate prevention.
  */
+export interface PlayOptions {
+  rate?: number;
+  onEnd?: () => void;
+  onError?: () => void;
+  /** Who says it, when it is someone on the street. */
+  speaker?: Speaker;
+  /** The word that `text` is the reading of, for words that are read alike but stressed differently. */
+  word?: string;
+  /** A voice to try out, instead of the one in the settings. */
+  voice?: VoiceChoice;
+}
+
 export function playJapaneseAudio(
   text: string,
-  options?: { rate?: number; onEnd?: () => void; onError?: () => void }
+  options?: PlayOptions
 ): void {
   if (typeof window === "undefined") return;
 
@@ -97,129 +114,142 @@ export function playJapaneseAudio(
     activeAudioElement = null;
   }
 
-  // 2. Helper to play high-quality online Japanese TTS stream.
-  //    Both providers are streamed through our /api/tts proxy (same-origin) to
-  //    avoid browser-side referer/extension blocks on the raw endpoints.
-  const playOnlineStream = () => {
-    const playFrom = (providers: string[]) => {
-      const [provider, ...rest] = providers;
-      if (!provider) {
-        activeAudioElement = null;
-        if (options?.onError) options.onError();
-        else window.dispatchEvent(new Event(NO_SOUND_EVENT));
-        return;
-      }
+  // 2. Helper to play the first of these files that works.
+  const playFrom = (sources: string[], otherwise: () => void) => {
+    const [source, ...rest] = sources;
+    if (!source) {
+      activeAudioElement = null;
+      otherwise();
+      return;
+    }
 
-      const audio = new Audio(`/api/tts?p=${provider}&q=${encodeURIComponent(cleanText)}`);
-      activeAudioElement = audio;
-      audio.volume = 1.0;
-      audio.playbackRate = options?.rate ?? 1;
+    const audio = new Audio(source);
+    activeAudioElement = audio;
+    audio.volume = 1.0;
+    audio.playbackRate = options?.rate ?? 1;
 
-      // A failed stream both fires onerror and rejects play(), so react once.
-      // A newer line, or a stop, also makes this one no longer active.
-      const tryNext = () => {
-        if (activeAudioElement === audio) playFrom(rest);
-      };
-
-      audio.onended = () => {
-        if (activeAudioElement !== audio) return;
-        activeAudioElement = null;
-        options?.onEnd?.();
-      };
-      audio.onerror = tryNext;
-      audio.play().catch((err) => {
-        if (activeAudioElement !== audio) return;
-        if (err?.name === "NotAllowedError") {
-          // Autoplay policy: no user gesture yet. Park the audio; the bridge
-          // above replays it on the first interaction.
-          activeAudioElement = null;
-          gestureRetry = () => playJapaneseAudio(cleanText, options);
-          return;
-        }
-        tryNext();
-      });
+    // A failed stream both fires onerror and rejects play(), so react once.
+    // A newer line, or a stop, also makes this one no longer active.
+    const tryNext = () => {
+      if (activeAudioElement === audio) playFrom(rest, otherwise);
     };
 
-    playFrom(["google", "youdao"]);
-  };
-
-  // 3. Try Web Speech API (SpeechSynthesis) first if a Japanese voice is installed
-  if ("speechSynthesis" in window) {
-    try {
-      window.speechSynthesis.cancel();
-      window.speechSynthesis.resume();
-
-      const voices = window.speechSynthesis.getVoices();
-      const jaVoice = voices.find(
-        (v) =>
-          v.lang.toLowerCase().includes("ja") ||
-          v.lang.toLowerCase().includes("jp") ||
-          v.name.toLowerCase().includes("japanese") ||
-          v.name.toLowerCase().includes("kyoko") ||
-          v.name.toLowerCase().includes("otoya") ||
-          v.name.toLowerCase().includes("ayumi") ||
-          v.name.toLowerCase().includes("haruka")
-      );
-
-      // If a native Japanese voice is available on device, use it
-      if (jaVoice) {
-        const utterance = new SpeechSynthesisUtterance(cleanText);
-        utterance.voice = jaVoice;
-        utterance.lang = "ja-JP";
-        utterance.rate = options?.rate ?? 0.85;
-        utterance.volume = 1.0;
-
-        activeUtterance = utterance;
-
-        let hasStarted = false;
-        let hasEnded = false;
-
-        // Watchdog: speechSynthesis can be blocked by autoplay policy or stall
-        // silently (no error event). If it never starts, fall to the online stream.
-        const watchdog = setTimeout(() => {
-          if (hasStarted || hasEnded || activeUtterance !== utterance) return;
-          activeUtterance = null;
-          try {
-            window.speechSynthesis.cancel();
-          } catch {}
-          playOnlineStream();
-        }, 900);
-
-        const clearWatchdog = () => clearTimeout(watchdog);
-
-        utterance.onstart = () => {
-          hasStarted = true;
-          clearWatchdog();
-        };
-
-        utterance.onend = () => {
-          hasEnded = true;
-          clearWatchdog();
-          if (activeUtterance !== utterance) return;
-          activeUtterance = null;
-          options?.onEnd?.();
-        };
-
-        utterance.onerror = (e) => {
-          clearWatchdog();
-          // Ignore cancelled or interrupted events (happens when user clicks again)
-          if (e.error === "canceled" || e.error === "interrupted") {
-            return;
-          }
-          if (!hasStarted && !hasEnded && activeUtterance === utterance) {
-            activeUtterance = null;
-            playOnlineStream();
-          }
-        };
-
-        window.speechSynthesis.speak(utterance);
+    audio.onended = () => {
+      if (activeAudioElement !== audio) return;
+      activeAudioElement = null;
+      options?.onEnd?.();
+    };
+    audio.onerror = tryNext;
+    audio.play().catch((err) => {
+      if (activeAudioElement !== audio) return;
+      if (err?.name === "NotAllowedError") {
+        // Autoplay policy: no user gesture yet. Park the audio; the bridge
+        // above replays it on the first interaction.
+        activeAudioElement = null;
+        gestureRetry = () => playJapaneseAudio(cleanText, options);
         return;
       }
-    } catch (err) {
-      console.warn("SpeechSynthesis error:", err);
-    }
-  }
+      tryNext();
+    });
+  };
 
-  // 4. If no Japanese voice is found on the client OS, use online streaming TTS
-  playOnlineStream();
+  // High-quality online Japanese TTS. Both providers are streamed through our /api/tts proxy
+  // (same-origin) to avoid browser-side referer/extension blocks on the raw endpoints.
+  const playOnlineStream = () =>
+    playFrom(["google", "youdao"].map((provider) => `/api/tts?p=${provider}&q=${encodeURIComponent(cleanText)}`), () => {
+      if (options?.onError) options.onError();
+      else window.dispatchEvent(new Event(NO_SOUND_EVENT));
+    });
+
+  // 3. The voice of the device or, without a Japanese one, the online stream.
+  const playDeviceVoice = () => {
+    // Try Web Speech API (SpeechSynthesis) first if a Japanese voice is installed
+    if ("speechSynthesis" in window) {
+      try {
+        window.speechSynthesis.cancel();
+        window.speechSynthesis.resume();
+
+        const voices = window.speechSynthesis.getVoices();
+        const jaVoice = voices.find(
+          (v) =>
+            v.lang.toLowerCase().includes("ja") ||
+            v.lang.toLowerCase().includes("jp") ||
+            v.name.toLowerCase().includes("japanese") ||
+            v.name.toLowerCase().includes("kyoko") ||
+            v.name.toLowerCase().includes("otoya") ||
+            v.name.toLowerCase().includes("ayumi") ||
+            v.name.toLowerCase().includes("haruka")
+        );
+
+        // If a native Japanese voice is available on device, use it
+        if (jaVoice) {
+          const utterance = new SpeechSynthesisUtterance(cleanText);
+          utterance.voice = jaVoice;
+          utterance.lang = "ja-JP";
+          utterance.rate = options?.rate ?? 0.85;
+          utterance.volume = 1.0;
+
+          activeUtterance = utterance;
+
+          let hasStarted = false;
+          let hasEnded = false;
+
+          // Watchdog: speechSynthesis can be blocked by autoplay policy or stall
+          // silently (no error event). If it never starts, fall to the online stream.
+          const watchdog = setTimeout(() => {
+            if (hasStarted || hasEnded || activeUtterance !== utterance) return;
+            activeUtterance = null;
+            try {
+              window.speechSynthesis.cancel();
+            } catch {}
+            playOnlineStream();
+          }, 900);
+
+          const clearWatchdog = () => clearTimeout(watchdog);
+
+          utterance.onstart = () => {
+            hasStarted = true;
+            clearWatchdog();
+          };
+
+          utterance.onend = () => {
+            hasEnded = true;
+            clearWatchdog();
+            if (activeUtterance !== utterance) return;
+            activeUtterance = null;
+            options?.onEnd?.();
+          };
+
+          utterance.onerror = (e) => {
+            clearWatchdog();
+            // Ignore cancelled or interrupted events (happens when user clicks again)
+            if (e.error === "canceled" || e.error === "interrupted") {
+              return;
+            }
+            if (!hasStarted && !hasEnded && activeUtterance === utterance) {
+              activeUtterance = null;
+              playOnlineStream();
+            }
+          };
+
+          window.speechSynthesis.speak(utterance);
+          return;
+        }
+      } catch (err) {
+        console.warn("SpeechSynthesis error:", err);
+      }
+    }
+
+    // If no Japanese voice is found on the client OS, use online streaming TTS
+    playOnlineStream();
+  };
+
+  // 4. A recording, if there is one.
+  const voice = options?.voice ?? useStore.getState().voice;
+  const who = options?.speaker ?? (voice === "device" ? null : voice);
+  const line = options?.word && WORDS_APART.has(options.word) ? options.word : cleanText;
+  const recording = who && findRecording(who, line);
+  if (!recording) return playDeviceVoice();
+  if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+  playFrom([recording], playDeviceVoice);
 }

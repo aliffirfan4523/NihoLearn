@@ -27,6 +27,10 @@ const moved: Record<string, string> = {
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  async headers() {
+    // A recording is heard many times and hardly ever made again.
+    return [{ source: "/voices/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=2592000" }] }];
+  },
   async redirects() {
     return Object.entries(moved).map(([source, destination]) => ({ source, destination, permanent: false }));
   },

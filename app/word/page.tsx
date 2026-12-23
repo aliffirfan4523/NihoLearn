@@ -29,7 +29,7 @@ export default async function WordPage() {
             <h1 className="min-w-0 text-2xl leading-tight font-bold">
               <span lang="ja" className="font-kana text-[40px] font-semibold">{word.reading}</span> <span data-romaji>{word.romaji}, </span>{word.meaning}
             </h1>
-            <SoundButton text={word.reading} />
+            <SoundButton text={word.reading} word={word.word} />
           </div>
           <section className="flex flex-col gap-1.5">
             <h2 className="font-sign text-xl leading-tight">Remember it</h2>

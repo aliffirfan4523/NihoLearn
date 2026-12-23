@@ -45,6 +45,8 @@ export interface Spot {
   /** The address of the place this leads to. */
   go?: string;
   say?: string;
+  /** Who says it. Left out, it is the voice the learner picked. */
+  speaker?: LookId;
   href?: string;
   /** Anything else the button does. */
   deed?: Deed;
@@ -120,7 +122,7 @@ export function peopleSpots(street: StreetId, houses: WalkHouse[], { done, now }
   return PEOPLE.filter((person) => person.street === street).map((person): Spot => {
     const { id, name, x } = person;
     const foot = groundAt(MAPS[street].ground, x);
-    const at = { id, x, reach: 8, top: foot - PERSON_HEIGHT - 11, foot, head: foot - PERSON_HEIGHT, ...about(save, id) };
+    const at = { id, speaker: id, x, reach: 8, top: foot - PERSON_HEIGHT - 11, foot, head: foot - PERSON_HEIGHT, ...about(save, id) };
     // Hands are full with a job on.
     if (now) at.more = undefined;
     const friend = isFriend(save, id);

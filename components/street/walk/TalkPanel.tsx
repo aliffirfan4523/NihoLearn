@@ -13,9 +13,11 @@ import type { Gain } from "@/lib/street/save";
 import { cameFrom, COUNTRIES, thanksFor, WHERE_FROM } from "@/lib/street/townsfolk";
 import { useStudyTimer } from "@/lib/use-study-timer";
 import { cn } from "@/lib/utils";
+import type { Speaker } from "@/lib/voices/cast";
 
 /** A few lines from someone, each with one reply that fits. */
-export function TalkPanel({ name, talk, activity, wrongText = "That does not fit.", askCountry, finish, href, close }: {
+export function TalkPanel({ who, name, talk, activity, wrongText = "That does not fit.", askCountry, finish, href, close }: {
+  who: Speaker;
   name: string;
   talk: Exchange[];
   /** What the round is logged as. */
@@ -61,7 +63,7 @@ export function TalkPanel({ name, talk, activity, wrongText = "That does not fit
   const frame = { title: name, turn, turns: asking ? 0 : round.length, close };
   if (asking) {
     return (
-      <Conversation {...frame} balloon={<Spoken line={WHERE_FROM} open={said !== null} />}>
+      <Conversation {...frame} balloon={<Spoken who={who} line={WHERE_FROM} open={said !== null} />}>
           {said ? (
             <Answered next="Next" goOn={() => { setAsking(false); setSaid(null); }}><Verdict right><strong>Nice!</strong> <Kana>{said.japanese}</Kana> {said.english}</Verdict></Answered>
           ) : (
@@ -81,13 +83,13 @@ export function TalkPanel({ name, talk, activity, wrongText = "That does not fit
   if (!now) {
     const pleased = missed.length === 0;
     return (
-      <Conversation {...frame} balloon={pleased && <Spoken line={thanksFor(true)} open />}>
+      <Conversation {...frame} balloon={pleased && <Spoken who={who} line={thanksFor(true)} open />}>
         <GameResult thanked={pleased} right={round.length - missed.length} turns={round.length} gain={gain} missed={missed.map(({ text, right }) => [`${text.japanese} ${right.japanese}`, right.english])} href={href} again={again} close={close} />
       </Conversation>
     );
   }
   return (
-    <Conversation {...frame} balloon={<Spoken key={turn} line={now.text} open={said !== null} />}>
+    <Conversation {...frame} balloon={<Spoken key={turn} who={who} line={now.text} open={said !== null} />}>
       <TalkTurn now={now} said={said} reply={reply} next={turn + 1 === round.length ? "Finish" : "Next"} goOn={goOn} rightText="That fits." wrongText={wrongText} />
     </Conversation>
   );
@@ -116,15 +118,15 @@ export function TalkTurn({ now, said, reply, next, goOn, rightText, wrongText }:
 }
 
 /** What someone says, in their balloon. */
-export function Spoken({ line, open }: { line: Said; /** Whether its meaning is shown. */ open: boolean }) {
+export function Spoken({ who, line, open }: { who: Speaker; line: Said; /** Whether its meaning is shown. */ open: boolean }) {
   const [hint, setHint] = useState(false);
   useEffect(() => {
     // The line is on the screen too, so no message is needed when there is no sound.
-    playJapaneseAudio(line.spoken ?? line.japanese, { onError: () => {} });
-  }, [line]);
+    playJapaneseAudio(line.spoken ?? line.japanese, { speaker: who, onError: () => {} });
+  }, [who, line]);
   return (
     <div className="walk-spoken flex items-center gap-3">
-      <SoundButton small text={line.spoken ?? line.japanese} label="Hear it again" />
+      <SoundButton small speaker={who} text={line.spoken ?? line.japanese} label="Hear it again" />
       <div className="walk-words min-w-0">
         <Line said={line} />
         {open || hint ? <p className="text-[16px] leading-snug">{line.english}</p> : <button type="button" onClick={() => setHint(true)} className="min-h-11 text-[16px] font-bold underline underline-offset-4">What does it mean?</button>}

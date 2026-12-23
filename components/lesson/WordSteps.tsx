@@ -26,7 +26,7 @@ function Meaning({ word }: { word: WordCard }) {
           <br />
           {word.meaning}
         </p>
-        <SoundButton text={word.reading} />
+        <SoundButton text={word.reading} word={word.text} />
       </div>
       {word.hint && (
         <section className="flex flex-col gap-1.5">
