@@ -122,7 +122,7 @@ function VoiceSetting() {
 
 /** Kept on this device. */
 export function DeviceSettings() {
-  const { strokeChecking, showRomaji, appearance, movement, speaking, setPreference } = useStore();
+  const { strokeChecking, showRomaji, listening, appearance, movement, speaking, setPreference } = useStore();
   return (
     <>
       <SettingRow title="Stroke checking" detail="Relaxed forgives shaky lines. Order and direction always count.">
@@ -141,6 +141,9 @@ export function DeviceSettings() {
         <Switch label="Show romaji" checked={showRomaji} onChange={(value) => setPreference({ showRomaji: value })} />
       </SettingRow>
       <VoiceSetting />
+      <SettingRow title="Listening mode" detail="People on the street are heard first. Their words show when you answer, or when you ask.">
+        <Switch label="Listening mode" checked={listening} onChange={(value) => setPreference({ listening: value })} />
+      </SettingRow>
       <SettingRow title="Speak your replies" detail={WHERE_VOICE_GOES}>
         <Switch label="Speak your replies" checked={speaking !== "off"} onChange={(value) => setPreference({ speaking: value ? "ask" : "off" })} />
       </SettingRow>

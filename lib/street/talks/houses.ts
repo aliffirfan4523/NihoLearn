@@ -1,7 +1,7 @@
-import type { ShopArtId } from "@/lib/street/pixels";
+import type { HostShopId } from "@/lib/street/pixels";
 
 /** More to talk about with whoever is at home in a house. See read.ts. Written by Claude, so the Japanese needs a fluent speaker's check. */
-export const HOUSE_TALKS: Record<ShopArtId, string> = {
+export const HOUSE_TALKS: Record<HostShopId, string> = {
   house: `
 # 1 | A new neighbour
 もう まち_に なれました_か。 = Have you got used to the town yet?

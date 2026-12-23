@@ -1,0 +1,54 @@
+// What learners see on /whats-new. To announce a change, add it to the top of the list
+// in the same pull request that makes it: put it under today's date, or start a new date.
+// List only what is live. Dates are Malaysia time.
+
+export interface Release {
+  /** YYYY-MM-DD */
+  date: string;
+  changes: { title: string; text: string }[];
+}
+
+/** Newest first, both the dates and the changes inside one date. */
+export const releases: Release[] = [
+  {
+    date: "2026-12-23",
+    changes: [
+      { title: "Longer streets", text: "18 new houses for the voiced kana and 29 more kanji, and more to see at the far ends of the town and the seaside." },
+      { title: "Listening mode", text: "Hear what people on the street say before you read it. Turn it on with the ear button in a talk or in Settings." },
+      { title: "My mistakes", text: "See what you have missed in one place and practise only those. Find it in Practice and on Progress." },
+      { title: "Start at your own pace", text: "New learners choose why they are learning, a steady, medium or hardcore order and how much to do a day. The pace can be changed in Settings." },
+      { title: "Events all year", text: "14 events on the streets and in the town on their real dates, each with a talk, words and a stamp to collect." },
+      { title: "Say your reply out loud", text: "In a talk, press Speak and answer with your voice. It works in browsers that can recognise Japanese speech." },
+      { title: "Install NihoLearn like an app", text: "Put it on your home screen, open today's pages without a connection and turn on a daily reminder. Both are in Settings." },
+      { title: "Friends and public profiles", text: "Add friends with a code, visit their profile and Tama's house, or share a public link. The link is off until you turn it on." },
+      { title: "16 more stories, the first at N3", text: "There are now 33 tap-to-read stories." },
+      { title: "Fishing at the seaside", text: "Catch a fish by hearing or writing its word." },
+      { title: "A longer town and a seaside stop", text: "14 new people to meet and 155 more conversations, with topics to choose from." },
+      { title: "A voice for everyone", text: "People on the street speak with voices of their own, and you can choose the voice for letters and words." },
+      { title: "Faster moving around", text: "The pages you are likely to open next now load before you tap." },
+      { title: "Easier Learn pages", text: "Finished stages and grammar points fold away, and a Continue button takes you back to where you were." },
+      { title: "Profile page", text: "Pick a name and picture, and see your days in a row, a year of study and your badges." },
+      { title: "JLPT level filter for stories", text: "Show only the stories at your level." },
+      { title: "Fixes across the app", text: "Faster first load, mistakes in some Japanese corrected, clearer error messages and better support for screen readers and keyboards." },
+      { title: "Katakana street and kanji town", text: "New train stops with houses that open as you learn their characters, Tama's own house to furnish and letters hidden on the streets." },
+      { title: "A Japanese town", text: "Small jobs and games on the street, shops to visit by train, yen to spend and friends to make." },
+      { title: "A street you can walk", text: "Walk Tama along the street and into the houses, also on a phone held sideways." },
+    ],
+  },
+  {
+    date: "2026-12-22",
+    changes: [
+      { title: "Phone screens fit", text: "Questions, games and lessons fit on a phone without scrolling." },
+      { title: "A pixel town with a 24-stage path", text: "A new look all over, a path from your first five letters to telling a story, and new games." },
+      { title: "Practice is back, with everyday Japanese", text: "Quizzes for words, kanji, kana and grammar, and the way people really talk." },
+      { title: "Writing that is checked", text: "Your strokes are checked for order, direction and shape, with a daily lesson, reviews and stories to read." },
+    ],
+  },
+];
+
+export const latest = { date: releases[0].date, title: releases[0].changes[0].title };
+
+/** "23 December 2026" */
+export function releaseDate(date: string) {
+  return new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${date}T00:00:00Z`));
+}

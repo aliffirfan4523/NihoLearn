@@ -44,7 +44,7 @@ import { eventArt } from "@/lib/street/event-art";
 import { eventOf, eventOn, yearFrom, type YearEvent } from "@/lib/street/events";
 import { eventStandX } from "@/lib/street/event-places";
 import { findLetter, hiddenIn, type HiddenLetter } from "@/lib/street/hidden";
-import { HOSTS, readingTalk, type Exchange } from "@/lib/street/neighbours";
+import { hostIdOf, hostOf, readingTalk, type Exchange } from "@/lib/street/neighbours";
 import { askable, askFor, findThing, nextWant, PEOPLE, personOf } from "@/lib/street/people";
 import type { LookId } from "@/lib/street/people-art";
 import { thingArt } from "@/lib/street/room-art";
@@ -354,8 +354,8 @@ export function Walk({ houses, start, title, sky, distances, worlds, lists, owne
         );
       }
       case "game": {
-        const host = HOSTS[house!.id];
-        const who = `host-${house!.id}` as const;
+        const host = hostOf(house!.id);
+        const who = `host-${hostIdOf(house!.id)}` as const;
         if (host.game === "till") return <RoomTill house={house!} finish={(right) => settle((now) => finishErrand(now, who, right, dayOf()))} close={close} />;
         const friend = isFriend(save, who);
         const finish = (talk: Talked) => settle((now) => finishTalk(now, who, talk, dayOf()));

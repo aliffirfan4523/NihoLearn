@@ -53,10 +53,11 @@ const PLACE_LOOKS: Record<PlaceId, [string, string, number, number]> = {
   supermarket: ["#FF7F5C", "#FFF3DC", 44, 24], police: ["#4F7BD9", "#FFFFFF", 20, 20], ramen: ["#D63A4F", "#C08A5A", 24, 20],
 };
 
-function TownPlaces({ town: { ground, stationX, places } }: { town: TownMap }) {
+function TownPlaces({ town: { ground, stationX, places, sights } }: { town: TownMap }) {
   return (
     <>
       <Station x={snap(stationX)} y={groundAt(ground, stationX)} />
+      {sights.map(({ art, x }) => <path key={art} fill="#7657B8" d={`M${snap(x) - 4} ${groundAt(ground, x) - 12}h8v12h-8z`} />)}
       {places.map(({ id, x }) => {
         const [roof, wall, width, height] = PLACE_LOOKS[id];
         const [left, foot] = [snap(x - width / 2), groundAt(ground, x)];
@@ -105,7 +106,7 @@ export function MiniMap({ area, houses, inside, tama, goal, walkTo }: {
       }}
     >
       <g className="pointer-events-none">
-        <path fill="#FFFFFF" d="M88 -20h48v8h-48zM100 -28h24v8h-24zM340 -28h56v8h-56zM356 -36h24v8h-24zM540 -16h48v8h-48zM552 -24h20v8h-20zM780 -20h48v8h-48zM792 -28h24v8h-24z" />
+        <path fill="#FFFFFF" d="M88 -20h48v8h-48zM100 -28h24v8h-24zM340 -28h56v8h-56zM356 -36h24v8h-24zM540 -16h48v8h-48zM552 -24h20v8h-20zM780 -20h48v8h-48zM792 -28h24v8h-24zM1000 -16h56v8h-56zM1016 -24h24v8h-24zM1220 -20h48v8h-48zM1232 -28h24v8h-24z" />
         {beach && <path fill="#4F7BD9" d={`M0 40h${W}v40H0z`} />}
         <path fill={beach ? "#D9A875" : "#C08A5A"} d={steps.map(({ from, y }, i) => `M${from} ${y}H${steps[i + 1]?.from ?? W}V${BOTTOM}H${from}z`).join("")} />
         <path fill={beach ? "#FFE9B8" : "#FFC2CF"} d={steps.map(({ from, y }, i) => `M${from} ${y}H${steps[i + 1]?.from ?? W}v8H${from}z`).join("")} />

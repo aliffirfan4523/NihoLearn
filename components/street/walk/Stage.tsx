@@ -4,11 +4,14 @@ import { useCallback, useEffect, useEffectEvent, useRef, useState, type MouseEve
 import { Ja } from "@/components/path/Ja";
 import { Joystick } from "@/components/street/walk/Joystick";
 import type { WalkHouse } from "@/components/street/walk/houses";
+import { Unseen, useUnseen } from "@/components/street/walk/listening";
 import { MAP_WIDTH, MiniMap, mapLeft } from "@/components/street/walk/MiniMap";
 import { Hearts } from "@/components/street/walk/Reward";
 import type { Spot } from "@/components/street/walk/spots";
 import { Tail } from "@/components/street/walk/Tail";
 import { PixelLayers } from "@/components/street/PixelLayers";
+import { SoundButton } from "@/components/ui/SoundButton";
+import { playJapaneseAudio } from "@/lib/audio";
 import { tamaStep, WALKER_HEIGHT, WALKER_WIDTH, type TamaStep } from "@/lib/street/room-art";
 import { keepSpot, readSpot } from "@/lib/street/back";
 import type { Picture } from "@/lib/street/scenery";
@@ -434,13 +437,28 @@ export function Stage({ address, resume, ground, view, tallView, depth, startX, 
 }
 
 function Note({ spot, act, more, talk, ref }: { spot: Spot; more: () => void; talk: () => void; /** Left out when there is a button for it on the screen already. */ act?: () => void; ref: React.Ref<HTMLDivElement> }) {
+  // A request is the line of a note that has to be understood, so it can be listened to first.
+  const request = spot.deed?.kind === "ask" ? spot.say : undefined;
+  const { hidden, show, noSound } = useUnseen(request === undefined);
+  const { speaker } = spot;
+  useEffect(() => {
+    if (hidden) playJapaneseAudio(request!, { speaker, onError: noSound });
+  }, [hidden, request, speaker, noSound]);
   return (
     <div ref={ref} data-note className="walk-note px absolute top-0 left-0 flex w-max max-w-[min(300px,calc(100%-20px))] flex-col items-center gap-2 bg-sheet px-4 pt-2.5 pb-3 text-center select-text" style={{ transform: "translate(-200vw, 0)" }}>
       <div>
+        {hidden && (
+          <div className="mb-1 flex items-center justify-center gap-3">
+            <SoundButton small speaker={speaker} text={request!} label="Hear it again" />
+            <Unseen who={speaker!} text={request!} show={show} />
+          </div>
+        )}
         <p className="text-[17px] leading-snug font-black">
+          {!hidden && <>
           {spot.japanese && <span lang="ja" className="block font-kana text-[28px] leading-tight font-semibold">{spot.japanese}</span>}
           {spot.kana && <span lang="ja" className="walk-kana block font-kana text-[16px] leading-tight font-semibold">{spot.kana}</span>}
           {spot.romaji && <span data-romaji>{spot.romaji}{/[!?]$/.test(spot.romaji) ? " " : ", "}</span>}
+          </>}
           {spot.text}
           {spot.level !== undefined && <span className="ml-2 inline-block align-middle"><Hearts level={spot.level} /></span>}
         </p>

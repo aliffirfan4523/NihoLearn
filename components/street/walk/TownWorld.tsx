@@ -9,8 +9,8 @@ import { groundAt } from "@/lib/street/walk";
 
 const TOWN = TOWNS.town.ground;
 const { width: W } = TOWN;
-const POLES = [22, 112, 224, 300, 386, 484, 584, 698, 846, 984];
-const TREES: [TreeKind, number][] = [["blossom", -6], ["ginkgo", 28], ["wisteria", 148], ["blossom", 228], ["maple", 292], ["ginkgo", 372], ["blossom", 478], ["maple", 556], ["wisteria", 590], ["ginkgo", 664], ["blossom", 738], ["maple", 826], ["blossom", 890], ["ginkgo", 952], ["wisteria", 990]];
+const POLES = [22, 112, 224, 300, 386, 484, 584, 698, 846, 984, 1140, 1290];
+const TREES: [TreeKind, number][] = [["blossom", -6], ["ginkgo", 28], ["wisteria", 148], ["blossom", 228], ["maple", 292], ["ginkgo", 372], ["blossom", 478], ["maple", 556], ["wisteria", 590], ["ginkgo", 664], ["blossom", 738], ["maple", 826], ["blossom", 890], ["ginkgo", 952], ["wisteria", 990], ["maple", 1075], ["ginkgo", 1145], ["wisteria", 1215], ["blossom", 1300], ["maple", 1360]];
 
 /** The station, the places to go into and what stands between them. */
 function Buildings({ town: { ground, stationX, places, sights } }: { town: TownMap }) {
@@ -53,7 +53,7 @@ export function SeasideWorld() {
   const floor = (x: number) => groundAt(ground, x);
   return (
     <svg aria-hidden className="sand" viewBox={`0 0 ${ground.width} ${DEPTH}`} style={{ height: "100%", display: "block", shapeRendering: "crispEdges", width: `calc(var(--u) * ${ground.width})` }}>
-      {[8, 160, 232, 340, 436].map((x, i) => <Prop key={x} picture={pine()} x={x} foot={floor(x + 14)} scale={i % 2 ? 0.85 : 1} />)}
+      {[8, 160, 232, 340, 436, 690, 910].map((x, i) => <Prop key={x} picture={pine()} x={x} foot={floor(x + 14)} scale={i % 2 ? 0.85 : 1} />)}
       <Buildings town={TOWNS.seaside} />
       {[291, 347].map((x) => <Prop key={x} picture={stoneLantern()} x={x - 5} foot={floor(x)} />)}
       <Prop picture={postbox()} x={232} foot={floor(236)} scale={0.75} />
