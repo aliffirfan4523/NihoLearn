@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/Button";
 import { playJapaneseAudio } from "@/lib/audio";
 import { kanaToRomaji } from "@/lib/japanese-utils";
 import { sayPrice, totalOf, yen, type Money } from "@/lib/practice/till";
-import { HOSTS, shopPrices, type Host } from "@/lib/street/neighbours";
+import { hostIdOf, hostOf, shopPrices, type Host } from "@/lib/street/neighbours";
 import { findThing } from "@/lib/street/people";
 import { thingArt } from "@/lib/street/room-art";
 import type { Gain } from "@/lib/street/save";
@@ -19,8 +19,8 @@ import { useStudyTimer } from "@/lib/use-study-timer";
 
 /** Doing a shopkeeper's shopping with their money: hear three prices, put the money down. */
 export function RoomTill({ house, finish, close }: { house: WalkHouse; finish: (right: number) => Gain; close: () => void }) {
-  const { goods, name } = HOSTS[house.id] as Extract<Host, { game: "till" }>;
-  const speaker = `host-${house.id}` as const;
+  const { goods, name } = hostOf(house.id) as Extract<Host, { game: "till" }>;
+  const speaker = `host-${hostIdOf(house.id)}` as const;
   const [round, setRound] = useState(() => shopPrices(house.open));
   const [turn, setTurn] = useState(0);
   const [tray, setTray] = useState<Money[]>([]);

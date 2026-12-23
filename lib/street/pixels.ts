@@ -4,6 +4,7 @@
  */
 import { kanjiShops } from "@/lib/street/kanji-art";
 import { katakanaShops } from "@/lib/street/katakana-art";
+import { moreShops } from "@/lib/street/more-shop-art";
 import { PixelGrid, type PixelLayer } from "@/lib/street/pixel-grid";
 import { awning, TILE, TILE_DARK, WOOD, DARK_WOOD, CREAM, GOLD, DARK_GOLD, WISTERIA, ORANGE, CORAL, GLASS, STONE, INK, OUTLINE, WHITE, door, roof, SHOP_HEIGHT, SHOP_WIDTH, shopWindow, walls } from "@/lib/street/shop-parts";
 
@@ -12,6 +13,7 @@ export { PixelGrid, type PixelLayer, SHOP_HEIGHT, SHOP_WIDTH };
 const builders = {
   ...katakanaShops,
   ...kanjiShops,
+  ...moreShops,
   house() {
     const g = walls(CREAM, WOOD);
     roof(g, 3, 7, 2, 20, TILE, TILE_DARK);
@@ -99,6 +101,10 @@ const builders = {
 } satisfies Record<string, () => PixelGrid>;
 
 export type ShopArtId = keyof typeof builders;
+/** A house further along a street. Someone from an earlier house runs it: see neighbours.ts. */
+export type NewShopId = keyof typeof moreShops;
+/** A house with a person of its own. */
+export type HostShopId = Exclude<ShopArtId, NewShopId>;
 
 /** Unfinished squares use CSS variables, so the same drawing works by day and at night. */
 export const UNBUILT_FILL = "var(--street-unbuilt)";

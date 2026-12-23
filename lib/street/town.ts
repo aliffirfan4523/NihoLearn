@@ -20,7 +20,7 @@ export interface Fixture { art: "blackboard" | "desk" | "schoolbag" | "bicycle" 
   note?: string;
 }
 
-export type SightArt = "busStop" | "swings" | "bench" | "sandCastle" | "boat" | "lighthouse" | "gate";
+export type SightArt = "trafficLight" | "vending" | "postbox" | "cherryTree" | "stoneLantern" | "pine" | "parasol" | "boatSail" | "busStop" | "swings" | "bench" | "sandCastle" | "boat" | "lighthouse" | "gate";
 /** Something outside to learn the name of. */
 export interface Sight { art: SightArt; x: number; word: string; romaji: string; meaning: string; note?: string }
 
@@ -142,23 +142,34 @@ const ledges: (Ledge & { kind: LedgeKind })[] = [
   { kind: "crate", x: 738, width: 8, y: BASE - 8 },
   { kind: "crate", x: 908, width: 8, y: BASE - 8 },
   { kind: "roof", x: 921, width: 26, y: BASE - 24 },
+  { kind: "crate", x: 1070, width: 8, y: BASE - 8 },
+  { kind: "plank", x: 1084, width: 16, y: BASE - 18 },
+  { kind: "crate", x: 1212, width: 8, y: BASE - 12 },
+  { kind: "plank", x: 1226, width: 14, y: BASE - 24 },
+  { kind: "plank", x: 1294, width: 16, y: BASE - 16 },
 ];
 export const TOWN: Omit<Ground, "ledges"> & { ledges: (Ledge & { kind: LedgeKind })[] } = {
-  width: 1012,
-  steps: [{ from: 0, y: BASE }, { from: 236, y: HILL }, { from: 298, y: BASE }, { from: 384, y: HILL }, { from: 484, y: BASE }, { from: 838, y: HILL }, { from: 902, y: BASE }],
+  width: 1384,
+  steps: [{ from: 0, y: BASE }, { from: 236, y: HILL }, { from: 298, y: BASE }, { from: 384, y: HILL }, { from: 484, y: BASE }, { from: 838, y: HILL }, { from: 902, y: BASE }, { from: 1240, y: HILL }, { from: 1310, y: BASE }],
   ledges,
 };
 const SIGHTS: Sight[] = [
   { art: "busStop", x: 687, word: "バスてい", romaji: "basutei", meaning: "bus stop" },
   { art: "swings", x: 762, word: "ぶらんこ", romaji: "buranko", meaning: "swings" },
   { art: "bench", x: 808, word: "ベンチ", romaji: "benchi", meaning: "bench" },
+  // The walk at the far end of town.
+  { art: "trafficLight", x: 1040, word: "しんごう", romaji: "shingou", meaning: "traffic light", note: "Green is called あお, blue." },
+  { art: "vending", x: 1110, word: "じどうはんばいき", romaji: "jidouhanbaiki", meaning: "vending machine" },
+  { art: "postbox", x: 1180, word: "ポスト", romaji: "posuto", meaning: "postbox" },
+  { art: "cherryTree", x: 1262, word: "さくら", romaji: "sakura", meaning: "cherry tree", note: "People picnic under it in spring." },
+  { art: "stoneLantern", x: 1334, word: "とうろう", romaji: "tourou", meaning: "stone lantern" },
 ];
 
 const STEP = BASE - 4;
 const SHRINE = BASE - 8;
 const SEASIDE: TownMap["ground"] = {
-  width: 716,
-  steps: [{ from: 0, y: BASE }, { from: 242, y: STEP }, { from: 286, y: SHRINE }, { from: 354, y: STEP }, { from: 378, y: BASE }],
+  width: 940,
+  steps: [{ from: 0, y: BASE }, { from: 242, y: STEP }, { from: 286, y: SHRINE }, { from: 354, y: STEP }, { from: 378, y: BASE }, { from: 818, y: STEP }, { from: 872, y: BASE }],
   ledges: [
     { kind: "crate", x: 170, width: 8, y: BASE - 8 },
     { kind: "roof", x: 198, width: 28, y: BASE - 23 },
@@ -166,6 +177,9 @@ const SEASIDE: TownMap["ground"] = {
     { kind: "plank", x: 359, width: 14, y: STEP - 14 },
     { kind: "crate", x: 440, width: 8, y: BASE - 8 },
     { kind: "roof", x: 465, width: 34, y: BASE - 22 },
+    { kind: "crate", x: 712, width: 8, y: BASE - 8 },
+    { kind: "plank", x: 726, width: 16, y: BASE - 18 },
+    { kind: "plank", x: 812, width: 16, y: BASE - 16 },
   ],
 };
 
@@ -189,6 +203,9 @@ export const TOWNS: Record<TownId, TownMap> = {
       { art: "sandCastle", x: 546, word: "すなの しろ", romaji: "suna no shiro", meaning: "sand castle" },
       { art: "boat", x: 610, word: "ふね", romaji: "fune", meaning: "boat" },
       { art: "lighthouse", x: 662, word: "とうだい", romaji: "toudai", meaning: "lighthouse" },
+      { art: "pine", x: 750, word: "まつ", romaji: "matsu", meaning: "pine tree" },
+      { art: "parasol", x: 800, word: "パラソル", romaji: "parasoru", meaning: "beach umbrella" },
+      { art: "boatSail", x: 890, word: "ヨット", romaji: "yotto", meaning: "sailing boat" },
     ],
   },
 };

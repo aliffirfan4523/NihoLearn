@@ -9,11 +9,14 @@ import { cloud, fuji, postbox, sun, torii, train, tree, vending, type TreeKind }
 import type { AreaId, StreetId } from "@/lib/street/shops";
 import { BASE, DEPTH, GATE_X, HOUSES, MAPS, STALL_X, STATION_X, STREET, TAMA_X, VIEW } from "@/lib/street/street-map";
 import { tamaHouse } from "@/lib/street/tama-house-art";
+import { TOWNS } from "@/lib/street/town";
 import { pagoda, powerPole, sail, stoneLantern, streetLamp } from "@/lib/street/town-art";
 import { groundAt, type Ground } from "@/lib/street/walk";
 
 const TREES: TreeKind[] = ["blossom", "ginkgo", "blossom", "maple", "wisteria"];
 const { width: W, ledges } = STREET;
+/** What lies behind reaches as far as the longest place needs. */
+const FAR = Math.max(W, TOWNS.town.ground.width, MAPS.katakana.ground.width, MAPS.kanji.ground.width);
 const across = (count: number, draw: (i: number) => string) => Array.from({ length: Math.ceil(count) }, (_, i) => draw(i)).join("");
 const frame = { height: "100%", display: "block", shapeRendering: "crispEdges" } as const;
 
@@ -36,7 +39,7 @@ export function StreetSky() {
 
 /** Tall buildings with some windows lit, all along the back. */
 function City() {
-  const blocks = Array.from({ length: Math.ceil(W / 17) }, (_, i) => ({ x: i * 17 - 3, width: 11 + ((i * 7) % 5), top: 34 + ((i * 11) % 6) * 3 }));
+  const blocks = Array.from({ length: Math.ceil(FAR / 17) }, (_, i) => ({ x: i * 17 - 3, width: 11 + ((i * 7) % 5), top: 34 + ((i * 11) % 6) * 3 }));
   return (
     <>
       <path fill="var(--scene-far)" d={blocks.map(({ x, width, top }) => `M${x} ${top}h${width}V72h-${width}z`).join("")} />
@@ -50,11 +53,11 @@ function City() {
 function Sea() {
   return (
     <>
-      <path fill="var(--scene-sea)" d={`M-36 50h${W + 36}v${DEPTH - 50}h-${W + 36}z`} />
-      <path fill="var(--scene-sea-2)" d={`M-36 58h${W + 36}v${DEPTH - 58}h-${W + 36}z`} />
-      <path fill="var(--scene-far)" d={[40, 260, 470].map((x) => `M${x} 50h46v-3h-6v-3h-8v-3h-14v3h-8v3h-10z`).join("")} />
-      <path className="sea-waves" fill="var(--scene-foam)" d={across(W / 14, (i) => `M${i * 14 - 6} ${53 + ((i * 7) % 5) * 4}h${3 + (i % 3) * 2}v.7h-${3 + (i % 3) * 2}z`)} />
-      {[18, 118, 206, 330, 420].map((x, i) => <g key={x} className="street-cloud" style={{ animationDelay: `${-i * 7}s` }}><Prop picture={sail()} x={x} foot={i % 2 ? 57 : 64} scale={i % 2 ? 0.5 : 0.8} /></g>)}
+      <path fill="var(--scene-sea)" d={`M-36 50h${FAR + 36}v${DEPTH - 50}h-${FAR + 36}z`} />
+      <path fill="var(--scene-sea-2)" d={`M-36 58h${FAR + 36}v${DEPTH - 58}h-${FAR + 36}z`} />
+      <path fill="var(--scene-far)" d={[40, 260, 470, 690, 900, 1110].map((x) => `M${x} 50h46v-3h-6v-3h-8v-3h-14v3h-8v3h-10z`).join("")} />
+      <path className="sea-waves" fill="var(--scene-foam)" d={across(FAR / 14, (i) => `M${i * 14 - 6} ${53 + ((i * 7) % 5) * 4}h${3 + (i % 3) * 2}v.7h-${3 + (i % 3) * 2}z`)} />
+      {[18, 118, 206, 330, 420, 560, 700, 840].map((x, i) => <g key={x} className="street-cloud" style={{ animationDelay: `${-i * 7}s` }}><Prop picture={sail()} x={x} foot={i % 2 ? 57 : 64} scale={i % 2 ? 0.5 : 0.8} /></g>)}
     </>
   );
 }
@@ -62,25 +65,25 @@ function Sea() {
 /** Clouds, the train and what lies behind the street: they go by more slowly. */
 export function StreetDistance({ behind = "street" }: { behind?: AreaId }) {
   return (
-    <svg aria-hidden viewBox={`0 0 ${W} ${DEPTH}`} style={{ ...frame, overflow: "visible", width: `calc(var(--u) * ${W})` }}>
+    <svg aria-hidden viewBox={`0 0 ${FAR} ${DEPTH}`} style={{ ...frame, overflow: "visible", width: `calc(var(--u) * ${FAR})` }}>
       <g className="street-day">
-        {Array.from({ length: Math.ceil(W / 64) }, (_, i) => (
+        {Array.from({ length: Math.ceil(FAR / 64) }, (_, i) => (
           <g key={i} className="street-cloud" style={{ animationDelay: `${-i * 5}s` }}><Prop picture={cloud()} x={6 + i * 64} foot={i % 2 ? 14 : 25} /></g>
         ))}
       </g>
       {behind === "seaside" ? <Sea /> : <>
-      <g className="town-train" style={{ "--track": `${W * 0.7}px` } as React.CSSProperties}><Prop picture={train()} x={-84} foot={58} /></g>
+      <g className="town-train" style={{ "--track": `${FAR * 0.7}px` } as React.CSSProperties}><Prop picture={train()} x={-84} foot={58} /></g>
       <g transform="translate(-36 0)">
         <path fill="var(--scene-kerb)" d="M0 57h36v1h-36zM6 61h3v31h-3zM24 61h3v31h-3z" />
         <path fill="var(--scene-far)" d="M0 58h36v3h-36z" />
         <path fill="var(--scene-hill)" d="M0 64h12v78h-12zM12 62h12v80h-12zM24 66h12v76h-12z" />
       </g>
-      <path fill="var(--scene-kerb)" d={`M0 57h${W}v1h-${W}z` + across(W / 18, (i) => `M${6 + i * 18} 61h3v31h-3z`)} />
-      <path fill="var(--scene-far)" d={`M0 58h${W}v3h-${W}z`} />
-      <path fill="var(--scene-hill)" d={across(W / 12, (i) => `M${i * 12} ${62 + ((i * 5) % 4) * 2}h12v80h-12z`)} />
+      <path fill="var(--scene-kerb)" d={`M0 57h${FAR}v1h-${FAR}z` + across(FAR / 18, (i) => `M${6 + i * 18} 61h3v31h-3z`)} />
+      <path fill="var(--scene-far)" d={`M0 58h${FAR}v3h-${FAR}z`} />
+      <path fill="var(--scene-hill)" d={across(FAR / 12, (i) => `M${i * 12} ${62 + ((i * 5) % 4) * 2}h12v80h-12z`)} />
       {behind === "katakana" && <City />}
-      {behind === "kanji" && [70, 215, 360].map((x) => <Prop key={x} picture={pagoda()} x={x} foot={70} />)}
-      {behind !== "katakana" && Array.from({ length: Math.ceil(W / 30) }, (_, i) => <Prop key={i} picture={tree(TREES[(i * 2) % 5])} x={i * 30 - 4} foot={70} scale={0.72} />)}
+      {behind === "kanji" && [70, 215, 360, 520, 680].map((x) => <Prop key={x} picture={pagoda()} x={x} foot={70} />)}
+      {behind !== "katakana" && Array.from({ length: Math.ceil(FAR / 30) }, (_, i) => <Prop key={i} picture={tree(TREES[(i * 2) % 5])} x={i * 30 - 4} foot={70} scale={0.72} />)}
       </>}
     </svg>
   );

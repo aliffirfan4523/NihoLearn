@@ -61,6 +61,23 @@ export const KATAKANA_SHOPS: Shop[] = [
 
 const kanjiShop = (id: ShopArtId, sign: string, reading: string, romaji: string, meaning: string, place: string, letters: string): Shop => ({ ...shop(id, sign, romaji, meaning, place, "", letters), reading });
 
+/** Further along the first two streets: the letters with two small strokes or a circle. */
+export const VOICED_HIRAGANA_SHOPS: Shop[] = [
+  shop("locksmith", "かぎ", "kagi", "key", "the locksmith", "ga", "がぎぐげご"),
+  shop("toys", "ぞう", "zou", "elephant", "the toy shop", "za", "ざじずぜぞ"),
+  shop("windows", "まど", "mado", "window", "the window maker", "da", "だぢづでど"),
+  shop("bags", "かばん", "kaban", "bag", "the bag shop", "ba", "ばびぶべぼ"),
+  shop("pudding", "ぷりん", "purin", "pudding", "the pudding shop", "pa", "ぱぴぷぺぽ"),
+];
+
+export const VOICED_KATAKANA_SHOPS: Shop[] = [
+  shop("guitar", "ギター", "gitaa", "guitar", "the guitar shop", "ga", "ガギグゲゴ"),
+  shop("radio", "ラジオ", "rajio", "radio", "the radio shop", "za", "ザジズゼゾ"),
+  shop("doors", "ドア", "doa", "door", "the door shop", "da", "ダヂヅデド"),
+  shop("bananas", "バナナ", "banana", "banana", "the banana stall", "ba", "バビブベボ"),
+  shop("bakery2", "パン", "pan", "bread", "the bread shop", "pa", "パピプペポ"),
+];
+
 /** N5 kanji only. Every sign and every thing inside uses kanji from its own house and the houses before it. */
 export const KANJI_SHOPS: Shop[] = [
   kanjiShop("dumplings", "三", "さん", "san", "three", "the dumpling stand", "一二三"),
@@ -72,9 +89,21 @@ export const KANJI_SHOPS: Shop[] = [
   kanjiShop("trains", "電車", "でんしゃ", "densha", "train", "the train shed", "電車気"),
   kanjiShop("bank", "円", "えん", "en", "yen", "the bank", "百千円金"),
   kanjiShop("castle", "東", "ひがし", "higashi", "east", "the castle", "東西南北"),
+  kanjiShop("sevens", "七", "なな", "nana", "seven", "the noodle stand", "四五六七"),
+  kanjiShop("tens", "十", "じゅう", "juu", "ten", "the counting school", "八九十"),
+  kanjiShop("family", "友", "とも", "tomo", "friend", "the family home", "父母友"),
+  kanjiShop("hours", "時", "とき", "toki", "time", "the clock tower keeper", "年時間分半"),
+  kanjiShop("sizes", "高", "たか", "taka", "tall", "the watchtower", "大小高"),
+  kanjiShop("middle", "中", "なか", "naka", "middle", "the inn", "上下中"),
+  kanjiShop("sides", "前", "まえ", "mae", "front", "the signpost maker", "右左前後"),
+  kanjiShop("words", "語", "ご", "go", "language", "the language teacher", "国語読書"),
 ];
 
-export const STREETS: Record<StreetId, Shop[]> = { street: HIRAGANA_SHOPS, katakana: KATAKANA_SHOPS, kanji: KANJI_SHOPS };
+export const STREETS: Record<StreetId, Shop[]> = {
+  street: [...HIRAGANA_SHOPS, ...VOICED_HIRAGANA_SHOPS],
+  katakana: [...KATAKANA_SHOPS, ...VOICED_KATAKANA_SHOPS],
+  kanji: KANJI_SHOPS,
+};
 export const STREET_IDS = Object.keys(STREETS) as StreetId[];
 export const ALL_SHOPS = STREET_IDS.flatMap((id) => STREETS[id]);
 

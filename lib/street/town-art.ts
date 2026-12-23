@@ -1,7 +1,7 @@
 import type { GoodId } from "@/lib/street/goods";
 import { MORE_BUILDINGS, MORE_FIXTURES, MORE_GOODS, PARASOL, PINE, SAIL, SIGHT_DRAWINGS, slidingDoors, windowPane, type BuildingDrawing, type SignBoard } from "@/lib/street/more-town-art";
 import { PixelGrid } from "@/lib/street/pixels";
-import { picture, type Picture } from "@/lib/street/scenery";
+import { picture, postbox, tree, vending, type Picture } from "@/lib/street/scenery";
 import type { Fixture, PlaceId, SightArt } from "@/lib/street/town";
 
 /** The buildings, goods and street furniture of the town. No green. */
@@ -163,7 +163,18 @@ const FIXTURE_ART: Record<Fixture["art"], [number, number, (g: PixelGrid) => voi
 export const fixtureArt = (id: Fixture["art"]): Picture => picture(`fixture-${id}`, ...FIXTURE_ART[id]);
 
 /** Something that stands outside, to learn the word for. */
-export const sightArt = (id: SightArt): Picture => picture(`sight-${id}`, ...SIGHT_DRAWINGS[id]);
+export const sightArt = (id: SightArt): Picture => (id in SIGHT_DRAWINGS ? picture(`sight-${id}`, ...SIGHT_DRAWINGS[id as keyof typeof SIGHT_DRAWINGS]) : SCENERY_SIGHTS[id as keyof typeof SCENERY_SIGHTS]());
+/** Things that stood about as scenery, now with their names. */
+const SCENERY_SIGHTS = {
+  trafficLight: () => trafficLight(),
+  vending: () => vending(),
+  postbox: () => postbox(),
+  cherryTree: () => tree("blossom"),
+  stoneLantern: () => stoneLantern(),
+  pine: () => pine(),
+  parasol: () => parasol(),
+  boatSail: () => sail(),
+};
 export const parasol = () => picture("parasol", ...PARASOL);
 export const sail = () => picture("sail", ...SAIL);
 export const pine = () => picture("pine", ...PINE);

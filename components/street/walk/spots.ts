@@ -4,7 +4,7 @@ import type { Job, Jobs } from "@/components/street/walk/jobs";
 import { nameOf } from "@/components/street/walk/names";
 import { sizeOf } from "@/components/street/walk/People";
 import { countFound, TILE_HEIGHT, type HiddenLetter } from "@/lib/street/hidden";
-import { HOSTS } from "@/lib/street/neighbours";
+import { hostIdOf, hostOf } from "@/lib/street/neighbours";
 import { askable, askFor, findThing, lettersBefore, nextWant, PEOPLE, type PersonId } from "@/lib/street/people";
 import { PERSON_HEIGHT, type LookId } from "@/lib/street/people-art";
 import { thingArt } from "@/lib/street/room-art";
@@ -231,8 +231,8 @@ export function placeSpots(place: Place, save: TownSave): Spot[] {
 }
 
 export function roomSpots(house: WalkHouse, job: Job | null, save: TownSave): Spot[] {
-  const hostId = `host-${house.id}` as const;
-  const host = HOSTS[house.id];
+  const hostId = `host-${hostIdOf(house.id)}` as const;
+  const host = hostOf(house.id);
   const missing = house.letters.filter((l) => !l.written).map((l) => l.character);
   return [
     { id: "door", x: DOOR_X, reach: 12, top: FLOOR - 26, foot: FLOOR, text: "The door", action: "Go outside", go: addressOf(house.street) },

@@ -184,7 +184,7 @@ export const MORE_FIXTURES: Record<NewFixture, Drawing> = {
   milk: [9, 16, (g) => { g.rect(3, 1, 3, 2, BLUE).rect(3, 3, 3, 2, WHITE).rect(2, 5, 5, 10, WHITE).outline(INK).rect(2, 9, 5, 3, LIGHT_BLUE).rect(4, 10, 1, 1, BLUE).rect(6, 6, 1, 8, CREAM); }],
 };
 
-export const SIGHT_DRAWINGS: Record<SightArt, Drawing> = {
+export const SIGHT_DRAWINGS: Record<Exclude<SightArt, "trafficLight" | "vending" | "postbox" | "cherryTree" | "stoneLantern" | "pine" | "parasol" | "boatSail">, Drawing> = {
   busStop: [14, 26, (g) => { g.ellipse(7, 5, 5, 5, WHITE).rect(6, 10, 2, 14, STONE).rect(3, 11, 8, 6, CREAM).rect(3, 23, 8, 2, DARK_STONE).outline(INK).rect(4, 3, 6, 4, CORAL).rect(5, 4, 4, 1, WHITE).rect(5, 7, 1, 1, INK).rect(8, 7, 1, 1, INK); for (const y of [12, 14]) g.rect(4, y, 6, 1, WISTERIA); }],
   swings: [36, 26, (g) => { g.rect(2, 1, 32, 2, CORAL); for (let j = 0; j < 23; j++) for (const x of [4, 31]) g.rect(x - Math.floor(j / 8), 3 + j, 1, 1, CORAL).rect(x + Math.floor(j / 8), 3 + j, 1, 1, DARK_CORAL); for (const x of [10, 20]) g.rect(x, 3, 1, 15, STONE).rect(x + 5, 3, 1, 15, STONE).rect(x - 1, 18, 8, 2, x === 10 ? GOLD : WISTERIA); }],
   bench: [26, 13, (g) => { g.rect(2, 1, 22, 2, WOOD).rect(2, 4, 22, 2, WOOD).rect(1, 7, 24, 2, LIGHT_WOOD).rect(3, 9, 2, 3, DARK_STONE).rect(21, 9, 2, 3, DARK_STONE).outline(INK); }],

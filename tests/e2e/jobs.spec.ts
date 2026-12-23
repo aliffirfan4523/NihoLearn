@@ -1,8 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 import { HOSTS } from "@/lib/street/neighbours";
 import { sayPrice } from "@/lib/practice/till";
-import { STREET } from "@/lib/street/street-map";
 import { signUp } from "../support/account";
+import { pressMap } from "../support/map";
 import { axeFailures } from "../support/axe";
 
 const note = (page: Page) => page.locator("[data-note]");
@@ -19,10 +19,8 @@ async function walkUntil(page: Page, key: "ArrowLeft" | "ArrowRight", text: stri
 
 async function walkOnMap(page: Page, x: number, text: string) {
   await expect(note(page)).toBeInViewport();
-  const map = page.locator("[data-map]");
-  const box = (await map.boundingBox())!;
-  await map.click({ position: { x: (box.width * x) / STREET.width, y: box.height / 2 } });
-  // From one end of the street to the other takes Tama about ten seconds.
+  await pressMap(page, x);
+  // From one end of the street to the other takes Tama a while.
   await expect(note(page)).toContainText(text, { timeout: 15_000 });
 }
 

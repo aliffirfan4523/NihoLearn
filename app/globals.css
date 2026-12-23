@@ -209,6 +209,8 @@
     padding: 10px 20px 16px;
     background: var(--paper);
   }
+  /* The way back to the street takes the place of a game's roof, so Start stays on screen. */
+  body:has(.way-back) .frame-awning { display: none; }
   /* A game with its own Stop button needs no other way out. The title is still read out. */
   body:has([data-play="game"]) .frame-head { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   body:has([data-play="game"]) .frame-head a { display: none; }

@@ -29,7 +29,7 @@ export function PracticeFrame({
 }) {
   return (
     <div className="flex flex-col gap-6 playing:gap-2 playing:[&>nav]:order-last playing:[&>nav]:mt-4">
-      <div className="bleed relative -mt-6 playing:hidden lg:-mt-11">
+      <div className="frame-awning bleed relative -mt-6 playing:hidden lg:-mt-11">
         <Awning colour="#FF7F5C" stripes={10} className="h-12 w-full lg:hidden" />
         <Awning colour="#FF7F5C" stripes={26} className="hidden h-16 w-full lg:block" />
       </div>

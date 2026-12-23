@@ -9,7 +9,7 @@ test("writing a row from memory opens its shop, signed in the learner's own hand
   await signUp(page.request);
   await page.goto("/street");
   await page.getByRole("button", { name: "Houses", exact: true }).click();
-  await expect(page.getByText("Open", { exact: true }).filter({ visible: true })).toHaveCount(0);
+  await expect(page.getByRole("dialog").getByText("Open", { exact: true }).filter({ visible: true })).toHaveCount(0);
 
   const square = page.getByRole("img", { name: /^Writing square/ });
   for (const letter of "あいうえお") {
@@ -23,7 +23,7 @@ test("writing a row from memory opens its shop, signed in the learner's own hand
 
   await page.goto("/street");
   await page.getByRole("button", { name: "Houses", exact: true }).click();
-  await expect(page.getByText("Open", { exact: true }).filter({ visible: true })).toHaveCount(1);
+  await expect(page.getByRole("dialog").getByText("Open", { exact: true }).filter({ visible: true })).toHaveCount(1);
   const { kanaWritings } = (await (await page.request.get("/api/user/data")).json()) as { kanaWritings: { kanaId: string; strokes: Point[][] }[] };
   const い = kanaWritings.find((writing) => writing.kanaId === "hira_i")!;
   for (const stroke of い.strokes) await expect(page.locator(`path[d="${inkToPath(stroke)}"]`).first()).toBeAttached();

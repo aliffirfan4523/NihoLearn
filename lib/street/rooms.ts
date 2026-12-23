@@ -32,6 +32,12 @@ export const ROOM_THINGS: Record<ShopArtId, [Thing, Thing, Thing]> = {
   bird: [thing("とり", "tori", "bird", "bird"), thing("そら", "sora", "sky", "sky", "wall"), thing("さくら", "sakura", "cherry blossom", "blossom")],
   book: [thing("ほん", "hon", "book", "books"), thing("にわ", "niwa", "garden", "garden", "wall"), thing("わに", "wani", "crocodile", "crocodile")],
 
+  locksmith: [thing("かぎ", "kagi", "key", "key", "wall"), thing("めがね", "megane", "glasses", "borrowGlasses", "table"), thing("りんご", "ringo", "apple", "borrowApple", "table")],
+  toys: [thing("ぞう", "zou", "elephant", "elephant"), thing("うさぎ", "usagi", "rabbit", "rabbit"), thing("ちず", "chizu", "map", "borrowMap", "wall")],
+  windows: [thing("まど", "mado", "window", "sky", "wall"), thing("でんわ", "denwa", "telephone", "borrowPhone", "table"), thing("だるま", "daruma", "daruma doll", "borrowDaruma", "table")],
+  bags: [thing("かばん", "kaban", "bag", "borrowBag"), thing("しんぶん", "shinbun", "newspaper", "borrowNewspaper", "table"), thing("ぼうし", "boushi", "hat", "borrowHat", "table")],
+  pudding: [thing("ぷりん", "purin", "pudding", "pudding", "table"), thing("えんぴつ", "enpitsu", "pencil", "pencil", "table"), thing("てんぷら", "tenpura", "tempura", "tempura", "table")],
+
   wear: [thing("ウエア", "uea", "sportswear", "sportswear"), thing("エア", "ea", "air", "balloon", "table"), thing("エー", "ee", "the letter A", "letterA", "table")],
   cake: [thing("ケーキ", "keeki", "cake", "cake", "table"), thing("ココア", "kokoa", "cocoa", "cocoa", "table"), thing("キー", "kii", "key", "key", "wall")],
   iceCream: [thing("アイス", "aisu", "ice cream", "iceCream", "table"), thing("ソース", "soosu", "sauce", "sauce", "table"), thing("スキー", "sukii", "skis", "skis")],
@@ -43,6 +49,12 @@ export const ROOM_THINGS: Record<ShopArtId, [Thing, Thing, Thing]> = {
   hotel: [thing("タオル", "taoru", "towel", "towel"), thing("トイレ", "toire", "toilet", "toilet"), thing("カメラ", "kamera", "camera", "camera", "table")],
   tower: [thing("タワー", "tawaa", "tower", "towerModel"), thing("メロン", "meron", "melon", "melon", "table"), thing("ライオン", "raion", "lion", "lion")],
 
+  guitar: [thing("ギター", "gitaa", "guitar", "guitar"), thing("グラス", "gurasu", "glass", "glass", "table"), thing("ゴリラ", "gorira", "gorilla", "gorilla")],
+  radio: [thing("ラジオ", "rajio", "radio", "radio", "table"), thing("ゼリー", "zerii", "jelly", "jelly", "table"), thing("チーズ", "chiizu", "cheese", "cheese", "table")],
+  doors: [thing("ドア", "doa", "door", "door"), thing("サラダ", "sarada", "salad", "salad", "table"), thing("サンダル", "sandaru", "sandals", "shoes")],
+  bananas: [thing("バナナ", "banana", "banana", "banana", "table"), thing("ボール", "booru", "ball", "ball"), thing("テレビ", "terebi", "television", "tv", "table")],
+  bakery2: [thing("パン", "pan", "bread", "borrowBread", "table"), thing("ピアノ", "piano", "piano", "piano"), thing("ペンギン", "pengin", "penguin", "borrowPenguin")],
+
   dumplings: [kanji("一", "いち", "ichi", "one", "stickOne", "wall"), kanji("二", "に", "ni", "two", "stickTwo", "wall"), kanji("三", "さん", "san", "three", "stickThree", "wall")],
   mountain: [kanji("山", "やま", "yama", "mountain", "mountain", "wall"), kanji("川", "かわ", "kawa", "river", "river", "wall"), kanji("木", "き", "ki", "tree", "blossom")],
   pottery: [kanji("水", "みず", "mizu", "water", "bucket"), kanji("火", "ひ", "hi", "fire", "fire"), kanji("土", "つち", "tsuchi", "earth", "clay")],
@@ -52,6 +64,14 @@ export const ROOM_THINGS: Record<ShopArtId, [Thing, Thing, Thing]> = {
   trains: [kanji("電車", "でんしゃ", "densha", "train", "modelTrain", "table"), kanji("車", "くるま", "kuruma", "car", "car"), kanji("電気", "でんき", "denki", "electric light", "lamp", "table")],
   bank: [kanji("百円", "ひゃくえん", "hyakuen", "100 yen", "coin", "table"), kanji("千円", "せんえん", "sen'en", "1,000 yen", "banknote", "table"), kanji("金", "きん", "kin", "gold", "gold", "table")],
   castle: [kanji("東", "ひがし", "higashi", "east", "east", "wall"), kanji("西", "にし", "nishi", "west", "west", "wall"), kanji("北", "きた", "kita", "north", "north", "wall")],
+  sevens: [kanji("四", "よん", "yon", "four", "four", "wall"), kanji("五", "ご", "go", "five", "five", "wall"), kanji("六", "ろく", "roku", "six", "six", "wall")],
+  tens: [kanji("八", "はち", "hachi", "eight", "eight", "wall"), kanji("九", "きゅう", "kyuu", "nine", "nine", "wall"), kanji("十", "じゅう", "juu", "ten", "ten", "wall")],
+  family: [kanji("父", "ちち", "chichi", "my father", "man", "wall"), kanji("母", "はは", "haha", "my mother", "woman", "wall"), kanji("友", "とも", "tomo", "friend", "friends", "wall")],
+  hours: [kanji("年", "とし", "toshi", "year", "calendar", "wall"), kanji("時間", "じかん", "jikan", "time", "borrowClock"), kanji("半分", "はんぶん", "hanbun", "half", "half", "wall")],
+  sizes: [kanji("大人", "おとな", "otona", "adult", "man", "wall"), kanji("小川", "おがわ", "ogawa", "stream", "river", "wall"), kanji("高", "たか", "taka", "tall", "towerModel")],
+  middle: [kanji("上", "うえ", "ue", "up", "up", "wall"), kanji("下", "した", "shita", "down", "down", "wall"), kanji("中", "なか", "naka", "inside", "inside", "wall")],
+  sides: [kanji("右", "みぎ", "migi", "right", "right", "wall"), kanji("左", "ひだり", "hidari", "left", "left", "wall"), kanji("後", "うしろ", "ushiro", "behind", "behind", "wall")],
+  words: [kanji("国", "くに", "kuni", "country", "borrowGlobe", "wall"), kanji("国語", "こくご", "kokugo", "national language class", "borrowBlackboard", "wall"), kanji("読書", "どくしょ", "dokusho", "reading", "openBook", "table")],
 };
 
 export const ROOM_VIEW = 72;
