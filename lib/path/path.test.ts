@@ -135,3 +135,46 @@ it("splits words into even lessons of ten or fewer", () => {
   expect(wordGroups(["a"])).toEqual([["a"]]);
   expect(wordGroups([])).toEqual([]);
 });
+
+describe("the ways of studying", () => {
+  const ids = (way: "steady" | "medium" | "hardcore" | null, kanji: string[] = [], over: Partial<PathInput> = {}) => {
+    const given = input({ way, ...over });
+    return newItems(buildPath(given), given, new Set(), kanji).map((item) => item.itemId);
+  };
+  const kanji = ["一", "二", "三"];
+
+  it("keeps the old order for steady and for someone who picked nothing", () => {
+    expect(ids("steady")).toEqual(ids(null));
+    expect(ids(null)[0]).toBe("hiragana_a");
+    expect(ids(null)).not.toContain("一");
+  });
+
+  it("starts steady kanji only after the last letter", () => {
+    const list = ids("steady", kanji);
+    const lastLetter = list.findLastIndex((id) => id.startsWith("katakana_") || id.startsWith("hiragana_"));
+    expect(list.indexOf("一")).toBeGreaterThan(lastLetter);
+  });
+
+  it("takes both kana scripts together for medium, then kanji", () => {
+    const list = ids("medium", kanji);
+    expect(list.slice(0, 4)).toEqual(["hiragana_a", "katakana_a", "hiragana_ka", "katakana_ka"]);
+    expect(list.indexOf("一")).toBeGreaterThan(list.indexOf("katakana_pa"));
+    expect(new Set(list).size).toBe(list.length);
+  });
+
+  it("gives hardcore all three from the first lesson", () => {
+    expect(ids("hardcore", kanji).slice(0, 5)).toEqual(["hiragana_a", "katakana_a", "hiragana_ka", "katakana_ka", "一"]);
+  });
+
+  it("does not finish a hiragana stage's words for someone who only learned katakana beside it", () => {
+    const written = new Set(["hiragana_a", "hiragana_ka", "katakana_a", "katakana_ka"]);
+    expect(at({ way: "medium", written })).toBe(1);
+    expect(ids("medium", [], { written })).toContain("id:家/いえ");
+  });
+
+  it("asks nothing of the letters from someone who reads kana", () => {
+    const list = ids("hardcore", kanji, { knowsKana: true });
+    expect(list.some((id) => id.includes("kana_"))).toBe(false);
+    expect(list).toContain("一");
+  });
+});

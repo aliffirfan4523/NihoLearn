@@ -55,6 +55,9 @@ export default async function ProgressPage({ searchParams }: { searchParams: Pro
                 </li>
               ))}
             </ul>
+            <Link href="/practice/mistakes" className="inline-flex min-h-11 items-center self-start font-bold text-main underline underline-offset-4">
+              See all my mistakes
+            </Link>
           </section>
         </div>
       </div>

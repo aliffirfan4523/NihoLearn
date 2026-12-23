@@ -6,7 +6,7 @@ import { Segmented } from "@/components/ui/Segmented";
 import { Switch } from "@/components/ui/Switch";
 import { cn } from "@/lib/utils";
 import { SettingRow } from "@/components/settings/SettingRow";
-import { DAILY_AMOUNTS, type DailyAmount } from "@/lib/settings";
+import { DAILY_AMOUNTS, STUDY_WAYS, type DailyAmount, type StudyWay } from "@/lib/settings";
 import { playJapaneseAudio } from "@/lib/audio";
 import { useStore } from "@/lib/store";
 import { WHERE_VOICE_GOES } from "@/lib/speech/notice";
@@ -46,6 +46,45 @@ export function DailyAmountSetting({ initial }: { initial: number }) {
         options={DAILY_AMOUNTS.map((value) => ({ label: String(value), value }))}
         value={amount}
         onChange={(value) => save(value as DailyAmount)}
+      />
+    </SettingRow>
+  );
+}
+
+/** Saved with the account. Changing it keeps everything already learned. */
+export function StudyWaySetting({ initial }: { initial: StudyWay | null }) {
+  const [way, setWay] = useState(initial);
+  const [message, setMessage] = useState("");
+
+  async function save(next: StudyWay) {
+    const before = way;
+    setWay(next);
+    setMessage("");
+    const response = await fetch("/api/user/settings", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ studyWay: next }),
+    }).catch(() => null);
+    if (response?.ok) return setMessage("Saved.");
+    setWay(before);
+    setMessage("That did not save. Check your connection and try again.");
+  }
+
+  return (
+    <SettingRow
+      title="Your pace"
+      detail={
+        <>
+          {STUDY_WAYS.find((w) => w.value === way)?.text ?? "Not picked yet. Pick one to get kanji in your daily lesson"}.{" "}
+          <span role="status">{message}</span>
+        </>
+      }
+    >
+      <Segmented<StudyWay | "">
+        label="Your pace"
+        options={STUDY_WAYS.map(({ value, label }) => ({ label, value }))}
+        value={way ?? ""}
+        onChange={(value) => value && save(value)}
       />
     </SettingRow>
   );

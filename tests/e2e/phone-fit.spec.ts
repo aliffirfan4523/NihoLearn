@@ -100,7 +100,14 @@ test("games can be started and played without scrolling", async ({ page }) => {
 
 test("forms and single pages keep their button on screen", async ({ page, browser, baseURL }) => {
   await signUp(page.request);
-  for (const [path, name] of [["/start", /^Start my/], ["/word", "Knew it"], ["/practice/dictation", "Check"], ["/practice/sentence-scramble", "Check"], ["/path/9/n5_g001", "Try it"], ["/path/6/combined", "Try it"], ["/practice/shadowing?lines=story_tama_me", "Next line"]] as const) {
+  await page.goto("/start");
+  for (let question = 1; question < 4; question++) {
+    for (const choice of await page.getByRole("radiogroup").locator("label").all()) await expectReachable(choice, `/start question ${question}: a choice`);
+    await expectReachable(button(page, "Next"), `/start question ${question}`);
+    await button(page, "Next").click();
+  }
+  await expectReachable(button(page, /^Start my/), "/start question 4");
+  for (const [path, name] of [["/word", "Knew it"], ["/practice/dictation", "Check"], ["/practice/sentence-scramble", "Check"], ["/path/9/n5_g001", "Try it"], ["/path/6/combined", "Try it"], ["/practice/shadowing?lines=story_tama_me", "Next line"]] as const) {
     await page.goto(path);
     await expectReachable(button(page, name), path);
   }
