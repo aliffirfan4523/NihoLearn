@@ -7,7 +7,10 @@ import { PLACES, TOWNS } from "./town";
 import { building, sightArt } from "./town-art";
 import { APOLOGY, ARGUMENTS, NERVE, TOWNSFOLK } from "./townsfolk";
 import { groundAt } from "./walk";
-import { CAST } from "@/lib/voices/cast";
+import type { LookId } from "@/lib/street/people-art";
+import people from "@/scripts/voices/people.json";
+
+const VOICES: Record<LookId, { voice: string }> = people;
 
 const ALL_TOWNS = Object.values(TOWNS);
 
@@ -53,7 +56,7 @@ describe("the towns", () => {
 
   it("give everyone in one place a voice of their own", () => {
     for (const { outside, places } of ALL_TOWNS) {
-      const voices = [...outside.map(({ id }) => id), ...places.flatMap(({ host, visitor }) => (visitor ? [host, visitor] : [host]))].map((id) => CAST[id].speaker);
+      const voices = [...outside.map(({ id }) => id), ...places.flatMap(({ host, visitor }) => (visitor ? [host, visitor] : [host]))].map((id) => VOICES[id].voice);
       expect(new Set(voices).size).toBe(voices.length);
     }
   });

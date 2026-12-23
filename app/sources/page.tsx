@@ -64,9 +64,13 @@ export default function SourcesPage() {
       <section>
         <h2>Voices</h2>
         <p>
-          Letters, common words, sentences and the people on the street were recorded ahead of time with <Out href="https://voicevox.hiroshiba.jp">VOICEVOX</Out>, a free
+          Letters, common words and sentences were recorded ahead of time with <Out href="https://voicevox.hiroshiba.jp">VOICEVOX</Out>, a free
           speech program. They are computer voices, made from the voices of real people:{" "}
           <span lang="ja">{SPEAKERS.map((speaker) => `VOICEVOX:${speaker}`).join("、")}</span>.
+        </p>
+        <p>
+          The people on the street speak with <Out href="https://github.com/Aratako/Irodori-TTS">Irodori-TTS</Out> by Aratako, under the MIT licence. These are computer voices
+          too. Each was made up from a written description, not copied from a person.
         </p>
         <p>
           Other words are read by a Japanese voice on your device. If it has none, the text of the word goes to an online voice from Google or Youdao. Nothing about you is

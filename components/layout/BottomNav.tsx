@@ -1,5 +1,5 @@
-import Link from "next/link";
 import { NavIcon } from "@/components/layout/NavIcon";
+import { AheadLink } from "@/components/ui/AheadLink";
 import { mainNav, type NavName } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
@@ -11,7 +11,7 @@ export function BottomNav({ active }: { active?: NavName }) {
       className="phone-menu fixed inset-x-0 bottom-0 z-40 flex gap-1 border-t-[3px] border-edge bg-nav px-2 pb-[env(safe-area-inset-bottom)] playing:hidden lg:hidden"
     >
       {mainNav.map((item) => (
-        <Link
+        <AheadLink
           key={item.href}
           href={item.href}
           aria-current={item.label === active ? "page" : undefined}
@@ -22,7 +22,7 @@ export function BottomNav({ active }: { active?: NavName }) {
         >
           <NavIcon name={item.label} />
           {item.label}
-        </Link>
+        </AheadLink>
       ))}
     </nav>
   );

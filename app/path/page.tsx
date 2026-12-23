@@ -28,7 +28,7 @@ export default async function PathPage({ searchParams }: Props) {
       </PageHeading>
       <LevelTabs current="/path" />
       {current && (
-        <Button variant="start" className="self-start" href={next?.href ?? `/path/${current.stage.number}/check`}>
+        <Button ahead variant="start" className="self-start" href={next?.href ?? `/path/${current.stage.number}/check`}>
           {next ? <span>Continue: <Ja>{next.title}</Ja></span> : "Take the check"}
         </Button>
       )}

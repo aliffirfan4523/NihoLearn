@@ -1,12 +1,13 @@
-"""Records every line of lines.ts with VOICEVOX, to public/voices/<who>/<name>.mp3.
+"""Records the letters, words and sentences of lines.ts with VOICEVOX, in every voice a learner can pick, to public/voices/<who>/<name>.mp3.
 
 Needs: ffmpeg, pip install requests, and the free VOICEVOX engine (https://voicevox.hiroshiba.jp), which runs on this machine:
   docker run -d --network host voicevox/voicevox_engine:cpu-latest --host 127.0.0.1 --port 50021
 
   npx tsx scripts/voices/lines.ts > /tmp/lines.json
   python scripts/voices/record.py /tmp/lines.json --readings       lists lines that would be read wrong, records nothing
-  python scripts/voices/record.py /tmp/lines.json [--ports 50021,50022] [--only sora,granny]
+  python scripts/voices/record.py /tmp/lines.json [--ports 50021,50022] [--only sora,cul]
 
+The people on the street are recorded by act.py.
 Recordings that exist are kept. Delete one, or change its line, to make it again; files no line uses any more are listed.
 Every speaker has to be named on the sources page. Read a speaker's own terms before adding one: some do not allow games.
 """
@@ -105,7 +106,8 @@ def main() -> None:
     parser.add_argument("--only")
     parser.add_argument("--readings", action="store_true")
     options = parser.parse_args()
-    cast = json.loads(options.lines.read_text())
+    everyone = json.loads(options.lines.read_text())
+    cast = {name: who for name, who in everyone.items() if who["voice"]}
     ports = [int(port) for port in options.ports.split(",")]
 
     if options.readings:
@@ -152,7 +154,7 @@ def main() -> None:
         thread.start()
     for thread in threads:
         thread.join()
-    used = {line["file"] for who in cast.values() for line in who["lines"]}
+    used = {line["file"] for who in everyone.values() for line in who["lines"]}
     left = [str(file) for file in (PUBLIC / "voices").rglob("*.mp3") if "/" + str(file.relative_to(PUBLIC)) not in used]
     print("failed:", *failed or ["none"], sep="\n")
     print("no longer used:", *left or ["none"], sep="\n")

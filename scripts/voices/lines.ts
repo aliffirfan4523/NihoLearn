@@ -1,4 +1,4 @@
-// Writes every line that gets a recording, for scripts/voices/record.py:
+// Writes every line that gets a recording, for scripts/voices/record.py and act.py:
 //   npx tsx scripts/voices/lines.ts > /tmp/lines.json
 // Also writes lib/voices/recorded.ts. Needs DATABASE_URL, for the N5 and N4 words and the sentences that are kept in the database. The database is only read.
 import { writeFileSync } from "node:fs";
@@ -22,12 +22,13 @@ import type { LookId } from "@/lib/street/people-art";
 import { readingOf as readingOfThing, ROOM_THINGS } from "@/lib/street/rooms";
 import { FURNITURE } from "@/lib/street/tama-house";
 import { PLACES, TOWNS } from "@/lib/street/town";
-import { CAST, NARRATORS, type NarratorId } from "@/lib/voices/cast";
+import { NARRATORS, type NarratorId } from "@/lib/voices/cast";
 import { markOf, recordingOf, spokenLine, WORDS_APART } from "@/lib/voices/recording";
+import people from "./people.json";
 import { SPELLING } from "./spelling";
 import { linesOf, TENS } from "./street-lines";
 
-/** `say` is what VOICEVOX is given, `reading` how it has to come out. */
+/** `say` is what the program is given, `reading` how it has to come out. */
 interface Line { file: string; text: string; say: string; reading?: string }
 
 
@@ -80,8 +81,8 @@ async function narrated(): Promise<Omit<Line, "file">[]> {
 }
 
 async function main() {
-  const result: Record<string, { voice: object; lines: Line[] }> = {};
-  const collect = (who: LookId | NarratorId, voice: object, all: Omit<Line, "file">[]) => {
+  const result: Record<string, { voice: object | null; lines: Line[] }> = {};
+  const collect = (who: LookId | NarratorId, voice: object | null, all: Omit<Line, "file">[]) => {
     const lines = new Map<string, Line>();
     for (const { text, say, reading } of all) {
       const clean = cleanJapaneseText(text);
@@ -92,7 +93,7 @@ async function main() {
     }
     result[who] = { voice, lines: [...lines.values()] };
   };
-  for (const who of Object.keys(CAST) as LookId[]) collect(who, CAST[who], linesOf(who).map((text) => ({ text, say: text })));
+  for (const who of Object.keys(people) as LookId[]) collect(who, null, linesOf(who).map((text) => ({ text, say: text })));
   const all = await narrated();
   for (const who of Object.keys(NARRATORS) as NarratorId[]) collect(who, NARRATORS[who], all);
   // The app has to know which lines exist, so that it does not ask for one that does not.
