@@ -2,14 +2,16 @@
 import type { Prisma } from "@prisma/client";
 import { cookies } from "next/headers";
 import { prisma } from "@/lib/db";
-import { findKanjiStrokes } from "@/lib/learn/kanji";
+import { findKanjiStrokes, listReadings } from "@/lib/learn/kanji";
+import { readStudyWay } from "@/lib/settings";
+import { KANJI_SHOPS } from "@/lib/street/shops";
 import { BASIC_ROWS } from "@/lib/kana-groups";
 import { currentStage, newItems, wordGroups, type StageProgress } from "@/lib/path/progress";
 import { getPathWordIds, getSingleKana, loadPath } from "@/lib/path/server";
 import { LAST_LETTER_STAGE, STAGES, getStage } from "@/lib/path/stages";
 import { getStoryWord } from "@/lib/stories/words";
 import type { Point } from "@/lib/strokes";
-import { CHECK_LETTERS, NEW_LETTERS, letterOrder, newPerDay, planLesson, type LessonItem, type LessonPlan, type Letter, type StartingPoint, type WordCard } from "./lesson";
+import { CHECK_LETTERS, NEW_LETTERS, letterOrder, newPerDay, planLesson, type LessonItem, type KanjiCard, type LessonPlan, type Letter, type StartingPoint, type WordCard } from "./lesson";
 import { KNOWN_STAGE, addDays, applyAnswer, dayStart, localDay, type Day, type ReviewState } from "./schedule";
 import type { IncomingAnswer, ReviewKind } from "./types";
 import { DAILY_WORDS, findDailyWord, pickDailyWord, type DailyWord } from "./word-of-the-day";
@@ -26,6 +28,8 @@ interface Learner {
   japaneseLevel: string;
   /** The number of new letters or words a day, from Settings. */
   dailyVocabGoal: number;
+  /** Kanji are only part of the daily lesson once this is picked. */
+  studyWay?: string | null;
 }
 
 /** The answer to the first question is kept in the existing profile fields. */
@@ -53,7 +57,7 @@ function vocabularyInfo(row: { word: string; reading: string; meaning: string })
 }
 
 /** Text, reading and meaning by item id. Unknown ids are left out. */
-async function findWords(itemIds: string[]): Promise<Map<string, WordInfo>> {
+export async function findWords(itemIds: string[]): Promise<Map<string, WordInfo>> {
   const found = new Map<string, WordInfo>();
   const inTable: string[] = [];
   for (const id of itemIds) {
@@ -128,15 +132,17 @@ export interface LoadedLesson {
 export async function loadLesson(user: Learner, clock: Clock, options: { more?: boolean } = {}): Promise<LoadedLesson> {
   const today = localDay(clock.now, clock.offset);
   const startOfDay = dayStart(today, clock.offset);
-  const [items, kana, wordIds, oldProgress] = await Promise.all([
+  const way = readStudyWay(user.studyWay);
+  const [items, kana, wordIds, oldProgress, kanjiOrder] = await Promise.all([
     prisma.reviewItem.findMany({
-      where: { userId: user.id, kind: { in: ["kana", "word"] } },
+      where: { userId: user.id, kind: { in: way ? ["kana", "word", "kanji"] : ["kana", "word"] } },
       // Missed items have the lowest stage, so they come first within a day.
       orderBy: [{ dueAt: "asc" }, { stage: "asc" }, { learnedAt: { sort: "asc", nulls: "first" } }, { itemId: "asc" }],
     }),
     getSingleKana(),
     getPathWordIds(),
     prisma.kanaProgress.findMany({ where: { userId: user.id, status: { not: "unlearned" } }, select: { kanaId: true } }),
+    way ? getKanjiOrder() : [],
   ]);
 
   const lastDays = new Map(items.flatMap((i) => (i.lastReviewedAt ? [[i.itemId, localDay(i.lastReviewedAt, clock.offset)] as const] : [])));
@@ -147,7 +153,7 @@ export async function loadLesson(user: Learner, clock: Clock, options: { more?: 
   const start = startingPoint(user);
   const path = await loadPath(user, items);
   const stage = currentStage(path);
-  const waiting = newItems(path, { letters: kana, wordIds }, started);
+  const waiting = newItems(path, { letters: kana, wordIds, way }, started, kanjiOrder);
   const dailyIds = new Set((await findDailyWordIds()).values());
   // Words saved from a story but not studied yet do not use up today's new ones,
   // and neither does the word of the day while letters are being learned.
@@ -159,11 +165,12 @@ export async function loadLesson(user: Learner, clock: Clock, options: { more?: 
   // Enough for a day of checks, plus the letters that follow.
   const soon = waiting.slice(0, (perDay * CHECK_LETTERS) / NEW_LETTERS + NEW_LETTERS);
   const soonLetters = new Set(soon.filter((i) => i.kind === "kana").map((i) => i.itemId));
-  const [letters, words, extraWords] = await Promise.all([
+  const [letters, words, extraWords, kanji] = await Promise.all([
     toLetters(kana.filter((k) => dueIds.has(k.id) || soonLetters.has(k.id)), lastDays),
     findWords([...due, ...soon].filter((i) => i.kind === "word").map((i) => i.itemId)),
     // After the last stage come the words the path left out.
     soon.length < perDay ? loadNewWords(new Set([...started, ...wordIds.values()]), perDay) : [],
+    toKanji([...due, ...soon].filter((i) => i.kind === "kanji").map((i) => i.itemId), lastDays),
   ]);
 
   const lettersOnly = letterWordIds(wordIds);
@@ -173,6 +180,7 @@ export async function loadLesson(user: Learner, clock: Clock, options: { more?: 
       const letter = letters.get(row.itemId);
       return letter && { ...letter, tryFirst: !started.has(row.itemId) && practisedBefore.has(row.itemId) };
     }
+    if (row.kind === "kanji") return kanji.get(row.itemId);
     const word = words.get(row.itemId);
     if (!word) return undefined;
     return toCard(row.itemId, word, lastDays.get(row.itemId) ?? null, learningLetters && lettersOnly.has(row.itemId));
@@ -190,6 +198,45 @@ export async function loadLesson(user: Learner, clock: Clock, options: { more?: 
   const inPlan = new Set(plan.fresh.map((f) => f.itemId));
   const upcoming = next.filter((item): item is Letter => item.kind === "kana" && !inPlan.has(item.itemId));
   return { plan, upcoming: upcoming.slice(0, NEW_LETTERS), stage };
+}
+
+// The kanji town's order first, so its shops open early, then the rest of N5.
+let kanjiOrder: Promise<string[]> | undefined;
+
+function getKanjiOrder(): Promise<string[]> {
+  kanjiOrder ??= prisma.kanji
+    .findMany({ where: { jlpt: "N5" }, select: { character: true }, orderBy: [{ frequency: { sort: "asc", nulls: "last" } }, { character: "asc" }] })
+    .then(async (rows) => {
+      const order = [...new Set([...KANJI_SHOPS.flatMap((shop) => shop.letters), ...rows.map((r) => r.character)])];
+      const listed = new Set(rows.map((r) => r.character));
+      const strokes = await findKanjiStrokes(order);
+      return order.filter((character) => listed.has(character) && strokes[character]);
+    })
+    .catch((error) => {
+      kanjiOrder = undefined;
+      throw error;
+    });
+  return kanjiOrder;
+}
+
+async function toKanji(characters: string[], lastDays: Map<string, Day>): Promise<Map<string, KanjiCard>> {
+  if (characters.length === 0) return new Map();
+  const [rows, strokes] = await Promise.all([
+    prisma.kanji.findMany({ where: { character: { in: characters } }, select: { character: true, meaning: true, onyomi: true, kunyomi: true } }),
+    findKanjiStrokes(characters),
+  ]);
+  return new Map(rows.flatMap(({ character, meaning, onyomi, kunyomi }) =>
+    strokes[character]
+      ? [[character, {
+          kind: "kanji" as const,
+          itemId: character,
+          character,
+          meaning: meaning.split(/[;,]\s*/).slice(0, 2).join(", "),
+          reading: listReadings(kunyomi, onyomi).slice(0, 2).join("、"),
+          strokes: strokes[character],
+          lastDay: lastDays.get(character) ?? null,
+        }] as const]
+      : []));
 }
 
 /** A learner still on the letters sees a word in kana, unless there is a picture hint for its kanji. */
@@ -245,10 +292,11 @@ async function loadNewWords(started: ReadonlySet<string>, count: number): Promis
 }
 
 /** Ids of the letters and words due by the end of tomorrow. */
-export async function loadDueTomorrow(userId: string, clock: Clock): Promise<string[]> {
+export async function loadDueTomorrow(userId: string, clock: Clock, studyWay?: string | null): Promise<string[]> {
+  const kinds: ReviewKind[] = readStudyWay(studyWay) ? ["kana", "word", "kanji"] : ["kana", "word"];
   const dayAfter = addDays(localDay(clock.now, clock.offset), 2);
   const items = await prisma.reviewItem.findMany({
-    where: { userId, kind: { in: ["kana", "word"] }, dueAt: { lt: dayStart(dayAfter, clock.offset) } },
+    where: { userId, kind: { in: kinds }, dueAt: { lt: dayStart(dayAfter, clock.offset) } },
     select: { itemId: true },
   });
   return items.map((i) => i.itemId);
@@ -535,10 +583,10 @@ async function findSlipping(userId: string) {
 }
 
 /** The first day after today with something due. */
-export async function getNextDue(userId: string, clock: Clock): Promise<Day | null> {
+export async function getNextDue(userId: string, clock: Clock, studyWay?: string | null): Promise<Day | null> {
   const tomorrow = addDays(localDay(clock.now, clock.offset), 1);
   const next = await prisma.reviewItem.findFirst({
-    where: { userId, kind: { in: ["kana", "word"] }, dueAt: { gte: dayStart(tomorrow, clock.offset) } },
+    where: { userId, kind: { in: readStudyWay(studyWay) ? ["kana", "word", "kanji"] : ["kana", "word"] }, dueAt: { gte: dayStart(tomorrow, clock.offset) } },
     orderBy: { dueAt: "asc" },
     select: { dueAt: true },
   });
@@ -554,7 +602,7 @@ export async function getToday(user: Learner, clock: Clock) {
     getDailyWord(user.id, clock),
     findSlipping(user.id),
     prisma.answer.findMany({ where: { userId: user.id, createdAt: { gte: dayStart(days[0], clock.offset) } }, select: { createdAt: true } }),
-    getNextDue(user.id, clock),
+    getNextDue(user.id, clock, user.studyWay),
   ]);
   const studied = new Set(answers.map((a) => localDay(a.createdAt, clock.offset)));
   return {

@@ -1,4 +1,5 @@
 import { sayPrice } from "@/lib/practice/till";
+import { eventLines, EVENTS } from "@/lib/street/events";
 import type { GoodId } from "@/lib/street/goods";
 import { OUTDOORS } from "@/lib/street/outdoors";
 import { SKY_LINES } from "@/lib/street/talks/weather";
@@ -43,6 +44,7 @@ export function linesOf(who: LookId): string[] {
     for (const level of LEVELS) out.push(helloOf(level, { rough: true }).japanese);
     out.push(...[APOLOGY, ...ARGUMENTS].map(({ text }) => text.japanese), BOSS_BEATEN.japanese, BOSS_WINS.japanese);
   }
+  for (const event of EVENTS) if (event.host === who) out.push(...eventLines(event));
   const shop = PLACES.find((place) => place.host === who);
   for (const good of (shop?.goods ?? []) as GoodId[]) {
     const friendly = { ...START, friends: { [who]: 99 } };

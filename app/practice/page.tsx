@@ -3,7 +3,10 @@ import { Button } from "@/components/ui/Button";
 import { SegmentedLinks } from "@/components/ui/Segmented";
 import { requireUser } from "@/lib/auth";
 import { pick, type Query } from "@/lib/practice/links";
+import { getMistakes } from "@/lib/practice/mistakes";
 import { getReadyCounts } from "@/lib/practice/server";
+import { plural } from "@/lib/reviews/copy";
+import { learnerClock } from "@/lib/reviews/server";
 
 export const metadata = { title: "Practice | NihoLearn" };
 
@@ -23,6 +26,14 @@ export default async function PracticePage({ searchParams }: { searchParams: Pro
   const heading = <h1 className="font-sign text-[34px] leading-[1.1] lg:text-[60px]">Practice</h1>;
   const tabs = <SegmentedLinks label="Practice" items={[{ label: "Games", href: "/practice" }, { label: "Drills", href: "/practice?show=drills" }]} current={show === "games" ? "/practice" : "/practice?show=drills"} />;
 
+  const mistakes = (await getMistakes(user.id, await learnerClock())).length;
+  const fix = mistakes > 0 && (
+    <section className="px flex flex-wrap items-center justify-between gap-3 bg-pink p-4">
+      <p className="font-bold">{plural(mistakes, "mistake")} to put right.</p>
+      <Button variant="second" href="/practice/mistakes">My mistakes</Button>
+    </section>
+  );
+
   if (show === "games") {
     return (
       <div className="flex flex-col gap-10">
@@ -33,6 +44,7 @@ export default async function PracticePage({ searchParams }: { searchParams: Pro
           {tabs}
           <p>Games with the letters and words you have reached on your path.</p>
         </div>
+        {fix}
         <Stall title="Games" character="遊" awning="#FF7F5C" modes={GAMES} />
       </div>
     );
@@ -100,6 +112,7 @@ export default async function PracticePage({ searchParams }: { searchParams: Pro
         {tabs}
         <p>Extra time, any time. A right answer here never delays your next review.</p>
       </div>
+      {fix}
       <div className="grid gap-x-10 gap-y-12 lg:grid-cols-2">
         {groups.map((group, i) => <Stall key={group.title} {...group} tile={i} />)}
       </div>
