@@ -2,6 +2,7 @@ import { kanjiThings } from "@/lib/street/kanji-art";
 import { katakanaThings } from "@/lib/street/katakana-art";
 import { PixelGrid } from "@/lib/street/pixels";
 import { picture, type Picture } from "@/lib/street/scenery";
+import { fixtureArt, goodArt } from "@/lib/street/town-art";
 
 /** Tama on a walk, and the things inside the houses. Same pixels as the rest of the town, and no green. */
 
@@ -50,6 +51,27 @@ const pane = (g: PixelGrid, w: number, h: number) => g.rect(w / 2 - 1, 2, 1, h -
 
 const fruit = (g: PixelGrid, x: number, y: number) =>
   g.ellipse(x + 3, y + 3.5, 3, 2.6, CORAL).rect(x + 1, y + 2, 1, 1, LIGHT_CORAL).rect(x + 2, y, 2, 1, DARK_WOOD);
+
+/** A card on the wall with this many dots. */
+const count = (n: number): [number, number, (g: PixelGrid) => void] => [20, 15, (g) => {
+  frame(g, 20, 15, CREAM);
+  const across = Math.ceil(n / 2);
+  for (let i = 0; i < n; i++) g.rect(10 - across * 1.5 + (i % across) * 3 + 0.5 | 0, 4 + Math.floor(i / across) * 5, 2, 2, i % 2 ? WISTERIA : CORAL);
+}];
+const arrow = (way: "up" | "down" | "inside"): [number, number, (g: PixelGrid) => void] => [18, 15, (g) => {
+  frame(g, 18, 15, LILAC);
+  if (way === "inside") return void g.rect(4, 4, 10, 8, DARK_WISTERIA).rect(5, 5, 8, 6, WHITE).rect(7, 6, 4, 4, CORAL);
+  for (let j = 0; j < 4; j++) g.rect(8 - j, way === "up" ? 3 + j : 11 - j, 2 + j * 2, 1, DARK_WISTERIA);
+  g.rect(8, way === "up" ? 7 : 3, 2, 5, DARK_WISTERIA);
+}];
+
+/** A signpost arrow, or one card behind another. */
+const way = (to: "right" | "left" | "behind"): [number, number, (g: PixelGrid) => void] => [18, 15, (g) => {
+  frame(g, 18, 15, CREAM);
+  if (to === "behind") return void g.rect(4, 3, 7, 7, DARK_WISTERIA).rect(8, 6, 7, 7, CORAL);
+  g.rect(to === "right" ? 3 : 7, 6, 8, 3, DARK_WISTERIA);
+  for (let j = 0; j < 4; j++) g.rect(to === "right" ? 11 + j : 6 - j, 4 + j, 1, 7 - j * 2, DARK_WISTERIA);
+}];
 
 const THINGS = {
   ...katakanaThings,
@@ -165,14 +187,56 @@ const THINGS = {
     for (const x of [5, 8, 11]) g.rect(x, 4, 2, 1, WISTERIA);
     for (const x of [20, 22, 24]) g.rect(x, 7, 1, 1, WHITE);
   }],
+  elephant: [24, 17, (g) => { g.ellipse(13, 8, 8, 6, STONE).rect(8, 11, 3, 5, STONE).rect(16, 11, 3, 5, STONE).ellipse(6, 7, 4.5, 4.5, STONE).rect(1, 8, 3, 7, STONE).outline(INK).rect(5, 5, 1, 2, INK).ellipse(9, 7, 2.6, 3.4, LILAC).rect(2, 12, 2, 1, WHITE); }],
+  rabbit: [14, 18, (g) => { g.rect(3, 1, 3, 8, WHITE).rect(8, 1, 3, 8, WHITE).ellipse(7, 9, 5, 4, WHITE).ellipse(7, 14, 5, 3.5, WHITE).outline(INK).rect(4, 2, 1, 5, PINK).rect(9, 2, 1, 5, PINK).rect(5, 8, 1, 2, INK).rect(9, 8, 1, 2, INK).rect(7, 11, 1, 1, DEEP_PINK); }],
+  pudding: [16, 13, (g) => { g.rect(4, 3, 8, 6, GOLD).rect(3, 6, 10, 3, GOLD).rect(4, 3, 8, 2, DARK_WOOD).rect(7, 1, 2, 2, RED).rect(1, 9, 14, 2, WHITE).outline(INK).rect(5, 6, 1, 2, "#FFD98A"); }],
+  pencil: [22, 8, (g) => { g.rect(4, 2, 12, 4, GOLD).rect(16, 2, 2, 4, STONE).rect(18, 2, 2, 4, PINK).rect(2, 3, 2, 2, "#D9A875").outline(INK).rect(1, 3, 1, 2, INK).rect(5, 3, 10, 1, "#FFD98A"); }],
+  tempura: [20, 12, (g) => { g.ellipse(7, 6, 4, 2.6, GOLD).ellipse(13, 5, 4, 2.6, DARK_GOLD).rect(16, 2, 2, 3, CORAL).rect(2, 8, 16, 2, WHITE).rect(4, 10, 12, 1, WHITE).outline(INK).rect(5, 5, 2, 1, "#FFD98A").rect(11, 4, 2, 1, "#FFD98A"); }],
+  guitar: [14, 27, (g) => { g.rect(6, 1, 2, 13, DARK_WOOD).rect(5, 1, 4, 3, DARK_WOOD).ellipse(7, 15, 4, 4, CORAL).ellipse(7, 21, 5.5, 5, CORAL).outline(INK).ellipse(7, 18, 1.8, 1.8, COCOA).rect(5, 22, 4, 1, DARK_WOOD).rect(7, 4, 1, 18, CREAM); }],
+  glass: [10, 14, (g) => { g.rect(2, 2, 6, 11, LIGHT_BLUE).outline(INK).rect(2, 2, 6, 3, WHITE).rect(3, 5, 1, 6, WHITE); }],
+  gorilla: [20, 20, (g) => { g.ellipse(10, 6, 5, 5, COCOA).ellipse(10, 13, 8, 5.5, COCOA).rect(2, 13, 3, 6, COCOA).rect(15, 13, 3, 6, COCOA).outline(INK).ellipse(10, 7, 3.4, 3, "#D9A875").rect(8, 5, 1, 2, INK).rect(11, 5, 1, 2, INK).rect(9, 8, 2, 1, INK).ellipse(10, 14, 3.4, 2.6, STONE); }],
+  radio: [22, 16, (g) => { g.rect(4, 1, 1, 5, STONE).rect(2, 5, 18, 10, CORAL).outline(INK).ellipse(7, 10, 3, 3, COCOA).rect(12, 7, 6, 3, CREAM).rect(13, 12, 2, 2, WHITE).rect(16, 12, 2, 2, GOLD); }],
+  jelly: [16, 12, (g) => { g.rect(4, 2, 8, 7, WISTERIA).rect(3, 5, 10, 4, WISTERIA).rect(1, 9, 14, 2, WHITE).outline(INK).rect(5, 3, 2, 2, LILAC).rect(9, 6, 2, 1, LILAC); }],
+  cheese: [18, 12, (g) => { for (let j = 0; j < 5; j++) g.rect(13 - j * 3, 1 + j, 3 + j * 3, 1, "#FFD98A"); g.rect(1, 6, 16, 5, GOLD).outline(INK).rect(4, 7, 2, 2, DARK_GOLD).rect(10, 8, 2, 2, DARK_GOLD).rect(13, 6, 1, 1, DARK_GOLD); }],
+  door: [16, 27, (g) => { g.rect(1, 1, 14, 25, DARK_WOOD).rect(3, 3, 10, 23, WOOD).outline(INK).rect(4, 5, 8, 7, DARK_WOOD).rect(4, 15, 8, 8, DARK_WOOD).rect(11, 13, 1, 2, GOLD); }],
+  salad: [18, 13, (g) => { g.ellipse(9, 7, 7.5, 4.5, WHITE).rect(1, 2, 16, 4, "#FFD98A").rect(3, 2, 3, 2, RED).rect(8, 1, 3, 3, CORAL).rect(12, 2, 3, 2, WHITE).outline(INK).rect(2, 6, 14, 1, LILAC); }],
+  banana: [20, 12, (g) => {
+    g.art(1, 1, ["................n.", "...............gg.", "gg............ggg.", "ggg..........gggg.", ".ggggg....gggggg..", "..ggggggggggggg...", "....ggggggggg....."], { g: GOLD, n: DARK_WOOD });
+    g.outline(INK).rect(6, 7, 8, 1, "#FFD98A");
+  }],
+  ball: [13, 13, (g) => { g.ellipse(6.5, 6.5, 5.4, 5.4, CORAL).outline(INK).rect(1, 6, 11, 1, WHITE).rect(6, 1, 1, 11, WHITE).rect(3, 3, 2, 2, LIGHT_CORAL); }],
+  tv: [22, 17, (g) => { g.rect(1, 1, 20, 13, COCOA).rect(3, 3, 16, 9, LIGHT_BLUE).rect(9, 14, 4, 1, COCOA).rect(5, 15, 12, 1, COCOA).outline(INK).rect(4, 4, 4, 1, WHITE).ellipse(14, 8, 2.4, 2.4, GOLD); }],
+  piano: [26, 22, (g) => { g.rect(1, 1, 24, 13, COCOA).rect(1, 14, 24, 4, WHITE).rect(2, 18, 3, 3, COCOA).rect(21, 18, 3, 3, COCOA).outline(INK).rect(4, 4, 18, 5, DARK_WOOD).rect(11, 3, 4, 5, CREAM); for (let x = 4; x < 24; x += 3) g.rect(x, 14, 1, 2, INK); }],
+  four: count(4), five: count(5), six: count(6), eight: count(8), nine: count(9), ten: count(10),
+  friends: [20, 15, (g) => { frame(g, 20, 15, CREAM).ellipse(7, 6, 2.4, 2.4, CORAL).ellipse(13, 6, 2.4, 2.4, DARK_WISTERIA).rect(4, 9, 6, 4, CORAL).rect(10, 9, 6, 4, DARK_WISTERIA).rect(8, 10, 4, 1, GOLD); }],
+  calendar: [18, 15, (g) => { frame(g, 18, 15, WHITE).rect(2, 2, 14, 3, CORAL); for (const x of [4, 8, 12]) for (const y of [7, 10]) g.rect(x, y, 2, 2, x === 12 && y === 10 ? GOLD : STONE); }],
+  half: [18, 15, (g) => { frame(g, 18, 15, CREAM).ellipse(9, 7.5, 5.5, 5.5, GOLD).rect(9, 2, 6, 11, CREAM).rect(9, 2, 1, 11, INK); }],
+  right: way("right"), left: way("left"), behind: way("behind"),
+  up: arrow("up"), down: arrow("down"), inside: arrow("inside"),
 } satisfies Record<string, [number, number, (g: PixelGrid) => void]>;
 
-export type ThingArt = keyof typeof THINGS;
+/** Things the town has drawn already. */
+const BORROWED = {
+  borrowGlasses: () => goodArt("glasses"),
+  borrowApple: () => goodArt("apple"),
+  borrowDaruma: () => goodArt("daruma"),
+  borrowHat: () => goodArt("hat"),
+  borrowBread: () => goodArt("melonBread"),
+  borrowMap: () => fixtureArt("map"),
+  borrowPhone: () => fixtureArt("phone"),
+  borrowBag: () => fixtureArt("schoolbag"),
+  borrowNewspaper: () => fixtureArt("newspaper"),
+  borrowPenguin: () => fixtureArt("penguin"),
+  borrowClock: (): Picture => thingArt("clock", true),
+  borrowGlobe: () => fixtureArt("map"),
+  borrowBlackboard: () => fixtureArt("blackboard"),
+} satisfies Record<string, () => Picture>;
+
+export type ThingArt = keyof typeof THINGS | keyof typeof BORROWED;
 
 /** One thing in a room. Before its word is known it is only a pale shape. */
 export function thingArt(id: ThingArt, known: boolean): Picture {
-  const [width, height, draw] = THINGS[id];
-  const full = picture(`thing-${id}`, width, height, draw);
+  const full = id in BORROWED ? BORROWED[id as keyof typeof BORROWED]() : picture(`thing-${id}`, ...(THINGS[id as keyof typeof THINGS] as [number, number, (g: PixelGrid) => void]));
   if (known) return full;
   const shape = (edge: boolean) => full.layers.filter(({ fill }) => (fill === INK) === edge).map(({ d }) => d).join("");
   return { ...full, layers: [{ fill: "var(--street-unbuilt)", d: shape(false) }, { fill: "var(--street-unbuilt-edge)", d: shape(true) }] };

@@ -27,7 +27,7 @@ import { eventSpots, letterSpots, peopleSpots, placeSpots, roomSpots, streetSpot
 import { Stage, type Did } from "@/components/street/walk/Stage";
 import { TamaHousePanel } from "@/components/street/walk/TamaHousePanel";
 import { TamaHouseRoom } from "@/components/street/walk/TamaHouseRoom";
-import { tamaSpots } from "@/components/street/walk/tama-spots";
+import { TAMA_HOME, tamaSpots } from "@/components/street/walk/tama-spots";
 import type { TalkMenuProps } from "@/components/street/walk/TalkMenu";
 import { TalkPanel } from "@/components/street/walk/TalkPanel";
 import { TrainPanel } from "@/components/street/walk/TrainPanel";
@@ -38,19 +38,20 @@ import { Pixels } from "@/components/street/Pixels";
 import { useOpenPage } from "@/components/ui/AheadLink";
 import { playJapaneseAudio } from "@/lib/audio";
 import { yen } from "@/lib/practice/till";
+import { readSpot } from "@/lib/street/back";
 import type { GoodId } from "@/lib/street/goods";
 import { addressOf, areaOf, stopOf } from "@/lib/street/line";
 import { eventArt } from "@/lib/street/event-art";
 import { eventOf, eventOn, yearFrom, type YearEvent } from "@/lib/street/events";
 import { eventStandX } from "@/lib/street/event-places";
 import { findLetter, hiddenIn, type HiddenLetter } from "@/lib/street/hidden";
-import { HOSTS, readingTalk, type Exchange } from "@/lib/street/neighbours";
+import { hostIdOf, hostOf, readingTalk, type Exchange } from "@/lib/street/neighbours";
 import { askable, askFor, findThing, nextWant, PEOPLE, personOf } from "@/lib/street/people";
 import type { LookId } from "@/lib/street/people-art";
 import { thingArt } from "@/lib/street/room-art";
 import { OUTDOORS } from "@/lib/street/outdoors";
 import { DOOR_X, ROOM, ROOM_DEPTH, ROOM_VIEW } from "@/lib/street/rooms";
-import { argueBoss, buy, dayOf, didToday, finishErrand, finishFishing, finishJob, finishTalk, greetBoss, isFriend, LETTER_PAY, payLetters, type Gain, type Talked, type TownSave } from "@/lib/street/save";
+import { argueBoss, buy, dayOf, didToday, dropQuest, finishChapter, finishErrand, finishFishing, finishJob, finishTalk, followQuest, greetBoss, isFriend, LETTER_PAY, payLetters, type Gain, type Talked, type TownSave } from "@/lib/street/save";
 import type { AreaId, StreetId } from "@/lib/street/shops";
 import { DEPTH, GATE_X, houseX, MAPS, TAMA_X, VIEW } from "@/lib/street/street-map";
 import { isTown, placeOf, TOWNS } from "@/lib/street/town";
@@ -62,12 +63,14 @@ import { wornArt } from "@/lib/street/town-art";
 import { thanksFor, TOWNSFOLK, type TownspersonId } from "@/lib/street/townsfolk";
 
 /** What is open over the picture. */
-type Panel = { kind: "game" } | { kind: "talk"; who: LookId } | { kind: "buy"; good: GoodId } | { kind: "gift"; who: LookId } | { kind: "bag" } | { kind: "train" } | { kind: "fish" } | { kind: "furniture" } | { kind: "event" } | { kind: "calendar" } | { kind: "letter"; letter: HiddenLetter };
+type Panel = { kind: "game" } | { kind: "talk"; who: LookId } | { kind: "buy"; good: GoodId } | { kind: "gift"; who: LookId } | { kind: "bag" } | { kind: "train" } | { kind: "fish" } | { kind: "furniture" } | { kind: "event" } | { kind: "calendar" } | { kind: "letter"; letter: HiddenLetter } | /** Kept with the panel: finishing the last chapter ends the quest while its scene is still open. */ { kind: "quest"; quest: string; at: number } | { kind: "book" };
 
 
 /** Every talk there is takes some room, so it comes after the street has opened. */
 const loadTalks = () => import("@/components/street/walk/TalkMenu");
 const TalkMenu = lazy(() => loadTalks().then(({ TalkMenu }) => ({ default: TalkMenu })).catch(() => ({ default: FirstTalk })));
+/** The story quests are a lot of text too. */
+const loadStories = () => import("@/components/street/walk/Quests");
 /** Without a connection there is still the talk everyone starts with. */
 function FirstTalk({ first, finish, ...shared }: TalkMenuProps) {
   if (!first) return null;
@@ -120,6 +123,16 @@ export function Walk({ houses, start, title, sky, distances, worlds, lists, owne
     setPressed(false);
     setLeft(sideways);
   };
+  // Where this is, as an address.
+  const address = house ? `/street?house=${house.id}` : shop ? `/street?place=${shop.id}` : atHome ? TAMA_HOME : addressOf(area);
+  // Coming back to a street that filled the screen fills it again.
+  // Read while drawing: the stage keeps its own place before any effect up here runs.
+  const [before] = useState(() => (typeof window === "undefined" ? null : readSpot()));
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- only the browser knows how the page was left
+    if (before?.play && before.address === address) setPressed(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, as the page opens
+  }, []);
   // What is on today, by the learner's own calendar. ?event= in the address shows one ahead of time, without rewards.
   const today = useToday();
   const [asked] = useState(() => eventOf(params.get("event")));
@@ -163,6 +176,10 @@ export function Walk({ houses, start, title, sky, distances, worlds, lists, owne
   }, [store, written]);
 
   useEffect(() => void loadTalks().catch(() => {}), []);
+  const [stories, setStories] = useState<Awaited<ReturnType<typeof loadStories>> | null>(null);
+  useEffect(() => void loadStories().then(setStories).catch(() => {}), []);
+  /** The chapter the learner asked for help with. */
+  const [hinted, setHinted] = useState<string | null>(null);
 
   const jobs = useJobs();
   const job = jobs.now;
@@ -172,6 +189,15 @@ export function Walk({ houses, start, title, sky, distances, worlds, lists, owne
   const panel = open?.here === here ? open.panel : null;
   const show = (next: Panel) => setOpen({ here, panel: next });
   const close = () => setOpen(null);
+
+  const quest = stories?.questOf(save.story.now) ?? null;
+  const at = quest ? (save.story.at[quest.id] ?? 0) : 0;
+  const chapter = quest?.chapters[at] ?? null;
+  const chapterKey = `${quest?.id} ${at}`;
+  /** Whoever the story goes on with has something more to say. */
+  const withStory = (spots: Spot[]): Spot[] => !chapter ? spots : spots.map((spot) => (spot.deed?.kind === "talk" && spot.deed.who === chapter.who
+    ? { ...spot, detail: "Has something for your story.", action: "Story", deed: { kind: "quest" }, talk: chapter.who }
+    : spot));
 
   // What Tama is moving about in her own house. Outside it is back in the box.
   const [moving, setMoving] = useState<FurnitureId | null>(null);
@@ -230,6 +256,9 @@ export function Walk({ houses, start, title, sky, distances, worlds, lists, owne
       case "letter":
         show(deed);
         break;
+      case "quest":
+        if (quest) show({ kind: "quest", quest: quest.id, at });
+        break;
     }
   };
 
@@ -249,7 +278,9 @@ export function Walk({ houses, start, title, sky, distances, worlds, lists, owne
   // Everyone asks for something from their own street. From anywhere else the job leads back to the train.
   const jobHere = job && personOf(job.who).street === area ? job : null;
   const stationX = street ? MAPS[street].stationX : town!.stationX;
-  const goal = !job ? null : !jobHere ? stationX : job.carrying ? personOf(job.who).x : houseX(findThing(job.word)!.house);
+  // Only a hint shows the way through a story.
+  const quarry = chapter && hinted === chapterKey ? stories!.whereIs(chapter.who) : null;
+  const goal = !job ? (!quarry ? null : quarry.area === area ? quarry.x : stationX) : !jobHere ? stationX : job.carrying ? personOf(job.who).x : houseX(findThing(job.word)!.house);
   const neighbours = houses.filter((h) => h.street === area);
   const words = askable(neighbours);
   const known = houses.flatMap(({ letters }) => letters.filter((l) => l.written).map((l) => l.character));
@@ -262,6 +293,32 @@ export function Walk({ houses, start, title, sky, distances, worlds, lists, owne
 
   function openPanel(): ReactNode {
     switch (panel?.kind) {
+      case "book":
+        return stories && (
+          <stories.QuestBook
+            save={save}
+            follow={(id, chapters) => {
+              store!.update((now) => followQuest(now, id, chapters));
+              setHinted(null);
+              close();
+            }}
+            drop={() => store!.update(dropQuest)}
+            close={close}
+          />
+        );
+      case "quest": {
+        const scene = stories?.questOf(panel.quest);
+        return stories && scene && (
+          <stories.QuestScene
+            key={`${scene.id} ${panel.at}`}
+            quest={scene}
+            at={panel.at}
+            name={nameOf(scene.chapters[panel.at].who)}
+            finish={(chapterAt, who, clean) => settle((now) => finishChapter(now, scene.id, chapterAt, scene.chapters.length, who, clean))}
+            close={close}
+          />
+        );
+      }
       case "train":
         return (
           <TrainPanel
@@ -354,8 +411,8 @@ export function Walk({ houses, start, title, sky, distances, worlds, lists, owne
         );
       }
       case "game": {
-        const host = HOSTS[house!.id];
-        const who = `host-${house!.id}` as const;
+        const host = hostOf(house!.id);
+        const who = `host-${hostIdOf(house!.id)}` as const;
         if (host.game === "till") return <RoomTill house={house!} finish={(right) => settle((now) => finishErrand(now, who, right, dayOf()))} close={close} />;
         const friend = isFriend(save, who);
         const finish = (talk: Talked) => settle((now) => finishTalk(now, who, talk, dayOf()));
@@ -370,6 +427,7 @@ export function Walk({ houses, start, title, sky, distances, worlds, lists, owne
 
   const overlay = panel ? <Suspense fallback={null}>{openPanel()}</Suspense> : (
     <>
+      {!job && !learning && stories && quest && chapter && <stories.QuestTag key={chapterKey} quest={quest} at={at} hinted={hinted === chapterKey} hint={() => setHinted(chapterKey)} />}
       {jobHere && job && <JobTag key={`${job.who} ${job.word}`} job={job} friend={isFriend(save, job.who)} stop={() => saveJobs({ ...jobs, now: null })} />}
       {learning && !job && <Tutorial lesson={lesson} touch={play} />}
       {!play && <PlayPrompt start={() => { setPressed(true); void fillScreen({ lock: true }); }} />}
@@ -378,6 +436,7 @@ export function Walk({ houses, start, title, sky, distances, worlds, lists, owne
   const buttons = (
     <>
         {!play && here === street && <HousesPanel key={street}>{lists[street]}</HousesPanel>}
+        {!learning && stories && <button type="button" onClick={() => show({ kind: "book" })} className="px-key flex h-11 items-center justify-center bg-sheet px-2.5 pb-1 text-[16px] font-black text-ink">Quests</button>}
         {!learning && today && <CornerButton label="Events of the year" onClick={() => show({ kind: "calendar" })}><Pixels picture={eventArt((event ?? yearFrom(today)[0].event).id)} className="h-7 w-auto" /></CornerButton>}
         {!learning && <CornerButton label="How to play" className={play ? "" : "walk-help"} onClick={() => { setStep(house || shop || atHome ? LESSONS.indexOf("look") : 0); saveTutorial(false); }}>?</CornerButton>}
         {play && <CornerButton label="Leave the full screen" onClick={leave}>{"\u00d7"}</CornerButton>}
@@ -403,6 +462,7 @@ export function Walk({ houses, start, title, sky, distances, worlds, lists, owne
       </div>
     ),
     arrived: last.moved || play,
+    address, resume: !last.moved,
   } as const;
   const indoors = { ground: ROOM, view: ROOM_VIEW, tallView: 96, depth: ROOM_DEPTH, startX: DOOR_X + 8 };
   const outdoors = { view: VIEW, tallView: 118, depth: DEPTH, inside: null, sky, distance: distances[area] };
@@ -425,7 +485,7 @@ export function Walk({ houses, start, title, sky, distances, worlds, lists, owne
       key={shop.id}
       {...indoors}
       inside={shop.x}
-      spots={placeSpots(shop, save)}
+      spots={withStory(placeSpots(shop, save))}
       {...shared}
       label={`Inside the ${shop.meaning}`}
       title={<RoomSign sign={shop.sign} place={`the ${shop.meaning}`} />}
@@ -463,7 +523,7 @@ export function Walk({ houses, start, title, sky, distances, worlds, lists, owne
       {...outdoors}
       ground={town!.ground}
       startX={placeOf(last.doors[area] ?? null)?.x ?? stationX}
-      spots={[...letterSpots(hidden, known, save), ...townSpots(town!.id, save), ...eventSpots(event, area, save)]}
+      spots={withStory([...letterSpots(hidden, known, save), ...townSpots(town!.id, save), ...eventSpots(event, area, save)])}
       {...shared}
       label={stopOf(area).name}
       title={<div className="max-[480px]:sr-only"><RoomSign sign={stopOf(area).sign} place={stopOf(area).name.toLowerCase()} /></div>}

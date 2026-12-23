@@ -1,5 +1,5 @@
 import type { PersonId } from "@/lib/street/people";
-import type { ShopArtId } from "@/lib/street/pixels";
+import type { HostShopId } from "@/lib/street/pixels";
 import type { TownspersonId } from "@/lib/street/townsfolk";
 import { picture, type Picture } from "@/lib/street/scenery";
 
@@ -49,7 +49,7 @@ interface Look {
 
 const NIGHT = "#3A3040";
 
-const LOOKS: Record<PersonId | `host-${ShopArtId}` | TownspersonId, Look> = {
+const LOOKS: Record<PersonId | `host-${HostShopId}` | TownspersonId, Look> = {
   granny: { hair: STONE, bun: true, top: WISTERIA, legs: DARK_WISTERIA, sash: GOLD },
   chef: { hair: COCOA, top: WHITE, legs: BLUE, apron: LIGHT_BLUE, hat: { kind: "tall", colour: WHITE } },
   student: { hair: INK, top: BLUE, legs: COCOA, sash: RED, hat: { kind: "cap", colour: GOLD } },

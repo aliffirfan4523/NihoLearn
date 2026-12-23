@@ -3,6 +3,7 @@
 import { useEffect, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { ConnectionNotice } from "@/components/layout/ConnectionNotice";
+import { BackToStreet } from "@/components/street/BackToStreet";
 import { BottomNav } from "@/components/layout/BottomNav";
 import { SideNav } from "@/components/layout/SideNav";
 import { useFreshLinks } from "@/components/ui/AheadLink";
@@ -41,6 +42,7 @@ export function AppShell({ children, signedIn }: { children: ReactNode; signedIn
       </a>
       <SideNav active={active} />
       <main id="content" tabIndex={-1} className="@container min-w-0 flex-1 outline-none">
+        <BackToStreet />
         <div className="px-5 pt-6 pb-32 playing:pt-2 playing:pb-3 lg:px-16 lg:pt-11 lg:pb-14">
           <div className="mx-auto max-w-[1040px]">{children}</div>
         </div>

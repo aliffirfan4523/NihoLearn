@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { placeName, useStreetSpot } from "@/lib/street/back";
 import { MeetKanji, TraceKanji, WriteKanji } from "@/components/lesson/KanjiSteps";
 import { LessonDone, type Outcome } from "@/components/lesson/LessonDone";
 import { MeetLetter, TraceLetter, WriteLetter } from "@/components/lesson/LetterSteps";
@@ -71,11 +72,14 @@ export function Lesson({ userId, plan, today, dueTomorrow, stage }: {
     setSteps([...steps, { type: "write", item: letter }]);
   }
 
+  // Come from the street, the way out leads back there.
+  const spot = useStreetSpot();
+
   return (
     <div data-play className="flex min-h-dvh flex-col bg-paper text-ink">
       <header className="sticky top-0 z-10 border-b-[3px] border-edge bg-cocoa text-on-cocoa">
         <div className="mx-auto flex max-w-[1040px] items-center gap-5 px-5 py-2.5">
-          <Link href="/" className="-mx-1.5 inline-flex min-h-11 min-w-11 items-center justify-center px-1.5 text-base font-bold underline underline-offset-4">Stop</Link>
+          <Link href={spot?.address ?? "/"} className="-mx-1.5 inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center px-1.5 text-base font-bold underline underline-offset-4">{spot ? `\u2190 ${placeName(spot.address) === "the town" ? "Town" : "Street"}` : "Stop"}</Link>
           <Squares done={Math.min(index, steps.length)} total={steps.length} />
           <span className="ml-auto shrink-0 text-base font-bold">{step ? label(steps, index, plan) : "Finished"}</span>
         </div>

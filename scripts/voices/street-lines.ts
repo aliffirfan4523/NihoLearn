@@ -6,7 +6,8 @@ import { SKY_LINES } from "@/lib/street/talks/weather";
 import { HOSTS } from "@/lib/street/neighbours";
 import { askFor, findThing, PEOPLE } from "@/lib/street/people";
 import type { LookId } from "@/lib/street/people-art";
-import type { ShopArtId } from "@/lib/street/pixels";
+import { questLinesOf } from "@/lib/street/quests/quests";
+import type { HostShopId } from "@/lib/street/pixels";
 import { priceFor, START } from "@/lib/street/save";
 import { talksOf } from "@/lib/street/talks/read";
 import { PLACES } from "@/lib/street/town";
@@ -20,7 +21,7 @@ export const TENS = Array.from({ length: 95 }, (_, i) => (i + 5) * 10);
 export function linesOf(who: LookId): string[] {
   const out: string[] = [];
   const town = who in TOWNSFOLK ? TOWNSFOLK[who as TownspersonId] : null;
-  const host = who.startsWith("host-") ? HOSTS[who.slice(5) as ShopArtId] : null;
+  const host = who.startsWith("host-") ? HOSTS[who.slice(5) as HostShopId] : null;
   const person = PEOPLE.find(({ id }) => id === who);
 
   // Thanks for a gift, and at the end of a talk or a job.
@@ -30,6 +31,7 @@ export function linesOf(who: LookId): string[] {
   const talks = town ?? (host?.game === "chat" ? host : null);
   if (talks) for (const { text } of [...talks.polite, ...talks.casual]) out.push(text.spoken ?? text.japanese);
   for (const { lines } of talksOf(who)) for (const line of lines) out.push(line.text.japanese, ...("answers" in line ? line.answers.map(({ then }) => then.japanese) : []));
+  out.push(...questLinesOf(who));
   const manner = { rough: town?.rough, formal: town?.formal };
   out.push(askTopic(false, manner).japanese, askTopic(true, manner).japanese);
   if (host?.game === "read") out.push("なんてよむ？", "これはなんとよみますか。");

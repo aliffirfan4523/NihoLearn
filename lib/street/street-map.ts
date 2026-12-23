@@ -1,5 +1,5 @@
 import type { ShopArtId } from "@/lib/street/pixels";
-import { HIRAGANA_SHOPS, KANJI_SHOPS, KATAKANA_SHOPS, streetOf, type Shop, type StreetId } from "@/lib/street/shops";
+import { streetOf, STREETS, type Shop, type StreetId } from "@/lib/street/shops";
 import type { Ground, Ledge } from "@/lib/street/walk";
 
 /** Where everything stands on the walking street, in scene units. */
@@ -37,7 +37,7 @@ function ground(houses: House[], width: number, /** Whatever stands after the la
   return { width, steps, ledges };
 }
 
-export const HOUSES = place(HIRAGANA_SHOPS, FIRST, [0, 0, 1, 2, 1, 0, 1, 2, 3, 2]);
+export const HOUSES = place(STREETS.street, FIRST, [0, 0, 1, 2, 1, 0, 1, 2, 3, 2, 1, 0, 0, 1, 1]);
 
 const LAST = HOUSES[HOUSES.length - 1].x;
 export const GATE_X = 56;
@@ -65,8 +65,8 @@ function downTheLine(shops: Shop[], hills: number[]): StreetMap {
 
 export const MAPS: Record<StreetId, StreetMap> = {
   street: { houses: HOUSES, ground: STREET, stationX: STATION_X },
-  katakana: downTheLine(KATAKANA_SHOPS, [0, 1, 1, 0, 0, 1, 2, 2, 1, 0]),
-  kanji: downTheLine(KANJI_SHOPS, [0, 1, 2, 3, 2, 1, 1, 2, 3]),
+  katakana: downTheLine(STREETS.katakana, [0, 1, 1, 0, 0, 1, 2, 2, 1, 0, 0, 1, 2, 1, 0]),
+  kanji: downTheLine(STREETS.kanji, [0, 1, 2, 3, 2, 1, 1, 2, 3, 2, 1, 0, 0, 1, 2, 1, 0]),
 };
 
 export const houseAt = (id: ShopArtId): House => MAPS[streetOf(id)].houses.find((h) => h.id === id)!;

@@ -52,12 +52,12 @@ export function Street({ streets, title, owner = null, town = null }: {
 
 const WORDS: Record<StreetId, { all: string; none: string; some: string }> = {
   street: {
-    all: "Every hiragana shop is open. You have written all 46 basic hiragana from memory.",
+    all: "Every hiragana shop is open. You have written all 71 hiragana on this street from memory.",
     none: "You can look around in every house. Write a row of letters from memory and its house gets its colours, with the sign in your own handwriting.",
     some: "The signs are in your own handwriting.",
   },
   katakana: {
-    all: "Every katakana shop is open. You have written all 46 basic katakana from memory.",
+    all: "Every katakana shop is open. You have written all 71 katakana on this street from memory.",
     none: "You can look around in every shop. Write a row of katakana from memory and its shop gets its colours. The mark ー makes the sound before it long.",
     some: "The signs are in your own handwriting. The mark ー makes the sound before it long.",
   },
