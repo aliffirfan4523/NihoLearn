@@ -76,6 +76,7 @@ export type Deed =
   | { kind: "quest" }
   | { kind: "buy"; good: GoodId }
   | { kind: "train" }
+  | { kind: "fish" }
   | { kind: "letter"; letter: HiddenLetter };
 
 /** What someone says once Tama has brought them something. */
@@ -184,7 +185,9 @@ export function townSpots(town: TownId, save: TownSave): Spot[] {
     ...sights.map(({ art, x, word, romaji, meaning, note }): Spot => {
       const foot = groundAt(ground, x);
       const { width, height } = sightArt(art);
-      return { id: art, x, reach: Math.min(width / 2, 14), top: foot - height, foot, japanese: word, romaji, text: meaning, detail: note, action: "Listen", say: word };
+      const at = { id: art, x, reach: Math.min(width / 2, 14), top: foot - height, foot, japanese: word, romaji, text: meaning };
+      if (art === "boat") return { ...at, detail: "Fish from it with Genzou.", action: "Go fishing", deed: { kind: "fish" } };
+      return { ...at, detail: note, action: "Listen", say: word };
     }),
     ...outside.map(({ id, x }) => townsperson(id, x, groundAt(ground, x), 8, save)),
   ];

@@ -38,6 +38,23 @@ test("a learner taps a word, saves it, and finds it saved next time", async ({ p
   await expect(card.getByText("In your reviews")).toBeVisible();
 });
 
+test("stories can be narrowed to one JLPT level, and the choice is there on the way back", async ({ page }) => {
+  await page.goto("/stories");
+  const books = page.getByRole("main").getByRole("listitem");
+  const levels = page.getByRole("group", { name: "JLPT level" });
+  await expect(books).toHaveCount(stories.length);
+  for (const level of ["N5", "N3", "N4"]) {
+    await levels.getByRole("button", { name: level }).click();
+    await expect(books).toHaveCount(stories.filter((story) => story.level === level).length);
+    await expect(books.filter({ hasNotText: `${level}, ` })).toHaveCount(0);
+  }
+  await books.first().getByRole("link").click();
+  await page.getByRole("link", { name: "All stories" }).click();
+  await expect(levels.getByRole("button", { name: "N4" })).toHaveAttribute("aria-pressed", "true");
+  await levels.getByRole("button", { name: "All levels" }).click();
+  await expect(books).toHaveCount(stories.length);
+});
+
 for (const { id } of stories) {
   test(`every word in ${id} can be read, understood and added to reviews`, async ({ page }) => {
     test.slow(); // up to 80 taps, and a save for each new word
@@ -125,11 +142,15 @@ test("the old reading page leads to stories, and unknown stories are not found",
   expect((await page.goto("/stories/nope"))?.status()).toBe(404);
 });
 
-test("nothing scrolls sideways", async ({ page }) => {
-  for (const path of ["/stories", ...stories.map(({ id }) => `/stories/${id}`)]) {
-    await page.goto(path);
-    expect(
-      await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
-    ).toBeLessThanOrEqual(0);
+test("nothing scrolls sideways, even on a narrow phone", async ({ page }) => {
+  test.slow();
+  const { width, height } = page.viewportSize()!;
+  for (const wide of width < 768 ? [360, width] : [width]) {
+    await page.setViewportSize({ width: wide, height });
+    for (const path of ["/stories", ...stories.map(({ id }) => `/stories/${id}`)]) {
+      await page.goto(path);
+      // Not innerWidth: a phone zooms out to fit a page that is too wide, and innerWidth grows with it.
+      expect(await page.evaluate(() => document.documentElement.scrollWidth), `${path} at ${wide}`).toBeLessThanOrEqual(wide);
+    }
   }
 });

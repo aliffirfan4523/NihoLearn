@@ -57,6 +57,9 @@
   to { clip-path: inset(0); }
 }
 .still .walk-open { animation: none; }
+/* Tama's house shown on its own, on a profile. */
+.house-view { --soil: #7a4b3a; --soil-2: #633a2c; --soil-3: #925d48; --turf: #ffc2cf; --turf-2: #f291a8; }
+.dark .house-view { --soil: #150c33; --soil-2: #0f0826; --soil-3: #241850; --turf: #7a3b5e; --turf-2: #54294a; }
 .room-night { opacity: 0; }
 .dark .room-night { opacity: 0.35; }
 .walk-title { transition: translate 0.35s steps(7); }
@@ -191,4 +194,20 @@
 .walk-balloon-tail {
   left: clamp(31px, var(--head-x), calc(100% - 31px));
   top: calc(var(--head-y) - var(--lift, 0px) - 16px);
+}
+
+/* Fishing: fish bob about in the water until one is picked. */
+.fishing-water { background: #4F7BD9 linear-gradient(#9DB9F2 0 6px, transparent 6px); }
+.fishing-fish:focus-visible { outline: 3px solid var(--gold); outline-offset: -3px; }
+.fishing-fish[data-state="right"] { background: #FFFFFF55; }
+.fishing-fish[data-state="wrong"] svg, .fishing-fish[data-state="other"] svg { opacity: .35; }
+@media (prefers-reduced-motion: no-preference) {
+  .fishing-fish[data-state="swimming"] .fishing-swim { animation: fishing-swim 1.6s steps(4, jump-none) infinite alternate; }
+  .fishing-fish:nth-child(2) .fishing-swim { animation-delay: -.6s; }
+  .fishing-fish:nth-child(3) .fishing-swim { animation-delay: -1.1s; }
+}
+.still .fishing-swim { animation: none; }
+@keyframes fishing-swim {
+  from { transform: translateX(-6px); }
+  to { transform: translateX(6px); }
 }

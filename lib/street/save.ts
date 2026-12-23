@@ -42,6 +42,7 @@ export const CHAPTER_PAY = 100;
 /** When a reply did not fit the first time. */
 export const CHAPTER_MISSED_PAY = 50;
 export const QUEST_PAY = 500;
+export const FISH_PAY = 20;
 
 const MOST_MONEY = 9_999_990;
 const LEAST = -5;
@@ -93,6 +94,9 @@ function daily(save: TownSave, what: string, day: string, who: LookId, yen: numb
 export const finishJob = (save: TownSave, who: LookId): Outcome => reward(save, who, isFriend(save, who) ? FRIEND_JOB_PAY : JOB_PAY, 2);
 /** Paying for a shopkeeper's three things. */
 export const finishErrand = (save: TownSave, who: LookId, right: number, day: string): Outcome => daily(save, `errand ${who}`, day, who, right * PRICE_PAY, right > 0 ? 1 : 0);
+
+/** A round of fishing from the old fisherman's boat: each game pays once a day. */
+export const finishFishing = (save: TownSave, game: "hear" | "write", right: number, day: string): Outcome => daily(save, `fish ${game}`, day, "fisher", right * FISH_PAY, right > 0 ? 1 : 0);
 
 /** What came of a talk: how many replies fitted, and which talk it was. */
 export interface Talked { right: number; all: boolean; topic: string }

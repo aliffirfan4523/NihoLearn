@@ -1,5 +1,6 @@
 import { DailyAmountSetting, DeviceSettings, LogOut } from "@/components/settings/SettingControls";
 import { SettingRow } from "@/components/settings/SettingRow";
+import { InstallSetting, ReminderSetting } from "@/components/pwa/AppSettings";
 import { Button } from "@/components/ui/Button";
 import { PageHeading } from "@/components/ui/PageHeading";
 import { requireUser } from "@/lib/auth";
@@ -18,6 +19,8 @@ export default async function SettingsPage() {
             Change
           </Button>
         </SettingRow>
+        <ReminderSetting />
+        <InstallSetting />
         <DeviceSettings />
         <SettingRow title="Sources and licences" detail="KanjiVG stroke data, word lists, dictionary data">
           <Button variant="second" href="/sources">

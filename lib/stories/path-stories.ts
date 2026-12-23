@@ -1,22 +1,10 @@
 import { g } from "./glossary";
-import type { Story, StoryLine, StoryQuestion, StoryToken } from "./model";
+import type { Story } from "./model";
+import { ask, line } from "./write";
 
 // Written by Claude to go with stages 9 to 24 of the path, plus one for the butcher on the street.
 // The N5 stories are polite and spaced out. The N4 stories are casual and written the way people text.
 // None of them has been checked by a fluent speaker yet.
-
-const line = (tokens: StoryToken[], english: string, grammar?: [title: string, text: string]): StoryLine => ({
-  tokens,
-  english,
-  ...(grammar && { grammar: { title: grammar[0], text: grammar[1] } }),
-});
-
-const ask = (question: string, options: string[], correctIndex: number, explanation: string): StoryQuestion => ({
-  question,
-  options,
-  correctIndex,
-  explanation,
-});
 
 export const pathStories: Story[] = [
   // ─── Polite, N5 ────────────────────────────────────────────────────────────
