@@ -8,6 +8,7 @@ import { SideNav } from "@/components/layout/SideNav";
 import { useFreshLinks } from "@/components/ui/AheadLink";
 import { activeNav, isFullScreen } from "@/lib/routes";
 import { useStore } from "@/lib/store";
+import { useServiceWorker } from "@/lib/pwa";
 
 // Starts as soon as this file runs, without holding up the page.
 if (typeof window !== "undefined") void import("@/components/layout/japanese-fonts");
@@ -19,6 +20,7 @@ export function AppShell({ children, signedIn }: { children: ReactNode; signedIn
   useMovement();
   useRomajiSetting();
   useFreshLinks();
+  useServiceWorker(signedIn);
 
   if (!signedIn || isFullScreen(pathname)) return (
     <div className="min-h-dvh">

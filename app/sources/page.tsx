@@ -47,6 +47,13 @@ export default function SourcesPage() {
         </p>
       </section>
       <section>
+        <h2>Speaking</h2>
+        <p>
+          To check a reply you say, its kanji are read with <Out href="https://github.com/sglkc/kuromoji.js">kuromoji.js</Out> (Apache License 2.0) and the IPADIC dictionary,
+          copyright Nara Institute of Science and Technology, under its own <Out href="https://github.com/sglkc/kuromoji.js/blob/master/NOTICE.md">notice</Out>.
+        </p>
+      </section>
+      <section>
         <h2>JLPT levels</h2>
         <p>
           The organisers of the JLPT publish no official word or kanji lists. The levels here are other people&apos;s best estimates. NihoLearn has no connection to the

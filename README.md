@@ -7,6 +7,7 @@ NihoLearn helps you learn Japanese: hiragana and katakana, then the words, kanji
 - **Write kana by hand.** Every stroke is checked for order, direction and shape, and mistakes are explained. Visitors can try it on the front page without an account.
 - **A short daily lesson.** Reviews first, then a few new letters or words. What you miss comes back sooner.
 - **A street that grows.** Each row of kana you can write from memory opens a pixel shop, with its sign in your own handwriting.
+- **Say your reply.** In a talk on the street you can speak instead of tapping. The browser does the listening, so the app says first where the voice goes. Firefox cannot listen, and shows no button.
 - **Stories you tap to understand.** Tap a word for its reading and meaning, and save it for review.
 - **Learn and practise.** 7,972 words and 2,136 kanji from N5 to N1, 15 N5 grammar points, and practice for all of them, from a kana quiz to a falling words game.
 - **Everyday Japanese.** 42 things people say when they talk, such as ～ちゃった and ～なきゃ, beside the textbook form.
