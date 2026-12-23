@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { Ja } from "@/components/path/Ja";
 import { PathRound } from "@/components/path/PathRound";
 import { ReadThenTry } from "@/components/path/ReadThenTry";
 import { PracticeFrame } from "@/components/practice/PracticeFrame";
@@ -57,7 +58,7 @@ export default async function PathLessonPage({ params }: Props) {
   const point = stage.patterns.includes(lesson) ? getPoint(lesson) : undefined;
   if (!point) notFound();
   return (
-    <PracticeFrame title={point.title} back={back} intro={<><strong>{point.meaning}.</strong> {point.use}</>}>
+    <PracticeFrame title={point.title} back={back} intro={<><strong><Ja>{point.meaning}</Ja>.</strong> <Ja>{point.use}</Ja></>}>
       <ReadThenTry key={crypto.randomUUID()} {...round} steps={shuffle(point.questions).slice(0, 3).map((question) => gapStep(question))} next={next}>
         {point.instead && <p className="text-muted">Textbook: <span lang="ja">{point.instead}</span></p>}
         <ul className="flex max-w-[560px] flex-col gap-3 px bg-sheet p-4">

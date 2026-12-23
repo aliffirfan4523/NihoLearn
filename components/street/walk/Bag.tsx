@@ -15,7 +15,7 @@ import { goodArt, purse } from "@/lib/street/town-art";
 export function PurseButton({ money, news, open }: { money: number; news: { text: string; id: number } | null; open: () => void }) {
   return (
     <div className="flex flex-col items-end gap-1.5">
-      <button type="button" onClick={open} aria-label={`Your bag. You have ${yen(money)}.`} className="px-key flex h-10 items-center gap-2 bg-sheet px-2.5 pb-1 text-[16px] font-black whitespace-nowrap text-ink">
+      <button type="button" onClick={open} aria-label={`Your bag. You have ${yen(money)}.`} className="px-key flex h-11 items-center gap-2 bg-sheet px-2.5 pb-1 text-[16px] font-black whitespace-nowrap text-ink">
         <Pixels picture={purse()} className="h-6 w-auto" />{yen(money)}
       </button>
       <p role="status" className="pointer-events-none">{news && <span key={news.id} className="walk-news px block bg-gold px-2.5 py-0.5 text-[15px] font-black whitespace-nowrap text-cocoa">{news.text}</span>}</p>

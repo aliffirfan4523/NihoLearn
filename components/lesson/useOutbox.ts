@@ -1,10 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { createOutbox, type FlushResult } from "@/lib/reviews/outbox";
+import { openOutbox, type FlushResult } from "@/lib/reviews/outbox";
 import type { IncomingAnswer } from "@/lib/reviews/types";
-
-const noStorage = { getItem: () => null, setItem: () => { throw new Error("No storage here"); }, removeItem: () => {} };
 
 /** Why answers are still waiting, or null when all are saved. */
 export type Unsaved = Exclude<FlushResult, "saved"> | null;
@@ -14,15 +12,7 @@ const RETRY_MS = 8_000;
 
 /** Saves answers as they are given, and sends any left over from an earlier visit. */
 export function useOutbox(userId: string, onSaved?: () => void) {
-  const outbox = useMemo(() => {
-    let storage: Pick<Storage, "getItem" | "setItem" | "removeItem"> = noStorage;
-    try {
-      storage = window.localStorage;
-    } catch {
-      // Not in a browser, or storage is blocked: answers are kept in memory only.
-    }
-    return createOutbox(userId, storage);
-  }, [userId]);
+  const outbox = useMemo(() => openOutbox(userId), [userId]);
   const [unsaved, setUnsaved] = useState<Unsaved>(null);
 
   const flush = useCallback(async () => {

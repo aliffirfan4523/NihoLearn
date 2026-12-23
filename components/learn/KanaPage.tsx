@@ -1,6 +1,7 @@
 import { KanaChart } from "@/components/learn/KanaChart";
 import { LevelTabs } from "@/components/learn/LevelTabs";
 import { StatusKey } from "@/components/learn/StatusKey";
+import { Ja } from "@/components/path/Ja";
 import { Button } from "@/components/ui/Button";
 import { PageHeading } from "@/components/ui/PageHeading";
 import { SegmentedLinks } from "@/components/ui/Segmented";
@@ -42,7 +43,7 @@ export async function KanaPage({ type }: { type: "hiragana" | "katakana" }) {
               <h2 className="font-sign text-[22px] leading-tight lg:text-[26px]">Marked sounds</h2>
               <p className="text-muted">
                 Two small lines or a circle change the sound:{" "}
-                {type === "hiragana" ? "か ka becomes が ga, は ha becomes ぱ pa." : "カ ka becomes ガ ga, ハ ha becomes パ pa."}
+                <Ja>{type === "hiragana" ? "か ka becomes が ga, は ha becomes ぱ pa." : "カ ka becomes ガ ga, ハ ha becomes パ pa."}</Ja>
               </p>
             </div>
             <KanaChart title={`Marked ${type}`} rows={DAKUTEN_ROWS} letters={letters} />
@@ -51,7 +52,7 @@ export async function KanaPage({ type }: { type: "hiragana" | "katakana" }) {
             <div>
               <h2 className="font-sign text-[22px] leading-tight lg:text-[26px]">Combined sounds</h2>
               <p className="text-muted">
-                A small second letter joins the first: {type === "hiragana" ? "き ki and small ゃ make きゃ kya." : "キ ki and small ャ make キャ kya."}
+                A small second letter joins the first: <Ja>{type === "hiragana" ? "き ki and small ゃ make きゃ kya." : "キ ki and small ャ make キャ kya."}</Ja>
               </p>
             </div>
             <KanaChart title={`Combined ${type}`} rows={COMBO_ROWS} letters={letters} glides />
@@ -61,7 +62,7 @@ export async function KanaPage({ type }: { type: "hiragana" | "katakana" }) {
           <StatusKey known="Written from memory on 3 different days" />
           {nextRow && (
             <Button variant="start" href={`/lesson?row=${nextRow}&script=${type}`} full>
-              Learn {letterOrder(letters.filter((letter) => letter.row === nextRow)).map((letter) => letter.character).join("")}
+              <span>Learn <span lang="ja">{letterOrder(letters.filter((letter) => letter.row === nextRow)).map((letter) => letter.character).join("")}</span></span>
             </Button>
           )}
         </div>

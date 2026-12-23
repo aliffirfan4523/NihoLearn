@@ -110,8 +110,8 @@
   --color-gold: var(--gold);
   --color-pink: var(--pink);
   --color-edge: var(--edge);
-  --font-sign: "Dela Gothic One", "Zen Kaku Gothic New", sans-serif;
-  --font-sans: "Zen Kaku Gothic New", "Hiragino Sans", "Noto Sans JP", Meiryo, system-ui, sans-serif;
+  --font-sign: "Dela Gothic One", "Zen Kaku Latin", "Zen Kaku Gothic New", sans-serif;
+  --font-sans: "Zen Kaku Latin", "Zen Kaku Gothic New", "Hiragino Sans", "Noto Sans JP", Meiryo, system-ui, sans-serif;
   --font-kana: "Klee One", "Zen Kaku Gothic New", cursive;
 }
 
@@ -130,6 +130,10 @@
   }
   button:not(:disabled) {
     cursor: pointer;
+  }
+  /* Given focus by the page, only so that the next Tab starts here. */
+  [data-play]:focus {
+    outline: none;
   }
   :focus-visible {
     outline: 3px solid var(--focus);
@@ -170,8 +174,19 @@
   .board > li > a:hover { background: var(--tint); padding-left: 22px; }
   /* Dela Gothic One is loaded for Latin letters only. Japanese in a heading uses the heaviest Zen Kaku. */
   .font-sign { font-weight: 900; font-synthesis: none; }
+  /* One part of a very long page. The browser leaves it, and the fonts it needs, until it is nearly on screen.
+     The room around it keeps the edges of its panel from being cut off. */
+  .when-near { content-visibility: auto; contain-intrinsic-size: auto 420px; padding: 6px; margin: -6px; }
   /* Runs to both edges of the page. */
   .bleed { width: 100cqw; margin-inline: calc(50% - 50cqw); }
+}
+
+/* Windows contrast themes remove shadows, which draw every edge here, and backgrounds, which show what is chosen. */
+@media (forced-colors: active) {
+  .px, .px-key, .px-field, .board { border: 2px solid; }
+  .px-key:disabled { border-color: GrayText; }
+  [aria-pressed="true"], [aria-current="page"], [aria-checked="true"], .px-key:has(:checked) { forced-color-adjust: none; }
+  [role="progressbar"], [role="switch"] { forced-color-adjust: none; }
 }
 
 @media (width < 48rem) {

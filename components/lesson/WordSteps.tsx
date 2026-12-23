@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { SoundButton } from "@/components/lesson/SoundButton";
+import { Ja } from "@/components/path/Ja";
 import { ActionBar } from "@/components/ui/ActionBar";
 import { Button } from "@/components/ui/Button";
 import { ago } from "@/lib/reviews/copy";
@@ -30,7 +31,7 @@ function Meaning({ word }: { word: WordCard }) {
       {word.hint && (
         <section className="flex flex-col gap-1.5">
           <h2 className="font-sign text-xl leading-tight">Remember it</h2>
-          <p className="text-[17px] leading-relaxed">{word.hint}</p>
+          <p className="text-[17px] leading-relaxed"><Ja>{word.hint}</Ja></p>
         </section>
       )}
     </>

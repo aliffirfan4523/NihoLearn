@@ -3,6 +3,7 @@
 import "./lesson.css";
 import { useState, type ReactNode } from "react";
 import { SoundButton } from "@/components/lesson/SoundButton";
+import { Ja } from "@/components/path/Ja";
 import { TraceSquare } from "@/components/trace/TraceSquare";
 import { ActionBar } from "@/components/ui/ActionBar";
 import { Button } from "@/components/ui/Button";
@@ -67,7 +68,7 @@ export function MeetLetter({ letter, onNext }: { letter: Letter; onNext: () => v
       {hint && (
         <section className="flex flex-col gap-1.5">
           <h2 className="font-sign text-xl leading-tight">Remember it</h2>
-          <p className="text-[17px] leading-relaxed">{hint}</p>
+          <p className="text-[17px] leading-relaxed"><Ja>{hint}</Ja></p>
         </section>
       )}
       {example && (

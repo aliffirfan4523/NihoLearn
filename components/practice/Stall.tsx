@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { Ja } from "@/components/path/Ja";
 import { BigTama } from "@/components/street/BigTama";
 import { Pixels } from "@/components/street/Pixels";
 import { gameArt, type GameArt } from "@/lib/street/scenery";
@@ -32,7 +33,7 @@ export function Stall({ title, character, awning, modes, tile = 0 }: { title: st
                   <Pixels picture={gameArt(mode.art)} className="hop-up w-20" />
                 </span>
                 <span className="px-2 pt-2.5 text-[17px] leading-tight font-black">{mode.name}</span>
-                <span className="px-2 pt-1 text-[15px] leading-snug text-muted">{mode.detail}</span>
+                <span className="px-2 pt-1 text-[15px] leading-snug text-muted"><Ja>{mode.detail}</Ja></span>
               </Link>
             </li>
           ))}

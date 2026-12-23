@@ -64,18 +64,26 @@ function toAuthedUser(row: User): AuthedUser {
 }
 
 /**
- * The signed-in user, or null.
+ * What the visitor's access token says, or null when nobody is signed in.
  *
  * Identity comes only from an access token whose signature Supabase has
  * verified. Never read it from request headers or from an unverified cookie:
  * both can be written by anyone.
  */
-export const getCurrentUser = cache(async (): Promise<AuthedUser | null> => {
+const getClaims = cache(async () => {
   const supabase = await getSupabaseServer();
   const { data, error } = await supabase.auth.getClaims();
-  if (error || !data?.claims?.sub) return null;
+  return error || !data?.claims?.sub ? null : data.claims;
+});
 
-  const { claims } = data;
+/** Whether anyone is signed in. Does not need the database, so the menu still works when that is down. */
+export const isSignedIn = async () => (await getClaims()) !== null;
+
+/** The signed-in user, or null. */
+export const getCurrentUser = cache(async (): Promise<AuthedUser | null> => {
+  const claims = await getClaims();
+  if (!claims) return null;
+
   const metadata = (claims.user_metadata ?? {}) as Metadata;
   const identity = {
     email: text(claims.email) ?? "",
@@ -96,11 +104,11 @@ export const getCurrentUser = cache(async (): Promise<AuthedUser | null> => {
     return toAuthedUser(existing);
   }
 
-  // Upsert, because the first page load often makes several requests at once.
-  const created = await prisma.user.upsert({
-    where: { id: claims.sub },
-    update: {},
-    create: {
+  // A new account often opens several pages at once, and each of them gets here.
+  // One creates the row and the others skip it. An upsert is not enough: it
+  // looks first and then creates, so two at the same moment clash.
+  await prisma.user.createMany({
+    data: {
       id: claims.sub,
       ...identity,
       knowsKana: metadata.knows_kana === true,
@@ -109,7 +117,9 @@ export const getCurrentUser = cache(async (): Promise<AuthedUser | null> => {
       japaneseLevel: text(metadata.japanese_level) ?? "Complete Beginner",
       profileCompleted: metadata.profile_completed === true,
     },
+    skipDuplicates: true,
   });
+  const created = await prisma.user.findUniqueOrThrow({ where: { id: claims.sub } });
   return toAuthedUser(created);
 });
 

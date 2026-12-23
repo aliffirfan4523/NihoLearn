@@ -20,7 +20,11 @@ export function DeleteData({ userId }: { userId: string }) {
     }).catch(() => null);
     if (!response?.ok) return setState("failed");
     // Answers still waiting on this device must not come back after the next sign-in.
-    Object.keys(localStorage).filter((key) => key.includes(userId)).forEach((key) => localStorage.removeItem(key));
+    try {
+      Object.keys(localStorage).filter((key) => key.includes(userId)).forEach((key) => localStorage.removeItem(key));
+    } catch {
+      // The browser blocks storage, so nothing is waiting here.
+    }
     window.location.assign("/login");
   }
 

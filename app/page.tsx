@@ -1,5 +1,7 @@
+import { Suspense } from "react";
 import { Landing } from "@/components/landing/Landing";
 import { Today } from "@/components/today/Today";
+import Loading from "@/components/ui/Loading";
 import { getCurrentUser, requireUser } from "@/lib/auth";
 
 export const metadata = {
@@ -9,5 +11,10 @@ export const metadata = {
 
 export default async function HomePage() {
   if (!(await getCurrentUser())) return <Landing />;
-  return <Today user={await requireUser()} />;
+  const user = await requireUser();
+  return (
+    <Suspense fallback={<Loading />}>
+      <Today user={user} />
+    </Suspense>
+  );
 }

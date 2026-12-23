@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState, type SubmitEvent } from "react";
+import { Ja } from "@/components/path/Ja";
 import { logPractice } from "@/components/practice/log-practice";
 import type { Back } from "@/components/practice/PracticeFrame";
 import { StartPanel } from "@/components/practice/StartPanel";
@@ -156,7 +157,7 @@ function Play({ back, words, first, best, onResult, onEnd }: { back: Back; words
             className="min-h-14 px-field bg-sheet px-3.5 text-xl font-medium placeholder:text-base placeholder:text-muted"
           />
         </label>
-        <p role="status" className="min-h-7 text-[17px]">{problem}</p>
+        <p role="status" className="min-h-7 text-[17px]"><Ja>{problem}</Ja></p>
         <div className="flex gap-3">
           <Button type="submit" disabled={checking} className="flex-1">{checking ? "Checking" : "Say it"}</Button>
           <Button variant="second" disabled={help.length > 0} onClick={() => setHelp(helpWords(letter, words.known, words.all, used))}>Help me</Button>

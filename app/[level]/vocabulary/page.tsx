@@ -1,6 +1,6 @@
 import type { Prisma } from "@prisma/client";
 import Form from "next/form";
-import { BackLink } from "@/components/learn/BackLink";
+import { Pages } from "@/components/learn/Pages";
 import { SourcesLink } from "@/components/learn/SourcesLink";
 import { StatusPicker } from "@/components/learn/StatusPicker";
 import { WordRow } from "@/components/learn/WordRow";
@@ -124,15 +124,7 @@ export default async function WordsPage({ params, searchParams }: Props) {
             : "Mark a word as Learning or Known and it will be listed here."}
         </Notice>
       )}
-      {pages > 1 && (
-        <nav aria-label="Pages" className="flex items-center justify-between gap-4">
-          {page > 1 ? <Button variant="second" href={link({ page: page - 1 })}>Previous</Button> : <span />}
-          <span>
-            Page {page} of {pages}
-          </span>
-          {page < pages ? <Button variant="second" href={link({ page: page + 1 })}>Next</Button> : <span />}
-        </nav>
-      )}
+      <Pages page={page} pages={pages} link={(to) => link({ page: to })} />
       <SourcesLink />
     </div>
   );

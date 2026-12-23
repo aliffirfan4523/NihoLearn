@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { FormError } from "@/components/auth/AuthForm";
+import { Ja } from "@/components/path/Ja";
 import { BigTama } from "@/components/street/BigTama";
 import { ActionBar } from "@/components/ui/ActionBar";
 import { Button } from "@/components/ui/Button";
@@ -60,7 +61,7 @@ export function StartQuestion({ current, first }: { current: StartingPoint; firs
             <KanaSquare character={character} label="" className="w-15 shrink-0 max-md:w-12" />
             <span className="flex flex-col gap-0.5">
               <span className="text-lg leading-snug font-black">{title}</span>
-              <span className="text-[15px] leading-snug">{text}</span>
+              <span className="text-[15px] leading-snug"><Ja>{text}</Ja></span>
             </span>
           </label>
         ))}

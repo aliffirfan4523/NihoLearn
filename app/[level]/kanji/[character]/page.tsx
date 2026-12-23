@@ -52,7 +52,7 @@ export default async function KanjiDetailPage({ params }: Props) {
           <KanaSquare character={character} strokes={strokes} weight={5.5} animate />
           {strokes && <StrokeOrder character={character} strokes={strokes} />}
           <Button href={`/practice/kanji?write=${character}`} full>
-            Write {character}
+            <span>Write <span lang="ja">{character}</span></span>
           </Button>
         </div>
         <div className="flex min-w-0 flex-1 flex-col gap-7">
@@ -94,7 +94,7 @@ export default async function KanjiDetailPage({ params }: Props) {
           </section>
           {next && (
             <Button variant="second" href={`/${slug}/kanji/${next.character}`} className="self-start">
-              Next kanji: {next.character}
+              <span>Next kanji: <span lang="ja">{next.character}</span></span>
             </Button>
           )}
         </div>
