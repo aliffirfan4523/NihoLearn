@@ -112,10 +112,11 @@ export function Walk({ houses, start, title, sky, distances, worlds, lists, owne
   // Where this is, as an address.
   const address = house ? `/street?house=${house.id}` : shop ? `/street?place=${shop.id}` : atHome ? TAMA_HOME : addressOf(area);
   // Coming back to a street that filled the screen fills it again.
+  // Read while drawing: the stage keeps its own place before any effect up here runs.
+  const [before] = useState(() => (typeof window === "undefined" ? null : readSpot()));
   useEffect(() => {
-    const left = readSpot();
     // eslint-disable-next-line react-hooks/set-state-in-effect -- only the browser knows how the page was left
-    if (left?.play && left.address === address) setPressed(true);
+    if (before?.play && before.address === address) setPressed(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, as the page opens
   }, []);
   const [step, setStep] = useState(0);

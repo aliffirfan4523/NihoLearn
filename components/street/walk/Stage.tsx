@@ -126,6 +126,8 @@ export function Stage({ address, resume, ground, view, tallView, depth, startX, 
     const from = left?.address === address ? placeCat(ground, left.x) : first;
     const now: Walking = { cat: walking.current?.cat ?? from, camera: NaN, keys: new Set(), jump: false, drop: false, target: null, travelled: 0 };
     walking.current = now;
+    // Kept at once too, so a street left full screen is forgotten as soon as it no longer is.
+    keepSpot({ address, x: now.cat.x, play });
     // A room shows some earth beyond its ends, so the door and whoever is home are clear of the thumbs.
     const past = (unit: number) => (play && !distanceLayer.current ? Math.max(36, THUMBS / unit - 8) : 0);
     let frame = 0;

@@ -57,3 +57,16 @@ test("choosing Today ends the trip", async ({ page }) => {
   await expect(page).toHaveURL(/\/practice$/);
   await expect(wayBack(page)).toHaveCount(0);
 });
+
+test("a street left full screen fills the screen again", async ({ page, isMobile }) => {
+  test.skip(!isMobile, "Phones only");
+  await page.goto("/street");
+  await page.getByRole("button", { name: "Play", exact: true }).tap();
+  const screen = page.getByRole("dialog", { name: "The street, full screen" });
+  await expect(screen).toBeVisible();
+  // As if the learner had left from the full screen, by the gate to the path.
+  await page.evaluate(() => sessionStorage.setItem("niholearn-street-spot", JSON.stringify({ address: "/street", x: 40, play: true })));
+  await page.goto("/path");
+  await wayBack(page).tap();
+  await expect(screen).toBeVisible();
+});
