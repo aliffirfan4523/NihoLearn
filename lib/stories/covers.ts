@@ -2,7 +2,7 @@ import { personArt } from "@/lib/street/people-art";
 import { picture, train, type Picture } from "@/lib/street/scenery";
 import { tamaStep, thingArt } from "@/lib/street/room-art";
 import { furnitureArt } from "@/lib/street/tama-house-art";
-import { fixtureArt, goodArt, sightArt } from "@/lib/street/town-art";
+import { goodArt, sightArt } from "@/lib/street/town-art";
 
 const INK = "#3B2A35";
 const RED = "#D63A4F";
