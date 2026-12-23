@@ -53,18 +53,18 @@ export function BuyPanel({ good, seller, name, save, buy, close }: { good: GoodI
   const [gain, setGain] = useState<Gain | null>(null);
   const next = useRef<HTMLButtonElement>(null);
   useEffect(() => {
-    playJapaneseAudio(`${sayPrice(price)}です。`, { onError: () => setShown(true) });
-  }, [price]);
+    playJapaneseAudio(`${sayPrice(price)}です。`, { speaker: seller, onError: () => setShown(true) });
+  }, [price, seller]);
   useEffect(() => {
     if (gain) next.current?.focus();
   }, [gain]);
-  const hear = (rate?: number) => playJapaneseAudio(`${sayPrice(price)}です。`, { rate, onError: () => setShown(true) });
+  const hear = (rate?: number) => playJapaneseAudio(`${sayPrice(price)}です。`, { speaker: seller, rate, onError: () => setShown(true) });
 
   function pay() {
     if (totalOf(tray) === price) {
       setWrong(false);
       setGain(buy());
-      playJapaneseAudio("ありがとう ございます。", { onError: () => {} });
+      playJapaneseAudio("ありがとう ございます。", { speaker: seller, onError: () => {} });
       return;
     }
     // The price is written out, and the money goes back for another try.
@@ -120,7 +120,7 @@ export function GiftPanel({ who, name, save, settle, close }: { who: LookId; nam
 
   function hand(gift: GoodId) {
     setGiven({ gift, gain: settle((now) => give(now, who, gift, dayOf())) });
-    playJapaneseAudio(thanks(gift).japanese, { onError: () => {} });
+    playJapaneseAudio(thanks(gift).japanese, { speaker: who, onError: () => {} });
   }
   return (
     <GamePanel look={who} title={`A gift for ${name}`} turn={0} turns={0} close={close}>

@@ -163,7 +163,7 @@ export function Walk({ houses, start, title, sky, distances, worlds, lists, owne
         // Whoever takes a job has found out how to walk.
         if (learning) saveTutorial(true);
         saveJobs({ ...jobs, now: { who: deed.who, word: deed.word, carrying: null } });
-        playJapaneseAudio(askFor(findThing(deed.word)!.thing, isFriend(save, deed.who)).spoken, { onError: () => {} });
+        playJapaneseAudio(askFor(findThing(deed.word)!.thing, isFriend(save, deed.who)).spoken, { speaker: deed.who, onError: () => {} });
         break;
       }
       case "take":
@@ -179,7 +179,7 @@ export function Walk({ houses, start, title, sky, distances, worlds, lists, owne
         setAnswered({ who: deed.who, asked: word, given: carrying, gain: right ? settle((now) => finishJob(now, deed.who)) : null });
         if (right) {
           saveJobs({ done: { ...jobs.done, [word]: (jobs.done[word] ?? 0) + 1 }, now: null });
-          playJapaneseAudio(thanksFor(true).japanese, { onError: () => {} });
+          playJapaneseAudio(thanksFor(true).japanese, { speaker: deed.who, onError: () => {} });
         } else saveJobs({ ...jobs, now: { ...job, carrying: null } });
         break;
       }
@@ -203,7 +203,7 @@ export function Walk({ houses, start, title, sky, distances, worlds, lists, owne
       } else if (learning) setStep(LESSONS.indexOf("look"));
       go(spot.go);
     }
-    else if (spot.say) playJapaneseAudio(spot.say);
+    else if (spot.say) playJapaneseAudio(spot.say, { speaker: spot.speaker });
     else if (spot.href) router.push(spot.href);
   };
 
@@ -286,6 +286,7 @@ export function Walk({ houses, start, title, sky, distances, worlds, lists, owne
         return (
           <TalkPanel
             key={who}
+            who={who}
             name={name}
             talk={isFriend(save, who) ? casual : polite}
             activity="street-chat"
@@ -301,7 +302,7 @@ export function Walk({ houses, start, title, sky, distances, worlds, lists, owne
         if (host.game === "till") return <RoomTill house={house!} finish={(right) => settle((now) => finishErrand(now, who, right, dayOf()))} close={close} />;
         const friend = isFriend(save, who);
         const talk = host.game === "read" ? readingTalk(house!.id, friend) : friend ? host.casual : host.polite;
-        return <TalkPanel name={host.name} talk={talk} activity="street-chat" href={host.game === "read" ? "/practice/kanji-quiz" : "/practice/quick-reply"} finish={(right) => settle((now) => finishTalk(now, who, right, dayOf()))} close={close} />;
+        return <TalkPanel who={who} name={host.name} talk={talk} activity="street-chat" href={host.game === "read" ? "/practice/kanji-quiz" : "/practice/quick-reply"} finish={(right) => settle((now) => finishTalk(now, who, right, dayOf()))} close={close} />;
       }
       default:
         return null;

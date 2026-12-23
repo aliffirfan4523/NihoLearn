@@ -154,7 +154,7 @@ test("shop till: the right money is accepted, the wrong money is explained", asy
   // A sound that plays, and then one that fails: the price must still be readable.
   let sound = true;
   const silence = Buffer.concat([Buffer.from("524946462c00000057415645666d74201000000001000100401f0000803e0000020010006461746108000000", "hex"), Buffer.alloc(8)]);
-  await page.route("**/api/tts*", (route) => (sound ? route.fulfill({ contentType: "audio/wav", body: silence }) : route.abort()));
+  await page.route(/\/api\/tts|\/voices\//, (route) => (sound ? route.fulfill({ contentType: "audio/wav", body: silence }) : route.abort()));
   await page.goto("/path/11");
   await page.getByRole("link", { name: /Shop till/ }).click();
   await page.getByRole("button", { name: "Start" }).click();

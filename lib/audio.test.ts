@@ -17,14 +17,18 @@ class FakeAudio {
   }
 }
 
+/** Where a line is recorded. Nowhere, unless a test says so. */
+let recorded: (who: string, text: string) => string | null = () => null;
 const settle = () => new Promise((r) => setTimeout(r, 0));
 
 beforeEach(() => {
   FakeAudio.made = [];
   FakeAudio.fails = false;
+  recorded = () => null;
   vi.resetModules();
   // A browser with no Japanese voice, so lines come from the online stream.
-  vi.stubGlobal("window", { addEventListener() {} });
+  vi.stubGlobal("window", { addEventListener() {}, localStorage: { getItem: () => null, setItem() {}, removeItem() {} } });
+  vi.doMock("@/lib/voices/recording", async (original) => ({ ...(await original<typeof import("@/lib/voices/recording")>()), findRecording: (who: string, text: string) => recorded(who, text) }));
   vi.stubGlobal("Audio", FakeAudio);
 });
 afterEach(() => vi.unstubAllGlobals());
@@ -65,5 +69,41 @@ describe("stopJapaneseAudio", () => {
     FakeAudio.made[0].onended?.();
     expect(pause).toHaveBeenCalled();
     expect(onEnd).not.toHaveBeenCalled();
+  });
+});
+
+describe("recordings", () => {
+  it("come before any other voice, in the voice the learner picked", async () => {
+    recorded = (who, text) => `/voices/${who}/${text}`;
+    const { playJapaneseAudio } = await import("./audio");
+    playJapaneseAudio("ねこ");
+    expect(FakeAudio.made.map((a) => a.src)).toEqual(["/voices/sora/ねこ"]);
+  });
+
+  it("are in someone's own voice when they speak, also when the learner picked the device", async () => {
+    recorded = (who, text) => `/voices/${who}/${text}`;
+    const { useStore } = await import("./store");
+    useStore.setState({ voice: "device" });
+    const { playJapaneseAudio } = await import("./audio");
+    playJapaneseAudio("おい。", { speaker: "kuroda" });
+    playJapaneseAudio("ねこ");
+    expect(FakeAudio.made.map((a) => a.src)).toEqual(["/voices/kuroda/おい。", "/api/tts?p=google&q=%E3%81%AD%E3%81%93"]);
+  });
+
+  it("go by the word where two words are only stressed differently", async () => {
+    recorded = (who, text) => `/voices/${who}/${text}`;
+    const { playJapaneseAudio } = await import("./audio");
+    playJapaneseAudio("はし", { word: "箸" });
+    playJapaneseAudio("あめ", { word: "雨" });
+    expect(FakeAudio.made.map((a) => a.src)).toEqual(["/voices/sora/箸", "/voices/sora/あめ"]);
+  });
+
+  it("give way to the next voice when the file does not load", async () => {
+    recorded = (who, text) => `/voices/${who}/${text}`;
+    FakeAudio.fails = true;
+    const { playJapaneseAudio } = await import("./audio");
+    playJapaneseAudio("ねこ", { onError: () => {} });
+    await settle();
+    expect(FakeAudio.made[1].src).toContain("/api/tts?p=google");
   });
 });

@@ -8,8 +8,9 @@ const silence = Buffer.concat([
   Buffer.from([16, 0, 0, 0, 1, 0, 1, 0, 0x40, 0x1f, 0, 0, 0x40, 0x1f, 0, 0, 1, 0, 8, 0]),
   Buffer.from("data"), Buffer.from([0x20, 0x03, 0, 0]), Buffer.alloc(800, 128),
 ]);
+const SOUNDS = /\/api\/tts|\/voices\//;
 const voice = (page: Page) =>
-  page.route("**/api/tts**", (route) => route.fulfill({ contentType: "audio/wav", body: silence }));
+  page.route(SOUNDS, (route) => route.fulfill({ contentType: "audio/wav", body: silence }));
 
 test.beforeEach(async ({ page }) => {
   await signUp(page.request);
@@ -83,8 +84,8 @@ test("a line plays slowly, then waits for the learner to repeat it", async ({ pa
 });
 
 test("a voice that cannot play says so and leaves the story readable", async ({ page }) => {
-  await page.unroute("**/api/tts**");
-  await page.route("**/api/tts**", (route) => route.fulfill({ status: 502, body: "{}" }));
+  await page.unroute(SOUNDS);
+  await page.route(SOUNDS, (route) => route.fulfill({ status: 502, body: "{}" }));
   await page.goto("/stories/story_tama_me");
   await page.getByRole("button", { name: "Play line 1" }).click();
   await expect(page.getByText(/could not play the sound/i)).toBeVisible();

@@ -20,6 +20,7 @@ import { useStudyTimer } from "@/lib/use-study-timer";
 /** Doing a shopkeeper's shopping with their money: hear three prices, put the money down. */
 export function RoomTill({ house, finish, close }: { house: WalkHouse; finish: (right: number) => Gain; close: () => void }) {
   const { goods, name } = HOSTS[house.id] as Extract<Host, { game: "till" }>;
+  const speaker = `host-${house.id}` as const;
   const [round, setRound] = useState(() => shopPrices(house.open));
   const [turn, setTurn] = useState(0);
   const [tray, setTray] = useState<Money[]>([]);
@@ -35,15 +36,15 @@ export function RoomTill({ house, finish, close }: { house: WalkHouse; finish: (
   const right = paid && total === price;
 
   useEffect(() => {
-    if (price) playJapaneseAudio(sayPrice(price), { onError: () => setNoSound(true) });
-  }, [price]);
+    if (price) playJapaneseAudio(sayPrice(price), { speaker, onError: () => setNoSound(true) });
+  }, [price, speaker]);
   useEffect(() => {
     if (paid) next.current?.focus();
   }, [paid]);
 
   function hear(rate?: number) {
     setNoSound(false);
-    playJapaneseAudio(sayPrice(price), { rate, onError: () => setNoSound(true) });
+    playJapaneseAudio(sayPrice(price), { speaker, rate, onError: () => setNoSound(true) });
   }
   function pay() {
     setPaid(true);
@@ -67,7 +68,7 @@ export function RoomTill({ house, finish, close }: { house: WalkHouse; finish: (
     setTurn(0);
   }
 
-  const frame = { look: `host-${house.id}` as const, title: name, turn, turns: round.length, close };
+  const frame = { look: speaker, title: name, turn, turns: round.length, close };
   if (price === undefined) {
     return (
       <GamePanel {...frame}>

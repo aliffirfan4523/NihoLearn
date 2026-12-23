@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { TextPage } from "@/components/ui/TextPage";
+import { SPEAKERS } from "@/lib/voices/cast";
 
 export const metadata = {
   title: "Sources and licences | NihoLearn",
@@ -63,7 +64,12 @@ export default function SourcesPage() {
       <section>
         <h2>Voices</h2>
         <p>
-          Words are read aloud by a Japanese voice on your device. If it has none, the text of the word goes to an online voice from Google or Youdao. Nothing about you is
+          Letters, common words, sentences and the people on the street were recorded ahead of time with <Out href="https://voicevox.hiroshiba.jp">VOICEVOX</Out>, a free
+          speech program. They are computer voices, made from the voices of real people:{" "}
+          <span lang="ja">{SPEAKERS.map((speaker) => `VOICEVOX:${speaker}`).join("、")}</span>.
+        </p>
+        <p>
+          Other words are read by a Japanese voice on your device. If it has none, the text of the word goes to an online voice from Google or Youdao. Nothing about you is
           sent with it.
         </p>
       </section>
