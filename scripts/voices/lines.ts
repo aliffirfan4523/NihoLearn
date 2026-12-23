@@ -37,6 +37,9 @@ async function narrated(): Promise<Omit<Line, "file">[]> {
   const add = (text: string, say = text, reading?: string) => out.push({ text, say, reading });
   const first = (list: string) => list.split(/;\s*/)[0];
 
+  // What a voice says when it is picked in the settings.
+  add("はじめまして。", "初めまして。");
+
   // A letter on its own is said as its name, never as the particle: は is "ha".
   for (const [character, { word, kanji, secondaryWord }] of Object.entries(kanaMnemonicMap)) {
     add(character, `letter:${character}`, character);

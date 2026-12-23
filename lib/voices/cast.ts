@@ -54,7 +54,7 @@ export const CAST: Record<LookId, Voice> = {
   driver: voice("麒ヶ島宗麟", 53, -0.03, 0.94),
   "host-wear": voice("波音リツ", 9),
   "host-cake": voice("冥鳴ひまり", 14),
-  "host-iceCream": voice("満別花丸", 70),
+  "host-iceCream": voice("満別花丸", 69),
   "host-steak": voice("黒沢冴白", 100),
   "host-tennis": voice("玄野武宏", 11, 0.02, 1.05),
   "host-coffee": voice("雀松朱司", 52, -0.04, 0.92),
