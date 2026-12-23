@@ -35,6 +35,15 @@ export default function PrivacyPolicyPage() {
             times, and your learning preferences.
           </li>
           <li>
+            <strong>Reminders:</strong> If you turn on the daily reminder, we keep your device&apos;s notification
+            address, the hour you chose and your time zone. Your browser&apos;s notification service (for example Google,
+            Apple or Mozilla) delivers the message. Turn it off and we delete them.
+          </li>
+          <li>
+            <strong>On your device:</strong> Copies of pages you opened are kept there so the app can open offline.
+            Logging out removes them.
+          </li>
+          <li>
             <strong>Google Log In:</strong> If you log in with Google, we receive your email, name and picture from Google.
           </li>
         </ul>

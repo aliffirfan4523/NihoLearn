@@ -10,6 +10,7 @@ import { DAILY_AMOUNTS, type DailyAmount } from "@/lib/settings";
 import { playJapaneseAudio } from "@/lib/audio";
 import { useStore } from "@/lib/store";
 import { WHERE_VOICE_GOES } from "@/lib/speech/notice";
+import { unsubscribeThisDevice } from "@/lib/reminders/client";
 import { NARRATORS, type NarratorId, type VoiceChoice } from "@/lib/voices/cast";
 
 /** Saved with the account, so it is the same on every device. */
@@ -136,6 +137,8 @@ export function LogOut() {
   const [state, setState] = useState<"idle" | "working" | "failed">("idle");
   async function logOut() {
     setState("working");
+    // Never keeps anyone from logging out.
+    await unsubscribeThisDevice().catch(() => {});
     const response = await fetch("/api/auth/logout", { method: "POST" }).catch(() => null);
     if (!response?.ok) return setState("failed");
     // A full load, so nothing of this account stays in memory.
