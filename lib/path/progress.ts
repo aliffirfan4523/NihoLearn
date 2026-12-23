@@ -1,6 +1,7 @@
 // Where a learner is on the path. Pure functions.
 import type { Marked } from "@/lib/learn/status";
 import { getPoint } from "./points";
+import type { StudyWay } from "@/lib/settings";
 import { LAST_LETTER_STAGE, STAGES, type Stage } from "./stages";
 
 export const CHECK_QUESTIONS = 10;
@@ -40,6 +41,20 @@ export interface PathInput {
   /** Words studied at least once. */
   studied: ReadonlySet<string>;
   marks: ReadonlyMap<string, Marked>;
+  /** Medium and hardcore learn both kana scripts side by side. */
+  way?: StudyWay | null;
+}
+
+/** Hiragana and katakana together: from the start, rather than one after the other. */
+const sideBySide = (way: StudyWay | null | undefined) => way === "medium" || way === "hardcore";
+
+/**
+ * Where a letter comes in the order of learning, as a stage number. Side by
+ * side, a katakana letter comes with the hiragana of the same row.
+ */
+function turn(letter: { type: string; row: string }, together: boolean): number {
+  const script = together ? "hiragana" : letter.type;
+  return STAGES.find((s) => s.letters?.script === script && s.letters.rows.includes(letter.row))?.number ?? 0;
 }
 
 /** Splits a list into even groups of ten or fewer. */
@@ -101,8 +116,8 @@ function lessonsOf(stage: Stage, input: PathInput): PathLesson[] {
  */
 export function buildPath(input: PathInput): StageProgress[] {
   const passed = Math.max(input.knowsKana ? LAST_LETTER_STAGE : 0, ...STAGES.filter((s) => input.marks.get(stageMark(s.number)) === "mastered").map((s) => s.number));
-  const furthest = Math.max(0, ...STAGES.filter(({ letters }) =>
-    input.letters.some((l) => l.type === letters?.script && letters.rows.includes(l.row) && input.written.has(l.id))).map((s) => s.number));
+  const together = sideBySide(input.way);
+  const furthest = Math.max(0, ...input.letters.filter((l) => input.written.has(l.id)).map((l) => turn(l, together)));
   const withLessons = STAGES.map((stage) => {
     const lessons = lessonsOf(stage, input);
     const letterLessons = lessons.filter((l) => l.id === "combined" || l.id.startsWith("row_"));
@@ -120,20 +135,60 @@ export function buildPath(input: PathInput): StageProgress[] {
 /** The stage being studied, or undefined once all are done. */
 export const currentStage = (path: StageProgress[]): StageProgress | undefined => path.find((s) => s.state === "current");
 
-export type NewItem = { kind: "kana" | "word"; itemId: string };
+export type NewItem = { kind: "kana" | "word" | "kanji"; itemId: string };
 
-/** What the daily lesson teaches next: the current stage's letters and words, then those of the stages after it. */
-export function newItems(path: StageProgress[], input: Pick<PathInput, "letters" | "wordIds">, started: ReadonlySet<string>): NewItem[] {
-  return path
-    .filter((s) => s.state !== "done")
-    .flatMap(({ stage }): NewItem[] => [
-      ...(stage.letters?.rows ?? []).flatMap((row) =>
-        input.letters.filter((l) => l.type === stage.letters!.script && l.row === row).map((l): NewItem => ({ kind: "kana", itemId: l.id }))),
-      ...stage.words.flatMap((word): NewItem[] => {
-        const itemId = input.wordIds.get(word);
-        return itemId ? [{ kind: "word", itemId }] : [];
-      }),
-    ])
+/** One kanji after this many letters and words. */
+const KANJI_EVERY = 4;
+
+/**
+ * What the daily lesson teaches next: the current stage's letters and words,
+ * then those of the stages after it, with kanji woven in where the learner's way
+ * puts them. Pass no kanji and there are none.
+ */
+export function newItems(
+  path: StageProgress[],
+  input: Pick<PathInput, "letters" | "wordIds" | "way">,
+  started: ReadonlySet<string>,
+  kanji: readonly string[] = [],
+): NewItem[] {
+  const lettersOf = (script: string, row: string) =>
+    input.letters.filter((l) => l.type === script && l.row === row).map((l): NewItem => ({ kind: "kana", itemId: l.id }));
+  const wordsOf = (stage: Stage) =>
+    stage.words.flatMap((word): NewItem[] => {
+      const itemId = input.wordIds.get(word);
+      return itemId ? [{ kind: "word", itemId }] : [];
+    });
+
+  const together = sideBySide(input.way);
+  const doneRows = new Set(path.filter((s) => s.state === "done").flatMap(({ stage }) =>
+    stage.letters?.rows.map((row) => `${stage.letters!.script}_${row}`) ?? []));
+  const toLearn = (script: string, row: string) => (doneRows.has(`${script}_${row}`) ? [] : lettersOf(script, row));
+  const main = path
+    .flatMap(({ stage, state }): NewItem[] => {
+      const { script, rows } = stage.letters ?? { script: "hiragana", rows: [] as string[] };
+      // Side by side, katakana letters are taught with their hiragana row, and
+      // their own stage keeps only its words.
+      let letters: NewItem[] = [];
+      if (together && script === "hiragana") {
+        letters = rows.flatMap((row) => {
+          const hira = toLearn("hiragana", row);
+          const kata = toLearn("katakana", row);
+          return Array.from({ length: Math.max(hira.length, kata.length) }, (_, i) => [hira[i], kata[i]].filter(Boolean)).flat();
+        });
+      } else if (!together) {
+        letters = rows.flatMap((row) => toLearn(script, row));
+      }
+      return [...letters, ...(state === "done" ? [] : wordsOf(stage))];
+    })
     .filter((item) => !started.has(item.itemId));
-}
 
+  const waiting = kanji.filter((itemId) => !started.has(itemId)).map((itemId): NewItem => ({ kind: "kanji", itemId }));
+  // Hardcore meets kanji from the first day, the others once the kana are started.
+  const from = input.way === "hardcore" ? 0 : main.findLastIndex((item) => item.kind === "kana") + 1;
+  const woven = main.slice(0, from);
+  main.slice(from).forEach((item, i) => {
+    woven.push(item);
+    if (i % KANJI_EVERY === KANJI_EVERY - 1) woven.push(...waiting.splice(0, 1));
+  });
+  return [...woven, ...waiting];
+}

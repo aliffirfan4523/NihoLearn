@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { placeName, useStreetSpot } from "@/lib/street/back";
+import { MeetKanji, TraceKanji, WriteKanji } from "@/components/lesson/KanjiSteps";
 import { LessonDone, type Outcome } from "@/components/lesson/LessonDone";
 import { MeetLetter, TraceLetter, WriteLetter } from "@/components/lesson/LetterSteps";
 import { LearnWord, RecallWord } from "@/components/lesson/WordSteps";
@@ -135,6 +136,11 @@ function CurrentStep({ step, again, today, onAnswer, onTrace, onNext }: {
       ? <LearnWord word={item} onNext={onNext} />
       : <RecallWord word={item} today={today} onResult={(knew) => { onAnswer(knew); onNext(); }} />;
   }
+  if (item.kind === "kanji") {
+    if (type === "meet") return <MeetKanji kanji={item} onNext={onNext} />;
+    if (type === "trace") return <TraceKanji kanji={item} again={again} onNext={onNext} />;
+    return <WriteKanji kanji={item} today={today} onResult={onAnswer} onNext={onNext} />;
+  }
   if (type === "meet") return <MeetLetter letter={item} onNext={onNext} />;
   if (type === "trace") return <TraceLetter letter={item} again={again} onResult={onTrace} onNext={onNext} />;
   return <WriteLetter letter={item} today={today} isCheck={type === "check"} onResult={onAnswer} onNext={onNext} />;
@@ -146,7 +152,7 @@ function label(steps: Step[], index: number, plan: LessonPlan): string {
   const place = (list: { itemId: string }[]) => `${list.findIndex((x) => x.itemId === item.itemId) + 1} of ${list.length}`;
   if (plan.reviews.some((r) => r.itemId === item.itemId)) return `Review ${place(plan.reviews)}`;
   if (type === "check") return `Letter ${place(plan.fresh)}`;
-  const noun = item.kind === "word" ? "word" : "letter";
+  const noun = item.kind === "word" ? "word" : item.kind === "kanji" ? "kanji" : "letter";
   return type === "write" || type === "card" ? `From memory ${place(plan.fresh)}` : `New ${noun} ${place(plan.fresh)}`;
 }
 
