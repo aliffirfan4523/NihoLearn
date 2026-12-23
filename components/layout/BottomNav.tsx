@@ -1,10 +1,15 @@
+"use client";
+
 import { NavIcon } from "@/components/layout/NavIcon";
 import { AheadLink } from "@/components/ui/AheadLink";
 import { mainNav, type NavName } from "@/lib/routes";
+import { useStreetSpot } from "@/lib/street/back";
 import { cn } from "@/lib/utils";
 
 /** The five-item bar on phones. The rest is reached through the profile, from the picture on Today. */
 export function BottomNav({ active }: { active?: NavName }) {
+  // The menu leads back to the very place the learner left.
+  const spot = useStreetSpot();
   return (
     <nav
       aria-label="Main"
@@ -13,7 +18,7 @@ export function BottomNav({ active }: { active?: NavName }) {
       {mainNav.map((item) => (
         <AheadLink
           key={item.href}
-          href={item.href}
+          href={item.label === "Street" && active !== "Street" && spot ? spot.address : item.href}
           aria-current={item.label === active ? "page" : undefined}
           className={cn(
             "flex min-h-[66px] flex-1 flex-col items-center justify-center gap-0.5 text-[13px] leading-tight focus-visible:-outline-offset-3",

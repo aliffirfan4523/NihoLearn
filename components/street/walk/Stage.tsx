@@ -10,6 +10,7 @@ import type { Spot } from "@/components/street/walk/spots";
 import { Tail } from "@/components/street/walk/Tail";
 import { PixelLayers } from "@/components/street/PixelLayers";
 import { tamaStep, WALKER_HEIGHT, WALKER_WIDTH, type TamaStep } from "@/lib/street/room-art";
+import { keepSpot, readSpot } from "@/lib/street/back";
 import type { Picture } from "@/lib/street/scenery";
 import type { AreaId } from "@/lib/street/shops";
 import { cameraX, moveCat, placeCat, within, type Cat, type Ground } from "@/lib/street/walk";
@@ -35,7 +36,11 @@ interface Walking { cat: Cat; camera: number; keys: Set<Pad>; jump: boolean; dro
 
 const KEYS: Record<string, Pad> = { ArrowLeft: "left", KeyA: "left", ArrowRight: "right", KeyD: "right", ArrowUp: "jump", KeyW: "jump", Space: "jump", ArrowDown: "drop", KeyS: "drop" };
 
-export function Stage({ ground, view, tallView, depth, startX, spots, act, arrived, label, title, sky, distance, world, play, did, houses, inside, goal, carry, worn, area, purse, more, talk, busy, overlay, pastStart = 0, children }: {
+export function Stage({ address, resume, ground, view, tallView, depth, startX, spots, act, arrived, label, title, sky, distance, world, play, did, houses, inside, goal, carry, worn, area, purse, more, talk, busy, overlay, pastStart = 0, children }: {
+  /** Where this place is, for finding the way back to it. */
+  address: string;
+  /** The page has only just opened, so Tama may still belong where she was left. */
+  resume: boolean;
   ground: Ground;
   /** Height of the picture, in scene units. */
   view: number;
@@ -117,7 +122,9 @@ export function Stage({ ground, view, tallView, depth, startX, spots, act, arriv
   useEffect(() => {
     const box = stage.current!;
     // Furniture has moved: Tama stays where she is.
-    const now: Walking = { cat: walking.current?.cat ?? first, camera: NaN, keys: new Set(), jump: false, drop: false, target: null, travelled: 0 };
+    const left = !walking.current && resume ? readSpot() : null;
+    const from = left?.address === address ? placeCat(ground, left.x) : first;
+    const now: Walking = { cat: walking.current?.cat ?? from, camera: NaN, keys: new Set(), jump: false, drop: false, target: null, travelled: 0 };
     walking.current = now;
     // A room shows some earth beyond its ends, so the door and whoever is home are clear of the thumbs.
     const past = (unit: number) => (play && !distanceLayer.current ? Math.max(36, THUMBS / unit - 8) : 0);
@@ -274,12 +281,14 @@ export function Stage({ ground, view, tallView, depth, startX, spots, act, arriv
     window.addEventListener("keyup", keyUp);
     window.addEventListener("blur", letGo);
     return () => {
+      keepSpot({ address, x: now.cat.x, play });
       cancelAnimationFrame(frame);
       size.disconnect();
       window.removeEventListener("keydown", keyDown);
       window.removeEventListener("keyup", keyUp);
       window.removeEventListener("blur", letGo);
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- where she was left is looked up once, as the page opens
   }, [first, ground, depth, play, pastStart]);
 
   // Something was put down, taken away or picked up: look again at what is near, and let Tama fall if she stood on it.
