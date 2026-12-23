@@ -64,9 +64,7 @@ for (const [how, size] of Object.entries({ "as usual": null, "on a small phone":
     await page.goto("/street");
     const note = page.locator("[data-note]");
     await expect(note).toBeInViewport();
-    const map = page.locator("[data-map]");
-    const box = (await map.boundingBox())!;
-    await map.click({ position: { x: (box.width * 77) / 640, y: box.height / 2 } });
+    await pressMap(page, 77);
     await expect(note).toContainText("えを ください。", { timeout: 15_000 });
     await expect(page.getByTestId("tama")).toHaveAttribute("data-now", "stand", { timeout: 15_000 });
     await page.keyboard.press("t");
