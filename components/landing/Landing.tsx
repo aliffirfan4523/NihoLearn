@@ -51,6 +51,9 @@ export function Landing() {
                 Every letter you can write from memory colours in part of a shop. Trace this one: NihoLearn checks each
                 stroke and tells you what to fix.
               </p>
+              <Button href="/whats-new" variant="second" className="min-h-12 px-4">
+                What&apos;s new in NihoLearn
+              </Button>
             </div>
             <div className="px bg-sheet p-4 md:p-5"><TryTracing /></div>
           </div>
@@ -109,7 +112,8 @@ export function Landing() {
           <a href="https://creativecommons.org/licenses/by-sa/3.0/" className="underline">
             CC BY-SA 3.0
           </a>
-          . <Link href="/privacy" className="underline">Privacy</Link> and{" "}
+          . <Link href="/whats-new" className="underline">What&apos;s new</Link>,{" "}
+          <Link href="/privacy" className="underline">privacy</Link> and{" "}
           <Link href="/terms" className="underline">terms</Link>.
         </p>
       </footer>
