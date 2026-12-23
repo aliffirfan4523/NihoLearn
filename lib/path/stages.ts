@@ -112,6 +112,7 @@ export const STAGES: Stage[] = [
     words: words("私/わたし あなた/あなた 名前/なまえ 学生/がくせい 先生/せんせい 人/ひと 友達/ともだち 大学/だいがく 会社/かいしゃ 仕事/しごと 英語/えいご 外国人/がいこくじん 留学生/りゅうがくせい はい/はい いいえ/いいえ 誰/だれ どなた/どなた 子供/こども 大人/おとな"),
     patterns: ["n5_g001", "n5_g009", "n5_g002", "talk_janai", "talk_yo", "talk_ne"],
     talk: "sh-1",
+    story: "story_next_door",
   },
   {
     number: 10,
@@ -131,6 +132,7 @@ export const STAGES: Stage[] = [
     words: words("いくら/いくら 百/ひゃく 千/せん 万/まん 店/みせ 買う/かう 買い物/かいもの 高い/たかい 安い/やすい 大きい/おおきい 小さい/ちいさい 服/ふく かばん/かばん これ/これ それ/それ あれ/あれ どれ/どれ 新しい/あたらしい"),
     patterns: ["start_kore", "start_ikura"],
     talk: "path_shop",
+    story: "story_flowers",
     game: "shop-till",
   },
   {
@@ -141,6 +143,7 @@ export const STAGES: Stage[] = [
     words: words("今/いま 今日/きょう 明日/あした 昨日/きのう 時間/じかん 午前/ごぜん 午後/ごご 半/はん 月曜日/げつようび 火曜日/かようび 水曜日/すいようび 木曜日/もくようび 金曜日/きんようび 土曜日/どようび 日曜日/にちようび いつ/いつ 朝/あさ 昼/ひる 夜/よる 毎日/まいにち 来週/らいしゅう"),
     patterns: ["start_ji", "n5_g005"],
     talk: "path_when",
+    story: "story_rubbish_day",
   },
   {
     number: 13,
@@ -180,6 +183,7 @@ export const STAGES: Stage[] = [
     words: words("会う/あう 一緒/いっしょ 遊ぶ/あそぶ 暇/ひま 忙しい/いそがしい 次/つぎ 今晩/こんばん 公園/こうえん パーティー/パーティー 電話/でんわ 待つ/まつ 欲しい/ほしい 大丈夫/だいじょうぶ ちょっと/ちょっと 天気/てんき 晴れ/はれ"),
     patterns: ["n5_g011", "n5_g013", "talk_nai_q", "talk_tara_dou", "talk_youkana", "talk_chotto"],
     talk: "sh-5",
+    story: "story_public_bath",
   },
   {
     number: 17,
@@ -189,6 +193,7 @@ export const STAGES: Stage[] = [
     words: words("持つ/もつ 着る/きる 住む/すむ 知る/しる 立つ/たつ 座る/すわる 忘れる/わすれる 消える/きえる 消す/けす つける/つける 開ける/あける 閉める/しめる 写真/しゃしん 撮る/とる 置く/おく 電気/でんき 窓/まど"),
     patterns: ["n5_g010", "talk_teru", "talk_chau", "talk_toku"],
     talk: "path_now",
+    story: "story_no_key",
     game: "quick-reply",
   },
   {
@@ -199,6 +204,7 @@ export const STAGES: Stage[] = [
     words: words("宿題/しゅくだい 薬/くすり 病気/びょうき 風邪/かぜ お腹/おなか 痛い/いたい 早い/はやい 危ない/あぶない 吸う/すう たばこ/たばこ 疲れる/つかれる 医者/いしゃ 番号/ばんごう 押す/おす"),
     patterns: ["talk_nakya", "talk_chadame", "talk_hougaii", "talk_sugiru"],
     talk: "path_must",
+    story: "story_medicine",
     game: "quick-reply",
   },
   {
@@ -209,6 +215,7 @@ export const STAGES: Stage[] = [
     words: words("貸す/かす 借りる/かりる 見せる/みせる 教える/おしえる 頼む/たのむ 手/て 荷物/にもつ 渡す/わたす 取る/とる 鉛筆/えんぴつ 辞書/じしょ 返す/かえす 切る/きる 作る/つくる 使う/つかう 呼ぶ/よぶ ゆっくりと/ゆっくりと"),
     patterns: ["talk_kureru", "talk_morau", "talk_te_ii"],
     talk: "path_favour",
+    story: "story_heavy_parcel",
     game: "quick-reply",
   },
   {
@@ -219,6 +226,7 @@ export const STAGES: Stage[] = [
     words: words("言う/いう 話/はなし 新聞/しんぶん 本当/ほんとう 兄/あに 姉/あね 弟/おとうと 妹/いもうと 家族/かぞく 結婚/けっこん 有名/ゆうめい みんな/みんな 雑誌/ざっし 手紙/てがみ 答える/こたえる"),
     patterns: ["talk_tte_said", "talk_tte_topic", "talk_kke", "talk_no"],
     talk: "path_news",
+    story: "story_mochi_rumour",
     game: "quick-reply",
   },
   {
@@ -229,6 +237,7 @@ export const STAGES: Stage[] = [
     words: words("多分/たぶん 分かる/わかる 違う/ちがう 同じ/おなじ 若い/わかい 古い/ふるい 暑い/あつい 寒い/さむい 雪/ゆき 空/そら 静か/しずか にぎやか/にぎやか 元気/げんき 色々/いろいろ 大変/たいへん 意味/いみ 質問/しつもん"),
     patterns: ["talk_kamo", "talk_mitai", "talk_ppoi", "talk_omou", "talk_kana"],
     talk: "path_unsure",
+    story: "story_balcony_bird",
     game: "quick-reply",
   },
   {
@@ -239,6 +248,7 @@ export const STAGES: Stage[] = [
     words: words("なぜ/なぜ どうして/どうして もう/もう まだ/まだ とても/とても うるさい/うるさい 嫌/いや 強い/つよい 弱い/よわい 重い/おもい 軽い/かるい 汚い/きたない 暗い/くらい 辛い/からい 甘い/あまい まずい/まずい 悪い/わるい いい/いい"),
     patterns: ["talk_sounanda", "talk_jan", "talk_mon", "talk_nda"],
     talk: "path_react",
+    story: "story_spicy_curry",
     game: "quick-reply",
   },
   {
@@ -249,6 +259,7 @@ export const STAGES: Stage[] = [
     words: words("始まる/はじまる 終る/おわる 泳ぐ/およぐ 登る/のぼる 走る/はしる 歩く/あるく 飛行機/ひこうき 外国/がいこく 飛ぶ/とぶ 初めて/はじめて いつも/いつも 時々/ときどき 練習/れんしゅう 覚える/おぼえる 習う/ならう 自転車/じてんしゃ 自動車/じどうしゃ 橋/はし"),
     patterns: ["talk_koto_aru", "talk_temiru", "talk_tara"],
     talk: "path_tried",
+    story: "story_first_book",
     game: "quick-reply",
   },
   {
@@ -259,6 +270,7 @@ export const STAGES: Stage[] = [
     words: words("でも/でも それから/それから そして/そして しかし/しかし 去年/きょねん 今年/ことし 来年/らいねん 春/はる 夏/なつ 財布/さいふ 無くす/なくす 困る/こまる 警官/けいかん 交番/こうばん 死ぬ/しぬ 生まれる/うまれる 町/まち 鳥/とり"),
     patterns: ["n5_g014", "talk_kara", "talk_shi", "talk_toka", "talk_bakka", "talk_ndakedo", "talk_flip"],
     talk: "path_story",
+    story: "story_wrong_train",
     game: "quick-reply",
   },
 ];

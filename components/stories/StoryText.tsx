@@ -15,6 +15,27 @@ export function Word({ word, known }: { word: StoryWord; known: ReadonlySet<stri
   );
 }
 
+interface Piece { before: string; token: StoryToken; after: string }
+
+/** Keeps 、and 。 with the word before them and 「 with the word after, so no line starts or ends on the wrong one. */
+function pieces(tokens: StoryToken[]): Piece[] {
+  const list: Piece[] = [];
+  let before = "";
+  for (const token of tokens) {
+    if (isWord(token)) {
+      list.push({ before, token, after: "" });
+      before = "";
+      continue;
+    }
+    for (const mark of token) {
+      if (mark === "「") before += mark;
+      else if (mark === " " || list.length === 0) list.push({ before: "", token: mark, after: "" });
+      else list[list.length - 1].after += mark;
+    }
+  }
+  return list;
+}
+
 export function StoryText({
   tokens,
   knownKanji,
@@ -30,34 +51,37 @@ export function StoryText({
   selected: StoryWord | null;
   onSelect: (word: StoryWord, button: HTMLButtonElement) => void;
 }) {
-  return tokens.map((token, i) => {
-    if (!isWord(token)) return <Fragment key={i}>{token}</Fragment>;
+  return pieces(tokens).map(({ before, token, after }, i) => {
+    if (!isWord(token)) return <Fragment key={i}>{token}{after}</Fragment>;
     const text = textOf(token);
     const isNew = token.kind === "word" && !met.has(usageKey(token));
     const isSelected = selected === token;
     // A learned word needs no help, even if its kanji are new elsewhere.
     const known = learned.has(usageKey(token)) ? new Set(text) : knownKanji;
     return (
-      <button
-        key={i}
-        type="button"
-        data-story-word
-        aria-pressed={isSelected}
-        onClick={(e) => onSelect(token, e.currentTarget)}
-        className={`cursor-pointer border-b-[3px] px-0.5 ${
-          isSelected
-            ? "border-main bg-start text-on-start"
-            : isNew
-              ? "border-start hover:bg-tint"
-              : "border-transparent hover:bg-tint"
-        }`}
-      >
-        {/* Small kana would split the word into pieces for a screen reader. */}
-        <span aria-hidden>
-          <Word word={token} known={known} />
-        </span>
-        <span className="sr-only">{isNew ? `${text}, new word` : text}</span>
-      </button>
+      <span key={i} className="whitespace-nowrap">
+        {before}
+        <button
+          type="button"
+          data-story-word
+          aria-pressed={isSelected}
+          onClick={(e) => onSelect(token, e.currentTarget)}
+          className={`cursor-pointer border-b-[3px] px-0.5 ${
+            isSelected
+              ? "border-main bg-start text-on-start"
+              : isNew
+                ? "border-start hover:bg-tint"
+                : "border-transparent hover:bg-tint"
+          }`}
+        >
+          {/* Small kana would split the word into pieces for a screen reader. */}
+          <span aria-hidden>
+            <Word word={token} known={known} />
+          </span>
+          <span className="sr-only">{isNew ? `${text}, new word` : text}</span>
+        </button>
+        {after}
+      </span>
     );
   });
 }
