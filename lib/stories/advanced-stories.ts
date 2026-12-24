@@ -99,7 +99,7 @@ export const advancedStories: Story[] = [
         "Unless we can use our computers, we can’t get any work done.",
         ["What is ないことには?", "“Unless.” The first thing has to happen, or the second is impossible. The sentence always ends in a “not”."]
       ),
-      line([g.fukkyuu, g.no, g.mitooshihatatteinai, g.toQuote, "、", g.kanrigaisha, g.karaFrom, g.renraku, g.ga, g.atta, "。"], "The building’s managers let us know that they could not say when it would be back."),
+      line([g.fukkyuu, g.no, g.mitooshi, g.wa, g.tatteinai, g.toQuote, "、", g.kanrigaisha, g.karaFrom, g.renraku, g.ga, g.atta, "。"], "The building’s managers let us know that they could not say when it would be back."),
       line([g.yamuwoezu, "、", g.watashitachi, g.wa, g.madogiwa, g.niPlace, g.atsumatte, "、", g.hinohikari, g.no, g.under, g.de, g.hanashihajimeta, "。"], "Having no choice, we gathered by the window and began to talk in the daylight."),
       line([g.shiryou, g.mo, g.gurafu, g.mo, g.nai, g.kaigi, g.wa, "、", g.igainimo, "、", g.itsumo, g.yori, g.zutto, g.kappatsudatta, "。"], "Surprisingly, the meeting without handouts or graphs was much livelier than usual."),
       line([g.fudan, g.wa, g.damatteiru, g.shinjin, g.ga, "、", g.omoikitte, g.jibun, g.no, g.an, g.wo, g.kuchinishita, "。"], "A new colleague, who usually says nothing, took the plunge and voiced an idea."),
@@ -244,17 +244,17 @@ export const advancedStories: Story[] = [
         ["Written to customers", "Notices like this have set phrases. 平素は…ありがとうございます opens thousands of them, and nobody says it aloud to a friend."]
       ),
       line(
-        [g.sate, "、", g.totsuzendehagozaimasuga, "、", g.touten, g.wa, g.sangatsumatsujitsu, g.womochimashite, "、", g.heitensaseteitadaku, g.hakobitonarimashita, "。"],
+        [g.sate, "、", g.totsuzen, g.dehagozaimasuga, "、", g.touten, g.wa, g.sangatsumatsujitsu, g.womochimashite, "、", g.heiten, g.saseteitadaku, g.hakobitonarimashita, "。"],
         "We are sorry to tell you so suddenly that, as of the last day of March, we will be closing.",
         ["What is をもちまして?", "The formal をもって, made more polite. It marks the point at which something ends."]
       ),
       line(
-        [g.shouwa, g.no, g.sougyouirai, "、", g.furuhon, g.hitosujini, g.itonandemairimashita, g.gaObject, "、", g.tenshu, g.no, g.kourei, g.nitomonai, "、", g.yamunaku, g.ketsudanshita, g.shidaidegozaimasu, "。"],
+        [g.shouwa, g.no, g.sougyouirai, "、", g.furuhon, g.hitosujini, g.itonande, g.mairimashita, g.gaObject, "、", g.tenshu, g.no, g.kourei, g.nitomonai, "、", g.yamunaku, g.ketsudanshita, g.shidaidegozaimasu, "。"],
         "Since we opened in the Showa era we have dealt in nothing but second-hand books, but owing to the owner’s advanced age, we have had to come to this decision.",
         ["What is 次第でございます?", "The very formal end of an explanation: “this is how it came about”."]
       ),
       line(
-        [g.yonjuunen, g.monoAll, g.nagakiniwatari, g.tsuzuketekoraremashita, g.nomo, "、", g.hitoeni, g.minasama, g.no, g.goaiko, g.notamamono, g.toQuote, "、", g.kokoroyori, g.kanshamoushiagemasu, "。"],
+        [g.yonjuunen, g.monoAll, g.nagakiniwatari, g.tsuzukete, g.koraremashita, g.nomo, "、", g.hitoeni, g.minasama, g.no, g.goaiko, g.notamamono, g.toQuote, "、", g.kokoroyori, g.kanshamoushiagemasu, "。"],
         "That we could go on for as long as forty years is due entirely to your kind support, and we thank you from the heart.",
         ["ひとえに … のたまもの", "たまもの is a gift. “This is purely the gift of your support” is a set way to give others the credit."]
       ),
@@ -438,7 +438,7 @@ export const advancedStories: Story[] = [
         ["What is はおろか?", "“Let alone.” The first thing is out of the question; not even the second happens."]
       ),
       line([g.sanjuppungo, "、", g.shachou, g.wa, "、", g.iitaikoto, g.wo, g.iitsukushita, g.noka, "、", g.futto, g.ikiwotsuita, "。"], "Thirty minutes later, perhaps having said all there was to say, the president let out a breath."),
-      line([g.sokodeThen, g.hajimete, "、", g.senpai, g.wa, g.fukabukato, g.atama, g.wo, g.sage, "、「", g.moushiwakegozaimasendeshita, "」", g.toQuote, g.dake, g.ittaSay, "。"], "Only then did my colleague bow deeply, and say just, “We are truly sorry.”"),
+      line([g.sokodeThen, g.hajimete, "、", g.senpai, g.wa, g.fukabukato, g.atama, g.wo, g.sage, "、「", g.moushiwake, g.gozaimasendeshita, "」", g.toQuote, g.dake, g.ittaSay, "。"], "Only then did my colleague bow deeply, and say just, “We are truly sorry.”"),
       line([g.kaerimichi, "、", g.watashiKanji, g.ga, g.kanshinshiteiruto, "、", g.senpai, g.wa, g.terekusasouni, g.uchiaketa, "。"], "On the way back, as I was admiring his skill, he confessed, looking embarrassed:"),
       line(["「", g.iya, "、", g.jitsuwa, "、", g.nani, g.wo, g.okorareteirunoka, "、", g.tochuukara, g.wakaranakunatte, g.sa, "。」"], "“Well, actually, partway through I lost track of what we were being told off for.”"),
       line(
