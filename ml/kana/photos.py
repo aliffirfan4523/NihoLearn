@@ -4,10 +4,12 @@
 
 1. Handwriting fonts (7,504 pictures, MIT) are downloaded for you:
    https://github.com/Orzelius/7500-unique-kana-images
-2. The ETL Character Database (scans of thousands of people writing kana) needs a
+2. Eleven open handwriting fonts from Google Fonts (OFL) are downloaded too. They
+   have the kana that the first set lacks, such as あ, え, お, ん and ン.
+3. The ETL Character Database (scans of thousands of people writing kana) needs a
    free registration, and allows non-commercial use only:
    http://etlcdb.db.aist.go.jp/obtaining-etl-character-database
-   Unzip ETL1, ETL4, ETL5, ETL6, ETL7, ETL8G and ETL9G into ml/kana/etl/. Any
+   Its site did not open in December 2026. If it comes back, unzip ETL1, ETL4, ETL5, ETL6, ETL7, ETL8G and ETL9G into ml/kana/etl/. Any
    of them is enough to start.
 
 One writer in ten, and one font in ten, is kept out of training for evaluate.py.
@@ -24,11 +26,19 @@ from pathlib import Path
 
 import cv2
 import numpy as np
+from PIL import Image, ImageDraw, ImageFont
 
 from data import MARGIN, SIZE
 
 HERE = Path(__file__).parent
 FONTS = "https://github.com/Orzelius/7500-unique-kana-images/archive/refs/heads/master.zip"
+GOOGLE = "https://raw.githubusercontent.com/google/fonts/main/ofl/"
+GOOGLE_FONTS = (
+    "kleeone/KleeOne-Regular yomogi/Yomogi-Regular zenkurenaido/ZenKurenaido-Regular "
+    "hachimarupop/HachiMaruPop-Regular yuseimagic/YuseiMagic-Regular yujisyuku/YujiSyuku-Regular "
+    "yujiboku/YujiBoku-Regular yujimai/YujiMai-Regular slacksideone/SlacksideOne-Regular "
+    "darumadropone/DarumadropOne-Regular newtegomin/NewTegomin-Regular"
+).split()
 # This set spells kana its own way: hu is ふ, and う and い are called wu and yi.
 FONT_KANA = dict(zip(
     "yi wu ka ki ku ke ko sa si su se so ta ti tu te to na ni nu ne no ha hi hu he ho ma mi mu me mo ya yu yo "
@@ -147,10 +157,27 @@ def font_pictures(archive):
         yield kana, fonts.index(rest.rsplit("_daku", 1)[0]), picture
 
 
+def google_pictures(folder, labels):
+    for number, name in enumerate(GOOGLE_FONTS, 1):
+        path = folder / f"{name.split('/')[1]}.ttf"
+        if not path.exists():
+            with urllib.request.urlopen(f"{GOOGLE}{name}.ttf") as answer:
+                path.write_bytes(answer.read())
+        font = ImageFont.truetype(str(path), 100)
+        blank = font.getmask("\uffff").getbbox()
+        for kana in labels:
+            if font.getmask(kana).getbbox() in (None, blank):
+                continue
+            picture = Image.new("L", (180, 180))
+            ImageDraw.Draw(picture).text((90, 90), kana, 255, font, anchor="mm")
+            yield kana, number, np.array(picture)
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--etl", type=Path, default=HERE / "etl", help="folder with the unzipped ETL files")
     parser.add_argument("--fonts", type=Path, default=HERE / "fonts.zip")
+    parser.add_argument("--google", type=Path, default=HERE / "google-fonts")
     args = parser.parse_args()
     labels = json.loads((HERE / "strokes.json").read_text(encoding="utf-8"))["labels"]
     place = {kana: i for i, kana in enumerate(labels)}
@@ -163,7 +190,7 @@ def main():
             if kana not in place or (ink := crop(grey)) is None:
                 continue
             versions = [(kana, ink)]
-            if name != "fonts" and rng.random() < 0.5:
+            if name.startswith("ETL") and rng.random() < 0.5:
                 if kana in VOICED:
                     versions.append((VOICED[kana], add_marks(ink, False, rng)))
                 if kana in HALF_VOICED:
@@ -183,12 +210,14 @@ def main():
             args.fonts.write_bytes(answer.read())
     with zipfile.ZipFile(io.BytesIO(args.fonts.read_bytes())) as archive:
         add("fonts", font_pictures(archive))
+    args.google.mkdir(exist_ok=True)
+    add("google", google_pictures(args.google, labels))
     files = [p for p in sorted(args.etl.rglob("*")) if p.is_file() and re.match(r"ETL\d", p.name.upper())
              and not re.search(r"INFO|\.(ZIP|TXT|HTM|HTML|PDF)$", p.name.upper())]
     for group in sorted({re.match(r"ETL\d", p.name.upper()).group() for p in files}):
         add(group, (item for p in files if p.name.upper().startswith(group) for item in etl_records(p)))
     if not files:
-        print(f"No ETL files in {args.etl}. Training will use the fonts only. See the top of this file.")
+        print(f"No ETL files in {args.etl}. Training will use the fonts only.")
 
     pictures, answers, kept_out = np.stack(pictures), np.array(answers, np.int64), np.array(kept_out)
     np.savez(HERE / "photos.npz", pictures=pictures, answers=answers, sources=np.array(sources, np.int64),

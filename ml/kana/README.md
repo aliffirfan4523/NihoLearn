@@ -17,18 +17,20 @@ python ml/kana/train.py
 
 Half of every batch is drawn from the app's strokes and half is real handwriting:
 
-- **Handwriting fonts**, 7,504 pictures (MIT). `photos.py` downloads them.
+- **Handwriting fonts**: 7,504 pictures (MIT) and eleven Google Fonts (OFL).
+  `photos.py` downloads them.
 - **[ETL Character Database](http://etlcdb.db.aist.go.jp/obtaining-etl-character-database)**,
-  scans of thousands of people. Register there, then unzip ETL1, ETL4, ETL5,
+  scans of thousands of people. The site did not open in December 2026. If it
+  comes back, register there, then unzip ETL1, ETL4, ETL5,
   ETL6, ETL7, ETL8G and ETL9G into `ml/kana/etl/` and run `photos.py` again.
   It is free for **non-commercial use only**, must not be passed on, and asks to
   be cited as "ETL Character Database". Ask AIST before NihoLearn ever earns money
   with a model trained on it. Git ignores the files, so they stay on your computer.
 
-With ETL, train a bigger model for longer:
+On a GPU, train a bigger model for longer (about 18 minutes on an RTX 4060):
 
 ```bash
-python ml/kana/train.py --width 32 --steps 20000 --batch 512
+python ml/kana/train.py --width 32 --steps 12000 --batch 512
 ```
 
 Optional: draw the training letters in Rust, on every CPU core, instead of in
