@@ -210,6 +210,17 @@ def main() -> None:
     print("no longer used:", *left or ["none"], sep="\n")
 
 
+def full(sound: np.ndarray) -> bool:
+    """Whether a voice has its low and high sounds. Some tries come out like a telephone, with nothing above 6,000 Hz or below 300.
+
+    A description that says an actor plays them (俳優が演じる, 息づかいまで聞こえる自然な声) comes out full more often."""
+    pieces = sound[: len(sound) // 2048 * 2048].reshape(-1, 2048) * np.hanning(2048)
+    power = (np.abs(np.fft.rfft(pieces)) ** 2).sum(axis=0)
+    hertz = np.fft.rfftfreq(2048, 1 / RATE)
+    share = lambda low, high: power[(hertz >= low) & (hertz < high)].sum() / power.sum()
+    return share(6000, 12000) > 0.0005 and share(0, 300) > 0.01
+
+
 def cast(people: dict, whom: set[str]) -> None:
     """Makes a voice from its description for everyone who has none yet."""
     new = [who for who in people if who in whom and not voice_file(who).exists()]
@@ -226,10 +237,10 @@ def cast(people: dict, whom: set[str]) -> None:
             sound = program.say(f"[{people[who]['mood']}]{words}", voice_caption=people[who]["voice"], seed=seed)
             pitch, _ = pyworld.harvest(sound[::3].astype(np.float64), RATE / 3, f0_floor=60, f0_ceil=600, frame_period=10)
             middle = float(np.median(pitch[pitch > 0]))
-            off = abs(np.log2(middle / (low * high) ** 0.5))
+            off = abs(np.log2(middle / (low * high) ** 0.5)) + (0 if full(sound) else 10)
             if best is None or off < best[0]:
                 best = (off, sound)
-            if low <= middle <= high:
+            if low <= middle <= high and full(sound):
                 break
         sample = HERE / "people" / f"{who}.wav"
         subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ar", str(RATE), "-ac", "1", "-i", "-", str(sample)], input=best[1].astype("<f4").tobytes(), check=True)
