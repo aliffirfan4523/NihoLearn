@@ -8,8 +8,8 @@ use in standard world ... i wanna make it more big game than standard one". So a
 real life in Japan, with several steps, things to choose, and Japanese to learn along the way.
 
 ## Files
-- `/home/user/topdown/rooms/api.ts`: the whole interface (Room, Spot, Thing, Game, STOPS). Read it first. Do not edit it.
-- `/home/user/topdown/main.ts`: the game. Read only what you need (search "Indoors", "drawRoom", "const game"). Do not edit it.
+- `/home/user/niholearn/lib/town25/rooms/api.ts`: the whole interface (Room, Spot, Thing, Game, STOPS). Read it first. Do not edit it.
+- `/home/user/niholearn/lib/town25/main.ts`: the game. Read only what you need (search "Indoors", "drawRoom", "const game"). Do not edit it.
 - Your own file `rooms/<yours>.ts`, which exports `rooms: Record<string, RoomMaker>`. Edit only that file
   (you may add more files named `rooms/<yours>-*.ts`). Other helpers are editing the other room files right now.
 - The app's repository is at `/home/user/niholearn` (read only; import from it with `@/...`). Useful:
@@ -18,7 +18,7 @@ real life in Japan, with several steps, things to choose, and Japanese to learn 
   `lib/street/rooms.ts` (`ROOM_THINGS`: three words per street house), `lib/street/room-art.ts` (their pictures),
   `lib/street/people-art.ts` (looks of people), `lib/street/talks/*.ts` (lines people already say, checked for level).
 
-## Build and check (run in /home/user/topdown)
+## Build and check (see AREAS-BRIEF.md)
     npx tsc -p tsconfig.json                      # your file must have no errors
     mkdir -p /tmp/<yours> && cp theme.mp3 /tmp/<yours>/ && OUT=/tmp/<yours> ROOMS=<yours> node build.mjs
     node rooms-test.mjs /tmp/<yours> [room ids]   # desktop, phone and sideways-phone screenshots, reach check

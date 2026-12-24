@@ -12,7 +12,7 @@ const result = await esbuild.build({
   entryPoints: [path.join(R, "lib/town25/main.ts")], bundle: true, write: false, format: "iife", minify: true, charset: "utf8", tsconfig: path.join(R, "tsconfig.json"),
   plugins: [{ name: "some", setup(b) {
     if (!process.env.ROOMS) return;
-    b.onResolve({ filter: /^\.\/(houses|places|shops|station|east1|east2|east3)$/ }, (a) => (process.env.ROOMS.split(",").includes(a.path.slice(2)) ? undefined : { path: a.path, namespace: "none" }));
+    b.onResolve({ filter: /^\.\/(houses|places|shops|station|east1|east2|east3|snow1|snow2|old1|old2|isle1|isle2)$/ }, (a) => (process.env.ROOMS.split(",").includes(a.path.slice(2)) ? undefined : { path: a.path, namespace: "none" }));
     b.onLoad({ filter: /.*/, namespace: "none" }, () => ({ contents: "export const rooms = {}; export const areas = [];", loader: "js" }));
   } }],
 });
@@ -177,7 +177,7 @@ button.px:active:not(:disabled){transform:translateY(3px);box-shadow:inset 0 -1p
 <audio id="theme" src="${process.env.THEME ?? "/music/theme.mp3"}" loop preload="none"></audio>
 <div id="menu" hidden role="dialog" aria-labelledby="menu-title"><div class="px sheet"><div class="noren" aria-hidden="true"></div><div class="head"><b class="title" id="menu-title"></b><button id="close-menu" class="px" type="button">Close</button></div><p id="menu-note" hidden></p><div id="menu-rows"></div></div></div>
 <div id="toast" class="px" role="status" hidden></div>
-<div id="map" hidden role="dialog" aria-label="Map"><canvas id="big" role="img" aria-label="Map of the town. Drag to move, tap to mark a route."></canvas><div id="bar"><b class="title">Map</b><span id="map-hint">Tap to mark a route</span><button id="zoom-out" class="px" type="button" aria-label="Zoom out">−</button><button id="zoom-in" class="px" type="button" aria-label="Zoom in">+</button><button id="unmark" class="px" type="button" hidden>Clear route</button><button id="close-map" class="px" type="button">Close</button></div><div id="places"></div></div>
+<div id="map" hidden role="dialog" aria-label="Map"><canvas id="big" role="img" aria-label="Map of the town. Drag to move, tap to mark a route."></canvas><div id="bar"><b class="title" id="region">Map</b><span id="map-hint">Tap to mark a route</span><button id="zoom-out" class="px" type="button" aria-label="Zoom out">−</button><button id="zoom-in" class="px" type="button" aria-label="Zoom in">+</button><button id="unmark" class="px" type="button" hidden>Clear route</button><button id="close-map" class="px" type="button">Close</button></div><div id="places"></div></div>
 <div id="banner" aria-hidden="true" hidden><b lang="ja"></b><span></span></div>
 <div id="hint" class="px" hidden></div>
 <div id="stick" class="px" role="img" aria-label="Joystick"><span id="knob"></span></div>

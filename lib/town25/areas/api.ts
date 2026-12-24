@@ -19,6 +19,22 @@ export interface HouseLook {
 }
 export interface DoorInfo { room: string; title: string; romaji: string; note: string }
 
+/** A new character, with a face and a recorded voice of their own. */
+export interface Folk {
+  /** Unique, lowercase: it names the folder of recordings. Prefix it with your module name. */
+  id: string;
+  name: string;
+  /** For the voice actor, in Japanese: age, sex, manner. Like the entries in scripts/voices/people.json. */
+  voice: string;
+  /** Draws them: 14 x 25, facing the viewer. Called once. */
+  draw(): HTMLCanvasElement;
+  x: number;
+  y: number;
+  walk?: [number, number];
+  /** Two to four lines. */
+  lines: Line[];
+}
+
 export interface World {
   /** A picture standing with its foot at (x, base), centred on x. `block` is the solid part [w, h] up from the foot.
    * `fade` turns it thin when Tama walks behind it. Add { flat: true } for no shadow. */
@@ -31,6 +47,7 @@ export interface World {
   door(x: number, y: number, ja: string, door: DoorInfo): void;
   tree(kind: TreeKind, x: number, y: number): void;
   person(look: LookId, name: string, x: number, y: number, lines: Line[], walk?: [number, number]): void;
+  folk(who: Folk): void;
   /** Glows in the evening and at night. */
   light(x: number, y: number, radius: number): void;
   /** A signpost that can be read. */
@@ -52,4 +69,6 @@ export interface Area {
   build(world: World): void;
   /** Rooms behind your doors. Prefix ids with your area, so they stay unique. */
   rooms: Record<string, RoomMaker>;
+  /** Filled in by the game. */
+  folkList?: Folk[];
 }

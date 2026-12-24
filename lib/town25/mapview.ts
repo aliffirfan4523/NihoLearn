@@ -1,11 +1,11 @@
 // The radar in the corner and the full map, in the manner of a big open-world game: a flat dark map drawn from
 // shapes, a route to the place you mark, and blips that stay on the edge of the radar when they are off it.
-import { ZONES } from "./zones";
+import { REGIONS, ZONES, regionAt } from "./zones";
 
 export interface MapData {
   wide: number;
   high: number;
-  ground: HTMLCanvasElement;
+  grounds: { x: number; img: HTMLCanvasElement }[];
   roads: [number, number, number, number][];
   buildings: { x: number; y: number; w: number; h: number }[];
   doors: { x: number; y: number; ja: string; room?: string }[];
@@ -23,7 +23,7 @@ export function createMap(data: MapData) {
   base.height = high / 2;
   const g = base.getContext("2d", { willReadFrequently: true })!;
   g.imageSmoothingEnabled = false;
-  g.drawImage(data.ground, 0, 0, base.width, base.height);
+  for (const gr of data.grounds) g.drawImage(gr.img, gr.x / 2, 0, gr.img.width / 2, gr.img.height / 2);
   const pixels = g.getImageData(0, 0, base.width, base.height);
   const p = pixels.data;
   for (let i = 0; i < p.length; i += 4) {
@@ -91,6 +91,8 @@ export function createMap(data: MapData) {
   /** Keeps the route under Tama's feet. True on arriving. */
   function follow(me: Point) {
     if (!mark) return false;
+    // Flown away: the mark was for the other region.
+    if (regionAt(mark.x) !== regionAt(me.x)) return setMark(null, me), false;
     if (Math.hypot(me.x - mark.x, me.y - mark.y) < 20) return setMark(null, me), true;
     if (Math.hypot(me.x - from.x, me.y - from.y) > 24) setMark(mark, me);
     return false;
@@ -125,6 +127,11 @@ export function createMap(data: MapData) {
       for (const z of ZONES) c.strokeRect(sx(z.box[0]), sy(z.box[1]), (z.box[2] - z.box[0]) * zoom, (z.box[3] - z.box[1]) * zoom);
       c.setLineDash([]);
     }
+    // Only the region Tama is in.
+    const region = REGIONS[regionAt(me.x)];
+    c.fillStyle = "#1B1230";
+    if (sx(region.x) > 0) c.fillRect(0, 0, sx(region.x), h);
+    if (sx(region.x + region.wide) < w) c.fillRect(sx(region.x + region.wide), 0, w - sx(region.x + region.wide), h);
     if (route.length) {
       c.strokeStyle = ROUTE; c.lineWidth = dot * 1.1; c.lineJoin = c.lineCap = "round";
       c.beginPath();

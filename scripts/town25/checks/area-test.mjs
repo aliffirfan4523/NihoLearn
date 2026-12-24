@@ -12,7 +12,8 @@ await page.waitForTimeout(500);
 const report = await page.evaluate(() => {
   const { me, letters, solid, doors, people, W, H, areas } = window.sample;
   const C = 3, cols = Math.ceil(W / C), seen = new Uint8Array(cols * Math.ceil(H / C));
-  const open = [[Math.round(me.x / C), Math.round(me.y / C)]];
+  // Every region is flown to, so each is walked from its arrival point too.
+  const open = [[me.x, me.y], [4100, 247], [5300, 247], [6500, 247]].map(([x, y]) => [Math.round(x / C), Math.round(y / C)]);
   while (open.length) {
     const [x, y] = open.pop();
     if (x < 0 || y < 0 || x >= cols || y * C >= H || seen[y * cols + x] || solid(x * C, y * C)) continue;
