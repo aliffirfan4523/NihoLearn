@@ -1,10 +1,11 @@
-// A small stand-in for Supabase Auth, for tests on this machine only.
+// A small stand-in for Supabase Auth (and GitHub issues), for tests on this machine only.
 // It keeps accounts in memory and signs tokens with a fixed secret.
 import { createHmac, randomUUID } from "node:crypto";
 import { createServer } from "node:http";
 
 const SECRET = "test-only";
 const users = new Map();
+const issues = [];
 
 const encode = (value) => Buffer.from(JSON.stringify(value)).toString("base64url");
 const sign = (body) => createHmac("sha256", SECRET).update(body).digest("base64url");
@@ -67,6 +68,15 @@ createServer(async (request, response) => {
   };
 
   if (pathname.endsWith("/health")) return send(200, {});
+
+  // A stand-in for GitHub's issues, for the suggestion box. Tests read /github/test-issues to see what arrived.
+  if (pathname === "/github/test-issues") return send(200, issues);
+  if (pathname.startsWith("/github/")) {
+    if (request.method !== "POST") return send(200, issues.slice(0, 5));
+    const issue = { ...body, html_url: `https://github.com/aliffirfan4523/NihoLearn/issues/${issues.length + 1}`, created_at: new Date().toISOString() };
+    issues.unshift(issue);
+    return send(201, issue);
+  }
   if (pathname.endsWith("/signup")) {
     if (users.has(body.email)) return send(422, { code: "user_already_exists", msg: "User already registered" });
     const user = {

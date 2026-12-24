@@ -13,6 +13,7 @@ export const releases: Release[] = [
   {
     date: "2026-12-24",
     changes: [
+      { title: "A suggestion box", text: "Tell us an idea or a mistake without an account. It is in Settings and at the foot of the front page, and what you send is public." },
       { title: "Cats sit on the roofs", text: "On some houses the cat seemed to float above the roof. Now it stands right on it." },
       { title: "Stories for N2 and N1", text: "12 new tap-to-read stories, from newspaper-style columns to a very polite shop notice. Not yet checked by a fluent speaker." },
       { title: "Lessons past N5", text: "The daily lesson now carries on with N4, N3, N2 and N1 words and kanji. The JLPT publishes no official lists, and a fluent speaker has not checked these yet." },

@@ -7,7 +7,7 @@ export const metadata = {
 
 export default function PrivacyPolicyPage() {
   return (
-    <TextPage title="Privacy Policy" intro="Building your Japanese island with trust and transparency. Last updated: 23/12/2026">
+    <TextPage title="Privacy Policy" intro="Building your Japanese island with trust and transparency. Last updated: 24/12/2026">
       <section>
         <h2>Our Commitment to Your Privacy</h2>
         <p>
@@ -88,6 +88,15 @@ export default function PrivacyPolicyPage() {
           kanji you know, your badges and Tama&apos;s house. They never see your email, answers, handwriting, study
           calendar or money. When you ask someone to be friends, they see your name and picture. You can turn the
           link off, get a new code or remove a friend at any time.
+        </p>
+      </section>
+
+      <section>
+        <h2>Suggestions</h2>
+        <p>
+          What you write in the suggestion box is posted publicly on GitHub, where anyone can read it. We don&apos;t add
+          your name, email or account to it. Your network address is held briefly in our server&apos;s memory to stop
+          spam, and is not saved. To have a suggestion removed, send another one asking for it.
         </p>
       </section>
 

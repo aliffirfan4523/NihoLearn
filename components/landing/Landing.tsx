@@ -112,7 +112,8 @@ export function Landing() {
           <a href="https://creativecommons.org/licenses/by-sa/3.0/" className="underline">
             CC BY-SA 3.0
           </a>
-          . <Link href="/whats-new" className="underline">What&apos;s new</Link>,{" "}
+          . <Link href="/suggest" className="underline">Suggest something</Link>,{" "}
+          <Link href="/whats-new" className="underline">What&apos;s new</Link>,{" "}
           <Link href="/privacy" className="underline">privacy</Link> and{" "}
           <Link href="/terms" className="underline">terms</Link>.
         </p>
