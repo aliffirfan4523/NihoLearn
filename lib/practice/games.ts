@@ -16,7 +16,7 @@ export interface GamePool {
 }
 
 /** One stage from the address, or everything up to the learner's current stage. */
-export async function getGamePool(user: { id: string; knowsKana: boolean }, stageNumber: Query): Promise<GamePool> {
+export async function getGamePool(user: { id: string; knowsKana: boolean; japaneseLevel: string }, stageNumber: Query): Promise<GamePool> {
   const stage = getStage(Number(stageNumber));
   const stages = stage ? [stage] : (await loadPath(user)).filter((s) => s.state !== "ahead").map((s) => s.stage);
   const [kana, words] = await Promise.all([Promise.all(stages.map(getStageKana)), Promise.all(stages.map(getStageWords))]);

@@ -20,7 +20,7 @@ export interface WalkHouse {
   lessonHref: string;
   /** Only once the house is open. */
   storyHref: string | null;
-  letters: { character: string; written: boolean; paths: string[] }[];
+  letters: { character: string; written: boolean; skipped: boolean; paths: string[] }[];
   /** Words in this room whose letters have all been written from memory. */
   known: string[];
 }
@@ -53,7 +53,7 @@ export function toHouses({ shops }: StreetProgress): WalkHouse[] {
       status: shopStatus(progress),
       lessonHref: lessonOf(progress),
       storyHref: open && shop.storyId ? `/stories/${shop.storyId}` : null,
-      letters: shop.letters.map((character) => ({ character, written: written.has(character), paths: progress.models?.[character] ?? kanaPaths[character] ?? [] })),
+      letters: shop.letters.map((character) => ({ character, written: written.has(character), skipped: progress.skipped.includes(character), paths: progress.models?.[character] ?? kanaPaths[character] ?? [] })),
       known: ROOM_THINGS[shop.id].filter(({ word }) => lettersIn(word).every((l) => written.has(l))).map(({ word }) => word),
     };
   });

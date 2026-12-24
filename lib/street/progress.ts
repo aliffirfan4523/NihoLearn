@@ -6,7 +6,7 @@ export type Ink = [x: number, y: number][][];
 /** One kana row, as `getWrittenRows` in lib/reviews reports it. */
 export interface WrittenRow {
   type: string;
-  letters: { character: string; written: boolean; strokes: Ink | null; /** Model strokes, for letters that are not kana. */ model?: string[] }[];
+  letters: { character: string; written: boolean; /** Counted as written because the skip test was passed. */ skipped?: boolean; strokes: Ink | null; /** Model strokes, for letters that are not kana. */ model?: string[] }[];
 }
 
 export interface SignLetter {
@@ -22,6 +22,8 @@ export interface ShopProgress {
   total: number;
   open: boolean;
   missing: string[];
+  /** Letters of this shop the skip test let the learner off writing. */
+  skipped: string[];
   sign: SignLetter[];
   /** Model strokes of the shop's own letters, where they are not kana. */
   models?: Record<string, string[]>;
@@ -38,6 +40,7 @@ export function buildStreet(rows: WrittenRow[], shops: Shop[] = HIRAGANA_SHOPS):
   const written = new Map(
     rows.flatMap((row) => row.letters.filter((l) => l.written).map((l) => [l.character, l.strokes] as const)),
   );
+  const skipped = new Set(rows.flatMap((row) => row.letters.filter((l) => l.skipped).map((l) => l.character)));
   const models = new Map(rows.flatMap((row) => row.letters.flatMap((l) => (l.model ? [[l.character, l.model] as const] : []))));
   const progress = shops.map((shop): ShopProgress => {
     const missing = shop.letters.filter((c) => !written.has(c));
@@ -48,6 +51,7 @@ export function buildStreet(rows: WrittenRow[], shops: Shop[] = HIRAGANA_SHOPS):
       total: shop.letters.length,
       open,
       missing,
+      skipped: shop.letters.filter((c) => skipped.has(c)),
       sign: [...shop.sign].map((character) => ({
         character,
         ink: open ? (written.get(character) ?? null) : null,
