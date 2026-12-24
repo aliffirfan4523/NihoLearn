@@ -48,6 +48,15 @@ export default function SourcesPage() {
         </p>
       </section>
       <section>
+        <h2>Videos</h2>
+        <p>
+          The videos on the Watch page belong to their makers and play in YouTube&apos;s own player. Each one names its maker, whose
+          Japanese and English subtitles appear under it. The word meanings come from JMdict and KANJIDIC (above), and the words are
+          split with kuromoji.js (below). A maker who wants a video taken off can{" "}
+          <Out href="https://github.com/aliffirfan4523/NihoLearn/issues">open an issue on GitHub</Out>.
+        </p>
+      </section>
+      <section>
         <h2>Speaking</h2>
         <p>
           To check a reply you say, its kanji are read with <Out href="https://github.com/sglkc/kuromoji.js">kuromoji.js</Out> (Apache License 2.0) and the IPADIC dictionary,
