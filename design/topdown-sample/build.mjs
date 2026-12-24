@@ -1,0 +1,169 @@
+import * as esbuild from "esbuild";
+import fs from "node:fs";
+
+const R = "/home/user/niholearn";
+await esbuild.build({
+  entryPoints: ["main.ts"], bundle: true, outfile: (process.env.OUT ?? ".") + "/out.js", format: "iife", minify: false, charset: "utf8",
+  plugins: [{ name: "at", setup(b) {
+    if (process.env.ROOMS) b.onResolve({ filter: /^\.\/(houses|places|shops|station|east1|east2|east3)$/ }, (a) => (process.env.ROOMS.split(",").includes(a.path.slice(2)) ? undefined : { path: a.path, namespace: "none" }));
+    b.onLoad({ filter: /.*/, namespace: "none" }, () => ({ contents: "export const rooms = {}; export const areas = [];", loader: "js" })); b.onResolve({ filter: /^@\// }, (a) => b.resolve("./" + a.path.slice(2), { resolveDir: R, kind: a.kind })); } }],
+});
+const js = fs.readFileSync((process.env.OUT ?? ".") + "/out.js", "utf8").replaceAll("</script", "<\\/script");
+const html = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>2.5D town map sample</title>
+<meta name="claude:search" content="A playable pixel-art world seen from above and slightly in front. Walk a cat through Japanese streets, a city, an old town, a park, a market and a seaside, talk to people, find hidden letters and jump around with the map. For keyboard or touch.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Klee+One:wght@600&family=Zen+Kaku+Gothic+New:wght@700;900&display=swap">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#8D70D6}
+body{font-family:'Zen Kaku Gothic New','Noto Sans JP',system-ui,sans-serif;color:#2A1C18;font-weight:700;user-select:none;-webkit-user-select:none}
+#view{position:fixed;inset:0;width:100%;height:100%;touch-action:none;image-rendering:pixelated}
+.px{background:#fff;border:2px solid #2A1C18;box-shadow:0 4px 0 #2A1C18}
+#top{position:fixed;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;align-items:flex-start;gap:10px;pointer-events:none}
+#card{max-width:240px;padding:6px 10px;font-size:13px;line-height:1.35}
+#found{font-size:18px;letter-spacing:.1em}
+button{font:900 16px 'Zen Kaku Gothic New',system-ui,sans-serif;color:#2A1C18;cursor:pointer;min-height:44px;padding:4px 14px}
+button:focus-visible{outline:3px solid #2A1C18;outline-offset:3px}
+#gear{pointer-events:auto;min-width:92px}
+#settings{position:fixed;inset:0;background:#2a1c18aa;display:flex;align-items:center;justify-content:center;z-index:5}
+.sheet{width:min(380px,calc(100% - 20px));max-height:calc(100% - 16px);overflow:auto;box-sizing:border-box;padding:10px 12px 14px}
+.head{display:flex;justify-content:space-between;align-items:center}
+.row{display:flex;align-items:center;gap:8px;margin-top:10px;min-height:44px}
+.row b{display:block;width:68px;flex:none;font-size:14px}
+.row button{flex:1;padding:4px;min-width:0}
+.row input{flex:1;min-width:0;accent-color:#4B2A20;height:32px}
+.is{width:40px;text-align:right;font-size:13px}
+#reset{width:100%;margin-top:14px}
+.row button[aria-pressed=true]{background:#4B2A20;color:#fff}
+@media (max-height:420px){.sheet{width:min(720px,calc(100% - 20px))}.rows{display:grid;grid-template-columns:1fr 1fr;column-gap:18px}.head button,.row button,#reset{min-height:32px}.row{margin-top:6px;min-height:36px}#reset{margin-top:8px}}
+.no-romaji #talk.line #romaji,.no-english #talk.line #en{display:none}
+.large #keys{grid-template-columns:88px 88px}
+.large #keys button{height:72px;font-size:19px}
+.large #keys #act{height:76px}
+.large #stick{width:132px;height:132px}
+.large #knob{width:60px;height:60px}
+.swapped #stick{left:auto;right:16px}
+.swapped #keys{right:auto;left:14px}
+@media (max-height:420px){.large #stick{width:112px;height:112px}.large #keys{grid-template-columns:repeat(3,82px)}.large #keys button,.large #keys #act{height:66px}}
+#stick{position:fixed;left:16px;bottom:18px;width:104px;height:104px;border-radius:50%;background:#ffffffb0;touch-action:none;display:flex;align-items:center;justify-content:center}
+#knob{width:48px;height:48px;border-radius:50%;background:#4B2A20;display:block;pointer-events:none}
+#keys{position:fixed;right:14px;bottom:20px;display:grid;grid-template-columns:72px 72px;gap:10px 8px}
+#keys button{padding:4px;touch-action:none}
+#sprint,#jump{height:56px}
+#jump{background:#FFB938}
+#sprint[aria-pressed=true]{background:#4B2A20;color:#fff}
+#act{grid-column:1/-1;height:60px;background:#FF7F5C}
+#act:disabled{background:#EFE7FF;color:#57433B;cursor:default}
+#hint{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);padding:6px 12px;font-size:14px;white-space:nowrap}
+#talk{position:fixed;left:50%;bottom:170px;transform:translateX(-50%);width:min(420px,calc(100% - 24px));box-sizing:border-box;padding:10px 14px 14px;text-align:center}
+#who{font-size:12px;color:#57433B}
+#ja{font:600 26px/1.35 'Klee One','Noto Sans JP',serif}
+#romaji{font-size:14px;color:#57433B}
+#en{font-size:15px;margin:2px 0 8px}
+#talk button{min-height:40px;margin:0 4px}
+[hidden]{display:none!important}
+@media (hover:hover) and (pointer:fine){#stick,#act{display:none}#talk{bottom:64px}}
+@media (pointer:coarse){#hint,#shut{display:none}}
+@media (max-height:420px){#keys{grid-template-columns:repeat(3,70px)}#act{grid-column:auto;height:56px}#talk{bottom:8px;left:128px;right:252px;width:auto;transform:none}#ja{font-size:20px}#en{margin-bottom:4px}}
+#where{font-weight:900;font-size:14px}
+#side{display:flex;flex-direction:column;align-items:flex-end;gap:10px;pointer-events:auto}
+#mini{padding:3px;min-height:0;display:flex;flex-direction:column;align-items:center;font-size:12px}
+#little{display:block;width:120px;image-rendering:pixelated}
+#map{position:fixed;inset:0;background:#2a1c18aa;display:flex;align-items:center;justify-content:center;z-index:5}
+#paper{width:min(760px,calc(100% - 20px));max-height:calc(100% - 20px);overflow:auto;box-sizing:border-box;padding:10px}
+#bar{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;font-size:14px}
+#chart{position:relative}
+#big{display:block;width:100%}
+#dot{position:absolute;width:14px;height:14px;margin:-7px;border-radius:50%;background:#FF7F5C;border:2px solid #2A1C18}
+#places{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;justify-content:center;padding-bottom:4px}
+#places button{font-size:14px}
+@media (max-width:520px),(max-height:420px){#little{width:78px}#where{font-size:12px}#card{max-width:200px;font-size:11px}#found{font-size:14px}}
+@media (max-height:420px){#side{flex-direction:row}#paper{display:grid;grid-template-columns:1fr 150px;grid-template-rows:auto 1fr;gap:0 10px}#bar{grid-column:1/-1}#places{margin:0;flex-direction:column;flex-wrap:nowrap;justify-content:flex-start;gap:4px;overflow:auto;max-height:calc(100dvh - 90px)}#places button{min-height:30px;flex:none}#chart{align-self:start;justify-self:center;width:max-content;max-width:100%}#big{width:auto;max-width:100%;max-height:calc(100dvh - 90px)}}
+
+/* ── The town's own furniture: wooden signboards, paper, a shop curtain ── */
+:root{--cocoa:#4B2A20;--ink:#2A1C18;--cream:#FFF3DC;--wood:#C08A5A;--coral:#FF7F5C;--gold:#FFB938;--wisteria:#A98BEB}
+.ico{width:24px;height:24px;display:block}
+.px{border:3px solid var(--ink);border-radius:10px;background:var(--cream);box-shadow:inset 0 -3px 0 #E8C9A0,0 4px 0 var(--ink)}
+button.px{transition:transform .09s,box-shadow .09s,filter .09s}
+button.px:active:not(:disabled){transform:translateY(3px);box-shadow:inset 0 -1px 0 #E8C9A0,0 1px 0 var(--ink)}
+@media (hover:hover){button.px:hover:not(:disabled){transform:translateY(-2px);box-shadow:inset 0 -3px 0 #E8C9A0,0 6px 0 var(--ink);filter:brightness(1.05)}button.px:hover:not(:disabled) .ico{animation:wiggle .5s steps(4) 1}#mini:hover #little{filter:saturate(1.3)}}
+@keyframes wiggle{25%{transform:rotate(-12deg)}75%{transform:rotate(12deg)}}
+/* The sign that hangs in the corner. */
+#card{position:relative;padding-top:9px;max-width:220px}
+#card>i{position:absolute;top:-10px;width:4px;height:22px;background:var(--ink)}
+#card>i:first-child{left:18px}#card>i:nth-child(2){right:18px}
+.board{position:relative;background:var(--wood);border:3px solid var(--ink);border-radius:6px;box-shadow:inset 0 0 0 3px var(--cocoa),0 4px 0 var(--ink);padding:8px 14px 9px;text-align:center;color:var(--ink)}
+#where-ja{font:600 22px/1.15 'Klee One',serif;color:#fff;text-shadow:2px 2px 0 var(--cocoa)}
+#where{font:400 12px 'Dela Gothic One','Zen Kaku Gothic New',sans-serif;color:var(--ink)}
+#found{flex-wrap:wrap;display:flex;gap:3px;justify-content:center;margin:5px 0 2px}
+#found i{width:18px;height:19px;border-radius:4px;background:var(--cocoa);font:700 12px/19px 'Zen Kaku Gothic New',sans-serif;font-style:normal;color:var(--ink)}
+#found i.got{background:var(--gold);box-shadow:inset 0 0 0 2px var(--cream),0 0 0 2px var(--ink)}
+#goal{font-size:11px}
+#gear{min-width:0;width:48px;height:48px;min-height:0;padding:0;border-radius:50%;display:flex;align-items:center;justify-content:center}
+@media (hover:hover){#gear:hover:not(:disabled) .ico{animation:turn .6s steps(6) 1}}
+@keyframes turn{to{transform:rotate(180deg)}}
+#mini{border-width:4px;border-color:var(--cocoa);background:var(--cream)}
+#keys button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;line-height:1;font-size:13px}
+#keys b{display:none}
+#act[data-kind="Talk"] b[data-for="Talk"],#act[data-kind="Go in"] b[data-for="Go in"],#act[data-kind="Read"] b[data-for="Read"],#act[data-kind="Close"] b[data-for="Close"],#act[data-kind="Use"] b[data-for="Use"],#act[data-kind="Leave"] b[data-for="Go in"]{display:block}
+#sprint,#jump{border-radius:16px;background:var(--cream)}#jump{background:var(--gold)}#act{border-radius:16px;background:var(--coral)}
+#sprint[aria-pressed=true]{background:var(--cocoa);color:#fff}
+#act:disabled{background:var(--cream);color:#8A7268;opacity:.85}
+#stick{border-radius:50%;background:#FFF3DCb8}
+#knob{background:var(--cocoa);box-shadow:inset 0 -5px 0 var(--ink),inset 0 0 0 3px var(--wood)}
+/* The shop curtain over a panel. */
+.noren{height:18px;margin:-10px -12px 8px;background:repeating-linear-gradient(90deg,var(--cocoa) 0 34px,var(--ink) 34px 37px);-webkit-mask:linear-gradient(#000 0 0) top/100% 11px no-repeat,repeating-linear-gradient(90deg,#000 0 34px,#0000 34px 37px) bottom/100% 8px no-repeat;mask:linear-gradient(#000 0 0) top/100% 11px no-repeat,repeating-linear-gradient(90deg,#000 0 34px,#0000 34px 37px) bottom/100% 8px no-repeat}
+#paper .noren{margin:-10px -10px 8px}
+.title{font:400 19px 'Dela Gothic One',sans-serif}
+.row b{font-size:13px}
+.row input{appearance:none;-webkit-appearance:none;background:transparent}
+.row input::-webkit-slider-runnable-track{height:12px;border:2px solid var(--ink);border-radius:8px;background:linear-gradient(90deg,var(--coral) var(--at),#fff var(--at))}
+.row input::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;margin-top:-8px;border-radius:50%;background:var(--gold);border:3px solid var(--ink);box-shadow:inset 0 -3px 0 #C97F1E;cursor:grab}
+.row input::-moz-range-track{height:8px;border:2px solid var(--ink);border-radius:8px;background:#fff}
+.row input::-moz-range-progress{height:8px;background:var(--coral)}
+.row input::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:var(--gold);border:3px solid var(--ink)}
+.row button[aria-pressed=true]{background:var(--cocoa);color:#fff;box-shadow:inset 0 -3px 0 var(--ink),0 4px 0 var(--ink)}
+/* Talking, with the face of who speaks. */
+#talk{background:var(--cream);padding-top:16px}
+#face{position:absolute;left:-6px;top:-30px;width:56px;height:56px;image-rendering:pixelated;background:var(--wisteria);border:3px solid var(--ink);border-radius:12px}
+#face[hidden]{display:none}
+#who{display:inline-block;background:var(--cocoa);color:#fff;border-radius:6px;padding:1px 12px}
+/* The name of a place, as you walk into it. */
+#banner{position:fixed;left:50%;top:22%;transform:translateX(-50%);pointer-events:none;text-align:center;background:var(--cocoa);color:#fff;border:3px solid var(--ink);box-shadow:inset 0 0 0 3px var(--gold),0 5px 0 var(--ink);border-radius:8px;padding:8px 26px 10px;white-space:nowrap;animation:drop 2.2s both}
+#banner b{display:block;font:600 30px 'Klee One',serif}
+#banner span{font:400 13px 'Dela Gothic One',sans-serif;color:var(--gold)}
+@keyframes drop{0%{opacity:0;transform:translate(-50%,-16px)}12%,80%{opacity:1;transform:translate(-50%,0)}100%{opacity:0;transform:translate(-50%,-8px)}}
+.swapped #keys{left:14px;right:auto}
+@media (max-width:520px),(max-height:420px){#card{max-width:170px}.board{padding:6px 8px 7px}#where-ja{font-size:17px}#where{font-size:10px}#found i{width:15px;height:16px;font-size:10px;line-height:16px}#goal{display:none}#banner b{font-size:22px}}
+@media (max-height:420px){.noren{display:none}#keys button{flex-direction:column}#face{width:40px;height:40px;top:-14px}#banner{top:12px}}
+@media (prefers-reduced-motion:reduce){button.px,#banner{transition:none;animation:none}button.px:hover .ico{animation:none!important}}
+#money{padding:2px 10px 4px;font-size:14px;font-weight:900}
+#bag{min-width:0;width:48px;height:48px;min-height:0;padding:0;border-radius:50%;display:flex;align-items:center;justify-content:center}
+#menu{position:fixed;inset:0;background:#2a1c1899;display:flex;align-items:center;justify-content:center;z-index:5}
+#menu-note{margin:8px 0 0;font-size:13px;white-space:pre-line}
+#menu-rows{display:grid;gap:10px;margin-top:10px;padding-bottom:4px}
+#menu-rows button{display:flex;align-items:center;gap:10px;text-align:left;padding:6px 10px;min-height:48px}
+#menu-rows button:disabled{opacity:.55;cursor:default}
+#menu-rows .pic{flex:none;width:34px;height:34px;object-fit:contain;image-rendering:pixelated}
+#menu-rows .words{flex:1;display:flex;flex-direction:column;min-width:0}
+#menu-rows b{font-size:16px}
+#menu-rows small{font-size:12px;color:#57433B}
+#menu-rows em{font-style:normal;font-weight:900;white-space:nowrap}
+#toast{position:fixed;left:50%;top:108px;transform:translateX(-50%);padding:6px 14px;font-size:13px;max-width:calc(100% - 40px);width:max-content;text-align:center;z-index:6;pointer-events:none}
+@media (max-width:520px),(max-height:420px){#side{gap:8px}#bag,#gear{width:42px;height:42px}}
+@media (max-height:420px){#side{flex-wrap:wrap-reverse;justify-content:flex-start;align-items:flex-start;max-width:330px}#toast{top:8px}#menu .sheet{width:min(560px,calc(100% - 20px))}#menu-rows{grid-template-columns:1fr 1fr;gap:8px}#menu-note{margin-top:2px}}
+</style></head><body>
+<canvas id="view" role="img" aria-label="A town seen from above, with Tama the cat. Walk with the arrow keys or W, A, S and D, or tap where to go. Press E to talk or go in, M for the map, Space to jump, and hold Shift or the Run button to run."></canvas>
+<div id="top"><div id="card"><i></i><i></i><div class="board"><div id="where-ja" lang="ja"></div><div id="where"></div><div id="found" role="img"></div><div id="goal"></div></div></div><div id="side"><button id="mini" class="px" type="button" aria-label="Open the map"><canvas id="little"></canvas><span>Map</span></button><div id="money" class="px"><span id="yen"></span></div><button id="bag" class="px" type="button" aria-label="Your bag" title="Your bag"><svg class="ico" viewBox="0 0 12 9" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M4 0h1v1h-1zM5 0h1v1h-1zM6 0h1v1h-1zM7 0h1v1h-1zM3 1h1v1h-1zM8 1h1v1h-1zM2 2h1v1h-1zM3 2h1v1h-1zM4 2h1v1h-1zM5 2h1v1h-1zM6 2h1v1h-1zM7 2h1v1h-1zM8 2h1v1h-1zM9 2h1v1h-1zM1 3h1v1h-1zM2 3h1v1h-1zM3 3h1v1h-1zM4 3h1v1h-1zM5 3h1v1h-1zM6 3h1v1h-1zM7 3h1v1h-1zM8 3h1v1h-1zM9 3h1v1h-1zM10 3h1v1h-1zM1 4h1v1h-1zM2 4h1v1h-1zM3 4h1v1h-1zM4 4h1v1h-1zM7 4h1v1h-1zM8 4h1v1h-1zM9 4h1v1h-1zM10 4h1v1h-1zM1 5h1v1h-1zM2 5h1v1h-1zM3 5h1v1h-1zM4 5h1v1h-1zM5 5h1v1h-1zM6 5h1v1h-1zM7 5h1v1h-1zM8 5h1v1h-1zM9 5h1v1h-1zM10 5h1v1h-1zM1 6h1v1h-1zM2 6h1v1h-1zM3 6h1v1h-1zM4 6h1v1h-1zM5 6h1v1h-1zM6 6h1v1h-1zM7 6h1v1h-1zM8 6h1v1h-1zM9 6h1v1h-1zM10 6h1v1h-1zM2 7h1v1h-1zM3 7h1v1h-1zM4 7h1v1h-1zM5 7h1v1h-1zM6 7h1v1h-1zM7 7h1v1h-1zM8 7h1v1h-1zM9 7h1v1h-1z"/></svg></button><button id="out" class="px" type="button" hidden>Leave</button><button id="gear" class="px" type="button" aria-label="Settings" title="Settings"><svg class="ico" viewBox="0 0 12 12" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M4 0h1v1h-1zM5 0h1v1h-1zM6 0h1v1h-1zM7 0h1v1h-1zM1 1h1v1h-1zM2 1h1v1h-1zM4 1h1v1h-1zM5 1h1v1h-1zM6 1h1v1h-1zM7 1h1v1h-1zM9 1h1v1h-1zM10 1h1v1h-1zM1 2h1v1h-1zM2 2h1v1h-1zM3 2h1v1h-1zM4 2h1v1h-1zM5 2h1v1h-1zM6 2h1v1h-1zM7 2h1v1h-1zM8 2h1v1h-1zM9 2h1v1h-1zM10 2h1v1h-1zM2 3h1v1h-1zM3 3h1v1h-1zM4 3h1v1h-1zM7 3h1v1h-1zM8 3h1v1h-1zM9 3h1v1h-1zM0 4h1v1h-1zM1 4h1v1h-1zM2 4h1v1h-1zM3 4h1v1h-1zM8 4h1v1h-1zM9 4h1v1h-1zM10 4h1v1h-1zM11 4h1v1h-1zM0 5h1v1h-1zM1 5h1v1h-1zM2 5h1v1h-1zM9 5h1v1h-1zM10 5h1v1h-1zM11 5h1v1h-1zM0 6h1v1h-1zM1 6h1v1h-1zM2 6h1v1h-1zM9 6h1v1h-1zM10 6h1v1h-1zM11 6h1v1h-1zM0 7h1v1h-1zM1 7h1v1h-1zM2 7h1v1h-1zM3 7h1v1h-1zM8 7h1v1h-1zM9 7h1v1h-1zM10 7h1v1h-1zM11 7h1v1h-1zM2 8h1v1h-1zM3 8h1v1h-1zM4 8h1v1h-1zM7 8h1v1h-1zM8 8h1v1h-1zM9 8h1v1h-1zM1 9h1v1h-1zM2 9h1v1h-1zM3 9h1v1h-1zM4 9h1v1h-1zM5 9h1v1h-1zM6 9h1v1h-1zM7 9h1v1h-1zM8 9h1v1h-1zM9 9h1v1h-1zM10 9h1v1h-1zM1 10h1v1h-1zM2 10h1v1h-1zM4 10h1v1h-1zM5 10h1v1h-1zM6 10h1v1h-1zM7 10h1v1h-1zM9 10h1v1h-1zM10 10h1v1h-1zM4 11h1v1h-1zM5 11h1v1h-1zM6 11h1v1h-1zM7 11h1v1h-1z"/></svg></button></div></div>
+<div id="settings" hidden role="dialog" aria-label="Settings"><div class="px sheet"><div class="noren" aria-hidden="true"></div><div class="head"><b class="title">Settings</b><button id="close-settings" class="px" type="button">Close</button></div><div class="rows"><div class="row"><label for="vol-music"><b>Music</b></label><input id="vol-music" type="range" min="0" max="100" step="10"><span id="vol-music-is" class="is"></span></div><div class="row"><label for="vol-effects"><b>Effects</b></label><input id="vol-effects" type="range" min="0" max="100" step="10"><span id="vol-effects-is" class="is"></span></div><div class="row"><label for="vol-voice"><b>Voice</b></label><input id="vol-voice" type="range" min="0" max="100" step="10"><span id="vol-voice-is" class="is"></span></div><div class="row" role="group" aria-label="Camera"><b>Camera</b><button class="px" type="button" data-set="camera">Close</button><button class="px" type="button" data-set="camera">Normal</button><button class="px" type="button" data-set="camera">Far</button></div><div class="row" role="group" aria-label="Time"><b>Time</b><button class="px" type="button" data-set="time">Day</button><button class="px" type="button" data-set="time">Evening</button><button class="px" type="button" data-set="time">Night</button></div><div class="row" role="group" aria-label="Romaji"><b>Romaji</b><button class="px" type="button" data-set="romaji">On</button><button class="px" type="button" data-set="romaji">Off</button></div><div class="row" role="group" aria-label="Meaning"><b>Meaning</b><button class="px" type="button" data-set="english">On</button><button class="px" type="button" data-set="english">Off</button></div><div class="row" role="group" aria-label="Petals"><b>Petals</b><button class="px" type="button" data-set="petals">On</button><button class="px" type="button" data-set="petals">Off</button></div><div class="row" role="group" aria-label="Buttons"><b>Buttons</b><button class="px" type="button" data-set="buttons">Normal</button><button class="px" type="button" data-set="buttons">Large</button></div><div class="row" role="group" aria-label="Joystick"><b>Joystick</b><button class="px" type="button" data-set="stick">Left</button><button class="px" type="button" data-set="stick">Right</button></div></div><button id="reset" class="px" type="button">Back to the usual</button></div></div>
+<audio id="theme" src="theme.mp3" loop preload="none"></audio>
+<div id="menu" hidden role="dialog" aria-labelledby="menu-title"><div class="px sheet"><div class="noren" aria-hidden="true"></div><div class="head"><b class="title" id="menu-title"></b><button id="close-menu" class="px" type="button">Close</button></div><p id="menu-note" hidden></p><div id="menu-rows"></div></div></div>
+<div id="toast" class="px" role="status" hidden></div>
+<div id="map" hidden role="dialog" aria-label="Map"><div id="paper" class="px"><div class="noren" aria-hidden="true"></div><div id="bar"><b class="title">Around you</b><button id="close-map" class="px" type="button">Close</button></div><div id="chart"><canvas id="big" role="img" aria-label="The map around you"></canvas><span id="dot"></span></div><div id="places"></div></div></div>
+<div id="banner" aria-hidden="true" hidden><b lang="ja"></b><span></span></div>
+<div id="hint" class="px" hidden></div>
+<div id="stick" class="px" role="img" aria-label="Joystick"><span id="knob"></span></div>
+<div id="keys"><button id="sprint" class="px" type="button" aria-pressed="false"><svg class="ico" viewBox="0 0 10 10" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M0 1h1v1h-1zM3 1h1v1h-1zM4 1h1v1h-1zM3 2h1v1h-1zM4 2h1v1h-1zM7 2h1v1h-1zM2 3h1v1h-1zM3 3h1v1h-1zM4 3h1v1h-1zM5 3h1v1h-1zM6 3h1v1h-1zM0 4h1v1h-1zM3 4h1v1h-1zM4 4h1v1h-1zM3 5h1v1h-1zM4 5h1v1h-1zM5 5h1v1h-1zM6 5h1v1h-1zM2 6h1v1h-1zM3 6h1v1h-1zM6 6h1v1h-1zM7 6h1v1h-1zM0 7h1v1h-1zM1 7h1v1h-1zM2 7h1v1h-1zM7 7h1v1h-1zM7 8h1v1h-1zM8 8h1v1h-1z"/></svg><span>Run</span></button><button id="jump" class="px" type="button"><svg class="ico" viewBox="0 0 10 10" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M4 0h1v1h-1zM5 0h1v1h-1zM3 1h1v1h-1zM4 1h1v1h-1zM5 1h1v1h-1zM6 1h1v1h-1zM2 2h1v1h-1zM3 2h1v1h-1zM4 2h1v1h-1zM5 2h1v1h-1zM6 2h1v1h-1zM7 2h1v1h-1zM1 3h1v1h-1zM2 3h1v1h-1zM4 3h1v1h-1zM5 3h1v1h-1zM7 3h1v1h-1zM8 3h1v1h-1zM4 4h1v1h-1zM5 4h1v1h-1zM4 5h1v1h-1zM5 5h1v1h-1zM4 6h1v1h-1zM5 6h1v1h-1zM1 8h1v1h-1zM2 8h1v1h-1zM3 8h1v1h-1zM4 8h1v1h-1zM5 8h1v1h-1zM6 8h1v1h-1zM7 8h1v1h-1zM8 8h1v1h-1z"/></svg><span>Jump</span></button><button id="act" class="px" type="button" disabled data-kind="Talk"><b data-for="Talk"><svg class="ico" viewBox="0 0 10 10" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M1 0h1v1h-1zM2 0h1v1h-1zM3 0h1v1h-1zM4 0h1v1h-1zM5 0h1v1h-1zM6 0h1v1h-1zM7 0h1v1h-1zM8 0h1v1h-1zM0 1h1v1h-1zM1 1h1v1h-1zM2 1h1v1h-1zM3 1h1v1h-1zM4 1h1v1h-1zM5 1h1v1h-1zM6 1h1v1h-1zM7 1h1v1h-1zM8 1h1v1h-1zM9 1h1v1h-1zM0 2h1v1h-1zM1 2h1v1h-1zM3 2h1v1h-1zM6 2h1v1h-1zM8 2h1v1h-1zM9 2h1v1h-1zM0 3h1v1h-1zM1 3h1v1h-1zM2 3h1v1h-1zM3 3h1v1h-1zM4 3h1v1h-1zM5 3h1v1h-1zM6 3h1v1h-1zM7 3h1v1h-1zM8 3h1v1h-1zM9 3h1v1h-1zM0 4h1v1h-1zM1 4h1v1h-1zM2 4h1v1h-1zM3 4h1v1h-1zM4 4h1v1h-1zM5 4h1v1h-1zM6 4h1v1h-1zM7 4h1v1h-1zM8 4h1v1h-1zM9 4h1v1h-1zM1 5h1v1h-1zM2 5h1v1h-1zM3 5h1v1h-1zM4 5h1v1h-1zM5 5h1v1h-1zM6 5h1v1h-1zM7 5h1v1h-1zM8 5h1v1h-1zM2 6h1v1h-1zM3 6h1v1h-1zM4 6h1v1h-1zM2 7h1v1h-1zM3 7h1v1h-1zM2 8h1v1h-1z"/></svg></b><b data-for="Go in"><svg class="ico" viewBox="0 0 10 10" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M2 0h1v1h-1zM3 0h1v1h-1zM4 0h1v1h-1zM5 0h1v1h-1zM6 0h1v1h-1zM7 0h1v1h-1zM1 1h1v1h-1zM2 1h1v1h-1zM3 1h1v1h-1zM4 1h1v1h-1zM5 1h1v1h-1zM6 1h1v1h-1zM7 1h1v1h-1zM8 1h1v1h-1zM1 2h1v1h-1zM2 2h1v1h-1zM7 2h1v1h-1zM8 2h1v1h-1zM1 3h1v1h-1zM2 3h1v1h-1zM7 3h1v1h-1zM8 3h1v1h-1zM1 4h1v1h-1zM2 4h1v1h-1zM7 4h1v1h-1zM8 4h1v1h-1zM1 5h1v1h-1zM2 5h1v1h-1zM6 5h1v1h-1zM7 5h1v1h-1zM8 5h1v1h-1zM1 6h1v1h-1zM2 6h1v1h-1zM7 6h1v1h-1zM8 6h1v1h-1zM1 7h1v1h-1zM2 7h1v1h-1zM7 7h1v1h-1zM8 7h1v1h-1zM0 8h1v1h-1zM1 8h1v1h-1zM2 8h1v1h-1zM3 8h1v1h-1zM4 8h1v1h-1zM5 8h1v1h-1zM6 8h1v1h-1zM7 8h1v1h-1zM8 8h1v1h-1zM9 8h1v1h-1z"/></svg></b><b data-for="Read"><svg class="ico" viewBox="0 0 10 10" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M0 0h1v1h-1zM1 0h1v1h-1zM2 0h1v1h-1zM3 0h1v1h-1zM4 0h1v1h-1zM5 0h1v1h-1zM6 0h1v1h-1zM7 0h1v1h-1zM8 0h1v1h-1zM9 0h1v1h-1zM0 1h1v1h-1zM9 1h1v1h-1zM0 2h1v1h-1zM2 2h1v1h-1zM3 2h1v1h-1zM4 2h1v1h-1zM5 2h1v1h-1zM6 2h1v1h-1zM7 2h1v1h-1zM9 2h1v1h-1zM0 3h1v1h-1zM9 3h1v1h-1zM0 4h1v1h-1zM2 4h1v1h-1zM3 4h1v1h-1zM4 4h1v1h-1zM5 4h1v1h-1zM9 4h1v1h-1zM0 5h1v1h-1zM1 5h1v1h-1zM2 5h1v1h-1zM3 5h1v1h-1zM4 5h1v1h-1zM5 5h1v1h-1zM6 5h1v1h-1zM7 5h1v1h-1zM8 5h1v1h-1zM9 5h1v1h-1zM4 6h1v1h-1zM5 6h1v1h-1zM4 7h1v1h-1zM5 7h1v1h-1zM3 8h1v1h-1zM4 8h1v1h-1zM5 8h1v1h-1zM6 8h1v1h-1z"/></svg></b><b data-for="Close"><svg class="ico" viewBox="0 0 10 10" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M1 1h1v1h-1zM2 1h1v1h-1zM7 1h1v1h-1zM8 1h1v1h-1zM1 2h1v1h-1zM2 2h1v1h-1zM3 2h1v1h-1zM6 2h1v1h-1zM7 2h1v1h-1zM8 2h1v1h-1zM2 3h1v1h-1zM3 3h1v1h-1zM4 3h1v1h-1zM5 3h1v1h-1zM6 3h1v1h-1zM7 3h1v1h-1zM3 4h1v1h-1zM4 4h1v1h-1zM5 4h1v1h-1zM6 4h1v1h-1zM3 5h1v1h-1zM4 5h1v1h-1zM5 5h1v1h-1zM6 5h1v1h-1zM2 6h1v1h-1zM3 6h1v1h-1zM4 6h1v1h-1zM5 6h1v1h-1zM6 6h1v1h-1zM7 6h1v1h-1zM1 7h1v1h-1zM2 7h1v1h-1zM3 7h1v1h-1zM6 7h1v1h-1zM7 7h1v1h-1zM8 7h1v1h-1zM1 8h1v1h-1zM2 8h1v1h-1zM7 8h1v1h-1zM8 8h1v1h-1z"/></svg></b><b data-for="Use"><svg class="ico" viewBox="0 0 10 10" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M4 0h1v1h-1zM5 0h1v1h-1zM4 1h1v1h-1zM5 1h1v1h-1zM1 2h1v1h-1zM2 2h1v1h-1zM4 2h1v1h-1zM5 2h1v1h-1zM7 2h1v1h-1zM8 2h1v1h-1zM1 3h1v1h-1zM2 3h1v1h-1zM4 3h1v1h-1zM5 3h1v1h-1zM7 3h1v1h-1zM8 3h1v1h-1zM1 4h1v1h-1zM2 4h1v1h-1zM3 4h1v1h-1zM4 4h1v1h-1zM5 4h1v1h-1zM6 4h1v1h-1zM7 4h1v1h-1zM8 4h1v1h-1zM0 5h1v1h-1zM1 5h1v1h-1zM2 5h1v1h-1zM3 5h1v1h-1zM4 5h1v1h-1zM5 5h1v1h-1zM6 5h1v1h-1zM7 5h1v1h-1zM8 5h1v1h-1zM0 6h1v1h-1zM1 6h1v1h-1zM2 6h1v1h-1zM3 6h1v1h-1zM4 6h1v1h-1zM5 6h1v1h-1zM6 6h1v1h-1zM7 6h1v1h-1zM8 6h1v1h-1zM9 6h1v1h-1zM1 7h1v1h-1zM2 7h1v1h-1zM3 7h1v1h-1zM4 7h1v1h-1zM5 7h1v1h-1zM6 7h1v1h-1zM7 7h1v1h-1zM8 7h1v1h-1zM2 8h1v1h-1zM3 8h1v1h-1zM4 8h1v1h-1zM5 8h1v1h-1zM6 8h1v1h-1zM7 8h1v1h-1z"/></svg></b><span id="act-is">Talk</span></button></div>
+<div id="talk" class="px" hidden aria-live="polite"><canvas id="face" width="14" height="14" aria-hidden="true"></canvas><div id="who"></div><div id="ja" lang="ja"></div><div id="romaji"></div><div id="en"></div><button id="hear" class="px" type="button">Hear it</button><button id="shut" class="px" type="button">Close</button></div>
+<script>${js}</script></body></html>`;
+fs.writeFileSync((process.env.OUT ?? ".") + "/index.html", html);
+console.log(html.length);

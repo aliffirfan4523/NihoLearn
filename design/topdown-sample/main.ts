@@ -1,0 +1,1167 @@
+// A playable sample of the street seen from above and a little in front (2.5D). Not part of the app.
+import { personArt, type LookId } from "@/lib/street/people-art";
+import { tamaStep, type TamaStep } from "@/lib/street/room-art";
+import { tree, torii, vending, postbox, picture, type Picture, type TreeKind } from "@/lib/street/scenery";
+import { stoneLantern, streetLamp, pagoda, pine, parasol, sail } from "@/lib/street/town-art";
+import { STREETS } from "@/lib/street/shops";
+import { PLACES } from "@/lib/street/town";
+import { GOODS, isGood, type GoodId } from "@/lib/street/goods";
+import { goodArt, wornArt } from "@/lib/street/town-art";
+import { ROOMS } from "./rooms";
+import { EXTRA } from "./areas";
+import { WALL, sizeOf, type Game, type Item, type Room, type Row, type Save, type Spot, type StopId, type Thing as RoomThing } from "./rooms/api";
+
+const INK = "#2A1C18", COCOA = "#4B2A20", WOOD = "#C08A5A", DARK_WOOD = "#7A4B3A", WHITE = "#FFFFFF", CREAM = "#FFF3DC";
+const CORAL = "#FF7F5C", DARK_CORAL = "#D9553A", GOLD = "#FFB938", DARK_GOLD = "#C97F1E", WISTERIA = "#A98BEB", DARK_WISTERIA = "#7657B8";
+const LILAC = "#DCCEFC", PINK = "#FFC2CF", DEEP_PINK = "#F291A8", STONE = "#B8ADB0", RED = "#D63A4F", BLUE = "#4F7BD9", LIGHT_BLUE = "#9DB9F2";
+
+
+type Ctx = CanvasRenderingContext2D;
+function make(w: number, h: number, draw: (g: Ctx, r: (x: number, y: number, w: number, h: number, c: string) => void) => void) {
+  const c = document.createElement("canvas");
+  c.width = w;
+  c.height = h;
+  const g = c.getContext("2d")!;
+  draw(g, (x, y, rw, rh, colour) => { g.fillStyle = colour; g.fillRect(x, y, rw, rh); });
+  return c;
+}
+const art = (p: Picture) => make(p.width, p.height, (g) => p.layers.forEach((l) => { g.fillStyle = l.fill; g.fill(new Path2D(l.d)); }));
+
+/** The same picture with no colour yet, for a shop whose letters are not written. */
+function faded(src: HTMLCanvasElement) {
+  return make(src.width, src.height, (g) => {
+    g.drawImage(src, 0, 0);
+    const img = g.getImageData(0, 0, src.width, src.height);
+    const d = img.data;
+    for (let i = 0; i < d.length; i += 4) {
+      if (!d[i + 3]) continue;
+      const light = (d[i] * 0.3 + d[i + 1] * 0.55 + d[i + 2] * 0.15) / 255;
+      d[i] = 90 + light * 140;
+      d[i + 1] = 76 + light * 138;
+      d[i + 2] = 140 + light * 112;
+    }
+    g.putImageData(img, 0, 0);
+  });
+}
+
+/* ── Tama, from the front and the back. From the side it is the walking cat already in the app. ── */
+function catTurned(back: boolean, step: number): Picture {
+  return picture(`turned-${back}-${step}`, 16, 17, (g) => {
+    const l = step === 1 ? 1 : 0, rt = step === 2 ? 1 : 0;
+    g.rect(4, 9, 8, 5, WHITE).rect(5, 14 - l, 2, 2, WHITE).rect(9, 14 - rt, 2, 2, WHITE);
+    g.rect(3, 3, 10, 7, WHITE).rect(3, 1, 3, 2, back ? COCOA : CORAL).rect(10, 1, 3, 2, back ? CORAL : COCOA);
+    g.rect(3, 3, 3, 2, back ? COCOA : CORAL).rect(10, 3, 3, 2, back ? CORAL : COCOA);
+    if (back) g.rect(5, 10, 4, 3, CORAL).rect(7, 7, 2, 7, COCOA).rect(8, 6, 2, 2, COCOA);
+    g.outline(INK);
+    if (!back) {
+      g.rect(5, 5, 1, 2, INK).rect(10, 5, 1, 2, INK).rect(4, 7, 1, 1, PINK).rect(11, 7, 1, 1, PINK).rect(7, 7, 2, 1, DEEP_PINK);
+      g.rect(4, 9, 8, 1, RED).rect(7, 10, 2, 2, GOLD);
+    } else g.rect(4, 9, 8, 1, RED);
+  });
+}
+const cat = {
+  side: (["stand", "step", "stride"] as TamaStep[]).map((s) => art(tamaStep(s))),
+  down: [0, 1, 2].map((s) => art(catTurned(false, s))),
+  up: [0, 1, 2].map((s) => art(catTurned(true, s))),
+};
+
+/* ── The whole map ── */
+const W = 3800, H = 1320;
+/** The first streets end here; the newer areas lie east of it. */
+const OLD = 2000;
+const SEA = 1196;
+
+/* ── Buildings: the roof seen from above and the front wall, so there is depth to walk behind ── */
+type Style = "tiled" | "city" | "old" | "shop" | "hut";
+interface Look { style: Style; wall: string; roof: string; shade: string; light: string; noren: string; wide: number; sign: string; floors?: number }
+const boardWidth = (look: Look) => Math.min(look.wide - 16, Math.max(34, look.sign.length * 11 + 8));
+
+function building(look: Look) {
+  const { style, wall, roof, shade, light, noren } = look;
+  const w = look.wide, floors = look.floors ?? 1;
+  const front = style === "city" ? 28 + floors * 14 : 28;
+  const top = style === "city" ? 26 : style === "old" ? 46 : 44;
+  const h = front + top + 4;
+  return make(w, h, (_, r) => {
+    const f = h - front - 1; // where the front wall starts
+    if (style === "city") {
+      // A flat roof with a low wall round it and a box on top.
+      r(4, f - 26, w - 8, 28, INK); r(5, f - 25, w - 10, 26, roof); r(8, f - 22, w - 16, 18, shade);
+      r(w - 26, f - 20, 14, 11, INK); r(w - 25, f - 19, 12, 9, STONE); r(w - 23, f - 17, 8, 2, INK);
+    } else {
+      if (style !== "hut") { r(w - 20, 2, 9, 14, INK); r(w - 19, 3, 7, 12, STONE); }
+      r(5, 8, w - 10, f - 10, INK); r(6, 9, w - 12, f - 12, roof); r(6, 9, w - 12, 11, light);
+      for (let y = 13; y < f - 4; y += 5) {
+        r(6, y, w - 12, 1, shade);
+        if (style !== "hut") for (let x = 8 + ((y % 10) === 3 ? 0 : 4); x < w - 8; x += 8) r(x, y - 4, 1, 4, shade);
+      }
+      if (style === "hut") for (let x = 12; x < w - 12; x += 14) r(x, 9, 7, f - 12, light);
+      r(4, 18, w - 8, 4, INK); r(5, 19, w - 10, 2, shade);
+      r(2, f - 5, w - 4, 5, INK); r(3, f - 4, w - 6, 2, light); r(3, f - 2, w - 6, 1, shade);
+      if (style === "old") {
+        // Roof ends that turn up.
+        for (const x of [0, w - 6]) { r(x, f - 9, 6, 7, INK); r(x + 1, f - 8, 4, 5, light); }
+        r(w / 2 - 10, 4, 20, 6, INK); r(w / 2 - 9, 5, 18, 4, shade);
+      }
+    }
+    r(7, f, w - 14, front + 1, INK); r(8, f, w - 16, front, wall);
+    r(8, f, w - 16, 3, "rgba(42,28,24,.28)");
+    const ground = h - 1;
+    if (style === "city") {
+      for (let floor = 0; floor < floors; floor++) for (let x = 13; x < w - 20; x += 15) { const y = f + 5 + floor * 14; r(x, y, 11, 9, INK); r(x + 1, y + 1, 9, 7, floor % 2 ? LILAC : LIGHT_BLUE); r(x + 5, y + 1, 1, 7, DARK_WISTERIA); }
+      r(8, ground - 25, w - 16, 3, noren);
+    } else { r(8, f, 3, front, DARK_WOOD); r(w - 11, f, 3, front, DARK_WOOD); }
+    // Door with a curtain.
+    const dx = w - 31;
+    r(dx, ground - 21, 17, 21, INK); r(dx + 1, ground - 20, 15, 20, DARK_WOOD); r(dx + 3, ground - 17, 11, 17, "#5B3A2E");
+    for (let i = 0; i < 3; i++) { r(dx + 2 + i * 5, ground - 20, 4, 9, noren); r(dx + 3 + i * 5, ground - 18, 2, 2, CREAM); }
+    // Window, or lattice in the old town.
+    const ww = Math.min(30, w - 48);
+    r(13, ground - 19, ww, 13, INK); r(14, ground - 18, ww - 2, 11, style === "old" ? "#FFE0A8" : LILAC);
+    if (style === "old") for (let x = 17; x < 12 + ww; x += 4) r(x, ground - 18, 1, 11, DARK_WOOD);
+    else { r(13 + ww / 2, ground - 18, 2, 11, DARK_WOOD); r(14, ground - 13, ww - 2, 1, DARK_WOOD); r(16, ground - 17, 3, 3, WHITE); }
+    if (style === "shop" || style === "hut") for (let x = 9, i = 0; x < w - 9; x += 4, i++) r(x, ground - 27, Math.min(4, w - 9 - x), 4 + (i % 2), i % 2 ? WHITE : noren);
+    // Sign board on the roof edge.
+    const bw = boardWidth(look), bx = Math.round((w - bw) / 2), by = f - 17;
+    r(bx - 1, by - 1, bw + 2, 17, INK); r(bx, by, bw, 15, GOLD); r(bx + 1, by + 1, bw - 2, 13, CREAM);
+  });
+}
+
+/* ── Where things stand. A thing is drawn with its foot on `base`, and nearer things cover farther ones. ── */
+interface Thing { img: HTMLCanvasElement; x: number; base: number; fade?: boolean; grey?: HTMLCanvasElement; area?: number; sign?: { text: string; dy: number; size: number }; flat?: boolean }
+const things: Thing[] = [];
+const blocks: [number, number, number, number][] = [];
+function add(img: HTMLCanvasElement, x: number, base: number, block?: { w: number; h: number }, fade?: boolean) {
+  const t: Thing = { img, x, base, fade };
+  if (block) blocks.push([x - block.w / 2, base - block.h, x + block.w / 2, base]);
+  things.push(t);
+  return t;
+}
+
+const AREAS = [
+  { name: "Station Square", ja: "えきまえ", x: 985, y: 700, box: [800, 486, 1215, 880], letter: "え" },
+  { name: "Hiragana Street", ja: "ひらがな どおり", x: 420, y: 655, box: [0, 486, 800, 880], letter: "か" },
+  { name: "Katakana City", ja: "カタカナ シティ", x: 1600, y: 655, box: [1215, 486, 2000, 880], letter: "ア" },
+  { name: "Old Town", ja: "かんじ の まち", x: 420, y: 215, box: [0, 0, 930, 486], letter: "山" },
+  { name: "Blossom Park", ja: "さくら こうえん", x: 1080, y: 250, box: [930, 0, 2000, 486], letter: "さ" },
+  { name: "Shop Town", ja: "まち", x: 420, y: 1012, box: [0, 880, 2000, 1060], letter: "パ" },
+  { name: "Seaside", ja: "うみ", x: 1080, y: 1176, box: [0, 1060, 2000, 1320], letter: "う" },
+] as const;
+type Spot_ = { name: string; ja: string; x: number; y: number; box: readonly [number, number, number, number]; letter: string };
+const PLACES_ON_MAP: Spot_[] = [...AREAS, ...EXTRA.map((a) => ({ name: a.name, ja: a.ja, x: a.go.x, y: a.go.y, box: a.box, letter: a.letter.kana }))];
+const areaAt = (x: number, y: number) => PLACES_ON_MAP.findIndex(({ box: [x0, y0, x1, y1] }) => x >= x0 && x < x1 && y >= y0 && y < y1);
+
+interface Door { x: number; y: number; title: string; ja: string; romaji: string; note: string; /** The room behind it. */ room?: string }
+const doors: Door[] = [];
+const lights: [number, number, number][] = [];
+
+function place(look: Look, x: number, base: number, door: { title: string; romaji: string; note: string; room: string }, greyArea?: number) {
+  const img = building(look);
+  const t = add(img, x, base, { w: look.wide - 10, h: 28 }, true);
+  t.sign = { text: look.sign, dy: img.height - (look.style === "city" ? 28 + (look.floors ?? 1) * 14 : 28) - 10, size: Math.min(11, (boardWidth(look) - 4) / look.sign.length) };
+  if (greyArea !== undefined) { t.area = greyArea; t.grey = faded(img); }
+  const dx = x + look.wide / 2 - 23;
+  doors.push({ x: dx, y: base, ja: look.sign, ...door });
+  lights.push([dx, base - 8, 30], [x - look.wide / 2 + 27, base - 12, 22]);
+  return t;
+}
+
+const PALETTES: [string, string, string, string, string][] = [
+  [CREAM, "#9B5A3C", "#5A2F20", "#B8744F", DARK_WISTERIA],
+  ["#F3DCC0", "#F5B85A", "#A9702C", "#FFD98A", DARK_CORAL],
+  [WOOD, "#75645C", "#43332D", "#93817A", BLUE],
+  ["#FFF0E0", "#AE98DC", "#654F9C", "#C9B6EF", DARK_CORAL],
+  ["#FFE6EC", "#D9553A", "#8F2F20", "#FF7F5C", DARK_WISTERIA],
+  ["#E4ECFA", "#4F7BD9", "#2F4E9C", "#7FA3F0", DARK_CORAL],
+];
+const look = (i: number, style: Style, sign: string, wide = 72, floors?: number): Look => {
+  const [wall, roof, shade, light, noren] = PALETTES[i % PALETTES.length];
+  return { style, wall, roof, shade, light, noren, sign, wide, floors };
+};
+
+const post = () => make(20, 22, (_, r) => { r(8, 10, 4, 12, INK); r(9, 10, 2, 11, WOOD); r(0, 1, 20, 11, INK); r(1, 2, 18, 9, GOLD); r(3, 4, 14, 1, DARK_WOOD); r(3, 7, 10, 1, DARK_WOOD); });
+
+function buildMap() {
+  // Hiragana Street and Katakana City: two rows each.
+  STREETS.street.forEach((shop, i) => place(look(i, "tiled", shop.sign), i < 8 ? 70 + i * 92 : 116 + (i - 8) * 92, i < 8 ? 610 : 790,
+    { room: shop.id, title: shop.place, romaji: shop.romaji, note: `It means ${shop.meaning}.` }, shop.sign === "かき" ? 1 : undefined));
+  STREETS.katakana.forEach((shop, i) => place(look(i + 3, "city", shop.sign, 72, 1 + ((i * 5) % 3)), i < 8 ? 1256 + i * 92 : 1302 + (i - 8) * 92, i < 8 ? 610 : 800,
+    { room: shop.id, title: shop.place, romaji: shop.romaji, note: `It means ${shop.meaning}.` }, shop.sign === "アイス" ? 2 : undefined));
+  STREETS.kanji.forEach((shop, i) => place(look(i + 1, "old", shop.sign, 80), i < 9 ? 56 + i * 98 : 105 + (i - 9) * 98, i < 9 ? 170 : 350,
+    { room: shop.id, title: shop.place, romaji: shop.romaji, note: `${shop.reading} means ${shop.meaning}.` }, shop.sign === "山" ? 3 : undefined));
+  // Shop Town and the seaside places.
+  PLACES.filter((p) => p.area === "town").forEach((p, i) => {
+    const [wall, roof] = p.walls;
+    place({ ...look(i + 2, "shop", p.sign, p.sign.length > 4 ? 100 : 84), wall, noren: PALETTES[(i + 4) % 6][4], roof: i % 2 ? roof : PALETTES[i % 6][1] }, 80 + i * 128 + (i > 2 ? 0 : 0), 970,
+      { room: p.id, title: `The ${p.meaning}`, romaji: p.romaji, note: p.detail }, p.sign === "パンや" ? 5 : undefined);
+  });
+  PLACES.filter((p) => p.area === "seaside").forEach((p, i) => {
+    place({ ...look(i + 1, p.id === "shrine" || p.id === "onsen" ? "old" : "hut", p.sign, 92), wall: p.walls[0] }, [130, 270, 430, 590, 760][i] ?? 760 + (i - 4) * 150, 1130,
+      { room: p.id, title: `The ${p.meaning}`, romaji: p.romaji, note: p.detail }, p.id === "beach" ? 6 : undefined);
+  });
+  // The station, and the park's tea house.
+  place({ ...look(4, "tiled", "えき", 150), wall: CREAM }, 985, 610, { room: "station-square", title: "The station", romaji: "eki", note: "Trains leave from here." }, 0);
+  place({ ...look(0, "old", "ちゃや", 90), wall: "#FFF6E6" }, 1840, 190, { room: "teahouse", title: "The tea house", romaji: "chaya", note: "Tea under the blossoms." });
+  // A small station for each other stop of the train.
+  for (const [stop, x, base] of STATIONS) place({ ...look(5, "hut", "えき", 80), wall: CREAM }, x, base, { room: `station-${stop}`, title: "The station", romaji: "eki", note: "Trains leave from here." });
+
+  const kinds: TreeKind[] = ["blossom", "maple", "ginkgo", "wisteria"];
+  const trunk = (kind: TreeKind, x: number, y: number) => add(art(tree(kind)), x, y, { w: 8, h: 5 }, true);
+  // The park is thick with blossom, but the paths stay clear.
+  const n = rand(11);
+  for (let i = 0; i < 130; i++) {
+    const x = 950 + n() * 1030, y = 50 + n() * 380;
+    if (inPond(x, y, 24) || onPath(x, y, 16) || (x > 1780 && y < 232)) continue;
+    trunk(n() > 0.3 ? "blossom" : kinds[i % 4], x, y);
+  }
+  // Trees along the edges of the other areas.
+  for (let x = 24; x < OLD; x += 58) { if (!onPath(x, 440, 18)) trunk(kinds[(x / 58 | 0) % 4], x, 444); }
+  for (let x = 30; x < OLD; x += 74) { if (!onPath(x, 868, 18)) trunk(kinds[(x / 74 | 0) % 4], x, 872); }
+  for (let y = 540; y < 860; y += 80) for (const x of [806, 1196]) if (!onPath(x, y, 18)) trunk("ginkgo", x, y);
+  for (let x = 1230; x < 1990; x += 62) if (!onPath(x, 1010, 40)) trunk(x % 124 ? "maple" : "wisteria", x, 930 + (x % 3) * 20);
+  for (let x = 900; x < 1990; x += 90) if (!onPath(x, 1110, 30)) add(art(pine()), x, 1104 + (x % 4) * 6, { w: 8, h: 5 }, true);
+
+  const lamp = art(streetLamp()), lantern = art(stoneLantern());
+  for (const x of [140, 326, 510, 694, 880]) for (const y of [186, 366]) { add(lantern, x, y, { w: 8, h: 4 }); low.add(blocks[blocks.length - 1]); lights.push([x, y - 9, 30]); }
+  for (let x = 162; x < 2000; x += 184) for (const y of [626, 806, 986]) if (!onPath(x, y, 24)) { add(lamp, x, y, { w: 6, h: 4 }); lights.push([x, y - 26, 46]); }
+  for (const [x, y] of [[250, 626], [618, 806], [1348, 626], [1716, 806], [868, 700], [1100, 700]]) { add(art(vending()), x, y, { w: 16, h: 9 }); lights.push([x, y - 14, 24]); }
+  for (const [x, y] of [[430, 626], [1532, 806], [870, 650], [700, 986]]) add(art(postbox()), x, y, { w: 10, h: 6 });
+
+  // The park: a gate, a pagoda, benches.
+  add(art(torii()), 1080, 140, undefined, true);
+  blocks.push([1061, 135, 1069, 140], [1091, 135, 1099, 140]);
+  add(art(pagoda()), 1700, 150, { w: 22, h: 10 }, true);
+  const bench = make(28, 14, (_, r) => { r(1, 2, 26, 5, INK); r(2, 3, 24, 3, WOOD); r(1, 7, 26, 3, INK); r(2, 7, 24, 2, DARK_WOOD); r(3, 9, 3, 5, INK); r(22, 9, 3, 5, INK); });
+  for (const [x, y] of [[1180, 236], [1400, 262], [1640, 236], [940, 760], [1030, 760]]) { add(bench, x, y, { w: 28, h: 7 }); low.add(blocks[blocks.length - 1]); }
+
+  // The fountain in the square.
+  const fountain = make(72, 56, (g, r) => {
+    const oval = (x: number, y: number, rx: number, ry: number, c: string) => { g.fillStyle = c; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, 7); g.fill(); };
+    oval(36, 40, 35, 16, INK); oval(36, 39, 33, 14, STONE); oval(36, 38, 27, 10, BLUE); oval(36, 36, 17, 6, LIGHT_BLUE);
+    r(31, 14, 10, 24, INK); r(32, 15, 8, 22, STONE); oval(36, 15, 12, 5, INK); oval(36, 14, 10, 4, LIGHT_BLUE);
+    for (const [x, y] of [[35, 2], [28, 8], [43, 8], [22, 20], [49, 20]]) r(x, y, 2, 6, WHITE);
+  });
+  add(fountain, 985, 752, { w: 66, h: 26 });
+
+  // Market stalls east of the shops.
+  [1300, 1400, 1500, 1680, 1780, 1880].forEach((x, i) => {
+    const [, roof, , light] = PALETTES[i % 6];
+    const stall = make(48, 42, (_, r) => {
+      r(3, 12, 3, 30, INK); r(42, 12, 3, 30, INK); r(1, 1, 46, 14, INK);
+      for (let k = 0; k < 44; k += 8) { r(2 + k, 2, 4, 12, roof); r(6 + k, 2, 4, 12, CREAM); }
+      r(2, 2, 44, 2, light); r(1, 26, 46, 12, INK); r(2, 27, 44, 10, WOOD); r(2, 33, 44, 4, DARK_WOOD);
+      for (let k = 0; k < 8; k++) { r(5 + k * 5, 23, 4, 4, [CORAL, GOLD, WISTERIA, PINK][(k + i) % 4]); }
+    });
+    add(stall, x, 988, { w: 46, h: 14 }, true);
+  });
+
+  // Beach: parasols, boats on the sea, the lighthouse at the end of the pier.
+  for (const x of [880, 980, 1110, 1260, 1330]) add(art(parasol()), x, 1180, { w: 6, h: 4 }, true);
+  for (const [x, y] of [[300, 1270], [820, 1290], [1180, 1256], [1780, 1280]]) add(art(sail()), x, y).flat = true;
+  const lighthouse = make(34, 90, (_, r) => {
+    r(10, 2, 14, 6, INK); r(8, 8, 18, 14, INK); r(10, 10, 14, 10, GOLD); r(13, 12, 8, 6, WHITE); r(6, 22, 22, 4, INK);
+    for (let y = 26; y < 88; y++) { const grow = Math.floor((y - 26) / 10); r(9 - grow, y, 16 + grow * 2, 1, INK); r(10 - grow, y, 14 + grow * 2, 1, Math.floor((y - 26) / 12) % 2 ? RED : WHITE); }
+    r(13, 74, 8, 16, INK); r(14, 75, 6, 15, DARK_WOOD);
+  });
+  add(lighthouse, 1560, 1284, { w: 26, h: 12 }, true);
+  lights.push([1560, 1208, 80]);
+
+  for (const a of EXTRA) {
+    a.build({
+      add(img, x, base, block, fade, flat) { const t = add(img, x, base, block && { w: block[0], h: block[1] }, fade); t.flat = flat; },
+      block: (x0, y0, x1, y1) => void blocks.push([x0, y0, x1, y1]),
+      house: (look_, x, base, door) => void place(look_, x, base, door),
+      door(x, y, ja, door) { doors.push({ x, y, ja, ...door }); },
+      tree: trunk,
+      person: (look_, name, x, y, lines, walk) => void people.push(person(look_, name, x, y, lines, walk)),
+      light: (x, y, r) => void lights.push([x, y, r]),
+      sign(x, y, ja, note) { add(post(), x, y, { w: 6, h: 4 }); doors.push({ x, y, title: "Signpost", ja, romaji: "", note }); },
+    });
+  }
+  // Signposts that name each place.
+  AREAS.forEach((a, i) => {
+    const [x, y] = [[1030, 660], [350, 660], [1540, 660], [380, 218], [1050, 250], [380, 1016], [1040, 1178]][i];
+    add(post(), x, y, { w: 6, h: 4 });
+    doors.push({ x, y, title: "Signpost", ja: a.ja, romaji: "", note: a.name });
+  });
+}
+
+const STATIONS: [StopId, number, number][] = [["old", 896, 418], ["city", 1262, 930], ["town", 120, 930], ["sea", 1384, 1130]];
+/** Where Tama stands after getting off. */
+const STOPPED: Record<StopId, [number, number]> = { square: [1000, 634], old: [900, 440], city: [1280, 950], town: [137, 950], sea: [1400, 1150] };
+
+/* ── The ground, drawn once ── */
+const rand = (seed: number) => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+/** The three ways north and south, and the roads across. */
+const WAYS = [420, 1140, 1622];
+const ROADS: [number, number, number, number][] = [
+  [0, 190, 930, 36], [0, 370, 930, 36], [930, 236, 2870, 22], [1780, 196, 180, 22],
+  [0, 630, 2000, 36], [0, 810, 2000, 36], [0, 990, 3800, 36], [0, 1150, 1500, 24],
+  // East: one road down the middle of each column of newer areas.
+  [2286, 236, 28, 790], [2886, 236, 28, 790], [3486, 236, 28, 790],
+  ...WAYS.map((x): [number, number, number, number] => [x - 14, 190, 28, 984]),
+];
+const onPath = (x: number, y: number, by: number) => ROADS.some(([rx, ry, w, h]) => x > rx - by && x < rx + w + by && y > ry - by && y < ry + h + by);
+const POND = { x: 1420, y: 150, rx: 150, ry: 64 };
+const inPond = (x: number, y: number, by = 0) => ((x - POND.x) / (POND.rx + by)) ** 2 + ((y - POND.y) / (POND.ry + by)) ** 2 < 1;
+const RIVER = { top: 450, bottom: 484 };
+const PIER = { x: 1548, w: 40, end: 1290 };
+
+let ground: HTMLCanvasElement;
+function paint() {
+  ground = make(W, H, (g, r) => {
+    const n = rand(7);
+    r(0, 0, W, H, "#C6B0F8");
+    for (let i = 0; i < 9000; i++) { const x = n() * W | 0, y = n() * H | 0, c = n(); r(x, y, 2, 1, c > 0.5 ? "#B79CF2" : "#D6C6FB"); if (c > 0.93) { r(x, y - 2, 1, 3, "#8D70D6"); r(x + 2, y - 1, 1, 2, "#8D70D6"); } }
+    for (let i = 0; i < 1500; i++) { const x = n() * W | 0, y = n() * (i % 3 ? 440 : H) | 0; r(x, y, 2, 2, n() > 0.5 ? PINK : "#FFE0D2"); }
+    // The city stands on grey paving, the square on cream.
+    r(1215, 500, 785, 355, "#D9D0E8");
+    for (let y = 500; y < 855; y += 16) r(1215, y, 785, 1, "#C9BEDD");
+    for (let x = 1215; x < 2000; x += 16) r(x, 500, 1, 355, "#C9BEDD");
+    r(824, 612, 340, 190, "#F0E6DE");
+    for (let y = 612; y < 802; y += 12) for (let x = 824 + ((y / 12) % 2) * 6; x < 1158; x += 24) r(x, y, 12, 12, "#E4D5CA");
+    // Sand and sea.
+    r(0, 1064, OLD, SEA - 1064, "#FFE3B8");
+    for (let i = 0; i < 2200; i++) r(n() * OLD | 0, 1064 + (n() * (SEA - 1066) | 0), 2, 1, n() > 0.5 ? "#F2CB98" : "#FFF3DC");
+    r(0, SEA, OLD, H - SEA, "#4F7BD9"); r(0, SEA, OLD, 4, WHITE); r(0, SEA + 4, OLD, 3, "#9DB9F2"); r(0, 1260, OLD, 60, "#3D5FB0");
+
+    const stones = (x0: number, y0: number, w: number, h: number, base: string, a: string, b: string) => {
+      r(x0, y0, w, h, base);
+      for (let y = y0, row = 0; y < y0 + h; y += 9, row++) {
+        for (let x = x0 - (row % 2) * 7; x < x0 + w; x += 14) {
+          const from = Math.max(x, x0), to = Math.min(x + 13, x0 + w), height = Math.min(8, y0 + h - y);
+          if (to - from > 2) { r(from, y, to - from, height, n() > 0.6 ? a : b); r(from, y, to - from, 1, "#F0E6DE"); }
+        }
+      }
+    };
+    for (const a of EXTRA) a.paint(g, r);
+    // Flower beds in the open ground.
+    for (let i = 0; i < 520; i++) {
+      const x = n() * OLD | 0, y = 40 + (n() * 1010 | 0);
+      if (onPath(x, y, 14) || inPond(x, y, 14) || (x > 1200 && y > 490 && y < 860) || (x > 810 && x < 1180 && y > 495 && y < 810) || (y > RIVER.top - 14 && y < RIVER.bottom + 8)) continue;
+      const petal = [PINK, WHITE, "#FFB938", CORAL, "#4F7BD9"][i % 5];
+      for (const [dx, dy] of [[0, 0], [7, 3], [-6, 4], [2, 8]]) { r(x + dx, y + dy + 2, 1, 3, "#8D70D6"); r(x + dx - 1, y + dy, 3, 3, petal); r(x + dx, y + dy + 1, 1, 1, "#4B2A20"); }
+    }
+    for (const [x, y, w, h] of ROADS) r(x - 2, y - 2, w + 4, h + 4, "#8D70D6");
+    for (const [x, y, w, h] of ROADS) stones(x, y, w, h, "#C9B2A4", "#E4D5CA", "#D8C5B8");
+    // Asphalt and crossings in the city.
+    for (const y of [630, 810]) {
+      r(1215, y, 785, 36, "#6A5E86");
+      for (let x = 1225; x < 1995; x += 24) r(x, y + 17, 12, 2, CREAM);
+      for (const x of [1330, 1760]) for (let k = 0; k < 34; k += 7) r(x, y + 2 + k, 30, 4, WHITE);
+    }
+    // The pond.
+    const oval = (rx: number, ry: number, c: string) => { g.fillStyle = c; g.beginPath(); g.ellipse(POND.x, POND.y, rx, ry, 0, 0, 7); g.fill(); };
+    oval(POND.rx + 6, POND.ry + 6, "#8D70D6"); oval(POND.rx + 2, POND.ry + 2, STONE); oval(POND.rx - 3, POND.ry - 3, "#4F7BD9"); oval(POND.rx - 30, POND.ry - 22, "#3D5FB0");
+    for (let i = 0; i < 26; i++) { const x = POND.x + (n() - 0.5) * 220, y = POND.y + (n() - 0.5) * 80; r(x, y, 5, 3, i % 3 ? PINK : CORAL); }
+    // The river and its bridges.
+    r(0, RIVER.top - 5, OLD, 5, "#7A4B3A"); r(0, RIVER.top, OLD, RIVER.bottom - RIVER.top, "#4F7BD9"); r(0, RIVER.top, OLD, 6, "#3D5FB0"); r(0, RIVER.bottom, OLD, 4, "#8D70D6");
+    const planks = (x: number, y: number, w: number, h: number) => {
+      r(x, y, w, h, DARK_WOOD);
+      for (let at = y; at < y + h - 4; at += 6) { r(x + 3, at, w - 6, 5, WOOD); r(x + 3, at, w - 6, 1, "#D9A875"); }
+      r(x, y, 3, h, RED); r(x + w - 3, y, 3, h, RED);
+    };
+    for (const x of WAYS) planks(x - 18, RIVER.top - 8, 36, RIVER.bottom - RIVER.top + 14);
+    planks(PIER.x, SEA - 26, PIER.w, PIER.end - SEA + 26);
+    r(PIER.x - 22, PIER.end - 26, PIER.w + 44, 30, DARK_WOOD); r(PIER.x - 19, PIER.end - 23, PIER.w + 38, 24, WOOD);
+    // Railway behind the station.
+    r(824, 500, 290, 24, "#857A80");
+    for (let x = 828; x < 1112; x += 10) r(x, 502, 4, 20, DARK_WOOD);
+    r(824, 506, 290, 2, INK); r(824, 516, 290, 2, INK);
+    // Paths up to the doors.
+    for (const d of doors) if (d.title !== "Signpost") stones(d.x - 9, d.y, 18, 22, "#C9B2A4", "#E4D5CA", "#D8C5B8");
+  });
+  // Water, and the edges of the world, cannot be walked on.
+  let from = 0;
+  for (const x of WAYS) { blocks.push([from, RIVER.top, x - 15, RIVER.bottom]); from = x + 15; }
+  blocks.push([from, RIVER.top, OLD, RIVER.bottom]);
+  blocks.push([0, SEA + 6, PIER.x + 2, H], [PIER.x + PIER.w - 2, SEA + 6, OLD, PIER.end - 26], [PIER.x + PIER.w + 20, PIER.end - 26, OLD, H], [0, PIER.end - 4, OLD, H]);
+}
+
+/* ── People and letters ── */
+type Line = [string, string, string];
+interface Person { look: LookId; name: string; x: number; y: number; lines: Line[]; said: number; walk?: [number, number]; way: 1 | -1; img: HTMLCanvasElement }
+const person = (look: LookId, name: string, x: number, y: number, lines: Line[], walk?: [number, number]): Person => ({ look, name, x, y, lines, said: 0, walk, way: 1, img: art(personArt(look)) });
+const people: Person[] = [
+  person("granny", "Granny", 122, 624, [["こんにちは。", "Konnichiwa.", "Hello."], ["いい てんきですね。", "Ii tenki desu ne.", "Nice weather, isn't it?"]]),
+  person("florist", "Flower seller", 530, 624, [["はなは いかがですか。", "Hana wa ikaga desu ka.", "Would you like some flowers?"]]),
+  person("yui", "Yui", 300, 652, [["あ、ねこ！ かわいい。", "A, neko! Kawaii.", "Oh, a cat! So cute."]], [80, 760]),
+  person("stationWorker", "Station worker", 1075, 626, [["でんしゃが きます。", "Densha ga kimasu.", "A train is coming."]]),
+  person("tanaka", "Mr Tanaka", 920, 690, [["えきは ここです。", "Eki wa koko desu.", "The station is here."]]),
+  person("sam", "Sam", 1100, 790, [["ふんすいは きれいですね。", "Funsui wa kirei desu ne.", "The fountain is pretty, isn't it?"]], [850, 1120]),
+  person("tourist", "Tourist", 1290, 626, [["ここは にぎやかですね。", "Koko wa nigiyaka desu ne.", "It's lively here, isn't it?"]]),
+  person("singer", "Singer", 1700, 828, [["うたを ききますか。", "Uta o kikimasu ka.", "Will you listen to a song?"]]),
+  person("runner", "Runner", 1500, 652, [["おはようございます。", "Ohayou gozaimasu.", "Good morning."]], [1240, 1960]),
+  person("monk", "Monk", 250, 212, [["ここは しずかです。", "Koko wa shizuka desu.", "It is quiet here."]]),
+  person("samurai", "Samurai", 700, 388, [["ふるい まちです。", "Furui machi desu.", "This is an old town."]]),
+  person("painter", "Painter", 1250, 232, [["さくらが きれいですね。", "Sakura ga kirei desu ne.", "The cherry blossoms are pretty."]]),
+  person("ken", "Ken", 1420, 248, [["いっしょに あるきましょう。", "Issho ni arukimashou.", "Let's walk together."]], [1180, 1760]),
+  person("postman", "Postman", 560, 1012, [["てがみが あります。", "Tegami ga arimasu.", "There is a letter."]], [100, 1100]),
+  person("chef", "Chef", 1400, 1014, [["いらっしゃいませ。", "Irasshaimase.", "Welcome."]]),
+  person("fisher", "Fisher", 1568, 1262, [["さかなは いません。", "Sakana wa imasen.", "There are no fish."]]),
+  person("linh", "Linh", 930, 1166, [["うみは ひろいですね。", "Umi wa hiroi desu ne.", "The sea is wide, isn't it?"]]),
+  person("ryou", "Ryou", 620, 1168, [["きょうは あついですね。", "Kyou wa atsui desu ne.", "It's hot today."]], [200, 1300]),
+];
+
+interface Letter { kana: string; x: number; y: number; area: number; got: boolean }
+// Each is tucked behind something, one in every area.
+const letters: Letter[] = ([[985, 544], [346, 560], [1900, 540], [640, 110], [1700, 126], [1850, 940], [130, 1074]] as [number, number][])
+  .map(([x, y], area) => ({ kana: AREAS[area].letter as string, x, y, area, got: false }))
+  .concat(EXTRA.map((a, i) => ({ kana: a.letter.kana, x: a.letter.x, y: a.letter.y, area: AREAS.length + i, got: false })));
+
+/* ── Tama ── */
+const me = { x: 1050, y: 720, face: "down" as "down" | "up" | "side", flip: 1, moved: 0, moving: false, target: null as null | { x: number; y: number }, air: 0, safe: { x: 1050, y: 720 } };
+const JUMP_TIME = 0.5, JUMP_HIGH = 16;
+/** Benches and stone lanterns: low enough to jump over. */
+const low = new Set<[number, number, number, number]>();
+/* ── Indoors ── */
+let room: Room | null = null;
+let roomId = "";
+/** Where she was outside, to come back to. */
+let outside = { x: 1050, y: 720 };
+let floor: HTMLCanvasElement;
+/** A pause, so that one press does not take her straight back through a door. */
+let settled = 0;
+
+function paintRoom(r: Room) {
+  return make(r.w, r.h, (g, fill) => {
+    fill(0, 0, r.w, r.h, r.floor[0]);
+    for (let y = WALL; y < r.h; y += 16) for (let x = ((y - WALL) / 16) % 2 ? 16 : 0; x < r.w; x += 32) fill(x, y, 16, 16, r.floor[1]);
+    fill(0, 0, r.w, WALL, r.wall);
+    fill(0, WALL - 6, r.w, 6, DARK_WOOD); fill(0, WALL - 6, r.w, 1, INK); fill(0, WALL, r.w, 3, "rgba(42,28,24,.25)");
+    fill(0, 0, r.w, 4, INK); fill(0, 0, 4, r.h, INK); fill(r.w - 4, 0, 4, r.h, INK);
+    fill(0, r.h - 4, r.w, 4, INK);
+    if (!r.shut) { fill(r.w / 2 - 18, r.h - 4, 36, 4, r.floor[0]); fill(r.w / 2 - 16, r.h - 14, 32, 10, "#7A4B3A"); fill(r.w / 2 - 14, r.h - 12, 28, 6, "#C08A5A"); }
+  });
+}
+function show(id: string) {
+  const make_ = ROOMS[id] ?? EXTRA.find((a) => a.rooms[id])?.rooms[id];
+  if (!make_) return false;
+  shut();
+  closeMenu();
+  $("toast").hidden = true;
+  if (!room) outside = { x: me.x, y: me.y };
+  roomId = id;
+  room = make_(game);
+  floor = paintRoom(room);
+  const at = room.start ?? { x: room.w / 2, y: room.h - 18 };
+  Object.assign(me, { x: at.x, y: at.y, face: "up", target: null, air: 0, safe: { ...at } });
+  settled = 0.4;
+  wanted = null;
+  keys.clear();
+  game.chime("door");
+  clearTimeout(bannerTimer);
+  $("banner").hidden = true;
+  $("where").textContent = room.name;
+  $("where-ja").textContent = room.ja;
+  return true;
+}
+/** Back to the street, by the door or at another station. */
+function comeOut(to = outside) {
+  shut();
+  closeMenu();
+  room = null;
+  roomId = "";
+  area = -1;
+  Object.assign(me, { x: to.x, y: to.y, face: "down", target: null, air: 0, safe: { ...to } });
+  settled = 0.4;
+  wanted = null;
+  game.chime("door");
+}
+function leave() {
+  if (!room || room.shut) return;
+  if (room.leave && !room.leave()) {
+    Object.assign(me, { x: room.w / 2, y: room.h - 20, target: null });
+    keys.clear();
+    settled = 0.6;
+    return;
+  }
+  comeOut();
+}
+function solidIndoors(r: Room, x: number, y: number) {
+  const door = !r.shut && Math.abs(x - r.w / 2) < 14;
+  return x < 9 || x > r.w - 9 || y < WALL + 6 || y > r.h - (door ? 1 : 7)
+    || r.things.some((t) => t.block && x + 4 > t.x - t.block[0] / 2 && x - 4 < t.x + t.block[0] / 2 && y > t.base - t.block[1] && y - 4 < t.base)
+    || r.people.some((p) => Math.abs(p.x - x) < 9 && Math.abs(p.y - y) < 5);
+}
+
+const solid = (x: number, y: number) => room ? solidIndoors(room, x, y) : x < 6 || x > W - 6 || y < 46 || y > H - 4
+  || blocks.some((b) => !(me.air && low.has(b)) && ((x0, y0, x1, y1) => x + 4 > x0 && x - 4 < x1 && y > y0 && y - 4 < y1)(...b))
+  || people.some((p) => !p.walk && Math.abs(p.x - x) < 9 && Math.abs(p.y - y) < 5);
+
+/* ── Controls ── */
+const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+const canvas = $<HTMLCanvasElement>("view");
+const screen = canvas.getContext("2d")!;
+const keys = new Set<string>();
+const stick = { x: 0, y: 0 };
+/** What the player chooses in Settings, kept in this browser. */
+const CHOICES = { camera: ["Close", "Normal", "Far"], time: ["Day", "Evening", "Night"], romaji: ["On", "Off"], english: ["On", "Off"], petals: ["On", "Off"], buttons: ["Normal", "Large"], stick: ["Left", "Right"] } as const;
+const VOLUMES = ["music", "effects", "voice"] as const;
+type Setting = keyof typeof CHOICES;
+type Volume = (typeof VOLUMES)[number];
+const USUAL: Record<Setting, string> = { camera: "Normal", time: "Day", romaji: "On", english: "On", petals: "On", buttons: "Normal", stick: "Left" };
+const LOUD: Record<Volume, number> = { music: 30, effects: 60, voice: 100 };
+const settings = { ...USUAL };
+const volume = { ...LOUD };
+const STORE = "niholearn-2.5d-settings";
+try {
+  const kept = JSON.parse(localStorage.getItem(STORE) ?? "{}");
+  for (const k of Object.keys(CHOICES) as Setting[]) if ((CHOICES[k] as readonly string[]).includes(kept[k])) settings[k] = kept[k];
+  for (const k of VOLUMES) if (typeof kept[k] === "number" && kept[k] >= 0 && kept[k] <= 100) volume[k] = kept[k];
+} catch { /* A browser that keeps nothing starts as above. */ }
+const SPEED = 46, RUN = 100;
+let time = 0;
+const settingsOpen = () => !$("settings").hidden;
+const menuOpen = () => !$("menu").hidden;
+/** The map, Settings or a list is in front, so the town waits. */
+const covered = () => mapOpen() || settingsOpen() || menuOpen();
+let talking = false;
+let scale = 3, camX = 0, camY = 0;
+
+type Near = { label: string; act: () => void; /** Where the marker hangs. */ x: number; y: number; name?: string } | null;
+let near: Near = null;
+const talkTo = (p: Person): Near => ({ label: "Talk", x: p.x, y: p.y - 30, act: () => { const [ja, romaji, en] = p.lines[p.said++ % p.lines.length]; say(p.name, ja, romaji, en, p.img); } });
+const enter = (d: Door): Near => ({ label: d.title === "Signpost" ? "Read" : "Go in", x: d.x, y: d.y - (d.title === "Signpost" ? 26 : 24), act: () => {
+  if (d.room && show(d.room)) return;
+  say(d.title, d.ja, d.romaji, d.note);
+} });
+const useSpot = (s: Spot): Near => ({ label: s.label, x: s.x, y: s.mark ?? s.y - 26, name: s.name, act: () => { shut(); s.act(); } });
+function lookAround(): Near {
+  if (room) {
+    let best: Spot | null = null, far = Infinity;
+    for (const s of room.spots) {
+      const away = Math.hypot(s.x - me.x, s.y - me.y);
+      if (away <= (s.reach ?? 14) && away < far) { best = s; far = away; }
+    }
+    if (best) return useSpot(best);
+    return !room.shut && me.y > room.h - 22 && Math.abs(me.x - room.w / 2) < 18 ? { label: "Leave", x: room.w / 2, y: room.h - 30, act: leave } : null;
+  }
+  const p = people.find((p) => Math.hypot(p.x - me.x, (p.y - me.y) * 1.3) < 24);
+  if (p) return talkTo(p);
+  const d = doors.find((d) => Math.abs(d.x - me.x) < 12 && me.y > d.y - 3 && me.y < d.y + 16);
+  return d ? enter(d) : null;
+}
+/** What the mouse is over: a person, a door or a signpost. */
+let mouse: { x: number; y: number } | null = null;
+let wanted: { x: number; y: number } | null = null;
+function under(x: number, y: number): (Near & { stand: { x: number; y: number } }) | null {
+  if (room) {
+    const s = room.spots.find((s) => Math.abs(s.x - x) < 12 && y > (s.mark ?? s.y - 26) - 6 && y < s.y + 4);
+    return s ? { ...useSpot(s)!, stand: { x: s.x, y: s.y } } : null;
+  }
+  const p = people.find((p) => Math.abs(p.x - x) < 9 && y > p.y - 27 && y < p.y + 3);
+  if (p) return { ...talkTo(p)!, stand: { x: p.x, y: p.y + 12 } };
+  const d = doors.find((d) => Math.abs(d.x - x) < 11 && y > d.y - 24 && y < d.y + 2);
+  return d ? { ...enter(d)!, stand: { x: d.x, y: d.y + 7 } } : null;
+}
+function say(who: string, ja: string, romaji: string, en: string, who_is?: HTMLCanvasElement) {
+  const face = $<HTMLCanvasElement>("face");
+  face.hidden = !who_is;
+  if (who_is) { const f = face.getContext("2d")!; f.clearRect(0, 0, 14, 14); f.drawImage(who_is, 0, 0, 14, 14, 0, 0, 14, 14); }
+  $("who").textContent = who;
+  $("ja").textContent = ja;
+  $("romaji").textContent = romaji;
+  $("en").textContent = en;
+  // What the learner may switch off is the help under a Japanese line, never a message from the game.
+  $("talk").classList.toggle("line", romaji !== "");
+  $("talk").hidden = false;
+  talking = true;
+  speak(ja);
+}
+function speak(text: string) {
+  if (!("speechSynthesis" in window) || !volume.voice) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = "ja-JP";
+  u.rate = 0.85;
+  u.volume = volume.voice / 100;
+  speechSynthesis.speak(u);
+}
+const shut = () => { $("talk").hidden = true; talking = false; };
+const press = () => (talking ? shut() : near?.act());
+function jump() {
+  if (me.air || covered()) return;
+  shut();
+  chime([330, 520], 0.07);
+  me.air = 0.001;
+}
+let sprint = false;
+
+/* ── Lists, money and the bag ── */
+const SAVE = "niholearn-2.5d-save";
+const save: Save = { yen: 3000, bag: {}, flags: {} };
+try {
+  const kept = JSON.parse(localStorage.getItem(SAVE) ?? "{}");
+  if (Number.isFinite(kept.yen)) save.yen = kept.yen;
+  if (kept.bag && typeof kept.bag === "object") save.bag = kept.bag;
+  if (kept.flags && typeof kept.flags === "object") save.flags = kept.flags;
+} catch { /* Starts afresh. */ }
+const items: Record<string, Item> = {};
+for (const good of Object.values(GOODS)) items[good.id] = { ja: good.word, romaji: good.romaji, en: good.meaning, icon: art(goodArt(good.id as GoodId)) };
+
+function purse() {
+  $("yen").textContent = `¥${save.yen.toLocaleString("en")}`;
+  try { localStorage.setItem(SAVE, JSON.stringify(save)); } catch { /* It still holds until the page is closed. */ }
+}
+function closeMenu() { $("menu").hidden = true; }
+function menu(title: string, rows: Row[], note?: string) {
+  shut();
+  keys.clear();
+  me.target = null;
+  $("menu-title").textContent = title;
+  $("menu-note").textContent = note ?? "";
+  $("menu-note").hidden = !note;
+  const list = $("menu-rows");
+  // Choosing from a list that changes itself must not throw the keyboard back to the top.
+  const at = [...list.children].indexOf(document.activeElement as Element);
+  list.replaceChildren(...rows.map((row) => {
+    const b = Object.assign(document.createElement("button"), { type: "button", className: "px", disabled: !!row.disabled });
+    if (row.icon) {
+      const c = make(row.icon.width, row.icon.height, (g) => g.drawImage(row.icon!, 0, 0));
+      c.className = "pic";
+      b.append(c);
+    }
+    const words = document.createElement("span");
+    words.className = "words";
+    words.append(Object.assign(document.createElement("b"), { textContent: row.label }));
+    if (row.sub) words.append(Object.assign(document.createElement("small"), { textContent: row.sub }));
+    b.append(words);
+    if (row.end) b.append(Object.assign(document.createElement("em"), { textContent: row.end }));
+    b.addEventListener("click", () => row.pick());
+    return b;
+  }));
+  const wasShut = $("menu").hidden;
+  $("menu").hidden = false;
+  const target = (list.children[at] ?? list.querySelector("button:not(:disabled)")) as HTMLButtonElement | null;
+  if (wasShut || at >= 0) (target && !target.disabled ? target : $("close-menu")).focus();
+}
+let toastTimer: ReturnType<typeof setTimeout>;
+function toast(text: string) {
+  $("toast").textContent = text;
+  $("toast").hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => ($("toast").hidden = true), 2600);
+}
+const SOUNDS = { good: [660, 880, 1320], bad: [220, 160], coin: [990, 1320], door: [262, 330], pickup: [520, 780], bell: [880, 660, 880, 660] };
+const game: Game = {
+  say, menu, closeMenu, save,
+  keep: purse,
+  pay(yen) { if (save.yen < yen) return false; save.yen -= yen; purse(); return true; },
+  earn(yen) { save.yen += yen; purse(); },
+  item(id, item) {
+    items[id] = item;
+    // Kept too, so the bag still knows the name and picture after a reload.
+    const known = (save.flags["main.items"] ??= {}) as Record<string, { ja: string; romaji: string; en: string; icon?: string }>;
+    known[id] = { ja: item.ja, romaji: item.romaji, en: item.en, icon: item.icon?.toDataURL() };
+    purse();
+  },
+  give(id, n = 1) { save.bag[id] = (save.bag[id] ?? 0) + n; purse(); },
+  take(id, n = 1) { if ((save.bag[id] ?? 0) < n) return false; save.bag[id] -= n; if (!save.bag[id]) delete save.bag[id]; purse(); return true; },
+  speak,
+  chime: (kind) => chime(SOUNDS[kind], kind === "bell" ? 0.16 : 0.08),
+  toast,
+  enter: (id) => void show(id),
+  alight(stop) { const [x, y] = STOPPED[stop]; comeOut({ x, y }); },
+};
+function restoreItems() {
+  for (const [id, it] of Object.entries((save.flags["main.items"] ?? {}) as Record<string, { ja: string; romaji: string; en: string; icon?: string }>)) {
+    let icon: HTMLCanvasElement | undefined;
+    if (it.icon) {
+      const picture = new Image();
+      icon = make(1, 1, () => {});
+      picture.onload = () => { icon!.width = picture.width; icon!.height = picture.height; icon!.getContext("2d")!.drawImage(picture, 0, 0); };
+      picture.src = it.icon;
+    }
+    items[id] ??= { ja: it.ja, romaji: it.romaji, en: it.en, icon };
+  }
+}
+function openBag() {
+  const rows = Object.entries(save.bag).map(([id, n]) => {
+    const it = items[id] ?? { ja: id, romaji: "", en: "" };
+    return { label: it.ja, sub: [it.romaji, it.en].filter(Boolean).join(", "), icon: it.icon, end: `×${n}`, pick: () => speak(it.ja) };
+  });
+  menu("Your bag", rows, rows.length ? "Tap a thing to hear its name." : "Your bag is empty. The shops in Shop Town sell things.");
+}
+
+/* ── The map ── */
+const mapOpen = () => !$("map").hidden;
+function drawMap(target: HTMLCanvasElement) {
+  const k = 1;
+  target.width = W;
+  target.height = H;
+  const g = target.getContext("2d")!;
+  g.drawImage(ground, 0, 0, target.width, target.height);
+  for (const t of [...things].sort((a, b) => a.base - b.base)) g.drawImage(t.img, (t.x - t.img.width / 2) * k, (t.base - t.img.height) * k, t.img.width * k, t.img.height * k);
+}
+let whole: HTMLCanvasElement;
+/** Draws the ground around Tama onto a map, and says where on it she is. */
+function around(target: HTMLCanvasElement, wide: number) {
+  const high = wide / 1.5;
+  const x = Math.min(W - wide, Math.max(0, me.x - wide / 2)), y = Math.min(H - high, Math.max(0, me.y - high / 2));
+  target.getContext("2d")!.drawImage(whole, x, y, wide, high, 0, 0, target.width, target.height);
+  return [(me.x - x) / wide, (me.y - y) / high];
+}
+function openMap() {
+  shut();
+  keys.clear();
+  me.target = null;
+  $("map").hidden = false;
+  $("close-map").focus();
+  spot();
+}
+function closeMap() { $("map").hidden = true; }
+function openSettings() {
+  shut();
+  closeMap();
+  keys.clear();
+  me.target = null;
+  $("settings").hidden = false;
+  $("close-settings").focus();
+}
+function closeSettings() { $("settings").hidden = true; }
+function apply() {
+  time = CHOICES.time.indexOf(settings.time as "Day");
+  if (!volume.voice && "speechSynthesis" in window) speechSynthesis.cancel();
+  document.body.classList.toggle("no-romaji", settings.romaji === "Off");
+  document.body.classList.toggle("no-english", settings.english === "Off");
+  document.body.classList.toggle("large", settings.buttons === "Large");
+  document.body.classList.toggle("swapped", settings.stick === "Right");
+  for (const k of VOLUMES) {
+    $<HTMLInputElement>(`vol-${k}`).value = String(volume[k]);
+    $(`vol-${k}`).style.setProperty("--at", `${volume[k]}%`);
+    $(`vol-${k}-is`).textContent = volume[k] ? `${volume[k]}%` : "Off";
+  }
+  music();
+  for (const b of document.querySelectorAll<HTMLButtonElement>("#settings [data-set]")) b.setAttribute("aria-pressed", String(settings[b.dataset.set as Setting] === b.textContent));
+  fit();
+}
+function keep() {
+  try { localStorage.setItem(STORE, JSON.stringify({ ...settings, ...volume })); } catch { /* It still holds until the page is closed. */ }
+}
+
+/* ── Sound: the app's street theme, and small notes made here ── */
+const theme = $<HTMLAudioElement>("theme");
+let heard = false;
+function music() {
+  theme.volume = volume.music / 100;
+  if (!volume.music || document.hidden) theme.pause();
+  // A browser only starts sound after a press.
+  else if (heard) theme.play().catch(() => {});
+}
+let audio: AudioContext | null = null;
+function chime(notes: number[], each: number) {
+  if (!volume.effects || !heard) return;
+  audio ??= new AudioContext();
+  audio.resume();
+  notes.forEach((hz, i) => {
+    const note = audio!.createOscillator(), gain = audio!.createGain(), at = audio!.currentTime + i * each;
+    note.type = "square";
+    note.frequency.value = hz;
+    gain.gain.setValueAtTime((volume.effects / 100) * 0.12, at);
+    gain.gain.exponentialRampToValueAtTime(0.0001, at + each);
+    note.connect(gain).connect(audio!.destination);
+    note.start(at);
+    note.stop(at + each);
+  });
+}
+const hear = () => { if (!heard) { heard = true; music(); } };
+addEventListener("pointerup", hear);
+addEventListener("keydown", hear);
+document.addEventListener("visibilitychange", music);
+
+function buildSettings() {
+  for (const k of VOLUMES) {
+    const slider = $<HTMLInputElement>(`vol-${k}`);
+    slider.addEventListener("input", () => { volume[k] = Number(slider.value); hear(); apply(); keep(); });
+    // A sample of how loud it now is.
+    slider.addEventListener("change", () => (k === "effects" ? chime([520, 780], 0.09) : k === "voice" ? speak("こんにちは") : undefined));
+  }
+  $("reset").addEventListener("click", () => { Object.assign(settings, USUAL); Object.assign(volume, LOUD); apply(); keep(); });
+  for (const b of document.querySelectorAll<HTMLButtonElement>("#settings [data-set]")) {
+    b.addEventListener("click", () => {
+      settings[b.dataset.set as Setting] = b.textContent!;
+      chime([440], 0.05);
+      keep();
+      apply();
+    });
+  }
+}
+function spot() {
+  const [x, y] = around($<HTMLCanvasElement>("big"), 600);
+  const dot = $("dot");
+  dot.style.left = `${x * 100}%`;
+  dot.style.top = `${y * 100}%`;
+}
+function buildPlaces() {
+  PLACES_ON_MAP.forEach((a, i) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "px";
+    b.textContent = a.name;
+    b.dataset.area = String(i);
+    b.addEventListener("click", () => { Object.assign(me, { x: a.x, y: a.y, target: null, face: "down" }); closeMap(); });
+    $("places").append(b);
+  });
+}
+function tally() {
+  const got = letters.filter((l) => l.got).length;
+  $("found").replaceChildren(...letters.map((l) => Object.assign(document.createElement("i"), { textContent: l.got ? l.kana : "", className: l.got ? "got" : "" })));
+  $("found").setAttribute("aria-label", `${got} of ${letters.length} letters found`);
+  $("goal").textContent = got === letters.length ? "You found every letter" : `Hidden letters: ${got} of ${letters.length}`;
+}
+
+addEventListener("keydown", (e) => {
+  if ((e.code === "Enter" || e.code === "Space") && (e.target as Element).closest("button")) return;
+  if (e.code === "KeyM") { if (!e.repeat && !settingsOpen() && !menuOpen() && !room) mapOpen() ? closeMap() : openMap(); return; }
+  if (e.code === "Escape") { closeMap(); closeSettings(); closeMenu(); return shut(); }
+  if (covered()) return;
+  if (e.code === "Space") { e.preventDefault(); if (!e.repeat) jump(); return; }
+  if (["KeyE", "Enter"].includes(e.code)) { e.preventDefault(); if (!e.repeat) press(); return; }
+  if (e.key === "Shift") keys.add("Run");
+  if (/^(Arrow|Key[WASD])/.test(e.code)) { e.preventDefault(); keys.add(e.code); me.target = null; if (talking) shut(); }
+});
+addEventListener("keyup", (e) => keys.delete(e.key === "Shift" ? "Run" : e.code));
+addEventListener("blur", () => { keys.clear(); hold(false); });
+const inWorld = (e: PointerEvent) => ({ x: camX + (e.clientX * devicePixelRatio) / scale, y: camY + (e.clientY * devicePixelRatio) / scale });
+canvas.addEventListener("pointerdown", (e) => {
+  shut();
+  const at = inWorld(e), thing = under(at.x, at.y);
+  wanted = thing ? { x: thing.x, y: thing.y } : null;
+  me.target = thing ? { ...thing.stand } : at;
+});
+canvas.addEventListener("pointermove", (e) => { if (e.pointerType === "mouse") mouse = { x: e.clientX, y: e.clientY }; });
+canvas.addEventListener("pointerleave", () => (mouse = null));
+$("act").addEventListener("click", press);
+$("jump").addEventListener("pointerdown", jump);
+$("jump").addEventListener("click", (e) => { if (!e.detail) jump(); });
+// Runs only while the button is held.
+const hold = (on: boolean) => { sprint = on; $("sprint").setAttribute("aria-pressed", String(on)); };
+$("sprint").addEventListener("pointerdown", (e) => { $("sprint").setPointerCapture(e.pointerId); hold(true); });
+$("sprint").addEventListener("lostpointercapture", () => hold(false));
+$("sprint").addEventListener("keydown", (e) => { if (e.code === "Space" || e.code === "Enter") { e.preventDefault(); hold(true); } });
+$("sprint").addEventListener("keyup", () => hold(false));
+$("sprint").addEventListener("blur", () => hold(false));
+$("shut").addEventListener("click", shut);
+$("hear").addEventListener("click", () => speak($("ja").textContent!));
+$("gear").addEventListener("click", openSettings);
+$("close-menu").addEventListener("click", closeMenu);
+$("bag").addEventListener("click", openBag);
+$("out").addEventListener("click", leave);
+$("close-settings").addEventListener("click", closeSettings);
+$("mini").addEventListener("click", openMap);
+$("close-map").addEventListener("click", closeMap);
+
+const pad = $("stick"), knob = $("knob");
+function lean(e: PointerEvent) {
+  if (!pad.hasPointerCapture(e.pointerId)) return;
+  const box = pad.getBoundingClientRect();
+  let x = e.clientX - box.left - box.width / 2, y = e.clientY - box.top - box.height / 2;
+  const far = Math.hypot(x, y);
+  if (far > 36) { x *= 36 / far; y *= 36 / far; }
+  knob.style.translate = `${x}px ${y}px`;
+  stick.x = far > 8 ? x / 36 : 0;
+  stick.y = far > 8 ? y / 36 : 0;
+  me.target = null;
+}
+pad.addEventListener("pointerdown", (e) => { pad.setPointerCapture(e.pointerId); shut(); lean(e); });
+pad.addEventListener("pointermove", lean);
+pad.addEventListener("lostpointercapture", () => { knob.style.translate = ""; stick.x = stick.y = 0; });
+addEventListener("contextmenu", (e) => e.preventDefault());
+
+/* ── The loop ── */
+let area = -1;
+let bannerTimer: ReturnType<typeof setTimeout>;
+function update(dt: number) {
+  let dx = stick.x, dy = stick.y;
+  if (keys.has("ArrowLeft") || keys.has("KeyA")) dx -= 1;
+  if (keys.has("ArrowRight") || keys.has("KeyD")) dx += 1;
+  if (keys.has("ArrowUp") || keys.has("KeyW")) dy -= 1;
+  if (keys.has("ArrowDown") || keys.has("KeyS")) dy += 1;
+  const tapped = !dx && !dy && me.target;
+  settled -= dt;
+  if (room && !covered()) room.update?.(dt);
+  if (tapped) {
+    dx = me.target!.x - me.x;
+    dy = me.target!.y - me.y;
+    if (Math.hypot(dx, dy) < 2) { me.target = null; dx = dy = 0; }
+  }
+  const long = Math.hypot(dx, dy);
+  me.moving = false;
+  if (long > 0.05 && !covered()) {
+    // Shift runs.
+    const step = (sprint || keys.has("Run") ? RUN : SPEED) * dt * (tapped ? 1 : Math.min(1, long));
+    const bx = me.x, by = me.y;
+    // Each way on its own, so she slides along a wall.
+    if (!solid(me.x + (dx / long) * step, me.y)) me.x += (dx / long) * step;
+    if (!solid(me.x, me.y + (dy / long) * step)) me.y += (dy / long) * step;
+    const moved = Math.hypot(me.x - bx, me.y - by);
+    me.moving = moved > 0.05;
+    me.moved += moved;
+    if (!me.moving) me.target = null;
+    if (Math.abs(dx) > Math.abs(dy) * 0.9) { me.face = "side"; me.flip = dx < 0 ? -1 : 1; }
+    else me.face = dy < 0 ? "up" : "down";
+  }
+  if (me.air) {
+    me.air += dt;
+    if (me.air >= JUMP_TIME) {
+      me.air = 0;
+      // Never left standing inside something she was jumping over.
+      if (solid(me.x, me.y)) Object.assign(me, me.safe);
+    }
+  } else me.safe = { x: me.x, y: me.y };
+  for (const p of room ? [] : people) {
+    if (!p.walk || Math.hypot(p.x - me.x, p.y - me.y) < 24) continue;
+    p.x += p.way * 16 * dt;
+    if (p.x < p.walk[0]) p.way = 1;
+    if (p.x > p.walk[1]) p.way = -1;
+  }
+  for (const l of room ? [] : letters) {
+    if (l.got || Math.hypot(l.x - me.x, l.y - me.y) > 10) continue;
+    l.got = true;
+    chime([660, 880, 1320], 0.11);
+    speak(l.kana);
+    tally();
+    say(PLACES_ON_MAP[l.area].name, l.kana, "", "You found this area's letter, and a grey building here has its colours.");
+  }
+  // Walking onto the mat at the bottom goes out.
+  if (room && !room.shut && settled <= 0 && me.y > room.h - 5) leave();
+  $("out").hidden = !room || !!room.shut;
+  $("mini").hidden = !!room;
+  const at = room ? -1 : areaAt(me.x, me.y);
+  if (at !== area && at >= 0) {
+    area = at;
+    $("where").textContent = PLACES_ON_MAP[at].name;
+    $("where-ja").textContent = PLACES_ON_MAP[at].ja;
+    // Hung up afresh each time, so it drops in again.
+    const banner = $("banner");
+    banner.querySelector("b")!.textContent = PLACES_ON_MAP[at].ja;
+    banner.querySelector("span")!.textContent = PLACES_ON_MAP[at].name;
+    banner.hidden = true;
+    void banner.offsetWidth;
+    banner.hidden = false;
+    clearTimeout(bannerTimer);
+    bannerTimer = setTimeout(() => (banner.hidden = true), 2200);
+  }
+  near = covered() || settled > 0 ? null : lookAround();
+  if (wanted && near && Math.hypot(near.x - wanted.x, near.y - wanted.y) < 20) { wanted = null; me.target = null; near.act(); }
+  if (!me.target) wanted = null;
+  const act = $<HTMLButtonElement>("act");
+  const label = talking ? "Close" : near?.label ?? "Talk";
+  act.dataset.kind = label;
+  $("act-is").textContent = label;
+  act.disabled = !talking && !near;
+  $("hint").hidden = !near || talking;
+  $("hint").textContent = near ? `${near.label}: press E` : "";
+}
+
+const petals = Array.from({ length: 36 }, (_, i) => ({ x: i * 197, y: i * 131, s: 8 + (i % 5) * 3 }));
+const letterArt = make(16, 16, (_, r) => { r(1, 1, 14, 14, INK); r(2, 2, 12, 12, GOLD); r(3, 3, 10, 10, CREAM); });
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const FONT = "'Zen Kaku Gothic New','Noto Sans JP',sans-serif";
+
+function cat3(g: CanvasRenderingContext2D, t: number) {
+  const up = me.air ? Math.sin((Math.PI * me.air) / JUMP_TIME) * JUMP_HIGH : 0;
+  g.fillStyle = "rgba(58,42,120,.3)";
+  g.beginPath(); g.ellipse(me.x, me.y - 1, 8 - up / 5, 3 - up / 12, 0, 0, Math.PI * 2); g.fill();
+  const step = me.air ? 2 : me.moving ? 1 + (Math.floor(me.moved / 5) % 2) : 0;
+  const img = cat[me.face][step];
+  g.save();
+  g.translate(Math.round(me.x), Math.round(me.y - up));
+  if (me.face === "side") g.scale(me.flip, 1);
+  g.drawImage(img, -img.width / 2, -img.height + 1);
+  // What she bought to wear, seen from the side.
+  const worn = save.flags["shops_wearing"] as string | undefined;
+  if (worn && me.face === "side" && isGood(worn)) g.drawImage(art(wornArt(worn)), -img.width / 2, -img.height + 1);
+  g.restore();
+}
+function marker(g: CanvasRenderingContext2D, t: number, x: number, y: number, kind: string, name?: string) {
+  const up = reduce ? 0 : Math.round(Math.sin(t * 5) * 1.5);
+  g.fillStyle = INK; g.fillRect(x - 8, y - 14 + up, 16, 13); g.fillRect(x - 2, y - 1 + up, 4, 2);
+  g.fillStyle = kind === "Talk" ? "#FFF3DC" : "#FFB938"; g.fillRect(x - 7, y - 13 + up, 14, 11);
+  g.fillStyle = INK;
+  if (kind === "Talk") for (const dx of [-4, -1, 2]) g.fillRect(x + dx, y - 8 + up, 2, 2);
+  else if (kind === "Read") for (const dy of [-11, -8, -5]) g.fillRect(x - 4, y + dy + up, 8, 1);
+  else if (kind === "Go in" || kind === "Leave") { g.fillRect(x - 3, y - 11 + up, 6, 9); g.fillStyle = "#FF7F5C"; g.fillRect(x - 2, y - 10 + up, 4, 8); }
+  else { g.fillRect(x - 1, y - 11 + up, 2, 5); g.fillRect(x - 1, y - 5 + up, 2, 2); }
+  if (name) {
+    g.font = `900 7px ${FONT}`; g.textAlign = "center"; g.textBaseline = "middle";
+    const w = Math.ceil(g.measureText(name).width) + 8;
+    g.fillStyle = INK; g.fillRect(x - w / 2, y - 26 + up, w, 10);
+    g.fillStyle = "#fff"; g.fillText(name, x, y - 21 + up);
+  }
+}
+/** What the mouse is over, and the marker over whatever can be used. */
+function markers(g: CanvasRenderingContext2D, t: number) {
+  const over = mouse && !covered() ? under(camX + (mouse.x * devicePixelRatio) / scale, camY + (mouse.y * devicePixelRatio) / scale) : null;
+  canvas.style.cursor = over ? "pointer" : "";
+  if (near && !talking && !(over && over.x === near.x && over.y === near.y)) marker(g, t, Math.round(near.x), near.y, near.label, near.name);
+  if (over) marker(g, t, Math.round(over.x), over.y, over.label, over.name ?? (room ? undefined : people.find((p) => p.x === over.x)?.name ?? doors.find((d) => d.x === over.x && over.y > d.y - 30 && over.y < d.y)?.ja));
+}
+function drawRoom(r: Room, t: number) {
+  const vw = canvas.width / scale, vh = canvas.height / scale;
+  const clamp = (v: number, size: number, view: number) => (view >= size ? (size - view) / 2 : Math.min(size - view, Math.max(0, v)));
+  camX = Math.round(clamp(me.x - vw / 2, r.w, vw) * scale) / scale;
+  // Room for the sign above and the buttons below.
+  camY = Math.round((vh >= r.h ? (r.h - vh) / 2 : Math.min(r.h - vh + 40, Math.max(-24, me.y - vh / 2))) * scale) / scale;
+  const g = screen;
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.fillStyle = "#1E1440";
+  g.fillRect(0, 0, canvas.width, canvas.height);
+  g.setTransform(scale, 0, 0, scale, -camX * scale, -camY * scale);
+  g.imageSmoothingEnabled = false;
+  g.drawImage(floor, 0, 0);
+  const put = (th: RoomThing) => { const { w, h } = sizeOf(th.img); g.drawImage(th.img, Math.round(th.x - w / 2), Math.round(th.base - h), w, h); };
+  r.things.filter((th) => th.flat).forEach(put);
+  const scene: { base: number; draw: () => void }[] = r.things.filter((th) => !th.flat).map((th) => ({ base: th.base, draw: () => put(th) }));
+  for (const p of r.people) scene.push({ base: p.y, draw: () => {
+    g.fillStyle = "rgba(58,42,120,.3)"; g.beginPath(); g.ellipse(p.x, p.y - 1, 7, 2.5, 0, 0, Math.PI * 2); g.fill();
+    g.drawImage(p.img, Math.round(p.x - 7), Math.round(p.y - 24 - (!reduce && Math.floor(t * 1.4 + p.x) % 4 === 0 ? 1 : 0)));
+  } });
+  scene.push({ base: me.y, draw: () => cat3(g, t) });
+  scene.sort((a, b) => a.base - b.base).forEach((s) => s.draw());
+  r.draw?.(g, t);
+  markers(g, t);
+}
+
+function draw(t: number) {
+  if (room) return drawRoom(room, t);
+  const vw = canvas.width / scale, vh = canvas.height / scale;
+  const clamp = (v: number, size: number, view: number) => (view >= size ? (size - view) / 2 : Math.min(size - view, Math.max(0, v)));
+  camX = Math.round(clamp(me.x - vw / 2, W, vw) * scale) / scale;
+  camY = Math.round(clamp(me.y - Math.min(24, vh * 0.16) - vh / 2, H, vh) * scale) / scale;
+  const g = screen;
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.fillStyle = "#8D70D6";
+  g.fillRect(0, 0, canvas.width, canvas.height);
+  g.setTransform(scale, 0, 0, scale, -camX * scale, -camY * scale);
+  g.imageSmoothingEnabled = false;
+  g.drawImage(ground, 0, 0);
+  const seen = (x: number, y: number, w: number, h: number) => x + w > camX && x - w < camX + vw && y > camY && y - h < camY + vh;
+  // Water that moves.
+  g.fillStyle = "#9DB9F2";
+  const drift = reduce ? 0 : t;
+  for (let i = 0; i < 260; i++) {
+    const x = Math.round((i * 89 + drift * (i % 2 ? 6 : 9)) % W);
+    const y = i < 90 ? RIVER.top + 9 + ((i * 7) % 22) : SEA + 14 + ((i * 17) % 108);
+    const crossed = i < 90 ? WAYS.some((w) => Math.abs(x - w + 3) < 24) : x > PIER.x - 28 && x < PIER.x + PIER.w + 22;
+    if (!crossed) g.fillRect(x, y, 6, 1);
+  }
+  const shadow = (x: number, y: number, rx: number, ry: number) => { g.fillStyle = "rgba(58,42,120,.3)"; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); g.fill(); };
+  const scene: { base: number; draw: () => void }[] = [];
+  for (const thing of things) {
+    const { img, x, base } = thing;
+    if (!seen(x, base + 8, img.width, img.height + 8)) continue;
+    const left = Math.round(x - img.width / 2), top = base - img.height;
+    if (!thing.flat) shadow(x + 3, base - 1, img.width * 0.4, thing.fade ? 5 : 3);
+    scene.push({ base, draw: () => {
+      // Whatever Tama walks behind turns thin, so she is never lost.
+      const hides = thing.fade && me.y < base - 3 && me.y > top + 6 && Math.abs(me.x - x) < img.width / 2 - 2;
+      g.globalAlpha = hides ? 0.45 : 1;
+      const open = thing.area === undefined || letters[thing.area].got;
+      g.drawImage(open ? img : thing.grey!, left, top);
+      if (thing.sign) {
+        g.fillStyle = open ? INK : "#5B4A8C"; g.font = `900 ${thing.sign.size}px ${FONT}`; g.textAlign = "center"; g.textBaseline = "middle";
+        g.fillText(thing.sign.text, x, top + thing.sign.dy);
+      }
+      g.globalAlpha = 1;
+    } });
+  }
+  for (const p of people) {
+    if (!seen(p.x, p.y + 4, 8, 32)) continue;
+    scene.push({ base: p.y, draw: () => {
+      shadow(p.x, p.y - 1, 7, 2.5);
+      const bob = reduce ? 0 : p.walk ? (Math.floor(t * 6) % 2) : Math.floor(t * 1.4 + p.x) % 4 === 0 ? 1 : 0;
+      g.drawImage(p.img, Math.round(p.x - 7), Math.round(p.y - 24 - bob));
+    } });
+  }
+  for (const l of letters) {
+    if (l.got) continue;
+    scene.push({ base: l.y, draw: () => {
+      const up = reduce ? 0 : Math.round(Math.sin(t * 3 + l.x) * 2);
+      shadow(l.x, l.y - 1, 6, 2);
+      g.drawImage(letterArt, l.x - 8, l.y - 19 + up);
+      g.fillStyle = INK; g.font = `700 9px ${FONT}`; g.textAlign = "center"; g.textBaseline = "middle";
+      g.fillText(l.kana, l.x, l.y - 10.5 + up);
+    } });
+  }
+  scene.push({ base: me.y, draw: () => cat3(g, t) });
+  scene.sort((a, b) => a.base - b.base).forEach((s) => s.draw());
+  // Where a tap sent her: a paw print.
+  if (me.target && !wanted) {
+    const { x, y } = me.target;
+    g.fillStyle = "#4B2A20";
+    g.fillRect(x - 3, y - 1, 6, 4);
+    for (const [dx, dy] of [[-5, -4], [-2, -6], [1, -6], [4, -4]]) g.fillRect(x + dx, y + dy, 2, 3);
+  }
+  markers(g, t);
+  // Falling petals.
+  if (!reduce && settings.petals === "On") for (const p of petals) {
+    g.fillStyle = p.s % 2 ? PINK : WHITE;
+    g.fillRect(Math.round(camX + ((p.x + t * p.s + Math.sin(t + p.y) * 8) % vw)), Math.round(camY + ((p.y + t * p.s * 0.7) % vh)), 2, 2);
+  }
+  // Evening and night, with light from doors, windows, lanterns and lamps.
+  if (time) {
+    g.globalCompositeOperation = "multiply";
+    g.fillStyle = time === 1 ? "#FFB49A" : "#4A3C9C";
+    g.fillRect(camX - 1, camY - 1, vw + 2, vh + 2);
+    g.globalCompositeOperation = "lighter";
+    const a = time === 1 ? 0.22 : 0.5;
+    for (const [x, y, r] of lights) {
+      if (!seen(x, y + r, r, r * 2)) continue;
+      const c = g.createRadialGradient(x, y, 1, x, y, r);
+      c.addColorStop(0, `rgba(255,190,90,${a})`);
+      c.addColorStop(1, "rgba(255,190,90,0)");
+      g.fillStyle = c;
+      g.fillRect(x - r, y - r, r * 2, r * 2);
+    }
+    g.globalCompositeOperation = "source-over";
+  }
+  // The little map.
+  const little = $<HTMLCanvasElement>("little");
+  const mini = little.getContext("2d")!;
+  const [mx, my] = around(little, 390);
+  mini.fillStyle = INK;
+  mini.fillRect(mx * little.width - 5, my * little.height - 5, 10, 10);
+  mini.fillStyle = CORAL;
+  mini.fillRect(mx * little.width - 3, my * little.height - 3, 6, 6);
+}
+
+function fit() {
+  canvas.width = Math.round(innerWidth * devicePixelRatio);
+  canvas.height = Math.round(innerHeight * devicePixelRatio);
+  // Whole numbers only, so every square of the pictures stays square.
+  const usual = Math.round(Math.min(canvas.width / 200, canvas.height / 180));
+  scale = Math.max(1, usual + (settings.camera === "Close" ? 1 : settings.camera === "Far" ? -1 : 0));
+}
+
+async function start() {
+  const all = [...STREETS.street, ...STREETS.katakana, ...STREETS.kanji, ...PLACES].map((s) => s.sign).join("");
+  await Promise.race([document.fonts.load("900 11px 'Zen Kaku Gothic New'", all), new Promise((r) => setTimeout(r, 1500))]);
+  buildMap();
+  paint();
+  whole = document.createElement("canvas");
+  drawMap(whole);
+  Object.assign($<HTMLCanvasElement>("little"), { width: 240, height: 160 });
+  Object.assign($<HTMLCanvasElement>("big"), { width: 900, height: 600 });
+  buildPlaces();
+  tally();
+  addEventListener("resize", fit);
+  buildSettings();
+  apply();
+  let before = 0;
+  const frame = (ms: number) => {
+    const t = ms / 1000;
+    update(Math.min(0.05, before ? t - before : 0.016));
+    before = t;
+    if (!mapOpen()) draw(t);
+    requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
+  // For checking the sample from a script.
+  Object.assign(window, { sample: { picture: (g: CanvasRenderingContext2D, x: number, y: number) => { g.translate(-x, -y); g.drawImage(whole, 0, 0); }, me, letters, solid, doors, people, W, H, game, rooms: [...Object.keys(ROOMS), ...EXTRA.flatMap((a) => Object.keys(a.rooms))], areas: PLACES_ON_MAP, enter: show, out: comeOut,
+    get room() { return room; }, get roomId() { return roomId; } } });
+  restoreItems();
+  purse();
+}
+start();
