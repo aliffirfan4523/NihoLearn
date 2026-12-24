@@ -1,7 +1,8 @@
+import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { catSpots, peopleSpots, streetSpots, townSpots } from "@/components/street/walk/spots";
 import { bigCat, catStep, mapFace } from "@/lib/street/cat-art";
-import { CAT_IDS, CATS } from "@/lib/street/cats";
+import { CAT_IDS, CATS, meowOf } from "@/lib/street/cats";
 import { cleanSave, meetCat, START, walkAs } from "@/lib/street/save";
 import { MAPS } from "@/lib/street/street-map";
 import { isTown, TOWNS } from "@/lib/street/town";
@@ -12,6 +13,11 @@ describe("the other cats", () => {
     expect(new Set(CAT_IDS.map((id) => JSON.stringify(bigCat(id).layers))).size).toBe(8);
     expect(new Set(CAT_IDS.map((id) => JSON.stringify(catStep(id, "stand").layers))).size).toBe(8);
     expect(mapFace("koko").w).not.toBe(mapFace("kuro").w);
+  });
+
+  it("each have their own meow", () => {
+    expect(CAT_IDS.filter((id) => !existsSync(`public${meowOf(id)}`))).toEqual([]);
+    expect(new Set(CAT_IDS.map((id) => readFileSync(`public${meowOf(id)}`).toString("base64"))).size).toBe(8);
   });
 
   it("use no green", () => {

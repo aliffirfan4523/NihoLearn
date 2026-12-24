@@ -39,11 +39,11 @@ import { LESSONS, saveTutorial, Tutorial, useTutorialDone, type Lesson } from "@
 import { useToday } from "@/components/street/walk/today";
 import { Pixels } from "@/components/street/Pixels";
 import { useOpenPage } from "@/components/ui/AheadLink";
-import { playJapaneseAudio } from "@/lib/audio";
+import { playJapaneseAudio, playSound } from "@/lib/audio";
 import { yen } from "@/lib/practice/till";
 import { readSpot } from "@/lib/street/back";
 import type { GoodId } from "@/lib/street/goods";
-import type { CatId } from "@/lib/street/cats";
+import { meowOf, type CatId } from "@/lib/street/cats";
 import { addressOf, areaOf, stopOf } from "@/lib/street/line";
 import { eventArt } from "@/lib/street/event-art";
 import { eventOf, eventOn, yearFrom, type YearEvent } from "@/lib/street/events";
@@ -261,7 +261,7 @@ export function Walk({ houses, start, title, sky, distances, worlds, lists, owne
         show(deed);
         break;
       case "cat":
-        playJapaneseAudio("にゃあ", { onError: () => {} });
+        playSound(meowOf(deed.id));
         store!.update((now) => meetCat(now, deed.id));
         show(deed);
         break;

@@ -31,6 +31,7 @@ const nextConfig: NextConfig = {
   async headers() {
     // A recording is heard many times and hardly ever made again.
     return [
+      { source: "/meows/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=2592000" }] },
       { source: "/voices/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=2592000" }] },
       // Always asked for again, so a fix to offline opening arrives at once.
       { source: "/sw.js", headers: [{ key: "Cache-Control", value: "no-cache" }] },

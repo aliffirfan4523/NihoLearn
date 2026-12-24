@@ -23,7 +23,9 @@ test("say hello to a cat, walk as it, then be Tama again", async ({ page }) => {
   await expect(tama(page)).toHaveAttribute("data-cat", "tama");
   const shot = async (name: string) => process.env.SHOTS && (await page.screenshot({ path: `${process.env.SHOTS}/${name}-${test.info().project.name}.png` }));
   await expect(page.locator("[data-stray=kinako]")).toHaveCount(1);
+  const meow = page.waitForResponse((response) => response.url().endsWith("/meows/kinako.mp3") && response.ok());
   await meet(page, 129);
+  await meow;
   await shot("meet");
   const panel = page.getByRole("group", { name: "This is Kinako" });
   await expect(panel).toContainText("きなこ");

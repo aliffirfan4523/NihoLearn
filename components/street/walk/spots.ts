@@ -178,7 +178,7 @@ export function catSpots(area: AreaId, save: TownSave): Spot[] {
       id: `cat-${id}`, x, reach: 7, top: foot - 15, foot,
       japanese: met ? japanese : "にゃあ", romaji: met ? name : "nyaa",
       text: met ? "the cat" : "says a cat", detail: met ? undefined : "Someone you have not met.",
-      action: met ? "Visit" : "Say hello", deed: { kind: "cat", id }, say: met ? japanese : "にゃあ",
+      action: met ? "Visit" : "Say hello", deed: { kind: "cat", id },
     };
   });
 }
