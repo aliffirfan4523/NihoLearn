@@ -1,4 +1,4 @@
-// A playable sample of the street seen from above and a little in front (2.5D). Not part of the app.
+// The town seen from above and a little in front (2.5D). A trial behind a switch: see components/street/NewTown.tsx.
 import { personArt, type LookId } from "@/lib/street/people-art";
 import { tamaStep, type TamaStep } from "@/lib/street/room-art";
 import { tree, torii, vending, postbox, picture, type Picture, type TreeKind } from "@/lib/street/scenery";
@@ -506,6 +506,12 @@ const LOUD: Record<Volume, number> = { music: 30, effects: 60, voice: 100 };
 const settings = { ...USUAL };
 const volume = { ...LOUD };
 const STORE = "niholearn-2.5d-settings";
+// Until something is chosen here, romaji and music follow what was chosen in the app.
+try {
+  const app = JSON.parse(localStorage.getItem("niholearn-storage") ?? "{}").state ?? {};
+  if (app.showRomaji === false) settings.romaji = "Off";
+  if (app.music === false) volume.music = 0;
+} catch { /* Nothing chosen there. */ }
 try {
   const kept = JSON.parse(localStorage.getItem(STORE) ?? "{}");
   for (const k of Object.keys(CHOICES) as Setting[]) if ((CHOICES[k] as readonly string[]).includes(kept[k])) settings[k] = kept[k];
@@ -527,7 +533,7 @@ const enter = (d: Door): Near => ({ label: d.title === "Signpost" ? "Read" : "Go
   if (d.room && show(d.room)) return;
   say(d.title, d.ja, d.romaji, d.note);
 } });
-const useSpot = (s: Spot): Near => ({ label: s.label, x: s.x, y: s.mark ?? s.y - 26, name: s.name, act: () => { shut(); s.act(); } });
+const actSpot = (s: Spot): Near => ({ label: s.label, x: s.x, y: s.mark ?? s.y - 26, name: s.name, act: () => { shut(); s.act(); } });
 function lookAround(): Near {
   if (room) {
     let best: Spot | null = null, far = Infinity;
@@ -535,7 +541,7 @@ function lookAround(): Near {
       const away = Math.hypot(s.x - me.x, s.y - me.y);
       if (away <= (s.reach ?? 14) && away < far) { best = s; far = away; }
     }
-    if (best) return useSpot(best);
+    if (best) return actSpot(best);
     return !room.shut && me.y > room.h - 22 && Math.abs(me.x - room.w / 2) < 18 ? { label: "Leave", x: room.w / 2, y: room.h - 30, act: leave } : null;
   }
   const p = people.find((p) => Math.hypot(p.x - me.x, (p.y - me.y) * 1.3) < 24);
@@ -549,7 +555,7 @@ let wanted: { x: number; y: number } | null = null;
 function under(x: number, y: number): (Near & { stand: { x: number; y: number } }) | null {
   if (room) {
     const s = room.spots.find((s) => Math.abs(s.x - x) < 12 && y > (s.mark ?? s.y - 26) - 6 && y < s.y + 4);
-    return s ? { ...useSpot(s)!, stand: { x: s.x, y: s.y } } : null;
+    return s ? { ...actSpot(s)!, stand: { x: s.x, y: s.y } } : null;
   }
   const p = people.find((p) => Math.abs(p.x - x) < 9 && y > p.y - 27 && y < p.y + 3);
   if (p) return { ...talkTo(p)!, stand: { x: p.x, y: p.y + 12 } };
@@ -848,6 +854,12 @@ $("sprint").addEventListener("blur", () => hold(false));
 $("shut").addEventListener("click", shut);
 $("hear").addEventListener("click", () => speak($("ja").textContent!));
 $("gear").addEventListener("click", openSettings);
+// Inside the app, a way back to the street everyone else has.
+if (window.parent !== window) {
+  const leave = Object.assign(document.createElement("button"), { type: "button", id: "leave", className: "px", textContent: "Old street" });
+  leave.addEventListener("click", () => window.parent.postMessage("town25:leave", location.origin));
+  $("side").append(leave);
+}
 $("close-menu").addEventListener("click", closeMenu);
 $("bag").addEventListener("click", openBag);
 $("out").addEventListener("click", leave);

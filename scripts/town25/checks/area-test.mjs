@@ -1,7 +1,7 @@
 // node area-test.mjs <dir with index.html> : pictures each newer area and checks its doors, people and letter can be reached.
-import { chromium } from "playwright-core";
+import { chromium } from "@playwright/test";
 const dir = process.argv[2];
-const browser = await chromium.launch({ executablePath: "/usr/bin/google-chrome" });
+const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROME });
 const problems = [];
 const page = await (await browser.newContext({ viewport: { width: 1280, height: 720 } })).newPage();
 page.on("pageerror", (e) => problems.push(e.message));

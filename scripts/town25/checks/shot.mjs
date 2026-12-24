@@ -1,5 +1,5 @@
-import { chromium } from "playwright-core";
-const browser = await chromium.launch({ executablePath: "/usr/bin/google-chrome" });
+import { chromium } from "@playwright/test";
+const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROME });
 const sizes = {
   desktop: { viewport: { width: 1280, height: 720 } },
   phone: { viewport: { width: 360, height: 640 }, deviceScaleFactor: 3, hasTouch: true, isMobile: true },
@@ -10,7 +10,7 @@ for (const [name, options] of Object.entries(sizes)) {
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
   page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
-  await page.goto("file:///home/user/topdown/index.html");
+  await page.goto(`file://${process.argv[2] ?? process.cwd()}/index.html`);
   await page.waitForFunction(() => window.sample);
   await page.waitForTimeout(600);
   await page.screenshot({ path: `${name}.png` });

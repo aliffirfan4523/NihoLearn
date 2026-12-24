@@ -1,7 +1,7 @@
 // Visits every room of a module: node rooms-test.mjs <dir holding index.html> [id ...]. Screenshots go in that folder.
-import { chromium } from "playwright-core";
+import { chromium } from "@playwright/test";
 const [dir, ...only] = process.argv.slice(2);
-const browser = await chromium.launch({ executablePath: "/usr/bin/google-chrome" });
+const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROME });
 const problems = [];
 const sizes = { desktop: { viewport: { width: 1280, height: 720 } }, phone: { viewport: { width: 360, height: 640 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true }, sideways: { viewport: { width: 793, height: 226 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true } };
 for (const [name, options] of Object.entries(sizes)) {
