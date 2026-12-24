@@ -12,6 +12,8 @@ const SHELVES = [
   { level: "N5", title: "First stories", about: "Polite Japanese in short lines, with spaces between the words." },
   { level: "N4", title: "Everyday stories", about: "Mostly casual Japanese, the way friends talk and text. No spaces." },
   { level: "N3", title: "Longer stories", about: "Written Japanese with longer sentences, the way a book or a blog tells a story." },
+  { level: "N2", title: "Columns and essays", about: "Written Japanese for grown-up readers, with the grammar of columns and essays." },
+  { level: "N1", title: "Advanced reading", about: "Formal notices, proverbs and literary turns, as in a novel or a newspaper." },
 ] as const;
 
 export function StoryList({ stories, progress }: { stories: Story[]; progress: StoryProgress }) {
