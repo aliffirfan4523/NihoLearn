@@ -13,6 +13,7 @@ export const releases: Release[] = [
   {
     date: "2026-12-24",
     changes: [
+      { title: "Eight more cats", text: "Eight cats now wait on the streets, in the town and by the sea. Say hello to one and you can walk as it. Your bag lists them all." },
       { title: "A theme song", text: "Music now plays quietly on the street and in the town, and turns down while someone speaks. The note button turns it off." },
       { title: "A clearer Google sign-in", text: "Google now names our own address when you continue with Google. Your account and progress are the same." },
       { title: "Day, night and weather", text: "The street and town follow your clock, with sun, clouds, rain and winter snow. People outside have something to say about it." },

@@ -14,6 +14,8 @@ import { PixelLayers } from "@/components/street/PixelLayers";
 import { MusicSwitch } from "@/components/street/ThemeMusic";
 import { SoundButton } from "@/components/ui/SoundButton";
 import { playJapaneseAudio } from "@/lib/audio";
+import { catStep, mapFace } from "@/lib/street/cat-art";
+import type { CatId } from "@/lib/street/cats";
 import { tamaStep, WALKER_HEIGHT, WALKER_WIDTH, type TamaStep } from "@/lib/street/room-art";
 import { keepSpot, readSpot } from "@/lib/street/back";
 import type { Picture } from "@/lib/street/scenery";
@@ -42,7 +44,7 @@ interface Walking { cat: Cat; camera: number; keys: Set<Pad>; jump: boolean; dro
 
 const KEYS: Record<string, Pad> = { ArrowLeft: "left", KeyA: "left", ArrowRight: "right", KeyD: "right", ArrowUp: "jump", KeyW: "jump", Space: "jump", ArrowDown: "drop", KeyS: "drop" };
 
-export function Stage({ address, resume, ground, view, tallView, depth, startX, spots, act, arrived, label, title, sky, distance, world, play, did, houses, inside, goal, carry, worn, area, now: today, purse, more, talk, busy, overlay, pastStart = 0, children }: {
+export function Stage({ address, resume, ground, view, tallView, depth, startX, spots, act, arrived, label, title, sky, distance, world, play, did, houses, inside, goal, carry, worn, area, cat: as, now: today, purse, more, talk, busy, overlay, pastStart = 0, children }: {
   /** Where this place is, for finding the way back to it. */
   address: string;
   /** The page has only just opened, so Tama may still belong where she was left. */
@@ -81,6 +83,8 @@ export function Stage({ address, resume, ground, view, tallView, depth, startX, 
   worn: Picture | null;
   /** Which map belongs here. */
   area: AreaId;
+  /** The cat the learner walks as. Null is Tama. */
+  cat: CatId | null;
   /** The time and weather, once the browser has said what time it is. */
   now: Sky | null;
   /** Under the map. */
@@ -380,6 +384,7 @@ export function Stage({ address, resume, ground, view, tallView, depth, startX, 
         <div
           ref={catBox}
           data-testid="tama"
+          data-cat={as ?? "tama"}
           data-now="stand"
           data-carries={carry ? "" : undefined}
           className="walk-cat"
@@ -390,7 +395,7 @@ export function Stage({ address, resume, ground, view, tallView, depth, startX, 
           }}
         >
           <svg aria-hidden viewBox={`0 0 ${WALKER_WIDTH} ${WALKER_HEIGHT}`} shapeRendering="crispEdges" className="block size-full">
-            {STEPS.map((step) => <g key={step} data-step={step}><PixelLayers layers={tamaStep(step).layers} /></g>)}
+            {STEPS.map((step) => <g key={step} data-step={step}><PixelLayers layers={(as ? catStep(as, step) : tamaStep(step)).layers} /></g>)}
             {worn && <g data-testid="worn"><PixelLayers layers={worn.layers} /></g>}
           </svg>
           {carry && (
@@ -438,7 +443,7 @@ export function Stage({ address, resume, ground, view, tallView, depth, startX, 
       {!busy && <div data-corner className="absolute top-3 right-3 flex items-start gap-3 lg:top-5 lg:right-5">
         {children}
         <div className="flex flex-col items-end gap-2">
-          <MiniMap area={area} houses={houses} inside={inside} tama={mapTama} goal={goal} walkTo={walkTo} />
+          <MiniMap area={area} houses={houses} inside={inside} colours={as && mapFace(as)} tama={mapTama} goal={goal} walkTo={walkTo} />
           {purse}
           {/* With a mouse only. A phone has no room up here: its switch is beside Play, and at the bottom when full screen. */}
           {!play && <div className="pointer-coarse:hidden"><MusicSwitch /></div>}

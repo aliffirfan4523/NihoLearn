@@ -6,6 +6,8 @@ import "@/components/street/walk/walk.css";
 import { useSearchParams } from "next/navigation";
 import { lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from "react";
 import { BagPanel, PurseButton } from "@/components/street/walk/Bag";
+import { CatPanel } from "@/components/street/walk/CatPanel";
+import { Cats } from "@/components/street/walk/Cats";
 import { BossPanel } from "@/components/street/walk/BossPanel";
 import { HiddenLetters } from "@/components/street/walk/HiddenLetters";
 import type { WalkHouse } from "@/components/street/walk/houses";
@@ -24,7 +26,7 @@ import { RoomTill } from "@/components/street/walk/RoomTill";
 import { EventDecor } from "@/components/street/walk/EventDecor";
 import { CalendarPanel, EventPanel } from "@/components/street/walk/EventPanel";
 import { BuyPanel, GiftPanel } from "@/components/street/walk/ShopPanels";
-import { eventSpots, letterSpots, peopleSpots, placeSpots, roomSpots, streetSpots, townSpots, type Answered, type Deed, type Spot } from "@/components/street/walk/spots";
+import { catSpots, eventSpots, letterSpots, peopleSpots, placeSpots, roomSpots, streetSpots, townSpots, type Answered, type Deed, type Spot } from "@/components/street/walk/spots";
 import { Stage, type Did } from "@/components/street/walk/Stage";
 import { TamaHousePanel } from "@/components/street/walk/TamaHousePanel";
 import { TamaHouseRoom } from "@/components/street/walk/TamaHouseRoom";
@@ -41,6 +43,7 @@ import { playJapaneseAudio } from "@/lib/audio";
 import { yen } from "@/lib/practice/till";
 import { readSpot } from "@/lib/street/back";
 import type { GoodId } from "@/lib/street/goods";
+import type { CatId } from "@/lib/street/cats";
 import { addressOf, areaOf, stopOf } from "@/lib/street/line";
 import { eventArt } from "@/lib/street/event-art";
 import { eventOf, eventOn, yearFrom, type YearEvent } from "@/lib/street/events";
@@ -52,7 +55,7 @@ import type { LookId } from "@/lib/street/people-art";
 import { thingArt } from "@/lib/street/room-art";
 import { OUTDOORS } from "@/lib/street/outdoors";
 import { DOOR_X, ROOM, ROOM_DEPTH, ROOM_VIEW } from "@/lib/street/rooms";
-import { argueBoss, buy, dayOf, didToday, dropQuest, finishChapter, finishErrand, finishFishing, finishJob, finishTalk, followQuest, greetBoss, isFriend, LETTER_PAY, payLetters, type Gain, type Talked, type TownSave } from "@/lib/street/save";
+import { argueBoss, buy, dayOf, didToday, dropQuest, finishChapter, finishErrand, finishFishing, finishJob, finishTalk, followQuest, greetBoss, isFriend, LETTER_PAY, meetCat, payLetters, walkAs, type Gain, type Talked, type TownSave } from "@/lib/street/save";
 import type { AreaId, StreetId } from "@/lib/street/shops";
 import { DEPTH, GATE_X, houseX, MAPS, TAMA_X, VIEW } from "@/lib/street/street-map";
 import { isTown, placeOf, TOWNS } from "@/lib/street/town";
@@ -64,7 +67,7 @@ import { wornArt } from "@/lib/street/town-art";
 import { thanksFor, TOWNSFOLK, type TownspersonId } from "@/lib/street/townsfolk";
 
 /** What is open over the picture. */
-type Panel = { kind: "game" } | { kind: "talk"; who: LookId } | { kind: "buy"; good: GoodId } | { kind: "gift"; who: LookId } | { kind: "bag" } | { kind: "train" } | { kind: "fish" } | { kind: "furniture" } | { kind: "event" } | { kind: "calendar" } | { kind: "letter"; letter: HiddenLetter } | /** Kept with the panel: finishing the last chapter ends the quest while its scene is still open. */ { kind: "quest"; quest: string; at: number } | { kind: "book" };
+type Panel = { kind: "game" } | { kind: "talk"; who: LookId } | { kind: "buy"; good: GoodId } | { kind: "gift"; who: LookId } | { kind: "bag" } | { kind: "train" } | { kind: "fish" } | { kind: "furniture" } | { kind: "event" } | { kind: "calendar" } | { kind: "letter"; letter: HiddenLetter } | /** Kept with the panel: finishing the last chapter ends the quest while its scene is still open. */ { kind: "quest"; quest: string; at: number } | { kind: "book" } | { kind: "cat"; id: CatId };
 
 
 /** Every talk there is takes some room, so it comes after the street has opened. */
@@ -257,6 +260,11 @@ export function Walk({ houses, start, title, sky, distances, worlds, lists, owne
       case "letter":
         show(deed);
         break;
+      case "cat":
+        playJapaneseAudio("にゃあ", { onError: () => {} });
+        store!.update((now) => meetCat(now, deed.id));
+        show(deed);
+        break;
       case "quest":
         if (quest) show({ kind: "quest", quest: quest.id, at });
         break;
@@ -341,7 +349,9 @@ export function Walk({ houses, start, title, sky, distances, worlds, lists, owne
           />
         );
       case "bag":
-        return <BagPanel save={save} wear={(id) => store!.update((now) => ({ ...now, wearing: id }))} close={close} />;
+        return <BagPanel save={save} wear={(id) => store!.update((now) => ({ ...now, wearing: id }))} walk={(id) => store!.update((now) => walkAs(now, id))} close={close} />;
+      case "cat":
+        return <CatPanel id={panel.id} as={save.as} walk={(id) => { store!.update((now) => walkAs(now, id)); close(); }} close={close} />;
       case "furniture":
         return (
           <TamaHousePanel
@@ -444,7 +454,7 @@ export function Walk({ houses, start, title, sky, distances, worlds, lists, owne
     </>
   );
   const shared = {
-    area, now, houses, goal, busy: panel !== null, act, did, play, overlay, children: buttons,
+    area, cat: save.as, now, houses, goal, busy: panel !== null, act, did, play, overlay, children: buttons,
     carry: moving ? furnitureArt(moving) : job?.carrying ? thingArt(findThing(job.carrying)!.thing.art, true) : null,
     worn: save.wearing && wornArt(save.wearing),
     more: (spot: Spot) => {
@@ -511,12 +521,12 @@ export function Walk({ houses, start, title, sky, distances, worlds, lists, owne
       ground={MAPS[street].ground}
       pastStart={street === "street" ? 46 : undefined}
       startX={doorX}
-      spots={[...letterSpots(hidden, known, save), ...streetSpots(street, neighbours), ...peopleSpots(street, neighbours, jobs, answered, save), ...eventSpots(event, area, save)]}
+      spots={[...catSpots(area, save), ...letterSpots(hidden, known, save), ...streetSpots(street, neighbours), ...peopleSpots(street, neighbours, jobs, answered, save), ...eventSpots(event, area, save)]}
       {...shared}
       label={street === "street" ? "Your street" : `The ${stopOf(street).name.toLowerCase()}`}
       // On a phone the map and the button need the room; the menu says where this is.
       title={<div className={jobHere ? "sr-only" : "max-[480px]:sr-only"}>{street === "street" ? title : <RoomSign sign={stopOf(street).sign} place={`the ${stopOf(street).name.toLowerCase()}`} />}</div>}
-      world={<><HiddenLetters letters={hidden} known={known} width={MAPS[street].ground.width} />{worlds[street]}{event && <EventDecor event={event} area={area} />}<People people={[...PEOPLE.filter((p) => p.street === street), ...hostAt(event, area)]} ground={MAPS[street].ground} marked={marked} /></>}
+      world={<><HiddenLetters letters={hidden} known={known} width={MAPS[street].ground.width} />{worlds[street]}{event && <EventDecor event={event} area={area} />}<People people={[...PEOPLE.filter((p) => p.street === street), ...hostAt(event, area)]} ground={MAPS[street].ground} marked={marked} /><Cats area={area} as={save.as} ground={MAPS[street].ground} /></>}
     />
   ) : (
     <Stage
@@ -524,11 +534,11 @@ export function Walk({ houses, start, title, sky, distances, worlds, lists, owne
       {...outdoors}
       ground={town!.ground}
       startX={placeOf(last.doors[area] ?? null)?.x ?? stationX}
-      spots={withStory([...letterSpots(hidden, known, save), ...townSpots(town!.id, save), ...eventSpots(event, area, save)])}
+      spots={withStory([...catSpots(area, save), ...letterSpots(hidden, known, save), ...townSpots(town!.id, save), ...eventSpots(event, area, save)])}
       {...shared}
       label={stopOf(area).name}
       title={<div className="max-[480px]:sr-only"><RoomSign sign={stopOf(area).sign} place={stopOf(area).name.toLowerCase()} /></div>}
-      world={<><HiddenLetters letters={hidden} known={known} width={town!.ground.width} />{worlds[area]}{event && <EventDecor event={event} area={area} />}<People people={[...town!.outside, ...hostAt(event, area)]} ground={town!.ground} marked={marked} /></>}
+      world={<><HiddenLetters letters={hidden} known={known} width={town!.ground.width} />{worlds[area]}{event && <EventDecor event={event} area={area} />}<People people={[...town!.outside, ...hostAt(event, area)]} ground={town!.ground} marked={marked} /><Cats area={area} as={save.as} ground={town!.ground} /></>}
     />
   );
   return play ? <PlayScreen opened={pressed} close={leave}>{stage}</PlayScreen> : stage;

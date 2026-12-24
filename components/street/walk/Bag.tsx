@@ -1,11 +1,13 @@
 "use client";
 
 import { Pixels } from "@/components/street/Pixels";
+import { CatList } from "@/components/street/walk/CatPanel";
 import { FoundLetters } from "@/components/street/walk/FoundLetters";
 import { GamePanel } from "@/components/street/walk/GamePanel";
 import { Hearts } from "@/components/street/walk/Reward";
 import { nameOf } from "@/components/street/walk/names";
 import { yen } from "@/lib/practice/till";
+import type { CatId } from "@/lib/street/cats";
 import { GIFTS, GOODS, LIKES, WEAR, type GoodId } from "@/lib/street/goods";
 import { personArt, type LookId } from "@/lib/street/people-art";
 import { FRIEND_JOB_PAY, isAngry, JOB_PAY, LETTER_PAY, LEVEL_NAMES, levelOf, pointsOf, type TownSave } from "@/lib/street/save";
@@ -24,7 +26,7 @@ export function PurseButton({ money, news, open }: { money: number; news: { text
 }
 
 /** Money, things and everyone Tama has got to know. */
-export function BagPanel({ save, wear, close }: { save: TownSave; wear: (id: GoodId | null) => void; close: () => void }) {
+export function BagPanel({ save, wear, walk, close }: { save: TownSave; wear: (id: GoodId | null) => void; walk: (id: CatId | null) => void; close: () => void }) {
   const gifts = GIFTS.filter((id) => save.bag[id]);
   const clothes = WEAR.filter((id) => save.bag[id]);
   const known = (Object.keys(save.friends) as LookId[]).filter((id) => pointsOf(save, id) !== 0).sort((a, b) => pointsOf(save, b) - pointsOf(save, a));
@@ -66,6 +68,7 @@ export function BagPanel({ save, wear, close }: { save: TownSave; wear: (id: Goo
           )}
         </section>
       </div>
+      <CatList met={save.cats} as={save.as} walk={walk} />
       <FoundLetters save={save} />
     </GamePanel>
   );
