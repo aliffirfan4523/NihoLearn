@@ -111,7 +111,7 @@ function TownShop({ at, className }: { at: number; className?: string }) {
   const sign = [...shop.sign].map((character) => ({ character, ink: null }));
   return (
     <svg viewBox="0 0 24 28" shapeRendering="crispEdges" className={className}>
-      <ShopDrawing progress={{ shop, sign, written: 1, total: 1, open: true, missing: [] }} />
+      <ShopDrawing progress={{ shop, sign, written: 1, total: 1, open: true, missing: [], skipped: [] }} />
     </svg>
   );
 }

@@ -168,7 +168,7 @@ export function Walk({ houses, start, title, sky, distances, worlds, lists, owne
     if (gain.yen) tell(`${gain.yen > 0 ? "+" : "\u2212"}${yen(Math.abs(gain.yen))}`);
     return gain;
   };
-  const written = houses.reduce((sum, { letters }) => sum + letters.filter((l) => l.written).length, 0);
+  const written = houses.reduce((sum, { letters }) => sum + letters.filter((l) => l.written && !l.skipped).length, 0);
   useEffect(() => {
     if (!store) return;
     store.sync();
