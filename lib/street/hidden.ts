@@ -1,7 +1,8 @@
 import { didToday, keepLetter, type Gain, type Outcome, type TownSave } from "@/lib/street/save";
 import { HIRAGANA_SHOPS, KATAKANA_SHOPS } from "@/lib/street/shops";
-import type { ShopArtId } from "@/lib/street/pixels";
-import { BASE, BLOCK, houseAt, HOUSES, MAPS } from "@/lib/street/street-map";
+import { SHOP_HEIGHT, type ShopArtId } from "@/lib/street/pixels";
+import { roofOf } from "@/lib/street/roofs";
+import { BASE, BLOCK, houseAt, MAPS } from "@/lib/street/street-map";
 import { PLACES, TOWN } from "@/lib/street/town";
 import { building } from "@/lib/street/town-art";
 import { groundAt } from "@/lib/street/walk";
@@ -48,9 +49,15 @@ const inTree = (x: number, foot: number, size = 1): HidingSpot => ({ x, y: foot 
   // Someone stands by the right side of these two houses' trees.
 const LEFT_OF_TREE = [1, 7];
 
+/** How high the cat stands on a house. */
+const roofY = (id: ShopArtId) => {
+  const { y } = houseAt(id);
+  return y - (SHOP_HEIGHT - 1) + roofOf(id).row;
+};
+
 const STREET_PLACES = HIRAGANA_SHOPS.map((shop, i): HidingPlace => {
-  const { x, y } = HOUSES.find((house) => house.id === shop.id)!;
-  const onRoof = roof(x + 5, y - 27, y - 22);
+  const { x, y } = houseAt(shop.id);
+  const onRoof = roof(x + 5, y - 27, roofY(shop.id));
   // Every other tree is a little larger.
   const byTree = LEFT_OF_TREE.includes(i) ? besideTree(x + 16, y) : i % 2 ? inTree(x + 34, y, 1.1) : inTree(x + 32, y);
   return { id: shop.id, area: "street", letters: shop.letters, spots: i % 2 ? [byTree, onRoof] : [onRoof, byTree] };
@@ -77,7 +84,7 @@ const TOWN_PLACES: HidingPlace[] = [
 function downTheLine(id: ShopArtId, area: "katakana" | "kanji"): HidingSpot[] {
   const { x, y } = houseAt(id);
   const taken = MAPS[area].houses.findIndex((house) => house.id === id) % 2 === 1;
-  return [taken ? roof(x - 5, y - 27, y - 22) : inTree(x + 32, y), roof(x + 5, y - 27, y - 22)];
+  return [taken ? roof(x - 5, y - 27, roofY(id)) : inTree(x + 32, y), roof(x + 5, y - 27, roofY(id))];
 }
 
 const KATAKANA_PLACES = KATAKANA_SHOPS.map((shop): HidingPlace => ({ id: shop.id, area: "katakana", letters: shop.letters, spots: downTheLine(shop.id, "katakana") }));
