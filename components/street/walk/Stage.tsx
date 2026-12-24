@@ -16,6 +16,7 @@ import { SoundButton } from "@/components/ui/SoundButton";
 import { playJapaneseAudio } from "@/lib/audio";
 import { catStep, mapFace } from "@/lib/street/cat-art";
 import type { CatId } from "@/lib/street/cats";
+import { noteCorner } from "@/lib/street/note-place";
 import { tamaStep, WALKER_HEIGHT, WALKER_WIDTH, type TamaStep } from "@/lib/street/room-art";
 import { keepSpot, readSpot } from "@/lib/street/back";
 import type { Picture } from "@/lib/street/scenery";
@@ -33,6 +34,17 @@ const CARRY = 8;
 const THUMBS = 215;
 /** How fast the woods go by, compared with the street. */
 const DISTANCE = 0.45;
+
+/** Where something is inside the stage. Not from the screen: the stage is drawn turned on an upright phone. */
+function placeIn(piece: HTMLElement, box: HTMLElement) {
+  let left = 0;
+  let top = 0;
+  for (let at: HTMLElement | null = piece; at && at !== box; at = at.offsetParent as HTMLElement | null) {
+    left += at.offsetLeft;
+    top += at.offsetTop;
+  }
+  return { left, top, right: left + piece.offsetWidth, bottom: top + piece.offsetHeight };
+}
 
 /** Where a layer starts, worked out by the browser, so the first picture is right before any code runs. */
 const startLayer = (width: number, x: number, part = 1) =>
@@ -189,16 +201,21 @@ export function Stage({ address, resume, ground, view, tallView, depth, startX, 
       const spot = nearest(now.cat);
       if (!note.current || !spot) return;
       const { offsetWidth: width, offsetHeight: height } = note.current;
-      const top = Math.max(10, worldLayer.current!.offsetTop + Math.min(spot.top, now.cat.y - CAT_HEIGHT - (catBox.current!.dataset.carries ? CARRY : 0)) * unit - height - 10);
-      // The tutorial, the Play button or the job may hold the left corner.
-      let from = 10;
-      for (const corner of box.querySelectorAll<HTMLElement>(play ? "[data-tutorial], [data-job]" : ".walk-prompt, [data-job]")) {
-        if (corner.offsetWidth && corner.offsetTop < top + height && top < corner.offsetTop + corner.offsetHeight) from = Math.max(from, corner.offsetLeft + corner.offsetWidth + 14);
-      }
-      // The map and the buttons beside it hold the right one.
-      const held = box.querySelector<HTMLElement>("[data-corner]")!;
-      const to = top < held.offsetTop + held.offsetHeight ? held.offsetLeft : box.clientWidth;
-      const left = Math.min(box.clientWidth - width - 10, Math.max(from, Math.min(to - width - 10, ((spot.follow ? now.cat.x : spot.x) - now.camera) * unit - width / 2)));
+      const tama = now.cat.y - CAT_HEIGHT - (catBox.current!.dataset.carries ? CARRY : 0);
+      const above = worldLayer.current!.offsetTop;
+      // The tutorial, the Play button or the job may hold the left corner; the buttons, map and purse the right one.
+      const held = [...box.querySelectorAll<HTMLElement>(`${play ? "[data-tutorial]" : ".walk-prompt"}, [data-job], [data-corner] > :not([data-column]), [data-column] > *`)]
+        .filter((piece) => piece.offsetWidth)
+        .map((piece) => ({ ...placeIn(piece, box), corner: piece.closest("[data-corner]") ? "right" as const : "left" as const }));
+      const { left, top } = noteCorner({
+        wanted: ((spot.follow ? now.cat.x : spot.x) - now.camera) * unit - width / 2,
+        top: Math.max(10, above + Math.min(spot.top, tama) * unit - height - 10),
+        lowest: above + Math.min(spot.head ?? spot.top, tama) * unit - height - 12,
+        width,
+        height,
+        box: box.clientWidth,
+        held,
+      });
       note.current.style.transform = `translate(${Math.round(left)}px, ${Math.round(top)}px)`;
       note.current.style.setProperty("--tail", `${Math.round(Math.min(width - 20, Math.max(20, (spot.x - now.camera) * unit - left)))}px`);
       // On a small screen the note may need the place where the sign hangs.
@@ -442,8 +459,9 @@ export function Stage({ address, resume, ground, view, tallView, depth, startX, 
       )}
       {!busy && <div data-corner className="absolute top-3 right-3 flex items-start gap-3 lg:top-5 lg:right-5">
         {children}
-        <div className="flex flex-col items-end gap-2">
-          <MiniMap area={area} houses={houses} inside={inside} colours={as && mapFace(as)} tama={mapTama} goal={goal} walkTo={walkTo} />
+        <div data-column className="flex flex-col items-end gap-2">
+          {/* The note keeps clear of each of these, and a drawing has no box of its own to measure. */}
+          <div><MiniMap area={area} houses={houses} inside={inside} colours={as && mapFace(as)} tama={mapTama} goal={goal} walkTo={walkTo} /></div>
           {purse}
           {/* With a mouse only. A phone has no room up here: its switch is beside Play, and at the bottom when full screen. */}
           {!play && <div className="pointer-coarse:hidden"><MusicSwitch /></div>}
