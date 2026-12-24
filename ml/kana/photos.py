@@ -1,0 +1,209 @@
+"""Collects real handwriting for training into photos.npz.
+
+    python ml/kana/photos.py
+
+1. Handwriting fonts (7,504 pictures, MIT) are downloaded for you:
+   https://github.com/Orzelius/7500-unique-kana-images
+2. The ETL Character Database (scans of thousands of people writing kana) needs a
+   free registration, and allows non-commercial use only:
+   http://etlcdb.db.aist.go.jp/obtaining-etl-character-database
+   Unzip ETL1, ETL4, ETL5, ETL6, ETL7, ETL8G and ETL9G into ml/kana/etl/. Any
+   of them is enough to start.
+
+One writer in ten, and one font in ten, is kept out of training for evaluate.py.
+"""
+
+import argparse
+import io
+import json
+import re
+import unicodedata
+import urllib.request
+import zipfile
+from pathlib import Path
+
+import cv2
+import numpy as np
+
+from data import MARGIN, SIZE
+
+HERE = Path(__file__).parent
+FONTS = "https://github.com/Orzelius/7500-unique-kana-images/archive/refs/heads/master.zip"
+# This set spells kana its own way: hu is ふ, and う and い are called wu and yi.
+FONT_KANA = dict(zip(
+    "yi wu ka ki ku ke ko sa si su se so ta ti tu te to na ni nu ne no ha hi hu he ho ma mi mu me mo ya yu yo "
+    "ra ri ru re ro wa wo ga gi gu ge go za zi zu ze zo da di du de do ba bi bu be bo pa pi pu pe po".split(),
+    "いうかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよ"
+    "らりるれろわをがぎぐげござじずぜぞだぢづでどばびぶべぼぱぴぷぺぽ",
+))
+VOICED = dict(zip("カキクケコサシスセソタチツテトハヒフヘホ", "ガギグゲゴザジズゼゾダヂヅデドバビブベボ"))
+HALF_VOICED = dict(zip("ハヒフヘホ", "パピプペポ"))
+
+
+def hiragana(kana):
+    return "".join(chr(ord(c) - 0x60) if "ァ" <= c <= "ヶ" else c for c in kana)
+
+
+def katakana(kana):
+    return "".join(chr(ord(c) + 0x60) if "ぁ" <= c <= "ゖ" else c for c in kana)
+
+
+def crop(grey):
+    """Cuts out the ink, white on black at full contrast. None when the picture is empty."""
+    level, ink = cv2.threshold(grey, 0, 255, cv2.THRESH_BINARY | cv2.THRESH_OTSU)
+    height, width = grey.shape
+    _, parts, stats, _ = cv2.connectedComponentsWithStats(ink, connectivity=8)
+    keep = np.zeros(len(stats), bool)
+    for i, (x, y, w, h, area) in enumerate(stats[1:], 1):
+        edge = x == 0 or y == 0 or x + w == width or y + h == height
+        keep[i] = area >= height * width * (0.01 if edge else 0.0017)
+    mask = keep[parts]
+    if not mask.any():
+        return None
+    rows, columns = np.where(mask)
+    # Keep the soft edge of the line, but nothing that belongs to dirt.
+    near = cv2.dilate(mask.astype(np.uint8), np.ones((3, 3), np.uint8))
+    paper, pen = float(np.median(grey[~mask])) if (~mask).any() else 0.0, float(np.median(grey[mask]))
+    clean = np.clip((grey.astype(np.float32) - paper) / max(pen - paper, 1), 0, 1) * near
+    return clean[rows.min(): rows.max() + 1, columns.min(): columns.max() + 1]
+
+
+def fit(ink):
+    """Fits cropped ink in the square like render() does."""
+    scale = (SIZE - 2 * MARGIN + 2) / max(ink.shape)
+    height, width = (max(1, round(side * scale)) for side in ink.shape)
+    shrink = cv2.INTER_AREA if scale < 1 else cv2.INTER_LINEAR
+    picture = np.zeros((SIZE, SIZE), np.float32)
+    top, left = (SIZE - height) // 2, (SIZE - width) // 2
+    picture[top: top + height, left: left + width] = cv2.resize(ink, (width, height), interpolation=shrink)
+    return np.round(picture.clip(0, 1) * 255).astype(np.uint8)
+
+
+def add_marks(ink, circle, rng):
+    """Writes ゛ or ゜ beside a real letter, because ETL has no real ガ or パ."""
+    side = max(ink.shape)
+    inside = cv2.distanceTransform((ink > 0.5).astype(np.uint8), cv2.DIST_L2, 3)
+    pen = max(1, round(2 * float(np.percentile(inside[inside > 0], 75)))) if inside.any() else 2
+    room = round(side * 0.3)
+    canvas = np.zeros((ink.shape[0] + room, ink.shape[1] + room), np.float32)
+    canvas[room:, : ink.shape[1]] = ink
+    size = side * rng.uniform(0.16, 0.24)
+    x = ink.shape[1] - size * rng.uniform(0, 0.9)
+    y = room - size * rng.uniform(0.2, 1.0)
+    if circle:
+        centre = (round(x + size / 2), round(y + size / 2))
+        cv2.ellipse(canvas, centre, (max(2, round(size * rng.uniform(0.38, 0.55))), max(2, round(size * rng.uniform(0.38, 0.55)))),
+                    0, 0, 360, 1.0, pen, cv2.LINE_AA)
+    else:
+        for shift in (0, size * rng.uniform(0.6, 0.95)):
+            start = np.array([x + shift, y - shift * 0.25]) + rng.uniform(-1, 1, 2) * size * 0.1
+            end = start + np.array([rng.uniform(0.2, 0.6), rng.uniform(0.7, 1.1)]) * size
+            cv2.line(canvas, tuple(int(v) for v in start.round()), tuple(int(v) for v in end.round()), 1.0, pen, cv2.LINE_AA)
+    rows, columns = np.where(canvas > 0.4)
+    return canvas[rows.min(): rows.max() + 1, columns.min(): columns.max() + 1]
+
+
+def etl_records(path):
+    """(kana, writer, grey picture) for every kana in one ETL file, whichever ETL it is."""
+    name = path.name.upper()
+    if re.match(r"ETL(1|6|7)", name):
+        length, wide, high, at = 2052, 64, 63, 32
+        read = lambda r: (r[6:7], int.from_bytes(r[4:6], "big"))
+    elif re.match(r"ETL(4|5)", name):
+        length, wide, high, at = 2952, 72, 76, 216
+        read = lambda r: (r[9:10], int.from_bytes(r[4:9], "big") & (1 << 36) - 1)
+    elif re.match(r"ETL(8|9)G", name):
+        length, wide, high, at = 8199, 128, 127, 60 if name.startswith("ETL8") else 64
+        read = lambda r: (bytes(b | 0x80 for b in r[2:4]), int.from_bytes(r[0:2], "big"))
+    else:
+        return
+    raw = path.read_bytes()
+    if not raw or len(raw) % length:
+        print(f"  skipped {path.name}: not a whole number of records")
+        return
+    two_bytes, soft = length == 8199, name[3] in "47"
+    for start in range(0, len(raw), length):
+        record = raw[start: start + length]
+        code, writer = read(record)
+        try:
+            kana = unicodedata.normalize("NFKC", code.decode("euc_jp" if two_bytes else "shift_jis"))
+        except UnicodeDecodeError:
+            continue
+        # ETL4 and ETL7 are hiragana, but are filed under katakana codes.
+        kana = hiragana(kana) if soft else kana
+        packed = np.frombuffer(record, np.uint8, wide * high // 2, at)
+        grey = np.stack([packed >> 4, packed & 15], 1).reshape(high, wide) * 17
+        yield kana, writer, grey
+
+
+def font_pictures(archive):
+    names = [n for n in archive.namelist() if re.search(r"/(hiragana|katakana)/[^/]+\.jpeg$", n)]
+    fonts = sorted({n.split("/")[-1].split("_", 1)[1].rsplit("_daku", 1)[0] for n in names})
+    for name in names:
+        romaji, rest = name.split("/")[-1].split("_", 1)
+        kana = FONT_KANA[romaji]
+        kana = katakana(kana) if "/katakana/" in name else kana
+        picture = cv2.imdecode(np.frombuffer(archive.read(name), np.uint8), cv2.IMREAD_GRAYSCALE)
+        yield kana, fonts.index(rest.rsplit("_daku", 1)[0]), picture
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--etl", type=Path, default=HERE / "etl", help="folder with the unzipped ETL files")
+    parser.add_argument("--fonts", type=Path, default=HERE / "fonts.zip")
+    args = parser.parse_args()
+    labels = json.loads((HERE / "strokes.json").read_text(encoding="utf-8"))["labels"]
+    place = {kana: i for i, kana in enumerate(labels)}
+    rng = np.random.default_rng(0)
+    pictures, answers, sources, kept_out, names = [], [], [], [], []
+
+    def add(name, items):
+        before = len(pictures)
+        for kana, writer, grey in items:
+            if kana not in place or (ink := crop(grey)) is None:
+                continue
+            versions = [(kana, ink)]
+            if name != "fonts" and rng.random() < 0.5:
+                if kana in VOICED:
+                    versions.append((VOICED[kana], add_marks(ink, False, rng)))
+                if kana in HALF_VOICED:
+                    versions.append((HALF_VOICED[kana], add_marks(ink, True, rng)))
+            for number, (label, drawn) in enumerate(versions):
+                pictures.append(fit(drawn))
+                answers.append(place[label])
+                # Letters with marks we drew ourselves never count as real in the score.
+                sources.append(len(names) + (100 if number else 0))
+                kept_out.append(writer % 10 == 0)
+        names.append(name)
+        print(f"{name}: {len(pictures) - before:,} pictures", flush=True)
+
+    if not args.fonts.exists():
+        print("Downloading the handwriting fonts (21 MB)")
+        with urllib.request.urlopen(FONTS) as answer:
+            args.fonts.write_bytes(answer.read())
+    with zipfile.ZipFile(io.BytesIO(args.fonts.read_bytes())) as archive:
+        add("fonts", font_pictures(archive))
+    files = [p for p in sorted(args.etl.rglob("*")) if p.is_file() and re.match(r"ETL\d", p.name.upper())
+             and not re.search(r"INFO|\.(ZIP|TXT|HTM|HTML|PDF)$", p.name.upper())]
+    for group in sorted({re.match(r"ETL\d", p.name.upper()).group() for p in files}):
+        add(group, (item for p in files if p.name.upper().startswith(group) for item in etl_records(p)))
+    if not files:
+        print(f"No ETL files in {args.etl}. Training will use the fonts only. See the top of this file.")
+
+    pictures, answers, kept_out = np.stack(pictures), np.array(answers, np.int64), np.array(kept_out)
+    np.savez(HERE / "photos.npz", pictures=pictures, answers=answers, sources=np.array(sources, np.int64),
+             kept_out=kept_out, names=np.array(names))
+    print(f"Saved {len(pictures):,} pictures, {kept_out.sum():,} of them kept out of training")
+
+    # Look at this before training: a wrong label or a dirty scan is easy to see.
+    rows = []
+    for i in rng.choice(len(labels), 16, replace=False):
+        mine = np.flatnonzero(answers == i)
+        row = [pictures[j] for j in rng.choice(mine, min(20, len(mine)), replace=False)] if len(mine) else []
+        rows.append(np.hstack(row + [np.zeros((SIZE, SIZE), np.uint8)] * (20 - len(row))))
+    cv2.imwrite(str(HERE / "photos.png"), np.vstack(rows))
+    print("Check photos.png: every row should show one kana")
+
+
+if __name__ == "__main__":
+    main()

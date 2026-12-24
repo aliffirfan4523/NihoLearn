@@ -1,0 +1,7 @@
+__pycache__/
+kana.pt
+render-rs/target/
+etl/
+fonts.zip
+photos.npz
+photos.png
