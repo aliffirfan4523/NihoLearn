@@ -8,6 +8,7 @@ import { PLACES } from "@/lib/street/town";
 import { GOODS, isGood, type GoodId } from "@/lib/street/goods";
 import { goodArt, wornArt } from "@/lib/street/town-art";
 import { ROOMS } from "./rooms";
+import * as words_ from "./words";
 import { EXTRA } from "./areas";
 import { WALL, sizeOf, type Game, type Item, type Room, type Row, type Save, type Spot, type StopId, type Thing as RoomThing } from "./rooms/api";
 
@@ -625,7 +626,8 @@ function menu(title: string, rows: Row[], note?: string) {
     const words = document.createElement("span");
     words.className = "words";
     words.append(Object.assign(document.createElement("b"), { textContent: row.label }));
-    if (row.sub) words.append(Object.assign(document.createElement("small"), { textContent: row.sub }));
+    const sub = row.sub && words_.second(row.sub, settings.romaji === "On", settings.english === "On");
+    if (sub) words.append(Object.assign(document.createElement("small"), { textContent: sub }));
     b.append(words);
     if (row.end) b.append(Object.assign(document.createElement("em"), { textContent: row.end }));
     b.addEventListener("click", () => row.pick());
@@ -637,7 +639,8 @@ function menu(title: string, rows: Row[], note?: string) {
   if (wasShut || at >= 0) (target && !target.disabled ? target : $("close-menu")).focus();
 }
 let toastTimer: ReturnType<typeof setTimeout>;
-function toast(text: string) {
+function toast(said: string) {
+  const text = words_.note(said, settings.romaji === "On", settings.english === "On");
   $("toast").textContent = text;
   $("toast").hidden = false;
   clearTimeout(toastTimer);
@@ -1042,7 +1045,7 @@ function draw(t: number) {
   g.fillStyle = "#9DB9F2";
   const drift = reduce ? 0 : t;
   for (let i = 0; i < 260; i++) {
-    const x = Math.round((i * 89 + drift * (i % 2 ? 6 : 9)) % W);
+    const x = Math.round((i * 89 + drift * (i % 2 ? 6 : 9)) % OLD);
     const y = i < 90 ? RIVER.top + 9 + ((i * 7) % 22) : SEA + 14 + ((i * 17) % 108);
     const crossed = i < 90 ? WAYS.some((w) => Math.abs(x - w + 3) < 24) : x > PIER.x - 28 && x < PIER.x + PIER.w + 22;
     if (!crossed) g.fillRect(x, y, 6, 1);
