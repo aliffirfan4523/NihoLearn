@@ -22,7 +22,7 @@ const teahouse: RoomMaker = (game) => {
   let shoesOff = false, seated = false, order: Order | null = null, served = false, eaten = false;
   const say = (line: Line) => tell(game, "おばあさん", line, host.img);
 
-  const tray = make(26, 14, () => {});
+  let tray = make(26, 14, () => {});
   const set = (what: Order | null, empty = false) => {
     const g = tray.getContext("2d")!;
     g.clearRect(0, 0, 26, 14);
@@ -87,6 +87,9 @@ const teahouse: RoomMaker = (game) => {
   });
   const step = make(272, 34, (_, r) => { r(0, 0, 272, 34, "#B8ADB0"); r(0, 0, 272, 2, INK); r(0, 2, 272, 6, WOOD); r(0, 8, 272, 1, INK); box(r, 120, 22, 32, 10, DARK_WOOD); });
   const mats = make(272, 100, (_, r) => { for (let x = 0; x <= 272; x += 68) r(Math.min(x, 270), 0, 2, 100, "#8A6A3C"); r(0, 48, 272, 2, "#8A6A3C"); });
+  // The tray is drawn on as tea comes and goes, so later drawing goes to the copy that stands on the table.
+  const onTray = on(tray, 76, 116, 124);
+  tray = onTray.img;
   const room: Room = {
     ja: "ちゃや", name: "Tea house", w: 280, h: 204, floor: ["#E8D3A0", "#E2CB95"], wall: "#FFF6E6",
     people: [host],
@@ -95,7 +98,7 @@ const teahouse: RoomMaker = (game) => {
       flat(alcove, 140, 50), flat(windowArt(48, 34), 48, 44), flat(windowArt(48, 34), 232, 44), flat(label("おちゃや", 8), 94, 22),
       thing(vaseArt(), 176, 70, [14, 8]), thing(hearth, 218, 118, [36, 16]),
       flat(zabuton("#D9553A"), 76, 146), flat(zabuton("#A98BEB"), 76, 94), flat(zabuton("#A98BEB"), 34, 122),
-      thing(low, 76, 124, [44, 12]), on(tray, 76, 116, 124),
+      thing(low, 76, 124, [44, 12]), onTray,
       thing(vaseArt("#FF7F5C", "#4B4470"), 20, 80, [14, 8]), thing(lamp(), 258, 82, [14, 8]), thing(lamp(), 24, 160, [14, 8]),
       flat(zabuton("#D9553A"), 190, 146), thing(low, 190, 166, [44, 12]),
     ],

@@ -281,7 +281,7 @@ function buildMap() {
       light: (x, y, r) => void lights.push([x, y, r]),
       folk(who) {
         const p: Person = { look: "tourist", name: who.name, x: who.x, y: who.y, lines: who.lines, said: 0, walk: who.walk, way: 1, img: who.draw() };
-        who.lines.forEach((line, i) => recorded.set(`${who.name}|${line[0]}`, `voices/${who.id}/${i}.mp3`));
+        who.lines.forEach((line, i) => recorded.set(`${who.name}|${line[0]}`, `${__VOICES__}/${who.id}/${i}.mp3`));
         (a.folkList ??= []).push(who);
         people.push(p);
       },
@@ -608,6 +608,8 @@ function say(who: string, ja: string, romaji: string, en: string, who_is?: HTMLC
 }
 /** Recordings of the new characters, by who and what. Anything else is read by the device. */
 const recorded = new Map<string, string>();
+/** Where the recordings are: set by scripts/town25/build.mjs. */
+declare const __VOICES__: string;
 const voice = new Audio();
 function speak(text: string, who = "") {
   if (!volume.voice) return;
