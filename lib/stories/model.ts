@@ -65,9 +65,13 @@ export const tokensText = (tokens: StoryToken[]) =>
 // Particles whose sound differs from their spelling.
 const PARTICLE_SOUND: Record<string, string> = { は: "wa", へ: "e", を: "o", には: "niwa", では: "dewa" };
 
+// Words that end in one of those particles.
+const WORD_SOUND: Record<string, string> = { こんにちは: "konnichiwa", こんばんは: "konbanwa", まずは: "mazuwa" };
+
 export function romajiOf(word: StoryWord): string {
   const reading = readingOf(word);
   if (word.kind === "particle" && PARTICLE_SOUND[reading]) return PARTICLE_SOUND[reading];
+  if (WORD_SOUND[reading]) return WORD_SOUND[reading];
   return kanaToRomaji(reading.replace(/([んン])(?=[あいうえおやゆよアイウエオヤユヨ])/g, "$1'")).replace(
     /([aiueo])-/g,
     "$1$1"
@@ -79,7 +83,7 @@ export function rubyFor(word: StoryWord, knownKanji: ReadonlySet<string>) {
   return word.parts.map((p) =>
     typeof p === "string"
       ? { base: p, ruby: null }
-      : { base: p.kanji, ruby: knownKanji.has(p.kanji) ? null : p.kana }
+      : { base: p.kanji, ruby: [...p.kanji].every((c) => knownKanji.has(c)) ? null : p.kana }
   );
 }
 

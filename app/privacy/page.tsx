@@ -7,7 +7,7 @@ export const metadata = {
 
 export default function PrivacyPolicyPage() {
   return (
-    <TextPage title="Privacy Policy" intro="Building your Japanese island with trust and transparency. Last updated: 23/12/2026">
+    <TextPage title="Privacy Policy" intro="Building your Japanese island with trust and transparency. Last updated: 24/12/2026">
       <section>
         <h2>Our Commitment to Your Privacy</h2>
         <p>
@@ -104,6 +104,10 @@ export default function PrivacyPolicyPage() {
         <p>To provide you with the best learning experience, we partner with trusted services:</p>
         <ul>
           <li>Supabase for log in and for storing your data.</li>
+          <li>
+            YouTube for the videos on the Watch page. Your browser loads the pictures and the player from Google, so Google
+            sees that you opened them and may use its own cookies.
+          </li>
           <li>
             Vercel for running the site, and Vercel Speed Insights for measuring how fast pages load. It records the
             page, browser, type of device and country, and is not tied to your identity.
