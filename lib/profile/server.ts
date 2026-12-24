@@ -48,7 +48,7 @@ export async function getProfile(user: AuthedUser, clock: Clock) {
     prisma.user.findUniqueOrThrow({ where: { id: user.id }, select: { createdAt: true } }),
     sessions.then((list) => getActivity(user.id, list, clock)),
     sessions.then((list) => list.map((s) => s.notes)),
-    getWrittenRows(user.id),
+    getWrittenRows(user.id, undefined, user.japaneseLevel),
     getWrittenKanji(user.id, KANJI_SHOPS.flatMap((shop) => shop.letters)),
     prisma.reviewItem.groupBy({ by: ["kind"], where: { userId: user.id, learnedAt: { not: null } }, _count: true }),
     // Tracing over a letter is practice, not an answer.
@@ -65,7 +65,7 @@ export async function getProfile(user: AuthedUser, clock: Clock) {
 
   const today = localDay(clock.now, clock.offset);
   const { current, longest } = runs(activity, today);
-  const writtenIn = (type: string) => rows.filter((row) => row.type === type).reduce((sum, row) => sum + row.written, 0);
+  const writtenIn = (type: string) => rows.filter((row) => row.type === type).reduce((sum, row) => sum + row.letters.filter((l) => l.written && !l.skipped).length, 0);
   const learnedOf = (kind: string) => learned.find((row) => row.kind === kind)?._count ?? 0;
   const right = tested.find((row) => row.correct)?._count ?? 0;
   const answers = tested.reduce((sum, row) => sum + row._count, 0);

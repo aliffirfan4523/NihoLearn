@@ -14,3 +14,18 @@ export const pastN5 = (japaneseLevel: string): boolean => {
   const level = passedLevel(japaneseLevel);
   return level !== null && level !== "kana";
 };
+
+/** The higher of two levels. A later test never takes a passed level away. */
+export const higherLevel = (a: Level | null, b: Level): Level => (a !== null && LEVELS.indexOf(a) > LEVELS.indexOf(b) ? a : b);
+
+/** The level to try after failing this one, or null when there is none below. */
+export const levelBelow = (level: Level): Level | null => LEVELS[LEVELS.indexOf(level) - 1] ?? null;
+
+export const LEVEL_NAMES: Record<Level, { title: string; text: string; character: string }> = {
+  kana: { title: "I know kana", text: "Hiragana and katakana", character: "か" },
+  N5: { title: "JLPT N5", text: "Kana and first words and kanji", character: "五" },
+  N4: { title: "JLPT N4", text: "Everyday basics", character: "四" },
+  N3: { title: "JLPT N3", text: "Halfway up", character: "三" },
+  N2: { title: "JLPT N2", text: "News and work", character: "二" },
+  N1: { title: "JLPT N1", text: "The highest level", character: "一" },
+};

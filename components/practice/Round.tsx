@@ -21,16 +21,18 @@ import { useStudyTimer } from "@/lib/use-study-timer";
 import { cn } from "@/lib/utils";
 
 /** Asks the steps one at a time, saves the answers and shows how it went. */
-export function Round({ steps, userId, activity, onAgain, onFinish, actions, play = true }: {
+export function Round({ steps, userId, activity, onAgain, onFinish, actions, ending, play = true }: {
   steps: Step[];
   userId: string;
   activity: string;
   /** Starts again in the page. Without it, a new round is loaded. */
   onAgain?: () => void;
   /** Called once, with the number right, when the last question is answered. */
-  onFinish?: (right: number) => void;
+  onFinish?: (right: number, results: boolean[]) => void;
   /** What to do next, in place of "Go again" and "Back to practice". */
   actions?: ReactNode;
+  /** In place of the whole summary, after the last answer. */
+  ending?: ReactNode;
   /** False while the questions wait behind something to read. */
   play?: boolean;
 }) {
@@ -64,12 +66,12 @@ export function Round({ steps, userId, activity, onAgain, onFinish, actions, pla
     if (next.length === steps.length) {
       const right = next.filter(Boolean).length;
       logPractice({ activity, minutes: studiedMinutes(), right, total: steps.length });
-      onFinish?.(right);
+      onFinish?.(right, next);
     }
   }
 
   if (!step) {
-    return (
+    return ending ?? (
       <RoundSummary
         right={results.filter(Boolean).length}
         total={steps.length}
