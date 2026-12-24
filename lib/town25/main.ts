@@ -9,6 +9,8 @@ import { GOODS, isGood, type GoodId } from "@/lib/street/goods";
 import { goodArt, wornArt } from "@/lib/street/town-art";
 import { ROOMS } from "./rooms";
 import * as words_ from "./words";
+import { createMap, type TownMap } from "./mapview";
+import { EXITS, ZONES, zoneAt } from "./zones";
 import { EXTRA } from "./areas";
 import { WALL, sizeOf, type Game, type Item, type Room, type Row, type Save, type Spot, type StopId, type Thing as RoomThing } from "./rooms/api";
 
@@ -694,6 +696,102 @@ function openBag() {
 }
 
 /* ── The map ── */
+let town: TownMap;
+/** Which way Tama last walked, for the arrow on the radar. */
+let heading = Math.PI / 2;
+const view = { x: 0, y: 0, zoom: 1 };
+const big = () => $<HTMLCanvasElement>("big");
+function drawBig() {
+  const c = big(), w = Math.round(c.clientWidth * devicePixelRatio), h = Math.round(c.clientHeight * devicePixelRatio);
+  if (c.width !== w || c.height !== h) Object.assign(c, { width: w, height: h });
+  town.paint(c.getContext("2d")!, w, h, view.x, view.y, view.zoom * devicePixelRatio, me, heading, 5 * devicePixelRatio, true);
+  $("unmark").hidden = !town.mark;
+}
+function openBig() {
+  Object.assign(view, { x: me.x, y: me.y, zoom: Math.max(0.45, Math.min(innerWidth / 900, innerHeight / 600)) });
+}
+function zoomBy(by: number) { view.zoom = Math.min(2.5, Math.max(0.2, view.zoom * by)); }
+function buildMapControls() {
+  const c = big(), fingers = new Map<number, { x: number; y: number }>();
+  let travelled = 0;
+  c.addEventListener("pointerdown", (e) => {
+    if (!fingers.size) travelled = 0;
+    fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    c.setPointerCapture(e.pointerId);
+  });
+  c.addEventListener("pointermove", (e) => {
+    const was = fingers.get(e.pointerId);
+    if (!was) return;
+    const other = [...fingers].find(([id]) => id !== e.pointerId)?.[1];
+    if (other) {
+      // Two fingers: the gap between them sets the zoom.
+      const before = Math.hypot(was.x - other.x, was.y - other.y), after = Math.hypot(e.clientX - other.x, e.clientY - other.y);
+      if (before > 10) zoomBy(after / before);
+      travelled = 99;
+    } else {
+      view.x = Math.min(W, Math.max(0, view.x - (e.clientX - was.x) / view.zoom));
+      view.y = Math.min(H, Math.max(0, view.y - (e.clientY - was.y) / view.zoom));
+      travelled += Math.abs(e.clientX - was.x) + Math.abs(e.clientY - was.y);
+    }
+    fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  });
+  const lift = (e: PointerEvent) => {
+    if (!fingers.delete(e.pointerId) || e.type !== "pointerup" || fingers.size || travelled > 8) return;
+    // A tap marks a place, or takes the mark away again.
+    const at = c.getBoundingClientRect();
+    const to = { x: view.x + (e.clientX - at.left - at.width / 2) / view.zoom, y: view.y + (e.clientY - at.top - at.height / 2) / view.zoom };
+    const mark = town.mark;
+    town.setMark(mark && Math.hypot(mark.x - to.x, mark.y - to.y) * view.zoom < 22 ? null : to, me);
+  };
+  c.addEventListener("pointerup", lift);
+  c.addEventListener("pointercancel", lift);
+  c.addEventListener("wheel", (e) => { e.preventDefault(); zoomBy(e.deltaY < 0 ? 1.15 : 1 / 1.15); }, { passive: false });
+  $("zoom-in").addEventListener("click", () => zoomBy(1.3));
+  $("zoom-out").addEventListener("click", () => zoomBy(1 / 1.3));
+  $("unmark").addEventListener("click", () => town.setMark(null, me));
+}
+
+/* ── Zones: walking off one goes to the next ── */
+let zone = -1, fade = 0;
+const last = { x: 0, y: 0 };
+function watchZone(dt: number) {
+  fade = Math.max(0, fade - dt * 2.5);
+  if (room) return;
+  const dx = me.x - last.x, dy = me.y - last.y, far = Math.hypot(dx, dy);
+  if (far > 0.05 && far < 20) heading = Math.atan2(dy, dx);
+  const now = zoneAt(me.x, me.y);
+  if (now !== zone) {
+    if (zone >= 0) {
+      fade = 1;
+      // Walked across, not carried there: step well inside, so one step back does not flip it again.
+      if (far < 20) {
+        const x = me.x + Math.cos(heading) * 18, y = me.y + Math.sin(heading) * 18;
+        if (!solid(x, y) && zoneAt(x, y) === now) Object.assign(me, { x, y });
+        me.target = null;
+      }
+    }
+    zone = now;
+  }
+  last.x = me.x; last.y = me.y;
+  if (town.follow(me)) toast("You have arrived.");
+}
+/** A board by each way out, naming the zone beyond it. */
+function exits(g: CanvasRenderingContext2D, t: number) {
+  const nudge = reduce ? 0 : Math.round(Math.sin(t * 4) * 1.5);
+  const arrows = { left: "◀", right: "▶", up: "▲", down: "▼" };
+  g.font = `900 7px ${FONT}`; g.textAlign = "center"; g.textBaseline = "middle";
+  for (const e of EXITS) {
+    if (zoneAt(e.x, e.y) !== zone) continue;
+    const name = ZONES[e.to].name;
+    const text = e.dir === "right" ? `${name} ▶` : e.dir === "left" ? `◀ ${name}` : `${arrows[e.dir]} ${name}`;
+    const w = Math.ceil(g.measureText(text).width) + 8;
+    const x = Math.round(e.dir === "right" ? e.x - w / 2 + 18 + nudge : e.dir === "left" ? e.x + w / 2 - 18 - nudge : e.x);
+    const y = e.y - 24 + (e.dir === "up" ? -nudge : e.dir === "down" ? nudge : 0);
+    g.fillStyle = INK; g.fillRect(x - w / 2, y - 6, w, 12);
+    g.fillStyle = "#FFD98A"; g.fillText(text, x, y + 0.5);
+  }
+}
+
 const mapOpen = () => !$("map").hidden;
 function drawMap(target: HTMLCanvasElement) {
   const k = 1;
@@ -704,20 +802,13 @@ function drawMap(target: HTMLCanvasElement) {
   for (const t of [...things].sort((a, b) => a.base - b.base)) g.drawImage(t.img, (t.x - t.img.width / 2) * k, (t.base - t.img.height) * k, t.img.width * k, t.img.height * k);
 }
 let whole: HTMLCanvasElement;
-/** Draws the ground around Tama onto a map, and says where on it she is. */
-function around(target: HTMLCanvasElement, wide: number) {
-  const high = wide / 1.5;
-  const x = Math.min(W - wide, Math.max(0, me.x - wide / 2)), y = Math.min(H - high, Math.max(0, me.y - high / 2));
-  target.getContext("2d")!.drawImage(whole, x, y, wide, high, 0, 0, target.width, target.height);
-  return [(me.x - x) / wide, (me.y - y) / high];
-}
 function openMap() {
   shut();
   keys.clear();
   me.target = null;
   $("map").hidden = false;
   $("close-map").focus();
-  spot();
+  openBig();
 }
 function closeMap() { $("map").hidden = true; }
 function openSettings() {
@@ -795,12 +886,6 @@ function buildSettings() {
       apply();
     });
   }
-}
-function spot() {
-  const [x, y] = around($<HTMLCanvasElement>("big"), 600);
-  const dot = $("dot");
-  dot.style.left = `${x * 100}%`;
-  dot.style.top = `${y * 100}%`;
 }
 function buildPlaces() {
   PLACES_ON_MAP.forEach((a, i) => {
@@ -1043,8 +1128,11 @@ function draw(t: number) {
   if (room) return drawRoom(room, t);
   const vw = canvas.width / scale, vh = canvas.height / scale;
   const clamp = (v: number, size: number, view: number) => (view >= size ? (size - view) / 2 : Math.min(size - view, Math.max(0, v)));
-  camX = Math.round(clamp(me.x - vw / 2, W, vw) * scale) / scale;
-  camY = Math.round(clamp(me.y - Math.min(24, vh * 0.16) - vh / 2, H, vh) * scale) / scale;
+  // The view stays inside the zone, with a little of the roofs just above it.
+  const [zx0, top, zx1, bottom] = ZONES[Math.max(0, zone)].box;
+  const zy0 = top ? top - 24 : 0, zy1 = bottom < H ? bottom + 24 : H;
+  camX = Math.round((zx0 + clamp(me.x - zx0 - vw / 2, zx1 - zx0, vw)) * scale) / scale;
+  camY = Math.round((zy0 + clamp(me.y - Math.min(24, vh * 0.16) - vh / 2 - zy0, zy1 - zy0, vh)) * scale) / scale;
   const g = screen;
   g.setTransform(1, 0, 0, 1, 0, 0);
   g.fillStyle = "#8D70D6";
@@ -1109,6 +1197,7 @@ function draw(t: number) {
     g.fillRect(x - 3, y - 1, 6, 4);
     for (const [dx, dy] of [[-5, -4], [-2, -6], [1, -6], [4, -4]]) g.fillRect(x + dx, y + dy, 2, 3);
   }
+  exits(g, t);
   markers(g, t);
   // Falling petals.
   if (!reduce && settings.petals === "On") for (const p of petals) {
@@ -1132,14 +1221,25 @@ function draw(t: number) {
     }
     g.globalCompositeOperation = "source-over";
   }
-  // The little map.
-  const little = $<HTMLCanvasElement>("little");
-  const mini = little.getContext("2d")!;
-  const [mx, my] = around(little, 390);
-  mini.fillStyle = INK;
-  mini.fillRect(mx * little.width - 5, my * little.height - 5, 10, 10);
-  mini.fillStyle = CORAL;
-  mini.fillRect(mx * little.width - 3, my * little.height - 3, 6, 6);
+  // Beyond the zone is dark.
+  g.fillStyle = "#1E1440";
+  if (camX < zx0) g.fillRect(camX - 1, camY - 1, zx0 - camX + 1, vh + 2);
+  if (camX + vw > zx1) g.fillRect(zx1, camY - 1, camX + vw - zx1 + 1, vh + 2);
+  if (camY < zy0) g.fillRect(camX - 1, camY - 1, vw + 2, zy0 - camY + 1);
+  if (camY + vh > zy1) g.fillRect(camX - 1, zy1, vw + 2, camY + vh - zy1 + 1);
+  if (fade && !reduce) {
+    g.fillStyle = `rgba(30,20,64,${fade})`;
+    g.fillRect(camX - 1, camY - 1, vw + 2, vh + 2);
+  }
+  radar();
+}
+function radar() {
+  const little = $<HTMLCanvasElement>("little"), c = little.getContext("2d")!;
+  town.paint(c, little.width, little.height, me.x, me.y, 0.75, me, heading, 5, false);
+  c.font = `900 17px ${FONT}`; c.textBaseline = "top"; c.lineWidth = 4; c.strokeStyle = "#1B1230"; c.fillStyle = "#fff"; c.lineJoin = "round";
+  const write = (text: string, x: number, align: CanvasTextAlign) => { c.textAlign = align; c.strokeText(text, x, 6); c.fillText(text, x, 6); };
+  write(new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }), little.width - 8, "right");
+  if (town.mark) write(`${town.metres(me)} m`, 8, "left");
 }
 
 function fit() {
@@ -1157,8 +1257,12 @@ async function start() {
   paint();
   whole = document.createElement("canvas");
   drawMap(whole);
+  town = createMap({
+    wide: W, high: H, ground, roads: ROADS, doors, solid,
+    buildings: things.filter((t) => t.img.width > 40 && !t.flat).map((t) => ({ x: t.x - t.img.width / 2 + 2, y: t.base - t.img.height * 0.55, w: t.img.width - 4, h: t.img.height * 0.55 })),
+  });
+  buildMapControls();
   Object.assign($<HTMLCanvasElement>("little"), { width: 240, height: 160 });
-  Object.assign($<HTMLCanvasElement>("big"), { width: 900, height: 600 });
   buildPlaces();
   tally();
   addEventListener("resize", fit);
@@ -1167,14 +1271,17 @@ async function start() {
   let before = 0;
   const frame = (ms: number) => {
     const t = ms / 1000;
-    update(Math.min(0.05, before ? t - before : 0.016));
+    const frameTime = before ? t - before : 0.016;
+    update(Math.min(0.05, frameTime));
     before = t;
-    if (!mapOpen()) draw(t);
+    watchZone(Math.min(0.05, frameTime));
+    if (mapOpen()) drawBig();
+    else draw(t);
     requestAnimationFrame(frame);
   };
   requestAnimationFrame(frame);
   // For checking the sample from a script.
-  Object.assign(window, { sample: { picture: (g: CanvasRenderingContext2D, x: number, y: number) => { g.translate(-x, -y); g.drawImage(whole, 0, 0); }, me, letters, solid, doors, people, W, H, game, rooms: [...Object.keys(ROOMS), ...EXTRA.flatMap((a) => Object.keys(a.rooms))], areas: PLACES_ON_MAP, enter: show, out: comeOut,
+  Object.assign(window, { sample: { picture: (g: CanvasRenderingContext2D, x: number, y: number) => { g.translate(-x, -y); g.drawImage(whole, 0, 0); }, me, letters, solid, doors, people, W, H, game, rooms: [...Object.keys(ROOMS), ...EXTRA.flatMap((a) => Object.keys(a.rooms))], areas: PLACES_ON_MAP, get zone() { return zone; }, get mark() { return town.mark; }, enter: show, out: comeOut,
     get room() { return room; }, get roomId() { return roomId; } } });
   restoreItems();
   purse();
