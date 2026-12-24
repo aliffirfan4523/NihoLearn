@@ -13,6 +13,7 @@ export const releases: Release[] = [
   {
     date: "2026-12-24",
     changes: [
+      { title: "Stories for N2 and N1", text: "12 new tap-to-read stories, from newspaper-style columns to a very polite shop notice. Not yet checked by a fluent speaker." },
       { title: "Lessons past N5", text: "The daily lesson now carries on with N4, N3, N2 and N1 words and kanji. The JLPT publishes no official lists, and a fluent speaker has not checked these yet." },
       { title: "Speech boxes stay with the speaker", text: "Near the right side of a shop or house, the box over someone no longer drifts away from them to make room for the map and buttons." },
       { title: "Skip what you know", text: "Know kana or a JLPT level already? Take a short test in Settings, under Your level, and your lessons skip what you pass. Anything you miss goes into your reviews." },

@@ -40,7 +40,7 @@ describe("the stories", () => {
   it("gives every story a picture, and a level that has a shelf", () => {
     for (const { id, level } of stories) {
       expect(HIRAGANA_SHOPS.some((shop) => shop.storyId === id) || id in STORY_COVERS, id).toBe(true);
-      expect(["N5", "N4", "N3"], id).toContain(level);
+      expect(["N5", "N4", "N3", "N2", "N1"], id).toContain(level);
     }
   });
 

@@ -1,3 +1,4 @@
+import { advancedStories } from "./advanced-stories";
 import { g } from "./glossary";
 import type { Story } from "./model";
 import { moreStories } from "./more-stories";
@@ -147,7 +148,7 @@ const firstStories: Story[] = [
   },
 ];
 
-/** Easiest first: the polite N5 stories, then N4, then N3. */
-export const stories: Story[] = [...firstStories, ...pathStories, ...moreStories].sort((a, b) => b.level.localeCompare(a.level));
+/** Easiest first: the polite N5 stories, then N4, and so on up to N1. */
+export const stories: Story[] = [...firstStories, ...pathStories, ...moreStories, ...advancedStories].sort((a, b) => b.level.localeCompare(a.level));
 
 export const getStory = (id: string): Story | undefined => stories.find((s) => s.id === id);

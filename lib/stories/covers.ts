@@ -64,6 +64,48 @@ const soup = () =>
     g.rect(5, 5, 2, 2, WHITE).rect(11, 5, 2, 2, WHITE).rect(8, 5, 1, 1, "#7657B8").rect(3, 8, 1, 2, WHITE).rect(7, 0, 1, 3, WHITE).rect(12, 0, 1, 3, WHITE);
   });
 
+const robot = () =>
+  picture("robot", 20, 30, (g) => {
+    g.rect(3, 3, 14, 10, WHITE).rect(3, 1, 3, 3, WHITE).rect(14, 1, 3, 3, WHITE).rect(8, 13, 4, 3, STONE).rect(2, 16, 16, 3, STONE).rect(5, 19, 10, 7, WHITE).rect(3, 26, 14, 3, STONE).outline(INK);
+    g.rect(5, 5, 10, 6, INK).rect(6, 7, 2, 2, LIGHT_BLUE).rect(12, 7, 2, 2, LIGHT_BLUE).rect(9, 9, 2, 1, LIGHT_BLUE).rect(8, 21, 4, 2, RED);
+  });
+
+const microphone = () =>
+  picture("microphone", 14, 27, (g) => {
+    g.rect(4, 1, 6, 8, STONE).rect(6, 9, 2, 14, STONE).rect(2, 23, 10, 3, STONE).outline(INK);
+    for (const y of [3, 5]) g.rect(4, y, 6, 1, INK);
+  });
+
+const notice = () =>
+  picture("notice", 20, 24, (g) => {
+    g.rect(1, 1, 18, 22, WHITE).outline(INK).rect(6, 3, 8, 2, RED);
+    for (const x of [15, 12, 9, 6]) g.rect(x, 7, 1, x === 6 ? 6 : 11, INK);
+    g.rect(3, 19, 8, 1, BLUE);
+  });
+
+const blackCat = () =>
+  picture("black-cat", 18, 18, (g) => {
+    g.rect(3, 3, 10, 7, INK).rect(3, 1, 2, 2, INK).rect(11, 1, 2, 2, INK).rect(4, 9, 9, 8, INK).rect(13, 14, 4, 2, INK).rect(15, 11, 2, 3, INK);
+    g.rect(5, 5, 2, 2, GOLD).rect(9, 5, 2, 2, GOLD).rect(6, 10, 4, 1, RED);
+  });
+
+const watch = () =>
+  picture("watch", 18, 30, (g) => {
+    g.rect(5, 1, 8, 7, DARK_GOLD).rect(5, 22, 8, 7, DARK_GOLD).ellipse(8.5, 14.5, 7, 7, GOLD).rect(15, 13, 2, 3, GOLD).outline(INK);
+    g.ellipse(8.5, 14.5, 5, 5, WHITE).rect(8, 11, 1, 4, INK).rect(8, 14, 3, 1, INK);
+  });
+
+const snow = () =>
+  picture("snow", 80, 36, (g) => {
+    for (let i = 0; i < 26; i++) g.rect((i * 29) % 78, (i * 11) % 34, 2, 2, WHITE);
+  });
+
+const flowers = () =>
+  picture("flowers", 38, 16, (g) => {
+    for (let i = 0; i < 12; i++) g.rect(1 + i * 3, 9 - (i % 3) * 2, 1, 7 + (i % 3) * 2, "#4C8B4A");
+    for (const [x, y] of [[4, 5], [14, 3], [24, 6], [33, 4]]) g.rect(x - 2, y, 5, 1, WHITE).rect(x, y - 2, 1, 5, WHITE).rect(x - 1, y - 1, 3, 3, WHITE).rect(x, y, 1, 1, GOLD);
+  });
+
 interface Piece { art: Picture; /** From the middle of the picture. */ x: number; scale?: number; /** Up from the road. */ up?: number }
 
 /** Covers for the stories that do not belong to a shop on the street. */
@@ -91,4 +133,16 @@ export const STORY_COVERS: Record<string, { label: string; pieces: Piece[] }> = 
   story_library_letter: { label: "A bench and a letter", pieces: [{ art: sightArt("bench"), x: -26 }, { art: goodArt("envelope"), x: 6, up: 6 }] },
   story_too_much_change: { label: "A shopkeeper and a banknote", pieces: [{ art: personArt("chef"), x: -22 }, { art: thingArt("banknote", true), x: -3 }] },
   story_erai: { label: "An old woman and a student", pieces: [{ art: personArt("granny"), x: -17 }, { art: personArt("student"), x: 4 }] },
+  story_robot_waiter: { label: "An old woman and a robot with a cat’s face", pieces: [{ art: personArt("granny"), x: -24 }, { art: robot(), x: 0, scale: 1.2 }] },
+  story_last_bath: { label: "The owner of a bathhouse and Mount Fuji", pieces: [{ art: personArt("matsuda"), x: -24 }, { art: thingArt("mountain", true), x: -2, up: 4 }] },
+  story_power_cut: { label: "Someone beside a lamp and a desk", pieces: [{ art: furnitureArt("desk"), x: -24 }, { art: personArt("tanaka"), x: 6 }] },
+  story_short_speech: { label: "Someone at a microphone", pieces: [{ art: personArt("ken"), x: -20 }, { art: microphone(), x: 2 }] },
+  story_unopened_box: { label: "A cardboard box, still closed", pieces: [{ art: thingArt("box", true), x: -13, scale: 1.8 }] },
+  story_giving_seat: { label: "A student beside a train", pieces: [{ art: train(), x: -44 }, { art: personArt("student"), x: 8 }] },
+  story_closing_notice: { label: "A notice on a door, and a black cat", pieces: [{ art: notice(), x: -20, up: 4 }, { art: blackCat(), x: 4 }] },
+  story_stopped_watch: { label: "An old watch with its winder", pieces: [{ art: personArt("carpenter"), x: -22 }, { art: watch(), x: 0, up: 4 }] },
+  story_snowed_in: { label: "A train standing in the snow", pieces: [{ art: snow(), x: -40, up: 8 }, { art: train(), x: -38 }] },
+  story_untranslatable: { label: "A translator with books", pieces: [{ art: personArt("teacher"), x: -22 }, { art: thingArt("books", true), x: 0 }] },
+  story_master_of_apology: { label: "One man in front of another", pieces: [{ art: personArt("tanaka"), x: -20 }, { art: personArt("kuroda"), x: 5 }] },
+  story_empty_lot: { label: "White flowers in an empty lot", pieces: [{ art: flowers(), x: -30 }, { art: personArt("satou"), x: 10 }] },
 };
