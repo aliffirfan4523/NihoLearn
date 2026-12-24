@@ -13,6 +13,7 @@ export const releases: Release[] = [
   {
     date: "2026-12-24",
     changes: [
+      { title: "Skip what you know", text: "Know kana or a JLPT level already? Take a short test in Settings, under Your level, and your lessons skip what you pass. Anything you miss goes into your reviews." },
       { title: "Real meows", text: "The eight cats now meow with recordings of real cats. Say hello to one, or press its picture to hear it again." },
       { title: "Eight more cats", text: "Eight cats now wait on the streets, in the town and by the sea. Say hello to one and you can walk as it. Your bag lists them all." },
       { title: "A theme song", text: "Music now plays quietly on the street and in the town, and turns down while someone speaks. The note button turns it off." },
