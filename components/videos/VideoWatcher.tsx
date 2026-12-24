@@ -85,24 +85,24 @@ export function VideoWatcher({
 
   const textProps = { knownKanji, learned, met, selected: selected?.word ?? null, onSelect: select };
 
-  // The video page takes more width than the others, so the video is large on a computer.
+  // On a computer the whole page is as wide as the video, which is as large as leaves the line under it on the screen.
   return (
     <div
       data-wide
+      className="lg:mx-auto lg:max-w-[max(30rem,calc((100svh-17.5rem)*16/9))]"
       onKeyDown={(e) => {
         if (e.key === "Escape" && selected) closeCard();
       }}
     >
-      <Link href="/stories/watch" className="inline-flex min-h-11 items-center text-[16px] font-bold text-main underline underline-offset-4">
-        All videos
-      </Link>
-
-      <div className="flex flex-col gap-5 lg:gap-4">
-        <header className="flex flex-col gap-2 lg:gap-0">
-          <h1 lang="ja" className="font-kana text-[24px] font-semibold leading-snug">
+      <div className="flex flex-col gap-5 lg:gap-2">
+        <header className="flex flex-col gap-2 lg:flex-row lg:flex-wrap lg:items-baseline lg:gap-x-4 lg:gap-y-0">
+          <Link href="/stories/watch" className="inline-flex min-h-11 items-center self-start text-[16px] font-bold text-main underline underline-offset-4 lg:self-auto">
+            All videos
+          </Link>
+          <h1 lang="ja" className="font-kana text-[24px] font-semibold leading-snug lg:text-[20px]">
             {video.title}
           </h1>
-          <p className="text-[16px]">
+          <p className="text-[16px] lg:text-[15px]">
             {video.level}, {minutes(video.seconds)}. A video by {video.maker}.{" "}
             <a href={`https://www.youtube.com/watch?v=${video.id}`} target="_blank" rel="noreferrer" className="font-bold text-main underline underline-offset-4">
               Watch it on YouTube
@@ -113,8 +113,7 @@ export function VideoWatcher({
         {/* The video and the line being said stay in view while the rest scrolls, where the screen is tall enough. */}
         <div className="contents">
           <div className="flex flex-col gap-3 bg-paper pb-2 [@media(min-height:640px)]:sticky [@media(min-height:640px)]:top-0 [@media(min-height:640px)]:z-10 ">
-            {/* As wide as its column, but short enough to leave room for the line under it. */}
-            <div className="px aspect-video w-full overflow-hidden bg-sheet lg:mx-auto lg:max-w-[max(30rem,calc((100svh-15rem)*16/9))]">
+            <div className="px aspect-video w-full overflow-hidden bg-sheet">
               <div ref={holder} className="h-full w-full [&>iframe]:h-full [&>iframe]:w-full" />
             </div>
             <section aria-label="Line being said" className="px max-h-[26svh] overflow-y-auto bg-sheet px-4 py-2 lg:max-h-[11rem] lg:px-5 lg:py-3 lg:text-center">
@@ -135,7 +134,7 @@ export function VideoWatcher({
         </div>
 
         {/* Room to scroll, so the floating card never hides the last lines for good. */}
-        <div className={`flex w-full min-w-0 flex-col gap-4 lg:mx-auto lg:max-w-[56rem] ${selected ? "lg:pb-[55svh]" : ""}`}>
+        <div className={`flex w-full min-w-0 flex-col gap-4 ${selected ? "lg:pb-[55svh]" : ""}`}>
           <div className="flex flex-wrap items-center gap-3">
             <Button variant="second" className="min-h-12 px-[18px] py-2" aria-pressed={english} onClick={() => setEnglish(!english)}>
               {english ? "Hide English" : "Show English"}
