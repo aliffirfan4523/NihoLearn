@@ -45,7 +45,7 @@ export async function Today({ user }: { user: AuthedUser }) {
           <span className="hidden sm:block"><TownScene shops={street.shops.slice(0, 8)} width={300} /></span>
         </Link>
         {hasLesson ? (
-          <LessonHero plan={plan} stage={data.stage?.stage} />
+          <LessonHero plan={plan} stage={data.stage?.stage} level={data.level} />
         ) : (
           <div className="px relative z-10 -mt-8 bg-sheet p-5 lg:mx-auto lg:max-w-[760px] lg:p-9">
             <NothingDue headingLevel="h1" nextDue={nextDue} today={today} noun={startingPoint(user) === "all" || upcoming.length === 0 ? "words" : "letters"} />
@@ -68,7 +68,7 @@ export async function Today({ user }: { user: AuthedUser }) {
 
 const letters = (items: LessonPlan["fresh"]) => items.filter((i): i is Letter => i.kind === "kana");
 
-function LessonHero({ plan, stage }: { plan: LessonPlan; stage?: Stage }) {
+function LessonHero({ plan, stage, level }: { plan: LessonPlan; stage?: Stage; level?: string }) {
   const { reviews, fresh, check } = plan;
   const how =
     [...reviews, ...fresh].every((i) => i.kind === "word") ? "You will recall each one before you see the answer."
@@ -84,6 +84,9 @@ function LessonHero({ plan, stage }: { plan: LessonPlan; stage?: Stage }) {
         <Link href={`/path/${stage.number}`} className="inline-flex min-h-11 items-center self-center font-bold underline underline-offset-4 hover:no-underline lg:self-start">
           Stage {stage.number}: {stage.title}
         </Link>
+      )}
+      {level && (
+        <p className="text-muted">New today from the {level} list. The JLPT publishes no official list, and a fluent speaker has not checked this one.</p>
       )}
     </section>
   );
