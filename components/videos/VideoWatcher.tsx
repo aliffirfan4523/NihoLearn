@@ -27,6 +27,7 @@ export function VideoWatcher({
   const [saves, setSaves] = useState<Record<string, SaveState>>({});
   const { holder, ready, failed, pause, playFrom } = useYouTube(video.id, video.title, setTime);
   const cardRef = useRef<HTMLElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
 
   const knownKanji = useMemo(() => new Set(progress.knownKanji), [progress]);
   const learned = useMemo(() => new Set(progress.learned), [progress]);
@@ -38,6 +39,15 @@ export function VideoWatcher({
   const now = video.lines[at];
 
   useEffect(() => stopJapaneseAudio, []);
+
+  // Beside the video the lines scroll by themselves and follow what is being said, unless a word is open.
+  const reading = selected !== null;
+  useEffect(() => {
+    const list = listRef.current;
+    const line = list?.querySelector('[aria-current="true"]');
+    if (!list || !line || reading || getComputedStyle(list).overflowY !== "auto") return;
+    list.scrollTop += line.getBoundingClientRect().top - list.getBoundingClientRect().top - list.clientHeight / 3;
+  }, [at, reading]);
 
   // The card floats over the lines on a phone. Keep the tapped word in sight above it.
   useEffect(() => {
@@ -85,17 +95,18 @@ export function VideoWatcher({
 
   const textProps = { knownKanji, learned, met, selected: selected?.word ?? null, onSelect: select };
 
-  // On a computer the whole page is as wide as the video, which is as large as leaves the line under it on the screen.
+  // On a wide screen the video takes most of the width and the lines scroll in their own column beside it.
+  // On a narrower computer window the page is as wide as the video, with the lines below.
   return (
     <div
       data-wide
-      className="lg:mx-auto lg:max-w-[max(30rem,calc((100svh-17.5rem)*16/9))]"
+      className="lg:mx-auto lg:max-w-[max(30rem,calc((100svh-17.5rem)*16/9))] xl:max-w-none"
       onKeyDown={(e) => {
         if (e.key === "Escape" && selected) closeCard();
       }}
     >
-      <div className="flex flex-col gap-5 lg:gap-2">
-        <header className="flex flex-col gap-2 lg:flex-row lg:flex-wrap lg:items-baseline lg:gap-x-4 lg:gap-y-0">
+      <div className="flex flex-col gap-5 lg:gap-2 xl:grid xl:grid-cols-[minmax(0,1fr)_clamp(20rem,28%,29rem)] xl:grid-rows-[auto_1fr] xl:gap-x-4">
+        <header className="flex flex-col gap-2 lg:flex-row lg:flex-wrap lg:items-baseline lg:gap-x-4 lg:gap-y-0 xl:col-start-1 xl:row-start-2 xl:self-start">
           <Link href="/stories/watch" className="inline-flex min-h-11 items-center self-start text-[16px] font-bold text-main underline underline-offset-4 lg:self-auto">
             All videos
           </Link>
@@ -112,7 +123,7 @@ export function VideoWatcher({
 
         {/* The video and the line being said stay in view while the rest scrolls, where the screen is tall enough. */}
         <div className="contents">
-          <div className="flex flex-col gap-3 bg-paper pb-2 [@media(min-height:640px)]:sticky [@media(min-height:640px)]:top-0 [@media(min-height:640px)]:z-10 ">
+          <div className="flex flex-col gap-3 bg-paper pb-2 [@media(min-height:640px)]:sticky [@media(min-height:640px)]:top-0 [@media(min-height:640px)]:z-10 xl:col-start-1 xl:row-start-1 xl:mx-auto xl:w-full xl:max-w-[max(30rem,calc((100svh-16rem)*16/9))] xl:[@media(min-height:640px)]:static">
             <div className="px aspect-video w-full overflow-hidden bg-sheet">
               <div ref={holder} className="h-full w-full [&>iframe]:h-full [&>iframe]:w-full" />
             </div>
@@ -134,8 +145,11 @@ export function VideoWatcher({
         </div>
 
         {/* Room to scroll, so the floating card never hides the last lines for good. */}
-        <div className={`flex w-full min-w-0 flex-col gap-4 ${selected ? "lg:pb-[55svh]" : ""}`}>
-          <div className="flex flex-wrap items-center gap-3">
+        <div
+          ref={listRef}
+          className={`flex w-full min-w-0 flex-col gap-4 xl:relative xl:col-start-2 xl:row-span-2 xl:row-start-1 xl:h-[calc(100svh-1rem)] xl:overflow-y-auto xl:pr-1 ${selected ? "lg:pb-[55svh]" : ""}`}
+        >
+          <div className="flex flex-wrap items-center gap-3 xl:sticky xl:top-0 xl:z-10 xl:flex-none xl:bg-paper xl:pb-2">
             <Button variant="second" className="min-h-12 px-[18px] py-2" aria-pressed={english} onClick={() => setEnglish(!english)}>
               {english ? "Hide English" : "Show English"}
             </Button>
@@ -144,7 +158,7 @@ export function VideoWatcher({
             Tap any word to pause and see what it means. The subtitles and English are the video maker’s own. The word meanings were
             looked up by computer and not checked, so some may be wrong.
           </p>
-          <ol className="board">
+          <ol className="board xl:flex-none">
             {video.lines.map((line, i) => (
               <li key={i} aria-current={i === at ? "true" : undefined} className={`flex items-start gap-3 py-3 ${i === at ? "bg-pink" : ""}`}>
                 <button
