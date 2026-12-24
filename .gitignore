@@ -46,3 +46,6 @@ Modelfile
 /test-results/
 /playwright-report/
 __pycache__/
+
+# Subtitles belong to the video makers.
+video-data/

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { StoryPicture } from "@/components/stories/StoryPicture";
 import { StoryShelves } from "@/components/stories/StoryShelves";
 import { PageHeading } from "@/components/ui/PageHeading";
+import { StoriesTabs } from "@/components/videos/StoriesTabs";
 import { newWords, tokensText, type Story } from "@/lib/stories/model";
 import type { StoryProgress } from "@/lib/stories/progress";
 
@@ -21,6 +22,7 @@ export function StoryList({ stories, progress }: { stories: Story[]; progress: S
   return (
     <div className="flex flex-col gap-10">
       <PageHeading place="bookshop" intro="Short stories where you can tap any word. Keep the ones you want to remember.">Stories</PageHeading>
+      <StoriesTabs current="/stories" />
       <StoryShelves
         shelves={SHELVES.map(({ level, title, about }) => ({
           level,

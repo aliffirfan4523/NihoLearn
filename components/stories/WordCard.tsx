@@ -54,9 +54,9 @@ export function WordCard({
 
       <div className="text-[17px] leading-normal">
         <p data-testid="word-meaning">{word.meaning}</p>
-        {kanji.length > 0 && (
+        {kanji.some((p) => p.meaning) && (
           <p className="text-muted">
-            {kanji.map((p, i) => (
+            {kanji.filter((p) => p.meaning).map((p, i) => (
               <span key={i}>
                 {i > 0 && "; "}
                 <span lang="ja">{p.kanji}</span> {p.meaning}
@@ -85,7 +85,7 @@ export function WordCard({
         <Button variant="second" className={SMALL} onClick={onHear}>
           Hear it
         </Button>
-        {[...new Set(kanji.map((p) => p.kanji))].filter((character) => strokes[character]).map((character) => (
+        {[...new Set(kanji.flatMap((p) => [...p.kanji]))].filter((character) => strokes[character]).map((character) => (
           <Button
             key={character}
             variant="second"

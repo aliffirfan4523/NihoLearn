@@ -483,3 +483,15 @@ model Friendship {
   @@unique([fromId, toId])
   @@index([toId])
 }
+
+// A video on the Watch page. The lines are the maker's subtitles cut into words,
+// kept here and not in the code. See scripts/videos/build.mjs.
+model Video {
+  id        String   @id // the YouTube id
+  level     String
+  title     String
+  maker     String
+  seconds   Int
+  lines     Json
+  createdAt DateTime @default(now())
+}

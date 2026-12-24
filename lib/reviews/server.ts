@@ -15,6 +15,7 @@ import { getPathWordIds, getSingleKana, loadPath, skippedKana } from "@/lib/path
 import { LAST_LETTER_STAGE, STAGES, getStage } from "@/lib/path/stages";
 import { getStoryWord } from "@/lib/stories/words";
 import type { Point } from "@/lib/strokes";
+import { wordInLines, type VideoLine } from "@/lib/videos/model";
 import { CHECK_LETTERS, NEW_LETTERS, letterOrder, newPerDay, planLesson, type LessonItem, type KanjiCard, type LessonPlan, type Letter, type StartingPoint, type WordCard } from "./lesson";
 import { KNOWN_STAGE, addDays, applyAnswer, dayStart, localDay, type Day, type ReviewState } from "./schedule";
 import type { IncomingAnswer, ReviewKind } from "./types";
@@ -65,8 +66,10 @@ function vocabularyInfo(row: { word: string; reading: string; meaning: string })
 export async function findWords(itemIds: string[]): Promise<Map<string, WordInfo>> {
   const found = new Map<string, WordInfo>();
   const inTable: string[] = [];
+  const inVideos: string[] = [];
   for (const id of itemIds) {
-    if (!id.startsWith("story:")) inTable.push(id);
+    if (id.startsWith("video:")) inVideos.push(id);
+    else if (!id.startsWith("story:")) inTable.push(id);
     else {
       const word = getStoryWord(id);
       if (word) found.set(id, word);
@@ -74,6 +77,16 @@ export async function findWords(itemIds: string[]): Promise<Map<string, WordInfo
   }
   if (inTable.length > 0) {
     for (const row of await prisma.vocabulary.findMany({ where: { id: { in: inTable } } })) found.set(row.id, vocabularyInfo(row));
+  }
+  if (inVideos.length > 0) {
+    // "video:<YouTube id>:<word>|<reading>"
+    const videoOf = (id: string) => id.split(":")[1];
+    const videos = await prisma.video.findMany({ where: { id: { in: [...new Set(inVideos.map(videoOf))] } }, select: { id: true, lines: true } });
+    for (const id of inVideos) {
+      const video = videos.find((v) => v.id === videoOf(id));
+      const word = video && wordInLines(video.lines as unknown as VideoLine[], id);
+      if (word) found.set(id, word);
+    }
   }
   return found;
 }

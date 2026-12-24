@@ -11,6 +11,12 @@ export interface Release {
 /** Newest first, both the dates and the changes inside one date. */
 export const releases: Release[] = [
   {
+    date: "2026-12-25",
+    changes: [
+      { title: "Watch with words you can tap", text: "121 Japanese videos from N5 to N1, played inside NihoLearn. Tap a word in the subtitles to see what it means. Find them in Stories, under Watch. Some levels are our guess, and the word meanings have not been checked." },
+    ],
+  },
+  {
     date: "2026-12-24",
     changes: [
       { title: "A suggestion box", text: "Tell us an idea or a mistake without an account. It is in Settings and at the foot of the front page, and what you send is public." },
