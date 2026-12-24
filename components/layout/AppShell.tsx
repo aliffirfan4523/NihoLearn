@@ -44,7 +44,7 @@ export function AppShell({ children, signedIn }: { children: ReactNode; signedIn
       <main id="content" tabIndex={-1} className="@container min-w-0 flex-1 outline-none">
         <BackToStreet />
         <div className="px-5 pt-6 pb-32 playing:pt-2 playing:pb-3 lg:px-16 lg:pt-11 lg:pb-14">
-          <div className="mx-auto max-w-[1040px]">{children}</div>
+          <div className="mx-auto max-w-[1040px] has-[[data-wide]]:max-w-[1600px]">{children}</div>
         </div>
       </main>
       <BottomNav active={active} />
