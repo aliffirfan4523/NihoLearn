@@ -9,6 +9,7 @@ import { wordStep, type QuizWord } from "@/lib/practice/words";
 import { letterOrder } from "@/lib/reviews/lesson";
 import { readStudyWay } from "@/lib/settings";
 import { canTrace } from "@/lib/strokes";
+import { passedLevel, pastN5 } from "@/lib/level";
 import { getPoint } from "./points";
 import { CHECK_QUESTIONS, buildPath, combinedMark, stageMark, type StageProgress } from "./progress";
 import { NOT_ASKED, STAGES, type Stage } from "./stages";
@@ -50,7 +51,7 @@ async function findWordIds() {
 type Started = { kind: string; itemId: string; learnedAt: Date | null; lastReviewedAt: Date | null };
 
 /** `items` saves a query when the caller already has the learner's review items. */
-export async function loadPath(user: { id: string; knowsKana: boolean; studyWay?: string | null }, items?: Started[]): Promise<StageProgress[]> {
+export async function loadPath(user: { id: string; knowsKana: boolean; japaneseLevel: string; studyWay?: string | null }, items?: Started[]): Promise<StageProgress[]> {
   const [letters, ids, marks, started] = await Promise.all([
     getSingleKana(),
     getPathWordIds(),
@@ -60,15 +61,24 @@ export async function loadPath(user: { id: string; knowsKana: boolean; studyWay?
       select: { kind: true, itemId: true, learnedAt: true, lastReviewedAt: true },
     }),
   ]);
+  // With a passed level, a letter with no review item is one the test let them skip.
+  const skipped = passedLevel(user.japaneseLevel) ? skippedKana(letters, started) : [];
   return buildPath({
+    allDone: pastN5(user.japaneseLevel),
     knowsKana: user.knowsKana,
     letters,
     wordIds: ids,
     marks,
     way: readStudyWay(user.studyWay),
-    written: new Set(started.filter((i) => i.kind === "kana" && i.learnedAt).map((i) => i.itemId)),
+    written: new Set([...skipped, ...started.filter((i) => i.kind === "kana" && i.learnedAt).map((i) => i.itemId)]),
     studied: new Set(started.filter((i) => i.kind === "word" && i.lastReviewedAt).map((i) => i.itemId)),
   });
+}
+
+/** The ids of the letters that have no review item. */
+export function skippedKana(letters: { id: string }[], items: { itemId: string }[]): string[] {
+  const inReviews = new Set(items.map((i) => i.itemId));
+  return letters.filter((l) => !inReviews.has(l.id)).map((l) => l.id);
 }
 
 /** A stage's words. In the letter stages they are written in kana, which is all the learner can read. */

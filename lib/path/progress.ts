@@ -43,6 +43,8 @@ export interface PathInput {
   marks: ReadonlyMap<string, Marked>;
   /** Medium and hardcore learn both kana scripts side by side. */
   way?: StudyWay | null;
+  /** The learner passed N5 or higher in the skip test: every stage is behind them. */
+  allDone?: boolean;
 }
 
 /** Hiragana and katakana together: from the start, rather than one after the other. */
@@ -115,7 +117,7 @@ function lessonsOf(stage: Stage, input: PathInput): PathLesson[] {
  * letters before the path existed are not sent back for a few words.
  */
 export function buildPath(input: PathInput): StageProgress[] {
-  const passed = Math.max(input.knowsKana ? LAST_LETTER_STAGE : 0, ...STAGES.filter((s) => input.marks.get(stageMark(s.number)) === "mastered").map((s) => s.number));
+  const passed = input.allDone ? STAGES.length : Math.max(input.knowsKana ? LAST_LETTER_STAGE : 0, ...STAGES.filter((s) => input.marks.get(stageMark(s.number)) === "mastered").map((s) => s.number));
   const together = sideBySide(input.way);
   const furthest = Math.max(0, ...input.letters.filter((l) => input.written.has(l.id)).map((l) => turn(l, together)));
   const withLessons = STAGES.map((stage) => {

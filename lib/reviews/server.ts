@@ -4,13 +4,14 @@ import { cookies } from "next/headers";
 import { prisma } from "@/lib/db";
 import kanjiReadings from "@/lib/data/kanji-readings.json";
 import { findKanjiStrokes, listReadings } from "@/lib/learn/kanji";
+import { passedLevel, pastN5 } from "@/lib/level";
 import { levelsToTeach, type BeyondLevel } from "@/lib/level-lessons/order";
 import { loadLevelItems } from "@/lib/level-lessons/server";
 import { readStudyWay } from "@/lib/settings";
 import { KANJI_SHOPS } from "@/lib/street/shops";
 import { BASIC_ROWS } from "@/lib/kana-groups";
 import { currentStage, newItems, wordGroups, type StageProgress } from "@/lib/path/progress";
-import { getPathWordIds, getSingleKana, loadPath } from "@/lib/path/server";
+import { getPathWordIds, getSingleKana, loadPath, skippedKana } from "@/lib/path/server";
 import { LAST_LETTER_STAGE, STAGES, getStage } from "@/lib/path/stages";
 import { getStoryWord } from "@/lib/stories/words";
 import type { Point } from "@/lib/strokes";
@@ -148,12 +149,15 @@ export async function loadLesson(user: Learner, clock: Clock, options: { more?: 
     getSingleKana(),
     getPathWordIds(),
     prisma.kanaProgress.findMany({ where: { userId: user.id, status: { not: "unlearned" } }, select: { kanaId: true } }),
-    way ? getKanjiOrder() : [],
+    // Someone past N5 is not taught its kanji again.
+    way && !pastN5(user.japaneseLevel) ? getKanjiOrder() : [],
   ]);
 
   const lastDays = new Map(items.flatMap((i) => (i.lastReviewedAt ? [[i.itemId, localDay(i.lastReviewedAt, clock.offset)] as const] : [])));
   const due = items.filter((i) => i.dueAt < dayStart(addDays(today, 1), clock.offset));
   const started = new Set(items.map((i) => i.itemId));
+  // Letters skipped by the test are not taught.
+  if (passedLevel(user.japaneseLevel)) for (const id of skippedKana(kana, items)) started.add(id);
   const practisedBefore = new Set(oldProgress.map((p) => p.kanaId));
 
   const start = startingPoint(user);
@@ -178,7 +182,7 @@ export async function loadLesson(user: Learner, clock: Clock, options: { more?: 
     toLetters(kana.filter((k) => dueIds.has(k.id) || soonLetters.has(k.id)), lastDays),
     findWords(asked.filter((i) => i.kind === "word").map((i) => i.itemId)),
     // After the last stage come the words the path left out.
-    soon.length < perDay ? loadNewWords(new Set([...started, ...wordIds.values()]), perDay) : [],
+    soon.length < perDay && !pastN5(user.japaneseLevel) ? loadNewWords(new Set([...started, ...wordIds.values()]), perDay) : [],
     toKanji(asked.filter((i) => i.kind === "kanji").map((i) => i.itemId), lastDays),
   ]);
 
@@ -505,19 +509,21 @@ export interface WrittenRow {
   row: string;
   total: number;
   written: number;
-  /** Every letter has been written from memory. A later miss never closes it. */
+  /** Every letter has been written from memory, or skipped by the test. A later miss never closes it. */
   open: boolean;
-  letters: Array<{ kanaId: string; character: string; written: boolean; strokes: Point[][] | null }>;
+  /** `written` counts skipped letters too, so their houses open; `skipped` says which those are. */
+  letters: Array<{ kanaId: string; character: string; written: boolean; skipped: boolean; strokes: Point[][] | null }>;
 }
 
 /** The ten basic rows of hiragana, then of katakana. */
-export async function getWrittenRows(userId: string, rows: string[] = BASIC_ROWS): Promise<WrittenRow[]> {
-  const [kana, learned, writing] = await Promise.all([
+export async function getWrittenRows(userId: string, rows: string[] = BASIC_ROWS, japaneseLevel = ""): Promise<WrittenRow[]> {
+  const [kana, items, writing] = await Promise.all([
     prisma.kana.findMany({ where: { row: { in: rows } } }),
-    prisma.reviewItem.findMany({ where: { userId, kind: "kana", learnedAt: { not: null } }, select: { itemId: true } }),
+    prisma.reviewItem.findMany({ where: { userId, kind: "kana" }, select: { itemId: true, learnedAt: true } }),
     prisma.kanaWriting.findMany({ where: { userId }, select: { kanaId: true, strokes: true } }),
   ]);
-  const written = new Set(learned.map((l) => l.itemId));
+  const written = new Set(items.filter((i) => i.learnedAt).map((i) => i.itemId));
+  const skipped = new Set(passedLevel(japaneseLevel) ? skippedKana(kana, items) : []);
   const strokes = new Map(writing.map((w) => [w.kanaId, w.strokes as unknown as Point[][]]));
   const ordered = letterOrder(kana);
 
@@ -525,7 +531,7 @@ export async function getWrittenRows(userId: string, rows: string[] = BASIC_ROWS
     rows.map((row) => {
       const letters = ordered
         .filter((k) => k.type === type && k.row === row)
-        .map((k) => ({ kanaId: k.id, character: k.character, written: written.has(k.id), strokes: strokes.get(k.id) ?? null }));
+        .map((k) => ({ kanaId: k.id, character: k.character, written: written.has(k.id) || skipped.has(k.id), skipped: skipped.has(k.id), strokes: strokes.get(k.id) ?? null }));
       const count = letters.filter((l) => l.written).length;
       return { type, row, total: letters.length, written: count, open: letters.length > 0 && count === letters.length, letters };
     })
@@ -612,7 +618,7 @@ export async function getToday(user: Learner, clock: Clock) {
   const days = Array.from({ length: 7 }, (_, i) => addDays(today, i - 6));
   const [lesson, rows, word, slipping, answers, nextDue] = await Promise.all([
     loadLesson(user, clock),
-    getWrittenRows(user.id),
+    getWrittenRows(user.id, BASIC_ROWS, user.japaneseLevel),
     getDailyWord(user.id, clock),
     findSlipping(user.id),
     prisma.answer.findMany({ where: { userId: user.id, createdAt: { gte: dayStart(days[0], clock.offset) } }, select: { createdAt: true } }),

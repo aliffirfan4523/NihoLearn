@@ -157,8 +157,13 @@ test("someone who knows some hiragana is asked before being taught", async ({ pa
 test("someone who knows all kana gets words", async ({ page }) => {
   await signUp(page.request);
   await page.goto("/start");
-  await page.getByText("All kana").click();
-  await finishStart(page);
+  await page.getByText("All kana, or more").click();
+  const choose = page.getByRole("button", { name: "Choose my level" });
+  while (!(await choose.isVisible())) await page.getByRole("button", { name: "Next", exact: true }).click();
+  await choose.click();
+  await expect(page.getByRole("heading", { name: "Which level are you?" })).toBeVisible();
+  // Saying so without the test still works: leave the test and open the lesson.
+  await page.goto("/lesson");
   // Four words, then a kanji.
   for (let i = 1; i <= 4; i++) {
     await expect(page.getByText(`New word ${i} of 5`)).toBeVisible();

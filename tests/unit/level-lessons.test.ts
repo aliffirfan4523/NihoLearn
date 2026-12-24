@@ -75,6 +75,16 @@ describe.skipIf(!local)("N4 to N1 in the daily lesson", () => {
     expect(plan.fresh.map((i) => i.itemId)).not.toContain(kanji!.itemId);
   });
 
+  it("teaches a new account that passed N5 in the skip test its N4 words and kanji at once", async () => {
+    const { id } = await prisma.user.create({
+      data: { email: `${crypto.randomUUID()}@example.test`, knowsKana: true, studyWay: "steady", japaneseLevel: "Passed N5" },
+    });
+    ids.push(id);
+    const { plan, level } = await server.loadLesson({ id, knowsKana: true, japaneseLevel: "Passed N5", dailyVocabGoal: 5, studyWay: "steady" }, clock);
+    expect(level).toBe("N4");
+    expect(plan.fresh.map((i) => i.kind)).toEqual(["word", "word", "word", "word", "kanji"]);
+  });
+
   it("moves to the next level when one runs out", async () => {
     const all = await prisma.vocabulary.findMany({ where: { level: "N4" }, select: { id: true } });
     const items = await levels.loadLevelItems(["N4", "N3"], new Set(all.map((w) => w.id)), 5, false);
