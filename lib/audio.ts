@@ -64,6 +64,16 @@ export function voicePlaying(): boolean {
   return Boolean(activeUtterance) || Boolean(activeAudioElement && !activeAudioElement.paused && !activeAudioElement.ended);
 }
 
+/** Plays a sound that is not speech, such as a meow, in place of whoever was talking. */
+export function playSound(src: string): void {
+  if (typeof window === "undefined") return;
+  stopJapaneseAudio();
+  const audio = new Audio(src);
+  activeAudioElement = audio;
+  // Without a sound there is still the word on the screen.
+  audio.play().catch(() => {});
+}
+
 /** Stops whatever is playing. Its onEnd callback will not run. */
 export function stopJapaneseAudio(): void {
   gestureRetry = null;

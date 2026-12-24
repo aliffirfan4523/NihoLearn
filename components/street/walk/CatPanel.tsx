@@ -4,8 +4,9 @@ import { Pixels } from "@/components/street/Pixels";
 import { GamePanel, PANEL_SIDES } from "@/components/street/walk/GamePanel";
 import { Button } from "@/components/ui/Button";
 import { SoundButton } from "@/components/ui/SoundButton";
+import { playSound } from "@/lib/audio";
 import { bigCat } from "@/lib/street/cat-art";
-import { catOf, CATS, type CatId } from "@/lib/street/cats";
+import { catOf, CATS, meowOf, type CatId } from "@/lib/street/cats";
 import { bigTama } from "@/lib/street/scenery";
 
 /** A cat up close: its name, a word for its coat, and the swap. */
@@ -14,7 +15,11 @@ export function CatPanel({ id, as, walk, close }: { id: CatId; as: CatId | null;
   return (
     <GamePanel look={bigCat(id)} title={`This is ${name}`} turn={0} turns={0} close={close}>
       <div className={PANEL_SIDES}>
-        <Pixels picture={bigCat(id)} className="mx-auto h-24 w-auto @[560px]:h-28 @[800px]:h-44" />
+        {/* Press the cat and it meows again. */}
+        <button type="button" aria-label={`にゃあ ♪ Hear ${name} meow`} onClick={() => playSound(meowOf(id))} className="mx-auto cursor-pointer self-center">
+          <Pixels picture={bigCat(id)} className="h-24 w-auto @[560px]:h-28 @[800px]:h-44" />
+          <span aria-hidden lang="ja" className="block font-kana text-[18px] font-semibold">にゃあ ♪</span>
+        </button>
         <div className="flex flex-col items-start gap-2">
           <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
             <p className="flex items-center gap-3">
@@ -29,7 +34,7 @@ export function CatPanel({ id, as, walk, close }: { id: CatId; as: CatId | null;
           {/* A phone held sideways has no room for it: the buttons matter more. */}
           <p className="text-[15px] leading-snug [@media(max-height:480px)]:hidden">{about}</p>
           <div className="flex flex-wrap gap-3">
-            <Button className="px-4" onClick={() => walk(id)}>{`Play as ${name}`}</Button>
+            <Button className="px-4" onClick={() => { playSound(meowOf(id)); walk(id); }}>{`Play as ${name}`}</Button>
             <Button variant="second" className="px-4" onClick={close}>{as ? `Stay as ${catOf(as).name}` : "Stay as Tama"}</Button>
           </div>
         </div>

@@ -32,4 +32,7 @@ export const CATS: StrayCat[] = [
   { id: "koko", name: "Koko", japanese: "ココ", coat: { japanese: "シャムねこ", romaji: "shamu neko", english: "Siamese cat" }, about: "Blue eyes and dark ears, paws and tail. Has a lot to say.", area: "seaside", x: 352, facing: -1, where: "By the sea, near the shrine." },
   { id: "anzu", name: "Anzu", japanese: "あんず", coat: { japanese: "オレンジ", romaji: "orenji", english: "orange" }, about: "A fluffy kitten who sits very close. Anzu means apricot.", area: "seaside", x: 776, facing: -1, where: "By the sea, on the way to the boats." },
 ];
+/** Its own recorded meow. Where they come from is on /sources. */
+export const meowOf = (id: CatId) => `/meows/${id}.mp3`;
+
 export const catOf = (id: CatId): StrayCat => CATS.find((cat) => cat.id === id)!;
