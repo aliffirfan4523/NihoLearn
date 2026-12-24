@@ -14,6 +14,7 @@ export const releases: Release[] = [
     date: "2026-12-24",
     changes: [
       { title: "Stories for N2 and N1", text: "12 new tap-to-read stories, from newspaper-style columns to a very polite shop notice. Not yet checked by a fluent speaker." },
+      { title: "Speech boxes stay with the speaker", text: "Near the right side of a shop or house, the box over someone no longer drifts away from them to make room for the map and buttons." },
       { title: "Skip what you know", text: "Know kana or a JLPT level already? Take a short test in Settings, under Your level, and your lessons skip what you pass. Anything you miss goes into your reviews." },
       { title: "Real meows", text: "The eight cats now meow with recordings of real cats. Say hello to one, or press its picture to hear it again." },
       { title: "Eight more cats", text: "Eight cats now wait on the streets, in the town and by the sea. Say hello to one and you can walk as it. Your bag lists them all." },
