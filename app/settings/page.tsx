@@ -36,6 +36,11 @@ export default async function SettingsPage() {
             Open
           </Button>
         </SettingRow>
+        <SettingRow title="Suggest something" detail="An idea, a mistake or something confusing">
+          <Button variant="second" href="/suggest">
+            Write
+          </Button>
+        </SettingRow>
         <SettingRow title="Your data" detail="Download or delete what we store about you">
           <Button variant="second" href="/settings/data">
             Manage

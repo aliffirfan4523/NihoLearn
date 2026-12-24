@@ -38,6 +38,9 @@ export default defineConfig({
         DIRECT_URL: database,
         NEXT_PUBLIC_SUPABASE_URL: `http://localhost:${authPort}`,
         NEXT_PUBLIC_SUPABASE_ANON_KEY: "test",
+        // Suggestions go to the stand-in server, never to GitHub.
+        GITHUB_API_URL: `http://localhost:${authPort}/github`,
+        GITHUB_ISSUES_TOKEN: "test",
       },
       url: `http://localhost:${port}/login`,
       reuseExistingServer: true,
