@@ -97,9 +97,9 @@ export function VideoWatcher({
         All videos
       </Link>
 
-      <div className="flex flex-col gap-5 xl:grid xl:grid-cols-[minmax(0,2fr)_minmax(300px,1fr)] xl:gap-x-7">
-        <header className="flex flex-col gap-2 xl:col-span-2">
-          <h1 lang="ja" className="font-kana text-[24px] font-semibold leading-snug lg:text-[32px]">
+      <div className="flex flex-col gap-5 lg:gap-4">
+        <header className="flex flex-col gap-2 lg:gap-0">
+          <h1 lang="ja" className="font-kana text-[24px] font-semibold leading-snug">
             {video.title}
           </h1>
           <p className="text-[16px]">
@@ -111,16 +111,16 @@ export function VideoWatcher({
         </header>
 
         {/* The video and the line being said stay in view while the rest scrolls, where the screen is tall enough. */}
-        <div className="contents xl:block">
-          <div className="flex flex-col gap-3 bg-paper pb-2 [@media(min-height:640px)]:sticky [@media(min-height:640px)]:top-0 [@media(min-height:640px)]:z-10 xl:[@media(min-height:640px)]:top-6">
+        <div className="contents">
+          <div className="flex flex-col gap-3 bg-paper pb-2 [@media(min-height:640px)]:sticky [@media(min-height:640px)]:top-0 [@media(min-height:640px)]:z-10 ">
             {/* As wide as its column, but short enough to leave room for the line under it. */}
-            <div className="px aspect-video w-full overflow-hidden bg-sheet lg:mx-auto lg:max-w-[max(30rem,calc((100svh-24rem)*16/9))] xl:max-w-[max(30rem,calc((100svh-17rem)*16/9))]">
+            <div className="px aspect-video w-full overflow-hidden bg-sheet lg:mx-auto lg:max-w-[max(30rem,calc((100svh-15rem)*16/9))]">
               <div ref={holder} className="h-full w-full [&>iframe]:h-full [&>iframe]:w-full" />
             </div>
-            <section aria-label="Line being said" className="px max-h-[26svh] overflow-y-auto bg-sheet px-4 py-2 lg:max-h-none lg:p-5">
+            <section aria-label="Line being said" className="px max-h-[26svh] overflow-y-auto bg-sheet px-4 py-2 lg:max-h-[11rem] lg:px-5 lg:py-3 lg:text-center">
               {now ? (
                 <>
-                  <p lang="ja" className="font-kana text-[21px] font-semibold leading-[2] lg:text-[28px]">
+                  <p lang="ja" className="font-kana text-[21px] font-semibold leading-[2] lg:text-[26px]">
                     <StoryText tokens={now.tokens} {...textProps} />
                   </p>
                   {english && <p className="text-[15px] text-muted">{now.english}</p>}
@@ -135,7 +135,7 @@ export function VideoWatcher({
         </div>
 
         {/* Room to scroll, so the floating card never hides the last lines for good. */}
-        <div className={`flex min-w-0 flex-col gap-4 ${selected ? "lg:pb-[55svh]" : ""}`}>
+        <div className={`flex w-full min-w-0 flex-col gap-4 lg:mx-auto lg:max-w-[56rem] ${selected ? "lg:pb-[55svh]" : ""}`}>
           <div className="flex flex-wrap items-center gap-3">
             <Button variant="second" className="min-h-12 px-[18px] py-2" aria-pressed={english} onClick={() => setEnglish(!english)}>
               {english ? "Hide English" : "Show English"}
