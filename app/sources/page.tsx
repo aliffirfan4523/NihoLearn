@@ -29,14 +29,15 @@ export default function SourcesPage() {
         <h2>Words</h2>
         <p>
           The JLPT word lists come from <Out href="https://github.com/jamsinclair/open-anki-jlpt-decks">Open Anki JLPT Decks</Out> by Jam Sinclair and contributors, under the
-          MIT licence. That project built on decks from tanos.co.uk by Jonathan Waller.
+          MIT licence. That project built on decks from tanos.co.uk by Jonathan Waller. The JLPT publishes no official word or kanji lists, so these levels are a guide, and a fluent
+          speaker has not checked them yet.
         </p>
       </section>
       <section>
         <h2>Kanji and example words</h2>
         <p>
           Kanji meanings, readings and levels were prepared from the <Out href="https://github.com/AnchorI/jlpt-kanji-dictionary">JLPT Kanji Dictionary</Out> data set, under the
-          MIT licence.
+          MIT licence. The readings and meanings on the N4 to N1 kanji cards in the daily lesson come from KANJIDIC.
         </p>
         <p>
           Dictionary entries of this kind go back to the{" "}

@@ -2,7 +2,10 @@
 import type { Prisma } from "@prisma/client";
 import { cookies } from "next/headers";
 import { prisma } from "@/lib/db";
+import kanjiReadings from "@/lib/data/kanji-readings.json";
 import { findKanjiStrokes, listReadings } from "@/lib/learn/kanji";
+import { levelsToTeach, type BeyondLevel } from "@/lib/level-lessons/order";
+import { loadLevelItems } from "@/lib/level-lessons/server";
 import { readStudyWay } from "@/lib/settings";
 import { KANJI_SHOPS } from "@/lib/street/shops";
 import { BASIC_ROWS } from "@/lib/kana-groups";
@@ -53,7 +56,8 @@ type WordInfo = { text: string; reading: string; meaning: string };
 const first = (list: string) => list.split(/;\s*/)[0];
 
 function vocabularyInfo(row: { word: string; reading: string; meaning: string }): WordInfo {
-  return { text: first(row.word), reading: first(row.reading), meaning: row.meaning };
+  // Some meanings in the word lists end in a note between dashes.
+  return { text: first(row.word), reading: first(row.reading), meaning: row.meaning.replace(/;?\s*--.*?--/g, "").trim() };
 }
 
 /** Text, reading and meaning by item id. Unknown ids are left out. */
@@ -127,6 +131,8 @@ export interface LoadedLesson {
   upcoming: Letter[];
   /** The stage the new items come from. Undefined once the path is finished. */
   stage: StageProgress | undefined;
+  /** Set when new words or kanji come from the N4 to N1 lists. */
+  level?: BeyondLevel;
 }
 
 export async function loadLesson(user: Learner, clock: Clock, options: { more?: boolean } = {}): Promise<LoadedLesson> {
@@ -165,12 +171,15 @@ export async function loadLesson(user: Learner, clock: Clock, options: { more?: 
   // Enough for a day of checks, plus the letters that follow.
   const soon = waiting.slice(0, (perDay * CHECK_LETTERS) / NEW_LETTERS + NEW_LETTERS);
   const soonLetters = new Set(soon.filter((i) => i.kind === "kana").map((i) => i.itemId));
+  // When the path has less than a day's worth left, N4 and later follow it.
+  const beyond = soon.length < perDay ? await loadLevelItems(levelsToTeach(user.japaneseLevel), started, perDay, way !== null) : [];
+  const asked = [...due, ...soon, ...beyond];
   const [letters, words, extraWords, kanji] = await Promise.all([
     toLetters(kana.filter((k) => dueIds.has(k.id) || soonLetters.has(k.id)), lastDays),
-    findWords([...due, ...soon].filter((i) => i.kind === "word").map((i) => i.itemId)),
+    findWords(asked.filter((i) => i.kind === "word").map((i) => i.itemId)),
     // After the last stage come the words the path left out.
     soon.length < perDay ? loadNewWords(new Set([...started, ...wordIds.values()]), perDay) : [],
-    toKanji([...due, ...soon].filter((i) => i.kind === "kanji").map((i) => i.itemId), lastDays),
+    toKanji(asked.filter((i) => i.kind === "kanji").map((i) => i.itemId), lastDays),
   ]);
 
   const lettersOnly = letterWordIds(wordIds);
@@ -186,7 +195,7 @@ export async function loadLesson(user: Learner, clock: Clock, options: { more?: 
     return toCard(row.itemId, word, lastDays.get(row.itemId) ?? null, learningLetters && lettersOnly.has(row.itemId));
   };
 
-  const next = [...soon.flatMap((i) => toItem(i) ?? []), ...extraWords];
+  const next = [...soon.flatMap((i) => toItem(i) ?? []), ...extraWords, ...beyond.flatMap((i) => toItem(i) ?? [])];
   const plan = planLesson({
     due: due.flatMap((i) => toItem(i) ?? []),
     next,
@@ -197,7 +206,8 @@ export async function loadLesson(user: Learner, clock: Clock, options: { more?: 
   });
   const inPlan = new Set(plan.fresh.map((f) => f.itemId));
   const upcoming = next.filter((item): item is Letter => item.kind === "kana" && !inPlan.has(item.itemId));
-  return { plan, upcoming: upcoming.slice(0, NEW_LETTERS), stage };
+  const level = beyond.find((i) => inPlan.has(i.itemId))?.level;
+  return { plan, upcoming: upcoming.slice(0, NEW_LETTERS), stage, level };
 }
 
 // The kanji town's order first, so its shops open early, then the rest of N5.
@@ -219,6 +229,9 @@ function getKanjiOrder(): Promise<string[]> {
   return kanjiOrder;
 }
 
+/** Reading and meaning by character, N4 to N1. */
+const readings: Partial<Record<string, string[]>> = kanjiReadings;
+
 async function toKanji(characters: string[], lastDays: Map<string, Day>): Promise<Map<string, KanjiCard>> {
   if (characters.length === 0) return new Map();
   const [rows, strokes] = await Promise.all([
@@ -231,8 +244,9 @@ async function toKanji(characters: string[], lastDays: Map<string, Day>): Promis
           kind: "kanji" as const,
           itemId: character,
           character,
-          meaning: meaning.split(/[;,]\s*/).slice(0, 2).join(", "),
-          reading: listReadings(kunyomi, onyomi).slice(0, 2).join("、"),
+          // N4 and later have their own list: the table's readings miss most of them.
+          meaning: readings[character]?.[1] ?? meaning.split(/[;,]\s*/).slice(0, 2).join(", "),
+          reading: readings[character]?.[0] ?? listReadings(kunyomi, onyomi).slice(0, 2).join("、"),
           strokes: strokes[character],
           lastDay: lastDays.get(character) ?? null,
         }] as const]
