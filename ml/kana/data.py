@@ -15,6 +15,9 @@ SIZE = 48  # the picture is SIZE x SIZE. Same number in lib/recognise/render.ts
 MARGIN = 5  # empty pixels around the letter. Same number in lib/recognise/render.ts
 PEN = 1.25  # half the line width, in pixels. Same number in lib/recognise/render.ts
 
+# The sets in photos.npz that people wrote by hand. The others are fonts.
+REAL = {"omniglot", "ETL1", "ETL4", "ETL5", "ETL6", "ETL7", "ETL8", "ETL9"}
+
 
 def load_strokes(path=Path(__file__).with_name("strokes.json")):
     """labels, points [kana, stroke, point, xy] and which strokes are real [kana, stroke]."""
@@ -139,9 +142,11 @@ class Photos:
         self.answers = torch.from_numpy(saved["answers"][use]).to(device)
         # Every kana comes up equally often. Within one, a big set counts more than a
         # small one, but only by its square root, or 1,400 scans would drown 50 fonts.
+        # People's own writing counts three times as much as a font.
         group = saved["answers"][use] * 1000 + saved["sources"][use]
         groups, where, count = np.unique(group, return_inverse=True, return_counts=True)
-        share = np.sqrt(count)
+        people = np.isin(saved["names"][groups % 100], list(REAL))
+        share = np.sqrt(count) * np.where(people, 3, 1)
         total = np.bincount(groups // 1000, weights=share)
         chance = (share / total[groups // 1000] / count)[where]
         self.reach = torch.from_numpy(np.cumsum(chance) / chance.sum()).to(device)

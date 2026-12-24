@@ -19,6 +19,10 @@ Half of every batch is drawn from the app's strokes and half is real handwriting
 
 - **Handwriting fonts**: 7,504 pictures (MIT) and eleven Google Fonts (OFL).
   `photos.py` downloads them.
+- **[Omniglot](https://github.com/brendenlake/omniglot)** (MIT): 20 people's pen
+  strokes for the basic kana. Downloaded too. Please credit Lake, Salakhutdinov
+  and Tenenbaum (2015), "Human-level concept learning through probabilistic
+  program induction".
 - **[ETL Character Database](http://etlcdb.db.aist.go.jp/obtaining-etl-character-database)**,
   scans of thousands of people. The site did not open in December 2026. If it
   comes back, register there, then unzip ETL1, ETL4, ETL5,
@@ -54,7 +58,7 @@ One file with everything inside. Open it on any phone or computer.
 
 ## Score it on real handwriting
 
-`photos.py` keeps one writer in ten and one font in ten out of training. These two
+`photos.py` keeps 4 of Omniglot's 20 people and one font in ten out of training. These two
 sets are never trained on at all:
 
 - https://github.com/inoueMashuu/hiragana-dataset (photos of 50 hiragana, 20 each)

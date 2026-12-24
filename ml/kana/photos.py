@@ -6,13 +6,16 @@
    https://github.com/Orzelius/7500-unique-kana-images
 2. Eleven open handwriting fonts from Google Fonts (OFL) are downloaded too. They
    have the kana that the first set lacks, such as あ, え, お, ん and ン.
-3. The ETL Character Database (scans of thousands of people writing kana) needs a
+3. Omniglot (MIT): 20 people drew each basic kana on a screen, the way learners do
+   in the app. Downloaded too: https://github.com/brendenlake/omniglot
+4. The ETL Character Database (scans of thousands of people writing kana) needs a
    free registration, and allows non-commercial use only:
    http://etlcdb.db.aist.go.jp/obtaining-etl-character-database
    Its site did not open in December 2026. If it comes back, unzip ETL1, ETL4, ETL5, ETL6, ETL7, ETL8G and ETL9G into ml/kana/etl/. Any
    of them is enough to start.
 
-One writer in ten, and one font in ten, is kept out of training for evaluate.py.
+One font in ten, one ETL writer in ten and one Omniglot drawer in five are kept out
+of training for evaluate.py.
 """
 
 import argparse
@@ -28,7 +31,7 @@ import cv2
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
-from data import MARGIN, SIZE
+from data import MARGIN, PEN, REAL, SIZE
 
 HERE = Path(__file__).parent
 FONTS = "https://github.com/Orzelius/7500-unique-kana-images/archive/refs/heads/master.zip"
@@ -39,6 +42,12 @@ GOOGLE_FONTS = (
     "yujiboku/YujiBoku-Regular yujimai/YujiMai-Regular slacksideone/SlacksideOne-Regular "
     "darumadropone/DarumadropOne-Regular newtegomin/NewTegomin-Regular"
 ).split()
+OMNIGLOT = "https://raw.githubusercontent.com/brendenlake/omniglot/master/python/strokes_background.zip"
+# Its characters are only numbered. The dots are ones that the app does not teach, such as ゐ. It has no ケ.
+OMNIGLOT_KANA = {
+    "hiragana": "あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわ..をん....",
+    "katakana": "アイウエオカキクコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワ..ヲン",
+}
 # This set spells kana its own way: hu is ふ, and う and い are called wu and yi.
 FONT_KANA = dict(zip(
     "yi wu ka ki ku ke ko sa si su se so ta ti tu te to na ni nu ne no ha hi hu he ho ma mi mu me mo ya yu yo "
@@ -58,15 +67,18 @@ def katakana(kana):
     return "".join(chr(ord(c) + 0x60) if "ぁ" <= c <= "ゖ" else c for c in kana)
 
 
-def crop(grey):
-    """Cuts out the ink, white on black at full contrast. None when the picture is empty."""
+def crop(grey, scanned):
+    """Cuts out the ink, white on black at full contrast. None when the picture is empty.
+
+    Only a scan has dirt to remove. Anywhere else a small spot is a ゛ that must stay.
+    """
     level, ink = cv2.threshold(grey, 0, 255, cv2.THRESH_BINARY | cv2.THRESH_OTSU)
     height, width = grey.shape
     _, parts, stats, _ = cv2.connectedComponentsWithStats(ink, connectivity=8)
     keep = np.zeros(len(stats), bool)
     for i, (x, y, w, h, area) in enumerate(stats[1:], 1):
         edge = x == 0 or y == 0 or x + w == width or y + h == height
-        keep[i] = area >= height * width * (0.01 if edge else 0.0017)
+        keep[i] = not scanned or area >= height * width * (0.01 if edge else 0.0017)
     mask = keep[parts]
     if not mask.any():
         return None
@@ -90,7 +102,7 @@ def fit(ink):
 
 
 def add_marks(ink, circle, rng):
-    """Writes ゛ or ゜ beside a real letter, because ETL has no real ガ or パ."""
+    """Writes ゛ or ゜ beside a real letter, because no set has a real ガ or パ."""
     side = max(ink.shape)
     inside = cv2.distanceTransform((ink > 0.5).astype(np.uint8), cv2.DIST_L2, 3)
     pen = max(1, round(2 * float(np.percentile(inside[inside > 0], 75)))) if inside.any() else 2
@@ -157,6 +169,31 @@ def font_pictures(archive):
         yield kana, fonts.index(rest.rsplit("_daku", 1)[0]), picture
 
 
+def omniglot_pictures(archive):
+    for name in archive.namelist():
+        found = re.fullmatch(r"strokes_background/Japanese_\((\w+)\)/character(\d+)/\d+_(\d+)\.txt", name)
+        if not found:
+            continue
+        kana = OMNIGLOT_KANA[found[1]][int(found[2]) - 1]
+        strokes = [[]]
+        for row in archive.read(name).decode().split("\n"):
+            if row.strip() == "BREAK":
+                strokes.append([])
+            elif "," in row:
+                x, y, _ = row.split(",")
+                strokes[-1].append((float(x), -float(y)))
+        strokes = [np.array(s) for s in strokes if s]
+        low = np.min([s.min(0) for s in strokes], 0)
+        side = max(np.max([s.max(0) for s in strokes], 0) - low)
+        picture = np.zeros((200, 200), np.uint8)
+        # As thick, for its size, as the line that render() draws.
+        for stroke in strokes:
+            line = np.round((stroke - low) / side * 160 + 20).astype(np.int32)
+            cv2.polylines(picture, [line], False, 255, round(160 * 2 * PEN / (SIZE - 2 * MARGIN)), cv2.LINE_AA)
+        # Twice the number, so that drawers 5, 10, 15 and 20 are kept out.
+        yield kana, int(found[3]) * 2, picture
+
+
 def google_pictures(folder, labels):
     for number, name in enumerate(GOOGLE_FONTS, 1):
         path = folder / f"{name.split('/')[1]}.ttf"
@@ -178,6 +215,7 @@ def main():
     parser.add_argument("--etl", type=Path, default=HERE / "etl", help="folder with the unzipped ETL files")
     parser.add_argument("--fonts", type=Path, default=HERE / "fonts.zip")
     parser.add_argument("--google", type=Path, default=HERE / "google-fonts")
+    parser.add_argument("--omniglot", type=Path, default=HERE / "omniglot.zip")
     args = parser.parse_args()
     labels = json.loads((HERE / "strokes.json").read_text(encoding="utf-8"))["labels"]
     place = {kana: i for i, kana in enumerate(labels)}
@@ -187,10 +225,10 @@ def main():
     def add(name, items):
         before = len(pictures)
         for kana, writer, grey in items:
-            if kana not in place or (ink := crop(grey)) is None:
+            if kana not in place or (ink := crop(grey, name.startswith("ETL"))) is None:
                 continue
             versions = [(kana, ink)]
-            if name.startswith("ETL") and rng.random() < 0.5:
+            if name in REAL and rng.random() < 0.5:
                 if kana in VOICED:
                     versions.append((VOICED[kana], add_marks(ink, False, rng)))
                 if kana in HALF_VOICED:
@@ -212,12 +250,18 @@ def main():
         add("fonts", font_pictures(archive))
     args.google.mkdir(exist_ok=True)
     add("google", google_pictures(args.google, labels))
+    if not args.omniglot.exists():
+        print("Downloading Omniglot (29 MB)")
+        with urllib.request.urlopen(OMNIGLOT) as answer:
+            args.omniglot.write_bytes(answer.read())
+    with zipfile.ZipFile(args.omniglot) as archive:
+        add("omniglot", omniglot_pictures(archive))
     files = [p for p in sorted(args.etl.rglob("*")) if p.is_file() and re.match(r"ETL\d", p.name.upper())
              and not re.search(r"INFO|\.(ZIP|TXT|HTM|HTML|PDF)$", p.name.upper())]
     for group in sorted({re.match(r"ETL\d", p.name.upper()).group() for p in files}):
         add(group, (item for p in files if p.name.upper().startswith(group) for item in etl_records(p)))
     if not files:
-        print(f"No ETL files in {args.etl}. Training will use the fonts only.")
+        print(f"No ETL files in {args.etl}. Training goes on without them.")
 
     pictures, answers, kept_out = np.stack(pictures), np.array(answers, np.int64), np.array(kept_out)
     np.savez(HERE / "photos.npz", pictures=pictures, answers=answers, sources=np.array(sources, np.int64),
