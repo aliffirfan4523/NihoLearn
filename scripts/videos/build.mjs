@@ -57,6 +57,7 @@ const PHRASES = [
   ["日韓", "にっかん", "Japan and South Korea"], ["首脳会談", "しゅのうかいだん", "summit meeting"],
   ["総理大臣", "そうりだいじん", "prime minister"],
   ["かもしれない", "かもしれない", "might, may"],
+  ["ひらがな", "ひらがな", "hiragana"], ["カタカナ", "カタカナ", "katakana"],
 ];
 const PHRASE = new RegExp(`(${PHRASES.map(([w]) => w).sort((a, b) => b.length - a.length).join("|")})`, "u");
 // Better meanings than the dictionary's first, by dictionary form and reading.
@@ -66,6 +67,10 @@ const BETTER = {
   "日|にち": "day of the month; counts days", "月|つき": "month; moon", "起こす|おこす": "to wake up",
   "消す|けす": "to put out (a fire); to turn off", "つく|つく": "to stick to, to be on", "目|め": "eye; marks order, as in second",
   "後|あと": "after", "あと|あと": "after; and also",
+  "ない|ない": "not; there is no", "てる|てる": "is doing (short for ている)", "ちゃう|ちゃう": "to end up doing (short for てしまう)",
+  "さ|さ": "turns an adjective into a noun, as in 高さ (height)", "ます|ます": "polite verb ending", "もの|もの": "thing",
+  "あ|あ": "oh, ah", "いける|いける": "to go well; いけない after と means must", "なー|なー": "…, I wonder; …, isn't it",
+  "んで|んで": "and so (casual)", "代|だい": "age group, as in 20代 (twenties)",
 };
 // Readings the analyser gets wrong in these videos.
 const SAID = { "日本人": "にほんじん", "何": "なに", "日本": "にほん", "一日": "いちにち", "昼": "ひる", "方": "ほう", "後": "あと" };
@@ -173,7 +178,19 @@ function tokensOf(text) {
     // One maker writes "wake up" in kana, which reads as "put".
     if (surface === "おきます" && /アラーム/.test(text)) lemma = "おきる";
     const lemmaReading = lemma === surface ? reading : readingFor(lemma);
-    const particle = head.pos === "助詞" && PARTICLES[surface];
+    // The analyser reads the particles は and ね together as a verb.
+    if (lemma === "はねる") {
+      for (const small of ["は", "ね"]) push({ parts: [small], meaning: PARTICLES[small], kind: "particle", vocab: { word: small, reading: small } });
+      continue;
+    }
+    if (surface === "ん" && head.pos === "助動詞") {
+      push({ parts: ["ん"], meaning: "not (short for ぬ)", kind: "particle", vocab: { word: "ん", reading: "ん" } });
+      continue;
+    }
+    // の and ん that stand for a thing or an explanation, not the dictionary's "field" or "some".
+    const nominal = ["の", "ん"].includes(surface) && head.pos === "名詞" && head.pos_detail_1 === "非自立";
+    const particle = nominal ? (surface === "の" ? "the one; turns a phrase into a noun" : "explains or softens (short for の)")
+      : head.pos === "助詞" && PARTICLES[surface];
     const kind = head.pos === "動詞" ? "verb" : head.pos === "形容詞" ? "adjective" : head.pos === "副詞" ? "adverb" : head.pos === "名詞" ? "noun" : "";
     let meaning = particle || NAMES[surface] || FIXED[lemma] || BETTER[`${lemma}|${lemmaReading}`] || meaningOf(lemma, lemmaReading, kind);
     if (!meaning && unit.length > 1 && head.pos === "名詞") {
@@ -196,6 +213,15 @@ function tokensOf(text) {
   return out;
 }
 
+/** 時 after a number is the hour. */
+function hours(tokens) {
+  return tokens.map((token, i) => {
+    const before = tokens[i - 1];
+    if (token.vocab?.word !== "時" || typeof before !== "string" || !/[0-9０-９]$/.test(before)) return token;
+    return { parts: partsOf("時", "じ"), meaning: "o'clock", kind: "word", vocab: { word: "時", reading: "じ" } };
+  });
+}
+
 /** Some makers add a second row in kana, or wrap one sentence over two rows. */
 function joinRows(text) {
   const rows = text.split("⏎").map((r) => r.trim()).filter(Boolean);
@@ -208,7 +234,7 @@ const videos = JSON.parse(readFileSync(rawPath, "utf8")).map((video) => {
   return {
     id: video.id, level: video.level, title: video.title, maker: video.maker, seconds: video.seconds,
     lines: video.ja.map(([start, length, text]) => ({
-      start: start / 1000, end: (start + length) / 1000, tokens: tokensOf(joinRows(text)), english: english.get(start) ?? "",
+      start: start / 1000, end: (start + length) / 1000, tokens: hours(tokensOf(joinRows(text))), english: english.get(start) ?? "",
     })),
   };
 });

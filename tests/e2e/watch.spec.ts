@@ -55,6 +55,7 @@ test.beforeEach(async ({ page }) => {
 test("a learner watches a video, follows the line, saves words and finds them in reviews", async ({ page }) => {
   await page.goto("/stories");
   await page.getByRole("navigation", { name: "Read or watch" }).getByRole("link", { name: "Watch" }).click();
+  await page.getByRole("group", { name: "JLPT level" }).getByRole("button", { name: "N5" }).click();
   await page.getByRole("link", { name: /テストの ビデオ/ }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("テストの ビデオ");
 
