@@ -71,7 +71,7 @@ export default function SourcesPage() {
       <section>
         <h2>Meows</h2>
         <p>
-          The cats on the street are real cats, recorded by lolamadeus, zxin, steffcaffrey, josepharaoh99, TRNGLE, skymary and freemaster2 on{" "}
+          The cats on the street are real cats, recorded by lolamadeus, Wdfourtee, steffcaffrey, josepharaoh99, TRNGLE, skymary and freemaster2 on{" "}
           <Out href="https://freesound.org">Freesound</Out> and shared under <Out href="https://creativecommons.org/publicdomain/zero/1.0/">CC0</Out>. They were collected in{" "}
           <Out href="https://zenodo.org/records/4060432">FSD50K</Out>, and are trimmed and made louder here.
         </p>
