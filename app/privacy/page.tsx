@@ -92,6 +92,15 @@ export default function PrivacyPolicyPage() {
       </section>
 
       <section>
+        <h2>Suggestions</h2>
+        <p>
+          What you write in the suggestion box is posted publicly on GitHub, where anyone can read it. We don&apos;t add
+          your name, email or account to it. Your network address is held briefly in our server&apos;s memory to stop
+          spam, and is not saved. To have a suggestion removed, send another one asking for it.
+        </p>
+      </section>
+
+      <section>
         <h2>Keeping Your Data Safe</h2>
         <p>
           Security is our priority. We limit access to user data only to essential systems and
