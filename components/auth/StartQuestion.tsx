@@ -15,7 +15,7 @@ import { cn } from "@/lib/utils";
 const STARTS: { value: StartingPoint; character: string; title: string; text: string; profile: object }[] = [
   { value: "nothing", character: "あ", title: "Nothing yet", text: "Start with あいうえお", profile: { knowsKana: false, japaneseLevel: "Complete Beginner" } },
   { value: "some", character: "ぬ", title: "Some hiragana", text: "A two-minute check finds your gaps", profile: { knowsKana: false, japaneseLevel: "Some Hiragana" } },
-  { value: "all", character: "日", title: "All kana", text: "Go straight to N5 words", profile: { knowsKana: true } },
+  { value: "all", character: "日", title: "All kana, or more", text: "A short test skips what you know", profile: { knowsKana: true } },
 ];
 
 const AMOUNT_TEXT: Record<number, { character: string; title: string; text: string }> = {
@@ -82,7 +82,7 @@ export function StartQuestion({ current, first }: { current: Answers; first: boo
         }),
       });
       if (!response.ok) throw new Error(String(response.status));
-      openPage("/lesson");
+      openPage(start === "all" ? "/level" : "/lesson");
     } catch {
       setError("Your answers were not saved. Check your connection and try again.");
       setSaving(false);
@@ -132,7 +132,7 @@ export function StartQuestion({ current, first }: { current: Answers; first: boo
       {/* A key of their own, so pressing Next can't go on to press the last button too. */}
       <ActionBar>
         {last
-          ? <Button key="done" type="submit" full disabled={saving}>{saving ? "Saving" : `Start my ${first ? "first" : "next"} lesson`}</Button>
+          ? <Button key="done" type="submit" full disabled={saving}>{saving ? "Saving" : start === "all" ? "Choose my level" : `Start my ${first ? "first" : "next"} lesson`}</Button>
           : <Button key="next" type="submit" full>Next</Button>}
       </ActionBar>
     </form>

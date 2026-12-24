@@ -3,7 +3,7 @@ import { signUp } from "../support/account";
 import { axeFailures } from "../support/axe";
 
 const SIGNED_IN = [
-  "/", "/start", "/lesson", "/lesson?row=ka", "/lesson?stage=10&words=1",
+  "/", "/start", "/level", "/level?test=N4", "/lesson", "/lesson?row=ka", "/lesson?stage=10&words=1",
   "/path", "/path/1", "/path/10", "/path/24", "/path/6/combined", "/path/9/n5_g001", "/path/17/talk_teru", "/path/10/check", "/path/99", "/path/1/nothing",
   "/word", "/kana", "/kana/katakana", "/kana/ぬ", "/n5", "/n5/kanji", "/n5/kanji?q=water", "/n5/kanji?q=zzz", "/n5/kanji/日", "/n5/vocabulary", "/n5/grammar", "/n4/grammar", "/n4", "/everyday",
   "/practice", "/practice/kana", "/practice/kanji?kanji=日", "/practice/mixed", "/practice/listening", "/practice/vocab-cloze", "/practice/kana-speed",
