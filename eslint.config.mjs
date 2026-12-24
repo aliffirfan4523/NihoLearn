@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // The 2.5D town, built from lib/town25.
+    "public/town25/**",
   ]),
 ]);
 

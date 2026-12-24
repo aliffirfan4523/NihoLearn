@@ -266,7 +266,8 @@ const TENS: [string, string, number][] = [["じゅう", "juu", 10], ["にじゅ�
 const SIDES = [["ひだり", "hidari", "left"], ["まえ", "mae", "straight ahead"], ["みぎ", "migi", "right"]];
 const lighthouse: RoomMaker = (game) => {
   const keeper = { img: drawGen(), x: 196, y: 134 };
-  let paid = false, step = 0, side = -1, spout = Math.floor(Math.random() * 3);
+  let paid = false, step = 0, side = -1;
+  const spout = Math.floor(Math.random() * 3);
   const view = moving(150, 78, (g, r, t) => {
     box(r, 0, 0, 150, 78, DARK_WOOD); r(3, 3, 144, 32, "#DCF2FF"); r(3, 35, 144, 40, SEA); r(3, 35, 144, 2, WHITE);
     for (let i = 0; i < 16; i++) r(6 + ((i * 29 + t * 6) % 136), 40 + ((i * 11) % 32), 7, 1, SEA_PALE);
