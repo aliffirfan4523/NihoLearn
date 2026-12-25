@@ -1,4 +1,5 @@
 /** Lake Country: the mountain over Mirror Lake to the north, golden bamboo and the long bridge to the south. All names are made up. */
+import { meadow } from "./meadow";
 import type { Area, World } from "./api";
 import { BLUE, CORAL, DARK_CORAL, DARK_WISTERIA, DARK_WOOD, GOLD, INK, LIGHT_BLUE, PINK, STONE, WHITE, WOOD, art, type Draw } from "../rooms/api";
 import { benchArt, oval } from "../rooms/places-kit";
@@ -17,6 +18,7 @@ const specks = (r: Draw, x: number, y: number, w: number, h: number, base: strin
 };
 
 function paintLake(g: CanvasRenderingContext2D, r: Draw) {
+  meadow(r, X, 156, 600, 464);
   specks(r, X, 0, 600, 620, "#D6C6FB", "#C6B0F8", "#EEE5FF");
   // Foothills under the mountain, with firs on them.
   for (const [x, rx, ry, c] of [[7430, 70, 40, "#B29BE6"], [7680, 90, 34, "#B29BE6"], [7985, 80, 46, "#B29BE6"], [7520, 80, 26, "#A68DDD"], [7850, 70, 24, "#A68DDD"]] as const) {

@@ -2,6 +2,7 @@
  * The first newer column (x 2000 to 2600). Above: こねこ どおり, a little shopping street full of cats.
  * Below: すずね まち, an old merchant town of white and black storehouses, with a tall bell tower.
  */
+import { meadow } from "./meadow";
 import { streetLamp, stoneLantern } from "@/lib/street/town-art";
 import { art, make, BLUE, COCOA, CORAL, CREAM, DARK_CORAL, DARK_GOLD, DARK_WISTERIA, DARK_WOOD, GOLD, INK, LIGHT_BLUE, LILAC, PINK, RED, STONE, WHITE, WISTERIA, WOOD, type Draw } from "../rooms/api";
 import { box, oval } from "../rooms/places-kit";
@@ -143,6 +144,7 @@ const nekomachi: Area = {
   go: { x: X + 300, y: 247 },
   letter: { kana: "も", x: X + 34, y: 112 },
   paint(g, r) {
+    meadow(r, X, 0, 600, 160);
     // Warm paving under the whole street, and a darker lane along each row of doors.
     r(X, 160, 600, 452, "#F0E0D0");
     for (let y = 160, i = 0; y < 612; y += 14, i++) for (let x = X + (i % 2) * 14; x < X + 600; x += 28) r(x, y, 14, 14, "#E9D5C4");
@@ -228,6 +230,7 @@ const kurumachi: Area = {
   go: { x: X + 300, y: 1008 },
   letter: { kana: "く", x: X + 578, y: 1270 },
   paint(_, r: Draw) {
+    meadow(r, X, CANAL.bottom + 8, 600, 1312 - CANAL.bottom);
     r(X, 640, 600, CANAL.top - 640, "#E8D3B8");
     for (let i = 0, n = 5; i < 1700; i++) { n = (n * 16807) % 2147483647; const x = X + (n % 598); n = (n * 16807) % 2147483647; r(x, 642 + (n % (CANAL.top - 646)), 2, 1, i % 2 ? "#D9BE9E" : "#F3E2CC"); }
     const flags = (y: number, h: number) => { r(X, y, 600, h, "#B8ADB0"); for (let x = X, i = 0; x < X + 600; x += 20, i++) { r(x, y + 1, 19, h / 2 - 2, i % 2 ? "#CFC5C8" : "#C4B9BD"); r(x + 8, y + h / 2, Math.min(19, X + 600 - x - 8), h / 2 - 1, i % 2 ? "#C4B9BD" : "#CFC5C8"); } };
