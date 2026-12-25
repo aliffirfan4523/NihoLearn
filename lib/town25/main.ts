@@ -12,6 +12,7 @@ import * as words_ from "./words";
 import { createMap, type TownMap } from "./mapview";
 import { EXITS, HIGH, REGIONS, WIDE, ZONES, regionAt, zoneAt } from "./zones";
 import { airport } from "./airport";
+import { padOpen } from "./pad";
 import { EXTRA } from "./areas";
 import { WALL, sizeOf, type Game, type Item, type Room, type Row, type Save, type Spot, type StopId, type Thing as RoomThing } from "./rooms/api";
 
@@ -552,7 +553,7 @@ let time = 0;
 const settingsOpen = () => !$("settings").hidden;
 const menuOpen = () => !$("menu").hidden;
 /** The map, Settings or a list is in front, so the town waits. */
-const covered = () => mapOpen() || settingsOpen() || menuOpen();
+const covered = () => mapOpen() || settingsOpen() || menuOpen() || padOpen();
 let talking = false;
 let scale = 3, camX = 0, camY = 0;
 
@@ -971,6 +972,7 @@ function tally() {
 addEventListener("keydown", (e) => {
   if ((e.code === "Enter" || e.code === "Space") && (e.target as Element).closest("button")) return;
   if (e.code === "KeyM") { if (!e.repeat && !settingsOpen() && !menuOpen() && !room) mapOpen() ? closeMap() : openMap(); return; }
+  if (padOpen()) return;
   if (e.code === "Escape") { closeMap(); closeSettings(); closeMenu(); return shut(); }
   if (covered()) return;
   if (e.code === "Space") { e.preventDefault(); if (!e.repeat) jump(); return; }
