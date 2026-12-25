@@ -4,6 +4,7 @@ import { box, counterArt, flat, inOrder, on, oval, paperArt, spot, tableArt, thi
 import { L, ask, canPay, cushion, give, lanternArt, reply, settle, stool, tell, yen, type Said } from "./east2-kit";
 
 /* ── まるはさみ: the crab restaurant ── */
+import { broadway } from "./east2-rooms-broadway";
 const DISHES: (Said & { yen: number; pot?: boolean })[] = [
   { ...L("かに なべ", "kani nabe", "crab hot pot"), yen: 2400, pot: true },
   { ...L("やきがに", "yakigani", "grilled crab"), yen: 1500 },
@@ -287,6 +288,9 @@ const denki: RoomMaker = (game) => {
       thing(counterArt(54, "#4F7BD9"), 56, 124, [54, 12]), on(paperArt(12, 9), 70, 110, 124),
       thing(cabinet, 228, 122, [92, 22]),
       thing(gacha, 284, 180, [26, 14]), thing(gacha, 254, 180, [26, 14]),
+      // The way up to the collectors' floor.
+      thing(make(34, 30, (_, r) => { box(r, 0, 0, 34, 30, "#3A2C3C"); for (let i = 0; i < 5; i++) box(r, 3 + i * 3, 24 - i * 5, 28 - i * 6, 6, i % 2 ? WOOD : "#D9A875"); }), 30, 176, [34, 12]),
+      flat(label("コレクターがい ▲", 6), 34, 140),
       flat(make(100, 40, (_, r) => { r(0, 0, 100, 40, "#C9B6EF"); r(3, 3, 94, 1, WHITE); r(3, 36, 94, 1, WHITE); }), 228, 168),
     ],
     spots: [
@@ -294,6 +298,7 @@ const denki: RoomMaker = (game) => {
       spot(56, 136, "Pay", "レジ", register),
       spot(228, 138, "Use", "クレーンゲーム", crane),
       spot(270, 194, "Use", "ガチャガチャ", capsule),
+      spot(34, 192, "Go up", "かいだん", () => (cart.length ? game.say("てんいん", "おかいけいが まだです。", "Okaikei ga mada desu.", "You have not paid yet.", clerk.img) : game.enter("east2-broadway"))),
     ],
     update(dt) {
       if (!drop) return;
@@ -445,4 +450,4 @@ const oden: RoomMaker = (game) => {
   return room;
 };
 
-export const cityRooms: Record<string, RoomMaker> = { "east2-crab": crab, "east2-takoyaki": takoyaki, "east2-denki": denki, "east2-yakitori": yakitori, "east2-oden": oden };
+export const cityRooms: Record<string, RoomMaker> = { "east2-crab": crab, "east2-takoyaki": takoyaki, "east2-denki": denki, "east2-yakitori": yakitori, "east2-oden": oden, "east2-broadway": broadway };

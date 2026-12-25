@@ -12,7 +12,7 @@ const result = await esbuild.build({
   entryPoints: [path.join(R, "lib/town25/main.ts")], bundle: true, write: false, define: { __VOICES__: JSON.stringify(process.env.VOICES ?? "/voices/town"), __MEOWS__: JSON.stringify(process.env.MEOWS ?? "/meows") }, format: "iife", minify: true, charset: "utf8", tsconfig: path.join(R, "tsconfig.json"),
   plugins: [{ name: "some", setup(b) {
     if (!process.env.ROOMS) return;
-    b.onResolve({ filter: /^\.\/(houses|places|shops|station|east1|east2|east3|snow1|snow2|old1|old2|isle1|isle2)$/ }, (a) => (process.env.ROOMS.split(",").includes(a.path.slice(2)) ? undefined : { path: a.path, namespace: "none" }));
+    b.onResolve({ filter: /^\.\/(houses|places|shops|station|east1|east2|east3|snow1|snow2|old1|old2|isle1|isle2|lake1)$/ }, (a) => (process.env.ROOMS.split(",").includes(a.path.slice(2)) ? undefined : { path: a.path, namespace: "none" }));
     b.onLoad({ filter: /.*/, namespace: "none" }, () => ({ contents: "export const rooms = {}; export const areas = [];", loader: "js" }));
   } }],
 });

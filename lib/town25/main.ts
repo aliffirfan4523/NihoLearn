@@ -315,7 +315,7 @@ const ROADS: [number, number, number, number][] = [
   // East: one road down the middle of each column of newer areas.
   [2286, 236, 28, 790], [2886, 236, 28, 790], [3486, 236, 28, 790],
   // The other regions: the same two roads across, and one down each column.
-  ...REGIONS.slice(1).flatMap((r): [number, number, number, number][] => [[r.x, 236, r.wide, 22], [r.x, 990, r.wide, 36], [r.x + 286, 236, 28, 790], [r.x + 886, 236, 28, 790]]),
+  ...REGIONS.slice(1).flatMap((r): [number, number, number, number][] => [[r.x, 236, r.wide, 22], [r.x, 990, r.wide, 36], [r.x + 286, 236, 28, 790], ...(r.wide > 600 ? [[r.x + 886, 236, 28, 790] as [number, number, number, number]] : [])]),
   ...WAYS.map((x): [number, number, number, number] => [x - 14, 190, 28, 984]),
 ];
 const onPath = (x: number, y: number, by: number) => ROADS.some(([rx, ry, w, h]) => x > rx - by && x < rx + w + by && y > ry - by && y < ry + h + by);

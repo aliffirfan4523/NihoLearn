@@ -18,7 +18,7 @@ const ROUTE = "#F06CD0", CELL = 8;
 const ROUND = 340, SEA = [52, 86, 148], LAND = [72, 58, 104];
 const rgb = ([r, g, b]: number[]) => `rgb(${r},${g},${b})`;
 /** Where each region is on the map of Japan: longitude, latitude. */
-const WHERE: Record<string, [number, number]> = { capital: [139.75, 35.68], snow: [141.35, 43.06], old: [135.75, 35.01], isles: [127.68, 26.21] };
+const WHERE: Record<string, [number, number]> = { capital: [139.75, 35.68], snow: [141.35, 43.06], old: [135.75, 35.01], isles: [127.68, 26.21], lake: [137.9, 36.9] };
 /** A flat projection true enough at Japan's latitude. */
 const flat = (lon: number, lat: number) => ({ x: (lon - 134.5) * 0.81, y: 34.8 - lat });
 const FONT = "'Zen Kaku Gothic New','Noto Sans JP',sans-serif";
@@ -311,11 +311,13 @@ export function createMap(data: MapData) {
     REGIONS.forEach((r, i) => {
       const at = on(r.id);
       blip(c, at.x, at.y, i === here ? ROUTE : "#FFB938", dot * (i === here ? 1.7 : 1.3));
-      for (const [text, size, dy, fill] of [[r.ja, dot * 2.6, 3.6, "#fff"], [r.name, dot * 2, 6.4, "#FFD98A"]] as const) {
+      // Three regions sit close together on the main island, so their names fan out.
+      const up = r.id === "lake", x = at.x + dot * (r.id === "old" ? -6 : r.id === "capital" ? 6 : 0);
+      for (const [text, size, dy, fill] of [[r.ja, dot * 2.6, up ? -6.6 : 3.6, "#fff"], [r.name, dot * 2, up ? -3.8 : 6.4, "#FFD98A"]] as const) {
         c.font = `900 ${size}px ${FONT}`;
-        c.strokeText(text, at.x, at.y + dot * dy);
+        c.strokeText(text, x, at.y + dot * dy);
         c.fillStyle = fill;
-        c.fillText(text, at.x, at.y + dot * dy);
+        c.fillText(text, x, at.y + dot * dy);
       }
     });
   }
