@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 const R = fileURLToPath(new URL("../..", import.meta.url));
 const OUT = process.env.OUT ?? path.join(R, "public/town25");
 const result = await esbuild.build({
-  entryPoints: [path.join(R, "lib/town25/main.ts")], bundle: true, write: false, define: { __VOICES__: JSON.stringify(process.env.VOICES ?? "/voices/town") }, format: "iife", minify: true, charset: "utf8", tsconfig: path.join(R, "tsconfig.json"),
+  entryPoints: [path.join(R, "lib/town25/main.ts")], bundle: true, write: false, define: { __VOICES__: JSON.stringify(process.env.VOICES ?? "/voices/town"), __MEOWS__: JSON.stringify(process.env.MEOWS ?? "/meows") }, format: "iife", minify: true, charset: "utf8", tsconfig: path.join(R, "tsconfig.json"),
   plugins: [{ name: "some", setup(b) {
     if (!process.env.ROOMS) return;
     b.onResolve({ filter: /^\.\/(houses|places|shops|station|east1|east2|east3|snow1|snow2|old1|old2|isle1|isle2)$/ }, (a) => (process.env.ROOMS.split(",").includes(a.path.slice(2)) ? undefined : { path: a.path, namespace: "none" }));
@@ -124,7 +124,7 @@ button.px:active:not(:disabled){transform:translateY(3px);box-shadow:inset 0 -1p
 #mini{border-width:4px;border-color:var(--cocoa);background:var(--cream)}
 #keys button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;line-height:1;font-size:13px}
 #keys b{display:none}
-#act[data-kind="Talk"] b[data-for="Talk"],#act[data-kind="Go in"] b[data-for="Go in"],#act[data-kind="Read"] b[data-for="Read"],#act[data-kind="Close"] b[data-for="Close"],#act[data-kind="Use"] b[data-for="Use"],#act[data-kind="Leave"] b[data-for="Go in"]{display:block}
+#act[data-kind="Talk"] b[data-for="Talk"],#act[data-kind="Go in"] b[data-for="Go in"],#act[data-kind="Read"] b[data-for="Read"],#act[data-kind="Close"] b[data-for="Close"],#act[data-kind="Use"] b[data-for="Use"],#act[data-kind="Write"] b[data-for="Use"],#act[data-kind="Leave"] b[data-for="Go in"]{display:block}
 #sprint,#jump{border-radius:16px;background:var(--cream)}#jump{background:var(--gold)}#act{border-radius:16px;background:var(--coral)}
 #sprint[aria-pressed=true]{background:var(--cocoa);color:#fff}
 #act:disabled{background:var(--cream);color:#8A7268;opacity:.85}

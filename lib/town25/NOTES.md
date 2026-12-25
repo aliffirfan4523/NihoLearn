@@ -6,3 +6,10 @@ Done: 13 areas with rooms, zones, GTA-style radar and map, app switch, regions e
 Done: Snow Country, Old Capital, Coral Isles with rooms, 28 new characters with recorded voices (public/voices/town).
 Checked: tsc, the checks scripts, tests/e2e/town25.spec.ts and walk.spec.ts on phone and desktop sizes.
 Before go-live: the town page loads Google Fonts (the app hosts its own); its money, bag and letters are kept on the device only, apart from the app's; nobody fluent has checked the Japanese or voices.
+
+## Cats and hidden letters (branch town25/cats-letters)
+- cats.ts: the eight cats stand near their old homes, Talk opens a list (meow, coat word, Play as). The bag lists them.
+- letters.ts: the street's 30 rows (142 letters, lib/street/hidden.ts). One letter a row a day, taking turns behind its house and in a corner of an area. 20 yen, 100 more for a row. Kept in save.flags ("letters.*", "cats.*"). Always traced: the town cannot know which letters the app says are known.
+- They replace the sample's one walk-over letter per area. A grey building is coloured by a letter from its part of town.
+- pad.ts: openPad(characters, { title, mode, strokes, speak, onDone }) is the writing square for anything in the town.
+- A build outside the app needs MEOWS=url (and the meows beside it), as VOICES does.
