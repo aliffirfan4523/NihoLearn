@@ -19,7 +19,13 @@ const FORM_GAP_PER_LENGTH = 0.09;
 const MAX_PLACE_GAP = 20;
 /** A line starting further off than this has lost a part of itself, however well the rest matches. */
 const MAX_START_GAP = 30;
-const MIN_LENGTH_RATIO = 0.5;
+/** Two strokes of one letter this alike in shape and this close, such as the two dots of ぐ. */
+const TWIN_FORM_GAP = 3;
+const TWIN_PLACE_GAP = 12;
+/** A line much shorter than this is unfinished. */
+const MIN_LENGTH_RATIO = 0.6;
+/** On a blank square the first line also shows how big the writer writes, so it may be smaller. */
+const MIN_FIRST_LENGTH_RATIO = 0.5;
 const MAX_LENGTH_RATIO = 1.9;
 /** Shrinks the shape and place limits. "relaxed" is the level the handwriting test measures. */
 const TOLERANCE: Record<Strictness, number> = { relaxed: 1, standard: 0.8, strict: 0.6 };
@@ -110,6 +116,9 @@ export function judgeStroke({ ink, references, index, mode, accepted, strictness
   let other = { index, total: Math.min(forward.total, reverse.total) * CLEARLY_BETTER };
   references.forEach((stroke, i) => {
     if (i <= index) return;
+    // Two marks that are copies of each other, side by side, cannot be told apart on a blank square.
+    const twin = compare(stroke, reference);
+    if (mode === "memory" && twin.form < TWIN_FORM_GAP && twin.place < TWIN_PLACE_GAP) return;
     for (const fit of [compare(drawn, stroke), compare(backwards, stroke)]) {
       if (fit.total < other.total && fits(fit, stroke)) other = { index: i, total: fit.total };
     }
@@ -119,7 +128,7 @@ export function judgeStroke({ ink, references, index, mode, accepted, strictness
   if (reverse.total < forward.total * CLEARLY_BETTER && fits(reverse, reference)) return { kind: "direction" };
 
   const lengthRatio = pathLength(drawn) / pathLength(reference);
-  if (lengthRatio < MIN_LENGTH_RATIO) return { kind: "shape", detail: "short" };
+  if (lengthRatio < (mode === "memory" && index === 0 ? MIN_FIRST_LENGTH_RATIO : MIN_LENGTH_RATIO)) return { kind: "shape", detail: "short" };
   if (lengthRatio > MAX_LENGTH_RATIO) return { kind: "shape", detail: "long" };
   const tolerance = TOLERANCE[strictness];
   if (forward.form > formLimit(reference) * tolerance) return { kind: "shape", detail: "form" };
