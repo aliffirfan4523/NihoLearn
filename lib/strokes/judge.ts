@@ -19,8 +19,20 @@ const FORM_GAP_PER_LENGTH = 0.09;
 const MAX_PLACE_GAP = 20;
 /** A line starting further off than this has lost a part of itself, however well the rest matches. */
 const MAX_START_GAP = 30;
-const MIN_LENGTH_RATIO = 0.5;
+/** Two strokes of one letter this alike in shape and this close, such as the two dots of ぐ. */
+const TWIN_FORM_GAP = 3;
+const TWIN_PLACE_GAP = 12;
+/** A line much shorter than this is unfinished. */
+const MIN_LENGTH_RATIO = 0.6;
+/** On a blank square the first line also shows how big the writer writes, so it may be smaller. */
+const MIN_FIRST_LENGTH_RATIO = 0.5;
 const MAX_LENGTH_RATIO = 1.9;
+/** Every part of a stroke's ending needs ink this near, or it was left off: ぬ without its last loop. */
+const MAX_END_GAP = 18;
+/** Looser on a blank square, where the ink is first fitted to the letter and lands less exactly. */
+const MAX_END_GAP_MEMORY = 26;
+/** How much of a stroke, from where it finishes, counts as its ending. */
+const END_SHARE = 0.25;
 /** Shrinks the shape and place limits. "relaxed" is the level the handwriting test measures. */
 const TOLERANCE: Record<Strictness, number> = { relaxed: 1, standard: 0.8, strict: 0.6 };
 /** Another reading of the stroke must fit this much better before we name it. */
@@ -53,6 +65,13 @@ const averageGap = (a: Point[], b: Point[]) => a.reduce((sum, point, i) => sum +
 function centred(points: Point[]) {
   const [cx, cy] = centroid(points);
   return points.map(([x, y]): Point => [x - cx, y - cy]);
+}
+
+/** How far the worst-missed point of the stroke's ending is from anything drawn. */
+function endGap(ink: Point[], reference: Point[]) {
+  const line = resample(ink, 120);
+  const ending = resample(reference, 100).slice(100 * (1 - END_SHARE));
+  return Math.max(...ending.map((point) => Math.min(...line.map((drawn) => distance(point, drawn)))));
 }
 
 const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));
@@ -110,6 +129,9 @@ export function judgeStroke({ ink, references, index, mode, accepted, strictness
   let other = { index, total: Math.min(forward.total, reverse.total) * CLEARLY_BETTER };
   references.forEach((stroke, i) => {
     if (i <= index) return;
+    // Two marks that are copies of each other, side by side, cannot be told apart on a blank square.
+    const twin = compare(stroke, reference);
+    if (mode === "memory" && twin.form < TWIN_FORM_GAP && twin.place < TWIN_PLACE_GAP) return;
     for (const fit of [compare(drawn, stroke), compare(backwards, stroke)]) {
       if (fit.total < other.total && fits(fit, stroke)) other = { index: i, total: fit.total };
     }
@@ -119,12 +141,15 @@ export function judgeStroke({ ink, references, index, mode, accepted, strictness
   if (reverse.total < forward.total * CLEARLY_BETTER && fits(reverse, reference)) return { kind: "direction" };
 
   const lengthRatio = pathLength(drawn) / pathLength(reference);
-  if (lengthRatio < MIN_LENGTH_RATIO) return { kind: "shape", detail: "short" };
+  if (lengthRatio < (mode === "memory" && index === 0 ? MIN_FIRST_LENGTH_RATIO : MIN_LENGTH_RATIO)) return { kind: "shape", detail: "short" };
   if (lengthRatio > MAX_LENGTH_RATIO) return { kind: "shape", detail: "long" };
   const tolerance = TOLERANCE[strictness];
   if (forward.form > formLimit(reference) * tolerance) return { kind: "shape", detail: "form" };
   if (forward.place > placeLimit * tolerance) return { kind: "shape", detail: "place" };
   // A stroke missing its first part can still match in shape and middle: お without its way down.
   if (!loop && distance(drawn[0], reference[0]) > MAX_START_GAP) return { kind: "shape", detail: "form" };
+  // And one missing its ending. The first line on a blank square may sit anywhere, so it cannot be told.
+  if (!loop && !(mode === "memory" && index === 0) && endGap(drawn, reference) > (mode === "memory" ? 30 : MAX_END_GAP))
+    return { kind: "shape", detail: lengthRatio < 0.85 ? "short" : "form" };
   return { kind: "ok" };
 }

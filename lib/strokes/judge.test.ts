@@ -46,6 +46,30 @@ describe("one stroke", () => {
     const [first, , loop] = referenceStrokes("あ");
     expect(judge("お", 1, loop, "memory", [first])).toEqual({ kind: "shape", detail: "form" });
   });
+  // A line written with a finger: long enough to pass for length, but it stops where め would.
+  test("rejects ぬ written without its last loop", () => {
+    const ink: Point[] = [
+      [57, 21], [56, 35], [54, 48], [49, 61], [39, 70], [26, 76], [20, 66], [26, 54],
+      [36, 44], [49, 43], [57, 53], [55, 53], [63, 42], [75, 45], [81, 57], [83, 70],
+    ];
+    expect(judge("ぬ", 1, ink)).toEqual({ kind: "shape", detail: "short" });
+  });
+
+  test("rejects a line only a little over half drawn", () => {
+    const whole = あ[1];
+    const half = whole.slice(0, Math.round(0.55 * (whole.length - 1)) + 1);
+    expect(judge("あ", 1, half)).toEqual({ kind: "shape", detail: "short" });
+  });
+  test("lets a small writer's first line be short on a blank square", () => {
+    const small = あ[0].map(([x, y]): Point => [54.5 + (x - 54.5) * 0.56, y]);
+    expect(judge("あ", 0, small, "memory").kind).toBe("ok");
+  });
+  test("does not mind which of two twin dots comes first on a blank square", () => {
+    const [first, dot, other] = referenceStrokes("ぐ");
+    // Written a little off, so that the second dot lands where the first belongs.
+    const moved = other.map(([x, y]): Point => [x - (other[0][0] - dot[0][0]) * 0.8, y - (other[0][1] - dot[0][1]) * 0.8]);
+    expect(judge("ぐ", 1, moved, "memory", [first]).kind).toBe("ok");
+  });
   test("lets the small circle start anywhere, either way round", () => {
     const circle = pathToPoints(kanaPaths["ぱ"][3]);
     const half = Math.floor(circle.length / 2);
