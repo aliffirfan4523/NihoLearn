@@ -298,7 +298,7 @@ const denki: RoomMaker = (game) => {
       spot(56, 136, "Pay", "レジ", register),
       spot(228, 138, "Use", "クレーンゲーム", crane),
       spot(270, 194, "Use", "ガチャガチャ", capsule),
-      spot(34, 192, "Go up", "かいだん", () => (cart.length ? game.say("てんいん", "おかいけいが まだです。", "Okaikei ga mada desu.", "You have not paid yet.", clerk.img) : game.enter("east2-broadway"))),
+      spot(34, 192, "Go up", "かいだん", () => (cart.length ? game.say("てんいん", "あ、おかいけいが まだですよ。", "A, okaikei ga mada desu yo.", "Oh, you haven't paid yet.", clerk.img) : game.enter("east2-broadway"))),
     ],
     update(dt) {
       if (!drop) return;

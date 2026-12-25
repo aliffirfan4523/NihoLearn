@@ -5,6 +5,7 @@ import { oval } from "../rooms/places-kit";
 import { stoneLantern, streetLamp } from "@/lib/street/town-art";
 import * as A from "./lake1-art";
 import { bambooRooms, lakeRooms } from "./lake1-rooms";
+import { VOICED } from "./lake1-voices";
 
 const X = 7400, MID = 7700;
 const LAKE = { x: 7530, y: 440, rx: 112, ry: 112 };
@@ -29,6 +30,7 @@ function buildLake(w: World) {
   const thing = (img: HTMLCanvasElement, x: number, base: number, bw = 0, bh = 0, fade = false) => w.add(img, x, base, bw ? [bw, bh] : undefined, fade);
   const lamp = art(streetLamp()), lantern = art(stoneLantern());
   // The mountain stands behind everything, on both sides of the sign.
+  VOICED.forEach((who) => w.voiced(who));
   thing(A.mountain(260, 150), 7540, 150, 0, 0, true); w.block(X, 0, X + 600, 150);
   thing(A.mountain(130, 70), 7900, 130);
   // The water, in bands that follow the round shore.
@@ -51,9 +53,9 @@ function buildLake(w: World) {
   for (const [x, y] of [[7420, 200], [7460, 190], [7810, 190], [7850, 200]]) w.tree("maple", x, y);
   for (const [x, y] of [[7670, 300], [7726, 420], [7674, 540], [7726, 590]]) { thing(lamp, x, y, 6, 4); w.light(x, y - 26, 44); }
   for (const x of [7600, 7760]) { thing(lantern, x, 228, 8, 4); w.light(x, 219, 28); }
-  w.person("tourist", "Traveller", 7746, 450, [["やまが みずに うつって いますね。", "Yama ga mizu ni utsutte imasu ne.", "The mountain is reflected in the water."]], [7736, 7860]);
-  w.person("painter", "Painter", 7652, 420, [["この やまを まいにち かきます。", "Kono yama o mainichi kakimasu.", "I paint this mountain every day."]]);
-  w.person("granny", "Old woman", 7600, 600, [["きょうは やまが よく みえますよ。", "Kyou wa yama ga yoku miemasu yo.", "You can see the mountain well today."]], [7480, 7670]);
+  w.person("tourist", "Traveller", 7746, 450, [["みて、やまが みずに うつってる。", "Mite, yama ga mizu ni utsutteru.", "Look, the mountain's reflected in the water."]], [7736, 7860]);
+  w.person("painter", "Painter", 7652, 420, [["この やま、まいにち かいてるんです。", "Kono yama, mainichi kaiterun desu.", "I paint this mountain every day."]]);
+  w.person("granny", "Old woman", 7600, 600, [["きょうは やまが よく みえるねえ。", "Kyou wa yama ga yoku mieru nee.", "You can see the mountain so well today."]], [7480, 7670]);
 }
 
 function paintBamboo(g: CanvasRenderingContext2D, r: Draw) {
@@ -96,8 +98,8 @@ function buildBamboo(w: World) {
   for (const x of [7436, 7600, 7660, 7780, 7840, 7900, 7970]) w.tree("maple", x, 1040 - ((x * 7) % 12));
   for (const x of [7430, 7500, 7600, 7700, 7800, 7900, 7970]) w.tree(x % 200 ? "blossom" : "maple", x, 1250 + ((x * 3) % 40));
   for (const x of [7430, 7560, 7640, 7800, 7960]) { thing(lamp, x, 970, 6, 4); w.light(x, 944, 40); }
-  w.person("monk", "Monk", 7746, 940, [["たけの おとを きいて ください。", "Take no oto o kiite kudasai.", "Listen to the sound of the bamboo."]], [7736, 7900]);
-  w.person("student", "Student", 7600, 970, [["この はしは ながいですね。", "Kono hashi wa nagai desu ne.", "This bridge is long, isn't it?"]], [7480, 7670]);
+  w.person("monk", "Monk", 7746, 940, [["ほら、たけの おとが きこえるでしょう。", "Hora, take no oto ga kikoeru deshou.", "There, you can hear the bamboo, can't you?"]], [7736, 7900]);
+  w.person("student", "Student", 7600, 970, [["この はし、ながいですね！", "Kono hashi, nagai desu ne!", "This bridge is so long!"]], [7480, 7670]);
 }
 
 export const areas: Area[] = [

@@ -36,7 +36,7 @@ const boats: RoomMaker = (game) => {
   paint(0);
   let time = 0;
   const desk = () => {
-    if (boat) return say(game, "ふねの ひと", ["ライフジャケットを きて、のって ください。", "Raifu jaketto o kite, notte kudasai.", "Put on a life jacket and get in."], man);
+    if (boat) return say(game, "ふねの ひと", ["ライフジャケットを きてから のって くださいね。", "Raifu jaketto o kite kara notte kudasai ne.", "Put on a life jacket before you get in."], man);
     ask(game, "ボート", ["どの ボートに しますか。", "Dono booto ni shimasu ka.", "Which boat will you take?"], [
       reply(["はくちょうの ボート", "hakuchou no booto", "the swan boat"], () => { if (!paid(game, 700)) return; boat = "swan"; say(game, "ふねの ひと", ["はい。まず ライフジャケットを きてね。", "Hai. Mazu raifu jaketto o kite ne.", "Right. First put on a life jacket."], man); }, "¥700"),
       reply(["てこぎの ボート", "tekogi no booto", "the rowing boat"], () => { if (!paid(game, 500)) return; boat = "row"; say(game, "ふねの ひと", ["はい。まず ライフジャケットを きてね。", "Hai. Mazu raifu jaketto o kite ne.", "Right. First put on a life jacket."], man); }, "¥500"),
@@ -92,12 +92,12 @@ const hoto: RoomMaker = (game) => {
     ],
     spots: [
       spot(70, 122, "Talk", "ちゅうもん", () => {
-        if (ate) return ask(game, "おかいけい", ["おあじは いかがでしたか。", "Oaji wa ikaga deshita ka.", "How did you like it?"], [
+        if (ate) return ask(game, "おかいけい", ["おあじは どうでしたか。", "Oaji wa dou deshita ka.", "How was it?"], [
           reply(["ごちそうさまでした。", "Gochisousama deshita.", "Thank you for the meal."], () => { if (!paid(game, ordered === "かぼちゃ" ? 900 : 1000)) return; ordered = ""; served = ate = false; say(game, "おばあさん", ["ありがとうございました。また きてね。", "Arigatou gozaimashita. Mata kite ne.", "Thank you. Come again."], cook); }),
         ]);
         if (ordered) return say(game, "おばあさん", ["せきで まって いてね。", "Seki de matte ite ne.", "Wait at your seat."], cook);
-        const order = (ja: string, romaji: string, en: string, yen: string) => reply([`${ja} ほうとうを ください。`, `${romaji} houtou o kudasai.`, `The ${en} noodles, please.`], () => { ordered = ja; say(game, "おばあさん", ["はい。ぐつぐつ にますから、せきで まってね。", "Hai. Gutsugutsu nimasu kara, seki de matte ne.", "Right. It has to simmer, so wait at your seat."], cook); }, yen);
-        ask(game, "ちゅうもん", ["いらっしゃい。ひらたい めんの なべですよ。", "Irasshai. Hiratai men no nabe desu yo.", "Welcome. Flat noodles in a hot pot."], [order("かぼちゃ", "Kabocha", "pumpkin", "¥900"), order("きのこ", "Kinoko", "mushroom", "¥1,000"), later(game)]);
+        const order = (ja: string, romaji: string, en: string, yen: string) => reply([`${ja} ほうとうを ください。`, `${romaji} houtou o kudasai.`, `The ${en} noodles, please.`], () => { ordered = ja; say(game, "おばあさん", ["はいよ。ぐつぐつ にるから、すわって まっててね。", "Hai yo. Gutsugutsu niru kara, suwatte mattete ne.", "Right you are. It has to simmer, so sit and wait."], cook); }, yen);
+        ask(game, "ちゅうもん", ["いらっしゃい。ほうとうは ひらたい めんの なべですよ。", "Irasshai. Houtou wa hiratai men no nabe desu yo.", "Welcome. Houtou is a hot pot with flat noodles."], [order("かぼちゃ", "Kabocha", "pumpkin", "¥900"), order("きのこ", "Kinoko", "mushroom", "¥1,000"), later(game)]);
       }),
       spot(196, 182, "Sit", "せき", () => {
         if (!ordered) return say(game, "タマ", ["さきに ちゅうもんを します。", "Saki ni chuumon o shimasu.", "I will order first."]);
@@ -108,7 +108,7 @@ const hoto: RoomMaker = (game) => {
         ]);
       }),
     ],
-    leave: () => { if (ate) { say(game, "おばあさん", ["おかいけいを おねがいします。", "Okaikei o onegai shimasu.", "Please pay before you go."], cook); return false; } return true; },
+    leave: () => { if (ate) { say(game, "おばあさん", ["あら、おかいけい まだですよ。", "Ara, okaikei mada desu yo.", "Oh, you haven't paid yet."], cook); return false; } return true; },
   };
   return room;
 };
@@ -120,7 +120,7 @@ const vineyard: RoomMaker = (game) => {
   let want = 0, held = 0;
   const bunches = [60, 108, 156].map((x) => [thing(vine(), x, 92), flat(grapes(), x - 10, 84), flat(grapes(), x + 10, 88)]).flat();
   const pick = () => {
-    if (!want) return say(game, "のうかの ひと", ["まず、わたしに はなして くださいね。", "Mazu, watashi ni hanashite kudasai ne.", "Talk to me first."], farmer);
+    if (!want) return say(game, "のうかの ひと", ["まず、わたしに こえを かけて くださいね。", "Mazu, watashi ni koe o kakete kudasai ne.", "Come and have a word with me first."], farmer);
     if (held >= 5) return say(game, "タマ", ["もう もてません。", "Mou motemasen.", "I cannot carry any more."]);
     held++; game.chime("pickup"); game.toast(`${COUNTS[held - 1][0]} もって います (${COUNTS[held - 1][2]} in hand)`);
   };
@@ -131,10 +131,10 @@ const vineyard: RoomMaker = (game) => {
       return say(game, "のうかの ひと", [`ぶどうを ${ja} とって ください。`, `Budou o ${romaji} totte kudasai.`, `Please pick ${en} of grapes. (Pay: ¥600)`], farmer);
     }
     const [ja, romaji, en] = COUNTS[want - 1];
-    ask(game, "のうかの ひと", [`${ja}ですよ。できましたか。`, `${romaji} desu yo. Dekimashita ka.`, `${en[0].toUpperCase() + en.slice(1)}, remember. Ready?`], [
+    ask(game, "のうかの ひと", [`${ja}ですよ。とれましたか。`, `${romaji} desu yo. Toremashita ka.`, `${en[0].toUpperCase() + en.slice(1)}, remember. Got them?`], [
       reply(["はい、どうぞ。", "Hai, douzo.", "Here you are."], () => {
-        if (held !== want) { held = 0; game.chime("bad"); return say(game, "のうかの ひと", ["かずが ちがいます。もういちど おねがいします。", "Kazu ga chigaimasu. Mou ichido onegai shimasu.", "Wrong number. The grapes went back; please try again."], farmer); }
-        held = want = 0; game.earn(600); game.chime("coin"); say(game, "のうかの ひと", ["ありがとう！ ろっぴゃくえんです。", "Arigatou! Roppyaku en desu.", "Thank you! Here is ¥600."], farmer);
+        if (held !== want) { held = 0; game.chime("bad"); return say(game, "のうかの ひと", ["あれ、かずが ちがうよ。もう いちど おねがいね。", "Are, kazu ga chigau yo. Mou ichido onegai ne.", "Huh, wrong number. The grapes went back; try again."], farmer); }
+        held = want = 0; game.earn(600); game.chime("coin"); say(game, "のうかの ひと", ["ありがとう！ はい、ろっぴゃくえん。", "Arigatou! Hai, roppyaku en.", "Thank you! Here's ¥600."], farmer);
       }),
       reply(["まだです。", "Mada desu.", "Not yet."], () => game.closeMenu()),
     ]);
@@ -172,7 +172,7 @@ const ropeway: RoomMaker = (game) => {
       }),
       spot(150, 150, "Look", "けしき", () => {
         if (!high) return say(game, "タマ", ["うえに いくと、もっと よく みえます。", "Ue ni iku to, motto yoku miemasu.", "I can see better from the top."]);
-        ask(game, "てんぼうだい", ["おおきい やまと みずうみです！", "Ookii yama to mizuumi desu!", "A great mountain and the lake!"], [
+        ask(game, "てんぼうだい", ["わあ、やまも みずうみも おおきい！", "Waa, yama mo mizuumi mo ookii!", "Wow, the mountain and the lake are huge!"], [
           reply(["しゃしんを とります。", "Shashin o torimasu.", "I take a photo."], () => { game.item("やまの しゃしん", { ja: "やまの しゃしん", romaji: "yama no shashin", en: "a photo of the mountain", icon: paperArt(18, 14, LIGHT_BLUE, DARK_WISTERIA) }); game.give("やまの しゃしん"); game.chime("good"); say(game, "タマ", ["いい しゃしんが とれました。", "Ii shashin ga toremashita.", "I got a good photo."]); }),
           reply(["したへ おります。", "Shita e orimasu.", "Go back down."], () => { high = false; ticket = false; game.chime("bell"); say(game, "かかりの ひと", ["おかえりなさい。", "Okaerinasai.", "Welcome back."], clerk); }),
         ]);
@@ -206,7 +206,7 @@ const craft: RoomMaker = (game) => {
         if (!paidFor) return say(game, "しょくにんさん", ["さきに こちらで おねがいします。", "Saki ni kochira de onegai shimasu.", "Please see me first."], maker);
         inOrder(game, "かごを あむ", WEAVE, () => {
           paidFor = false; game.item("たけの かご", { ja: "たけの かご", romaji: "take no kago", en: "a bamboo basket", icon: basket() }); game.give("たけの かご"); game.chime("good");
-          say(game, "しょくにんさん", ["じょうずですね！ あなたの かごです。", "Jouzu desu ne! Anata no kago desu.", "Well made! This basket is yours."], maker);
+          say(game, "しょくにんさん", ["じょうずですね！ はい、あなたの かごですよ。", "Jouzu desu ne! Hai, anata no kago desu yo.", "You did well! Here, this basket is yours."], maker);
         });
       }),
     ],
@@ -243,13 +243,13 @@ const tofu: RoomMaker = (game) => {
           reply([`${ja}で いただきます。`, `${romaji} de itadakimasu.`, `With ${en}.`], () => { ate = true; room.things.splice(room.things.length - 1, 1); game.chime("good"); say(game, "タマ", ["やわらかくて、あたたかいです。", "Yawarakakute, atatakai desu.", "Soft and warm."]); })));
       }),
       spot(232, 126, "Pay", "おかいけい", () => {
-        if (!ate) return say(game, "おかみさん", ["ゆっくり して ください。", "Yukkuri shite kudasai.", "Please take your time."], host);
+        if (!ate) return say(game, "おかみさん", ["ゆっくり して いって くださいね。", "Yukkuri shite itte kudasai ne.", "Do stay and relax."], host);
         if (!paid(game, 1200)) return;
         ordered = ate = false;
         say(game, "おかみさん", ["ありがとうございました。", "Arigatou gozaimashita.", "Thank you very much."], host);
       }),
     ],
-    leave: () => { if (ate) { say(game, "おかみさん", ["おかいけいを おねがいします。", "Okaikei o onegai shimasu.", "Please pay before you go."], host); return false; } return true; },
+    leave: () => { if (ate) { say(game, "おかみさん", ["あ、おかいけいを おねがいします。", "A, okaikei o onegai shimasu.", "Oh, the bill, please, before you go."], host); return false; } return true; },
   };
   return room;
 };
