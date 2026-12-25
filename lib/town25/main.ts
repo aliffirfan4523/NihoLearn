@@ -5,6 +5,7 @@ import { tree, torii, vending, postbox, picture, type Picture, type TreeKind } f
 import { stoneLantern, streetLamp, pagoda, pine, parasol, sail } from "@/lib/street/town-art";
 import { STREETS } from "@/lib/street/shops";
 import { PLACES } from "@/lib/street/town";
+import { TOWNSFOLK } from "@/lib/street/townsfolk";
 import { GOODS, isGood, type GoodId } from "@/lib/street/goods";
 import { goodArt, wornArt } from "@/lib/street/town-art";
 import { ROOMS } from "./rooms";
@@ -13,6 +14,7 @@ import { createMap, type TownMap } from "./mapview";
 import { EXITS, HIGH, REGIONS, WIDE, ZONES, regionAt, zoneAt } from "./zones";
 import { airport } from "./airport";
 import { EXTRA } from "./areas";
+import { hasTalks, openTalk } from "./friends";
 import { WALL, sizeOf, type Game, type Item, type Room, type Row, type Save, type Spot, type StopId, type Thing as RoomThing } from "./rooms/api";
 
 const INK = "#2A1C18", COCOA = "#4B2A20", WOOD = "#C08A5A", DARK_WOOD = "#7A4B3A", WHITE = "#FFFFFF", CREAM = "#FFF3DC";
@@ -411,7 +413,7 @@ function paint() {
 
 /* ── People and letters ── */
 type Line = [string, string, string];
-interface Person { look: LookId; name: string; x: number; y: number; lines: Line[]; said: number; walk?: [number, number]; way: 1 | -1; img: HTMLCanvasElement }
+interface Person { look: LookId; name: string; x: number; y: number; lines: Line[]; said: number; walk?: [number, number]; way: 1 | -1; img: HTMLCanvasElement; /** Has the street's longer talks too. */ chats?: boolean }
 const person = (look: LookId, name: string, x: number, y: number, lines: Line[], walk?: [number, number]): Person => ({ look, name, x, y, lines, said: 0, walk, way: 1, img: art(personArt(look)) });
 const people: Person[] = [
   person("granny", "Granny", 122, 624, [["こんにちは。", "Konnichiwa.", "Hello."], ["いい てんきですね。", "Ii tenki desu ne.", "Nice weather, isn't it?"]]),
@@ -433,6 +435,8 @@ const people: Person[] = [
   person("linh", "Linh", 930, 1166, [["うみは ひろいですね。", "Umi wa hiroi desu ne.", "The sea is wide, isn't it?"]]),
   person("ryou", "Ryou", 620, 1168, [["きょうは あついですね。", "Kyou wa atsui desu ne.", "It's hot today."]], [200, 1300]),
 ];
+// Only these, the first townspeople: later ones share their looks but are other people.
+for (const p of people) p.chats = hasTalks(p.look);
 
 interface Letter { kana: string; x: number; y: number; area: number; got: boolean }
 // Each is tucked behind something, one in every area.
@@ -474,6 +478,7 @@ function show(id: string) {
   if (!room) outside = { x: me.x, y: me.y };
   roomId = id;
   room = make_(game);
+  addChats(room, id);
   floor = paintRoom(room);
   const at = room.start ?? { x: room.w / 2, y: room.h - 18 };
   Object.assign(me, { x: at.x, y: at.y, face: "up", target: null, air: 0, safe: { ...at } });
@@ -486,6 +491,23 @@ function show(id: string) {
   $("where").textContent = room.name;
   $("where-ja").textContent = room.ja;
   return true;
+}
+/** The person who runs a place can be talked with, from the nearest clear bit of floor. */
+function addChats(r: Room, id: string) {
+  const place_ = PLACES.find((p) => p.id === id);
+  if (!place_) return;
+  for (const who of [place_.host, place_.visitor]) {
+    const p = r.people.find((p) => p.look === who);
+    if (!who || !p || !hasTalks(who)) continue;
+    const clear = (x: number, y: number) => !solidIndoors(r, x, y) && r.spots.every((s) => Math.hypot(s.x - x, s.y - y) > 18);
+    let at: { x: number; y: number } | null = null;
+    for (let d = 14; !at && d < 80; d += 4) for (const a of [90, 45, 135, 0, 180]) {
+      const x = Math.round(p.x + Math.cos((a * Math.PI) / 180) * d), y = Math.round(p.y + Math.sin((a * Math.PI) / 180) * d);
+      if (clear(x, y)) { at = { x, y }; break; }
+    }
+    const spot = at;
+    if (spot) r.spots.push({ ...spot, label: "Chat", name: "おしゃべり", mark: p.y - 26, act: () => openTalk(game, who, TOWNSFOLK[who].name.replace(/^the /, "The ")) });
+  }
 }
 /** Back to the street, by the door or at another station. */
 function comeOut(to = outside) {
@@ -558,7 +580,7 @@ let scale = 3, camX = 0, camY = 0;
 
 type Near = { label: string; act: () => void; /** Where the marker hangs. */ x: number; y: number; name?: string } | null;
 let near: Near = null;
-const talkTo = (p: Person): Near => ({ label: "Talk", x: p.x, y: p.y - 30, act: () => { const [ja, romaji, en] = p.lines[p.said++ % p.lines.length]; say(p.name, ja, romaji, en, p.img); } });
+const talkTo = (p: Person): Near => ({ label: "Talk", x: p.x, y: p.y - 30, act: () => { const [ja, romaji, en] = p.lines[p.said++ % p.lines.length]; say(p.name, ja, romaji, en, p.img); if (p.chats) { chat = p; $("more").hidden = false; } } });
 const enter = (d: Door): Near => ({ label: d.title === "Signpost" ? "Read" : "Go in", x: d.x, y: d.y - (d.title === "Signpost" ? 26 : 24), act: () => {
   if (d.room && show(d.room)) return;
   say(d.title, d.ja, d.romaji, d.note);
@@ -604,7 +626,17 @@ function say(who: string, ja: string, romaji: string, en: string, who_is?: HTMLC
   $("talk").classList.toggle("line", romaji !== "");
   $("talk").hidden = false;
   talking = true;
+  chat = null;
+  $("more").hidden = true;
   speak(ja, who);
+}
+/** Who the Chat button in the speech box goes to. */
+let chat: Person | null = null;
+function talkMore() {
+  const p = chat;
+  if (!p || !talking) return;
+  shut();
+  openTalk(game, p.look, p.name, true);
 }
 /** Recordings of the new characters, by who and what. Anything else is read by the device. */
 const recorded = new Map<string, string>();
@@ -974,6 +1006,7 @@ addEventListener("keydown", (e) => {
   if (e.code === "Escape") { closeMap(); closeSettings(); closeMenu(); return shut(); }
   if (covered()) return;
   if (e.code === "Space") { e.preventDefault(); if (!e.repeat) jump(); return; }
+  if (e.code === "KeyT") return talkMore();
   if (["KeyE", "Enter"].includes(e.code)) { e.preventDefault(); if (!e.repeat) press(); return; }
   if (e.key === "Shift") keys.add("Run");
   if (/^(Arrow|Key[WASD])/.test(e.code)) { e.preventDefault(); keys.add(e.code); me.target = null; if (talking) shut(); }
@@ -1000,6 +1033,7 @@ $("sprint").addEventListener("keydown", (e) => { if (e.code === "Space" || e.cod
 $("sprint").addEventListener("keyup", () => hold(false));
 $("sprint").addEventListener("blur", () => hold(false));
 $("shut").addEventListener("click", shut);
+$("more").addEventListener("click", talkMore);
 $("hear").addEventListener("click", () => speak($("ja").textContent!, $("who").textContent!));
 $("gear").addEventListener("click", openSettings);
 // Inside the app, a way back to the street everyone else has.
