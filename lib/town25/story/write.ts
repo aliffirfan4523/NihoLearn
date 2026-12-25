@@ -7,11 +7,13 @@ import { addStroke, showStroke, startSession, toResult, type Session } from "@/l
 import { kanaPaths } from "@/lib/strokes/kana-paths";
 import { inkToPath } from "@/lib/strokes/ink";
 import type { Point } from "@/lib/strokes/geometry";
-import kanji from "@/lib/data/kanji-strokes/n5.json";
+import n5 from "@/lib/data/kanji-strokes/n5.json";
+import n4 from "@/lib/data/kanji-strokes/n4.json";
 
 /** The long-sound mark of katakana has no entry in the kana data: one stroke, left to right. */
 const EXTRA_PATHS: Record<string, string[]> = { "ー": ["M18,56C40,54,70,53,91,52"] };
-export const pathsOf = (char: string): string[] => kanaPaths[char] ?? (kanji as Record<string, string[]>)[char] ?? EXTRA_PATHS[char] ?? [];
+const kanji: Record<string, string[]> = { ...n4, ...n5 };
+export const pathsOf = (char: string): string[] => kanaPaths[char] ?? kanji[char] ?? EXTRA_PATHS[char] ?? [];
 
 const BOX = 109, NS = "http://www.w3.org/2000/svg";
 const CSS = `#write{position:fixed;inset:0;background:#2a1c1899;display:flex;align-items:center;justify-content:center;z-index:7}
