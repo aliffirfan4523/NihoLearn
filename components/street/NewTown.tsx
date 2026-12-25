@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useOutbox } from "@/components/lesson/useOutbox";
+import { isWrote, type LessonWord, type StartedLetter } from "@/lib/town25-learning";
 import { adopt, saveKey, syncTown } from "./town25-sync";
 
 /*
@@ -31,7 +33,17 @@ function choose(on: boolean) {
   listeners.forEach((listener) => listener());
 }
 
-export function NewTown({ children, owner, known, kanji }: { children: ReactNode; owner: string; /** Kana and kanji already written from memory, so the town does not teach them again. */ known: string; kanji: string }) {
+interface Learned {
+  owner: string;
+  /** Kana and kanji already written from memory, so the town does not teach them again. */
+  known: string;
+  kanji: string;
+  /** Letters with a review schedule: writing one of these from memory in the town counts. */
+  started: StartedLetter[];
+  words: LessonWord[];
+}
+
+export function NewTown({ children, ...learned }: Learned & { children: ReactNode }) {
   const on = useSyncExternalStore(subscribe, chosen, () => false);
 
   useEffect(() => {
@@ -44,13 +56,14 @@ export function NewTown({ children, owner, known, kanji }: { children: ReactNode
   }, []);
 
   // The usual street is not drawn underneath, so only one of the two plays music.
-  return on ? <Town owner={owner} known={known} kanji={kanji} /> : children;
+  return on ? <Town {...learned} /> : children;
 }
 
 /** The longest the town waits for the account before opening with what this device has. */
 const WAIT = 4000;
 
-function Town({ owner, known, kanji }: { owner: string; known: string; kanji: string }) {
+function Town({ owner, known, kanji, started, words }: Learned) {
+  const { save } = useOutbox(owner);
   /** 0 while the account is being read. It goes up when another device's progress arrives, and the town opens afresh. */
   const [opening, setOpening] = useState(0);
 
@@ -98,7 +111,18 @@ function Town({ owner, known, kanji }: { owner: string; known: string; kanji: st
     };
   }, [owner]);
 
+  // The town only says which letter was written. What it means for the reviews is decided here.
+  useEffect(() => {
+    const wrote = (event: MessageEvent) => {
+      if (event.origin !== window.location.origin || !isWrote(event.data)) return;
+      const item = started.find((one) => one.letter === event.data.letter);
+      if (item) save({ kind: item.kind, itemId: item.itemId, mode: "write", correct: event.data.correct });
+    };
+    window.addEventListener("message", wrote);
+    return () => window.removeEventListener("message", wrote);
+  }, [started, save]);
+
   const frame = "fixed inset-0 z-[100] h-dvh w-full border-0";
   if (!opening) return <div className={`${frame} grid place-items-center bg-paper text-ink`}>よみこみ ちゅう… Loading</div>;
-  return <iframe key={opening} title="The new town (trial)" src={`/town25/index.html?app#known=${encodeURIComponent(known)}&owner=${encodeURIComponent(owner)}&kanji=${encodeURIComponent(kanji)}`} allow="autoplay; fullscreen" className={frame} />;
+  return <iframe key={opening} title="The new town (trial)" src={`/town25/index.html?app#known=${encodeURIComponent(known)}&owner=${encodeURIComponent(owner)}&kanji=${encodeURIComponent(kanji)}&words=${encodeURIComponent(JSON.stringify(words.map((w) => [w.word, w.meaning])))}`} allow="autoplay; fullscreen" className={frame} />;
 }

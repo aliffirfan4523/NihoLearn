@@ -9,6 +9,7 @@ import { kanaToRomaji } from "@/lib/japanese-utils";
 import { kanaPaths } from "@/lib/strokes/kana-paths";
 import { inkToPath } from "@/lib/strokes/ink";
 import type { Point } from "@/lib/strokes/geometry";
+import { wrote } from "../report";
 import n5 from "@/lib/data/kanji-strokes/n5.json";
 import n4 from "@/lib/data/kanji-strokes/n4.json";
 
@@ -82,6 +83,8 @@ export function openWriter(chars: string, why: string, done: () => void, sound?:
 
   let at = 0, memory = knows(letters[0]), showing = false, live: Point[] = [], pen: number | null = null;
   let session: Session;
+  /** Only the first go at a letter from memory says anything about memory. */
+  const told = new Set<number>();
   const begin = () => {
     const c = letters[at];
     session = startSession(c, memory ? "memory" : "trace", READINGS[c] ?? (kanaToRomaji(c) || undefined), pathsOf(c), strictness());
@@ -141,6 +144,7 @@ export function openWriter(chars: string, why: string, done: () => void, sound?:
     live = []; showing = false;
     if (session.index > before) sound?.(true);
     else if (session.mistakes.length > mistakes) sound?.(false);
+    if (memory && session.status === "done" && !told.has(at)) { told.add(at); wrote(letters[at], toResult(session).passed); }
     paint();
   };
   svg.addEventListener("pointerup", lift);

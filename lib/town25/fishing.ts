@@ -2,13 +2,24 @@
 import { creature, hearRound, writeRound, type Bait, type Cast, type FishingGame } from "@/lib/street/fishing";
 import { FISH_PAY } from "@/lib/street/save";
 import { fished, openTalk } from "./friends";
+import { kanaToRomaji } from "@/lib/japanese-utils";
 import { known, writeLetter } from "./written";
 import type { Game } from "./rooms/api";
 
+/** Words from the learner's own lessons, handed over by the app after the # of the address. */
+function lessonWords(): Bait[] {
+  try {
+    const sent = JSON.parse(new URLSearchParams(location.hash.slice(1)).get("words") ?? "[]") as [string, string][];
+    return sent.map(([word, meaning]) => ({ word, meaning, romaji: kanaToRomaji(word), lesson: true }));
+  } catch {
+    return [];
+  }
+}
+
 export function openFishing(game: Game, name: string) {
   game.menu("つり", [
-    { label: "きいて つる", sub: "kiite tsuru / Hear and catch", pick: () => hear(game, hearRound(known(game)), 0, 0) },
-    { label: "かいて つる", sub: "kaite tsuru / Write and catch", pick: () => write(game, writeRound(known(game)), 0, 0) },
+    { label: "きいて つる", sub: "kiite tsuru / Hear and catch", pick: () => hear(game, hearRound(known(game), Math.random, lessonWords()), 0, 0) },
+    { label: "かいて つる", sub: "kaite tsuru / Write and catch", pick: () => write(game, writeRound(known(game), Math.random, lessonWords()), 0, 0) },
     { label: "おしゃべり", sub: "oshaberi / Chat", pick: () => openTalk(game, "fisher", name, true) },
   ], `¥${FISH_PAY} a fish. Each game pays once a day.`);
 }
@@ -18,7 +29,7 @@ function then(game: Game, title: string, bait: Bait, caught: boolean, next: () =
   const what = creature();
   game.chime(caught ? "good" : "bad");
   game.menu(title, [{ label: "つぎ", sub: "tsugi / Next", pick: next }],
-    `${caught ? `つれた！ ${what.japanese} (${what.romaji}, ${what.english})` : "にげた… It got away."}\nThe word was ${bait.word} (${bait.romaji}${bait.meaning ? `, ${bait.meaning}` : ""}).`);
+    `${caught ? `つれた！ ${what.japanese} (${what.romaji}, ${what.english})` : "にげた… It got away."}\nThe word was ${bait.word} (${bait.romaji}${bait.meaning ? `, ${bait.meaning}` : ""}).${bait.lesson ? " It is one from your lessons." : ""}`);
 }
 
 function hear(game: Game, round: Cast[], at: number, right: number, shown = false) {

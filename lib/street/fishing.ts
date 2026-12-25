@@ -9,7 +9,7 @@ import { canTrace } from "@/lib/strokes";
 export type FishingGame = "hear" | "write";
 
 /** What a fish carries: a word from the houses, or one letter while there are too few words to read. */
-export interface Bait { word: string; romaji: string; meaning: string; letter?: boolean }
+export interface Bait { word: string; romaji: string; meaning: string; letter?: boolean; lesson?: boolean }
 
 export const HEAR_TURNS = 5;
 export const WRITE_TURNS = 3;
@@ -33,10 +33,19 @@ function letters(known: ReadonlySet<string>, least: number): Bait[] {
 
 export interface Cast { bait: Bait; /** The fish in the water, one of them the right one. */ fish: Bait[] }
 
-export function hearRound(known: ReadonlySet<string>, random = Math.random): Cast[] {
+/** “Extra” words, such as those from a learner's lessons, take about half the turns of a round. */
+function mix(extra: Bait[], usual: Bait[], turns: number, random: () => number) {
+  const first = shuffle(extra, random).slice(0, Math.ceil(turns / 2));
+  const rest = shuffle(usual, random).filter(({ word }) => !first.some((bait) => bait.word === word));
+  return shuffle([...first, ...rest.slice(0, turns - first.length)], random);
+}
+
+export function hearRound(known: ReadonlySet<string>, random = Math.random, extra: Bait[] = []): Cast[] {
   const words = readable(known);
-  const pool = words.length >= ENOUGH_TO_HEAR ? words : letters(known, HEAR_TURNS);
-  return shuffle(pool, random).slice(0, HEAR_TURNS).map((bait) => {
+  const usual = words.length >= ENOUGH_TO_HEAR ? words : letters(known, HEAR_TURNS);
+  const casts = extra.length ? mix(extra, usual, HEAR_TURNS, random) : shuffle(usual, random).slice(0, HEAR_TURNS);
+  const pool = [...usual, ...extra.filter(({ word }) => !usual.some((bait) => bait.word === word))];
+  return casts.map((bait) => {
     // Two fish never say the same: か and カ sound alike.
     const others: Bait[] = [];
     // Words of the same length first, so the length alone does not give it away.
@@ -49,10 +58,12 @@ export function hearRound(known: ReadonlySet<string>, random = Math.random): Cas
   });
 }
 
-export function writeRound(known: ReadonlySet<string>, random = Math.random): Bait[] {
+export function writeRound(known: ReadonlySet<string>, random = Math.random, extra: Bait[] = []): Bait[] {
   const words = readable(known).filter(({ word }) => [...word].length <= LONGEST_TO_WRITE && [...word].every(canTrace));
   const pool = words.length >= WRITE_TURNS ? words : letters(known, WRITE_TURNS);
-  return shuffle(pool, random).slice(0, WRITE_TURNS);
+  // Writing is from memory, so a word is only asked once every letter of it is known.
+  const own = extra.filter(({ word }) => [...word].length <= LONGEST_TO_WRITE && [...word].every((l) => known.has(l) && canTrace(l)));
+  return own.length ? mix(own, pool, WRITE_TURNS, random) : shuffle(pool, random).slice(0, WRITE_TURNS);
 }
 
 /** What comes out of the water. The names are only shown, never needed to play. */

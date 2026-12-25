@@ -4,6 +4,7 @@ import { cookies } from "next/headers";
 import { prisma } from "@/lib/db";
 import kanjiReadings from "@/lib/data/kanji-readings.json";
 import { findKanjiStrokes, listReadings } from "@/lib/learn/kanji";
+import { fitsFish, type LessonWord, type StartedLetter } from "@/lib/town25-learning";
 import { passedLevel, pastN5 } from "@/lib/level";
 import { levelsToTeach, type BeyondLevel } from "@/lib/level-lessons/order";
 import { loadLevelItems } from "@/lib/level-lessons/server";
@@ -549,6 +550,29 @@ export async function getWrittenRows(userId: string, rows: string[] = BASIC_ROWS
       return { type, row, total: letters.length, written: count, open: letters.length > 0 && count === letters.length, letters };
     })
   );
+}
+
+/** The kana and kanji that have a review schedule, by the character. Only these can count from the town. */
+export async function getStartedLetters(userId: string): Promise<StartedLetter[]> {
+  const items = await prisma.reviewItem.findMany({ where: { userId, kind: { in: ["kana", "kanji"] } }, select: { kind: true, itemId: true } });
+  const ids = items.filter((i) => i.kind === "kana").map((i) => i.itemId);
+  const kana = ids.length ? await prisma.kana.findMany({ where: { id: { in: ids } }, select: { id: true, character: true } }) : [];
+  return [
+    ...kana.map((k) => ({ letter: k.character, kind: "kana" as const, itemId: k.id })),
+    ...items.filter((i) => i.kind === "kanji").map((i) => ({ letter: i.itemId, kind: "kanji" as const, itemId: i.itemId })),
+  ];
+}
+
+/** The learner's latest words that are short enough and written in kana. */
+export async function getTownWords(userId: string, most = 20): Promise<LessonWord[]> {
+  const items = await prisma.reviewItem.findMany({ where: { userId, kind: "word" }, orderBy: { updatedAt: "desc" }, take: most * 3, select: { itemId: true } });
+  const found = await findWords(items.map((i) => i.itemId));
+  return items
+    .flatMap(({ itemId }) => {
+      const word = found.get(itemId);
+      return word && fitsFish(word.reading) ? [{ word: word.reading, meaning: word.meaning }] : [];
+    })
+    .slice(0, most);
 }
 
 /** Every kanji written from memory, run together. A kanji's item id is the character itself. */
