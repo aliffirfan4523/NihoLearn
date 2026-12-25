@@ -521,6 +521,9 @@ function show(id: string) {
   $("where").textContent = room.name;
   $("where-ja").textContent = room.ja;
   story.entered(id);
+  // A quest talking comes first: the room's own note would only muddle it.
+  if (menuOpen()) $("toast").hidden = true;
+  nextUp();
   return true;
 }
 /** The person who runs a place can be talked with, from the nearest clear bit of floor. */
@@ -1064,7 +1067,7 @@ function watchZone(dt: number) {
     tally();
   }
   last.x = me.x; last.y = me.y;
-  if (town.follow(me)) toast("You have arrived.");
+  if (town.follow(me) && !covered()) toast("You have arrived.");
 }
 /** A board by each way out, naming the zone beyond it. */
 function exits(g: CanvasRenderingContext2D, t: number) {
@@ -1183,6 +1186,24 @@ function buildPlaces() {
     $("places").append(b);
   });
 }
+/** Under the sign: what the story asks next. A tap shows the way. */
+let asked = "";
+function nextUp() {
+  const to = room ? null : story.next();
+  const text = to ? `▶ ${to.goal}` : "";
+  $("next").hidden = !text;
+  if (text !== asked) $("next").textContent = asked = text;
+}
+/** Once, on the first visit: who she is, how to move and where to go. It does not stop her walking. */
+function welcome() {
+  if (save.flags["main.welcomed"] || story.next()?.id !== "story1" || story.next()?.step) return;
+  save.flags["main.welcomed"] = true;
+  story.guide();
+  $("toast").hidden = true;
+  const how = matchMedia("(pointer:coarse)").matches ? "Move with the round stick. Walk up to someone and press Talk." : "Move with the arrow keys or WASD. Walk up to someone and press E.";
+  say("タマ", "ようこそ！", "Youkoso!", `Welcome! You are Tama. ${how} Granny has a favour to ask: the line on your map shows the way.`);
+  purse();
+}
 /** The sign counts the letters, and grey buildings are coloured as they come. */
 function tally() {
   if (!hidden) return;
@@ -1191,7 +1212,7 @@ function tally() {
   const hira = (c: string) => c >= "ぁ" && c <= "ゖ", marked = (c: string) => c.normalize("NFD").length > 1;
   const any = () => true;
   coloured = [any, (c: string) => hira(c) && !marked(c), (c: string) => !hira(c) && !marked(c), (c: string) => !hira(c) && marked(c), any, (c: string) => hira(c) && marked(c), any].map((fits) => have.some(fits));
-  $("found").replaceChildren(Object.assign(document.createElement("i"), { textContent: have.at(-1) ?? "", className: have.length ? "got" : "" }), ` ${have.length} / ${LETTERS}`);
+  $("found").replaceChildren(Object.assign(document.createElement("i"), { textContent: have.at(-1) ?? "か", className: have.length ? "got" : "" }), ` ${have.length} / ${LETTERS}`);
   $("found").setAttribute("aria-label", `${have.length} of ${LETTERS} letters found`);
   $("goal").textContent = "Hidden letters";
 }
@@ -1642,6 +1663,10 @@ async function start() {
   restoreItems();
   purse();
   returnHere();
+  $("next").addEventListener("click", () => story.guide());
+  setInterval(nextUp, 500);
+  nextUp();
+  welcome();
 }
 /** A reload, or a visit to the old street and back, finds her where she was. */
 function returnHere() {
