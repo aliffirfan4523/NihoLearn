@@ -15,6 +15,7 @@ import { EXITS, HIGH, REGIONS, WIDE, ZONES, regionAt, zoneAt } from "./zones";
 import { airport } from "./airport";
 import { EXTRA } from "./areas";
 import { hasTalks, openTalk } from "./friends";
+import { openFishing } from "./fishing";
 import { WALL, sizeOf, type Game, type Item, type Room, type Row, type Save, type Spot, type StopId, type Thing as RoomThing } from "./rooms/api";
 
 const INK = "#2A1C18", COCOA = "#4B2A20", WOOD = "#C08A5A", DARK_WOOD = "#7A4B3A", WHITE = "#FFFFFF", CREAM = "#FFF3DC";
@@ -437,7 +438,7 @@ const people: Person[] = [
   person("ryou", "Ryou", 620, 1168, [["きょうは あついですね。", "Kyou wa atsui desu ne.", "It's hot today."]], [200, 1300]),
 ];
 // Only these, the first townspeople: later ones share their looks but are other people.
-for (const p of people) p.chats = hasTalks(p.look);
+for (const p of people) p.chats = hasTalks(p.look) || p.look === "fisher";
 
 interface Letter { kana: string; x: number; y: number; area: number; got: boolean }
 // Each is tucked behind something, one in every area.
@@ -581,7 +582,7 @@ let scale = 3, camX = 0, camY = 0;
 
 type Near = { label: string; act: () => void; /** Where the marker hangs. */ x: number; y: number; name?: string } | null;
 let near: Near = null;
-const talkTo = (p: Person): Near => ({ label: "Talk", x: p.x, y: p.y - 30, act: () => { const [ja, romaji, en] = p.lines[p.said++ % p.lines.length]; say(p.name, ja, romaji, en, p.img); if (p.chats) { chat = p; $("more").hidden = false; } } });
+const talkTo = (p: Person): Near => ({ label: "Talk", x: p.x, y: p.y - 30, act: () => { const [ja, romaji, en] = p.lines[p.said++ % p.lines.length]; say(p.name, ja, romaji, en, p.img); if (p.chats) { chat = p; $("more").textContent = p.look === "fisher" ? "Go fishing" : "Chat"; $("more").hidden = false; } } });
 const enter = (d: Door): Near => ({ label: d.title === "Signpost" ? "Read" : "Go in", x: d.x, y: d.y - (d.title === "Signpost" ? 26 : 24), act: () => {
   if (d.room && show(d.room)) return;
   say(d.title, d.ja, d.romaji, d.note);
@@ -637,7 +638,8 @@ function talkMore() {
   const p = chat;
   if (!p || !talking) return;
   shut();
-  openTalk(game, p.look, p.name, true);
+  if (p.look === "fisher") openFishing(game, p.name);
+  else openTalk(game, p.look, p.name, true);
 }
 /** Recordings of the new characters, by who and what. Anything else is read by the device. */
 const recorded = new Map<string, string>();

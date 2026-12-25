@@ -5,7 +5,7 @@
 import { GOODS, isGood, type GoodId } from "@/lib/street/goods";
 import { HOSTS, type Exchange, type Said, type TalkLine } from "@/lib/street/neighbours";
 import type { LookId } from "@/lib/street/people-art";
-import { START, LEVEL_NAMES, dayOf, finishTalk, gaveToday, give, heardTalk, isFriend, levelOf, type Gain, type TownSave } from "@/lib/street/save";
+import { START, LEVEL_NAMES, dayOf, finishFishing, finishTalk, gaveToday, give, heardTalk, isFriend, levelOf, type Gain, type TownSave } from "@/lib/street/save";
 import { niceDay, skyOf } from "@/lib/street/sky";
 import { talksOf } from "@/lib/street/talks/read";
 import { skyTalk } from "@/lib/street/talks/weather";
@@ -22,6 +22,14 @@ function read(game: Game): TownSave {
 function write(game: Game, { friends, heard, day, did }: TownSave) {
   game.save.flags[KEY] = { friends, heard, day, did } satisfies Kept;
   game.keep();
+}
+
+/** A round of fishing, paid once a day for each game, as on the street. */
+export function fished(game: Game, kind: "hear" | "write", right: number): Gain {
+  const [next, gain] = finishFishing(read(game), kind, right, dayOf());
+  write(game, next);
+  if (gain.yen) game.earn(gain.yen);
+  return gain;
 }
 
 /** What they start with, before the extra talks. */
