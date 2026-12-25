@@ -6,7 +6,7 @@ import { buildStreet } from "@/lib/street/progress";
 import { BASIC_ROWS, DAKUTEN_ROWS } from "@/lib/kana-groups";
 import { KANJI_SHOPS, STREETS } from "@/lib/street/shops";
 import { getTownSave } from "@/lib/street/save-server";
-import { LESSON_WORDS_IN_TOWN, TOWN_WRITING_COUNTS } from "@/lib/town25-learning";
+import { helpLevel, LESSON_WORDS_IN_TOWN, TOWN_WRITING_COUNTS } from "@/lib/town25-learning";
 import { getKnownKanji, getStartedLetters, getTownWords, getWrittenKanji, getWrittenRows } from "@/lib/reviews/server";
 
 export const metadata = {
@@ -22,7 +22,7 @@ export default async function StreetPage() {
   // The street is the whole page, so it takes back the room the page keeps under its last line, except for the menu on phones.
   return (
     <div className="-mb-[calc(62px-env(safe-area-inset-bottom,0px))] lg:-mb-14">
-      <NewTown owner={user.id} kanji={knownKanji} started={started} words={words} known={rows.flatMap(({ letters }) => letters.filter((l) => l.written).map((l) => l.character)).join("")}>
+      <NewTown owner={user.id} kanji={knownKanji} started={started} words={words} level={helpLevel(user.japaneseLevel, user.knowsKana)} known={rows.flatMap(({ letters }) => letters.filter((l) => l.written).map((l) => l.character)).join("")}>
         <Street streets={streets} owner={user.id} town={town} title={<Sign>Your street</Sign>} />
       </NewTown>
     </div>

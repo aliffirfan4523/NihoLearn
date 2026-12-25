@@ -7,6 +7,7 @@ import type { Save } from "../rooms/api";
 import { active, advance, allOpen, allQuests, isDone, isShown, lockOn, registerQuests, setAllOpen, stepOf, track, tracked, waiting, type Line, type Quest, type Step } from "./log";
 import { CHAPTERS } from "./chapters";
 import { openWriter } from "./write";
+import { second } from "../words";
 import { canTrace } from "@/lib/strokes/session";
 
 registerQuests(CHAPTERS);
@@ -27,6 +28,8 @@ export interface Host {
   toast(text: string): void;
   /** The reading and meaning under a line, leaving out what the player switched off. */
   help(romaji: string, english: string): string;
+  /** How much of that help the learner's level holds back: 0 none, 1 the romaji, 2 the meaning too. */
+  level(): number;
   /** Put a mark on the map at this person or room. False if it cannot be found. */
   mark(at: Step["at"]): boolean;
   /** True when this person or room is somewhere still shut. */
@@ -47,13 +50,22 @@ export function createStory(host: Host) {
   const answers = new Map<string, boolean>();
   let asked = 0;
 
-  function lines(list: Line[], who: string, done: () => void, at = 0) {
+  /** The help under a line, cut to the learner's level unless it was asked for. */
+  const helped = (romaji: string, english: string, all: boolean) => {
+    const level = all ? 0 : host.level();
+    return host.help(level < 1 ? romaji : "", level < 2 ? english : "");
+  };
+  const hint = (pick: () => void): Row => ({ label: "ヒント", sub: "hinto, show the help", pick });
+
+  function lines(list: Line[], who: string, done: () => void, at = 0, all = false) {
     if (at >= list.length) return done();
     const [ja, romaji, en] = list[at];
+    const help = helped(romaji, en, all);
     host.menu(who, [
       { label: "つぎ", sub: "tsugi, next", pick: () => lines(list, who, done, at + 1) },
       { label: "もういちど", sub: "mou ichido, hear it again", pick: () => host.speak(ja, who) },
-    ], [ja, host.help(romaji, en)].filter(Boolean).join("\n"));
+      ...(help === host.help(romaji, en) ? [] : [hint(() => lines(list, who, done, at, true))]),
+    ], [ja, help].filter(Boolean).join("\n"));
     host.speak(ja, who);
   }
 
@@ -78,11 +90,14 @@ export function createStory(host: Host) {
       ...(task.also ?? []).map((a) => ({ ...a, fits: true })),
       ...task.wrong.map((reply) => ({ reply, then: undefined, fits: false })),
     ]);
-    const show = (wrong = false) => {
+    // Replies carry their reading and meaning, or are the Japanese reply itself. The rest ask about the line.
+    const reply = !!task.then || !!task.right[1];
+    const show = (wrong = false, all = false) => {
+      const level = all ? 0 : host.level();
       const rows: Row[] = answers.map((a) => ({
-        label: a.reply[0], sub: a.reply[1],
+        label: a.reply[0], sub: level ? second(a.reply[1], false, level < 2) : a.reply[1],
         pick: () => {
-          if (!a.fits) { host.chime("bad"); return show(true); }
+          if (!a.fits) { host.chime("bad"); return show(true, all); }
           host.chime("good");
           if (a.then) return lines([a.then], who, on);
           on();
@@ -91,11 +106,13 @@ export function createStory(host: Host) {
       if (task.listen) rows.push({ label: "もういちど", sub: "mou ichido, hear it again", pick: () => host.speak(ja, who) });
       // With the voice off a listening question is read instead, so nobody has to guess.
       const heard = task.listen && !silent();
-      // A reply task's English says what was said to you. Any other task's English is the question itself,
-      // so it is shown even while listening, and with Meaning switched off.
-      const help = task.then
-        ? [heard ? "" : host.help(romaji, en), "Your turn: what do you say back?"]
-        : [heard ? "" : host.help(romaji, ""), `Question: ${en}`];
+      // In a reply task the English says what was said to you. In the others it is the question itself,
+      // so it is shown even while listening, with Meaning switched off, and at every level.
+      const help = reply
+        ? [heard ? "" : helped(romaji, en, all), "Your turn: what do you say back?"]
+        : [heard ? "" : helped(romaji, "", all), `Question: ${en}`];
+      const held = level && !heard && (helped(romaji, reply ? en : "", all) !== host.help(romaji, reply ? en : "") || answers.some((a) => a.reply[1]));
+      if (held) rows.push(hint(() => show(wrong, true)));
       const note = [heard ? "きいて ください: listen, then choose." : "", ...help];
       host.menu(who, rows, [wrong ? "ちがいます, try again." : "", heard ? "" : ja, ...note].filter(Boolean).join("\n"));
       host.speak(ja, who);

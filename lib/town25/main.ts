@@ -604,11 +604,11 @@ const screen = canvas.getContext("2d")!;
 const keys = new Set<string>();
 const stick = { x: 0, y: 0 };
 /** What the player chooses in Settings, kept in this browser. */
-const CHOICES = { camera: ["Close", "Normal", "Far"], time: ["Auto", "Day", "Evening", "Night"], weather: ["Auto", "Clear"], romaji: ["On", "Off"], english: ["On", "Off"], petals: ["On", "Off"], buttons: ["Normal", "Large"], stick: ["Left", "Right"] } as const;
+const CHOICES = { camera: ["Close", "Normal", "Far"], time: ["Auto", "Day", "Evening", "Night"], weather: ["Auto", "Clear"], romaji: ["On", "Off"], english: ["On", "Off"], petals: ["On", "Off"], story: ["My level", "Full help"], buttons: ["Normal", "Large"], stick: ["Left", "Right"] } as const;
 const VOLUMES = ["music", "effects", "voice"] as const;
 type Setting = keyof typeof CHOICES;
 type Volume = (typeof VOLUMES)[number];
-const USUAL: Record<Setting, string> = { camera: "Normal", time: "Auto", weather: "Auto", romaji: "On", english: "On", petals: "On", buttons: "Normal", stick: "Left" };
+const USUAL: Record<Setting, string> = { camera: "Normal", time: "Auto", weather: "Auto", romaji: "On", english: "On", petals: "On", story: "My level", buttons: "Normal", stick: "Left" };
 const LOUD: Record<Volume, number> = { music: 30, effects: 60, voice: 100 };
 const settings = { ...USUAL };
 const volume = { ...LOUD };
@@ -624,6 +624,8 @@ try {
   for (const k of Object.keys(CHOICES) as Setting[]) if ((CHOICES[k] as readonly string[]).includes(kept[k])) settings[k] = kept[k];
   for (const k of VOLUMES) if (typeof kept[k] === "number" && kept[k] >= 0 && kept[k] <= 100) volume[k] = kept[k];
 } catch { /* A browser that keeps nothing starts as above. */ }
+/** How much help the story holds back for this learner, as the app says after the # of the address. */
+const LEVEL = Number(new URLSearchParams(location.hash.slice(1)).get("level")) || 0;
 const SPEED = 46, RUN = 100;
 /** 0 day, 1 evening, 2 night. */
 let time = 0;
@@ -1033,6 +1035,7 @@ const story = createStory({
   chime: (kind) => game.chime(kind),
   earn: (yen) => game.earn(yen),
   help: (romaji, english) => [settings.romaji === "On" ? romaji : "", settings.english === "On" ? english : ""].filter(Boolean).join(" / "),
+  level: () => (settings.story === "My level" ? LEVEL : 0),
   shut(at) {
     const to = "person" in at ? people.find((p) => p.name === at.person) : doors.find((d) => d.room === at.room);
     return !!to && !!shutAt(to.x, to.y + 8);
@@ -1307,6 +1310,8 @@ addEventListener("keydown", hear);
 document.addEventListener("visibilitychange", music);
 
 function buildSettings() {
+  // Nothing is held back from a beginner, so there is nothing to choose.
+  $("story-row").hidden = !LEVEL;
   for (const k of VOLUMES) {
     const slider = $<HTMLInputElement>(`vol-${k}`);
     slider.addEventListener("input", () => { volume[k] = Number(slider.value); hear(); apply(); keep(); });

@@ -25,6 +25,8 @@ test("a letter and a word from lessons reach the town, and writing there counts"
   const address = new URL((await frame.getAttribute("src"))!, page.url());
   const handed = new URLSearchParams(address.hash.slice(1));
   expect(handed.get("known")).toBe("は");
+  // A new learner has passed nothing, so the story holds nothing back.
+  expect(handed.get("level")).toBe("0");
   expect(JSON.parse(handed.get("words")!)).toContainEqual(["ねこ", expect.any(String)]);
 
   // Granny's first chapter asks for はる. は is known, so it is asked from memory at once.

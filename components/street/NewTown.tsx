@@ -41,6 +41,8 @@ interface Learned {
   /** Letters with a review schedule: writing one of these from memory in the town counts. */
   started: StartedLetter[];
   words: LessonWord[];
+  /** How much help the story holds back (helpLevel). */
+  level: number;
 }
 
 export function NewTown({ children, ...learned }: Learned & { children: ReactNode }) {
@@ -62,7 +64,7 @@ export function NewTown({ children, ...learned }: Learned & { children: ReactNod
 /** The longest the town waits for the account before opening with what this device has. */
 const WAIT = 4000;
 
-function Town({ owner, known, kanji, started, words }: Learned) {
+function Town({ owner, known, kanji, started, words, level }: Learned) {
   const { save } = useOutbox(owner);
   /** 0 while the account is being read. It goes up when another device's progress arrives, and the town opens afresh. */
   const [opening, setOpening] = useState(0);
@@ -124,5 +126,5 @@ function Town({ owner, known, kanji, started, words }: Learned) {
 
   const frame = "fixed inset-0 z-[100] h-dvh w-full border-0";
   if (!opening) return <div className={`${frame} grid place-items-center bg-paper text-ink`}>よみこみ ちゅう… Loading</div>;
-  return <iframe key={opening} title="The new town (trial)" src={`/town25/index.html?app#known=${encodeURIComponent(known)}&owner=${encodeURIComponent(owner)}&kanji=${encodeURIComponent(kanji)}&words=${encodeURIComponent(JSON.stringify(words.map((w) => [w.word, w.meaning])))}`} allow="autoplay; fullscreen" className={frame} />;
+  return <iframe key={opening} title="The new town (trial)" src={`/town25/index.html?app#known=${encodeURIComponent(known)}&owner=${encodeURIComponent(owner)}&kanji=${encodeURIComponent(kanji)}&words=${encodeURIComponent(JSON.stringify(words.map((w) => [w.word, w.meaning])))}&level=${level}`} allow="autoplay; fullscreen" className={frame} />;
 }
