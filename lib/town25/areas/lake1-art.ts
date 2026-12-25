@@ -52,3 +52,27 @@ export const ropeStation = () => make(84, 78, (_, r) => {
   box(r, 4, 26, 62, 52, "#E4D5CA"); box(r, 0, 16, 70, 12, DARK_WISTERIA); box(r, 26, 48, 18, 30, DARK_WOOD); box(r, 9, 36, 12, 12, LIGHT_BLUE); box(r, 49, 36, 12, 12, LIGHT_BLUE);
   box(r, 74, 0, 5, 78, "#9A93B0"); for (let x = 30; x < 84; x += 1) r(x, Math.round(20 - (x - 30) * 0.34), 1, 1, INK); box(r, 52, 14, 16, 13, CORAL); r(55, 17, 10, 5, LIGHT_BLUE);
 });
+
+/** Cattails at the water's edge, gold. */
+export const reeds = () => make(18, 22, (_, r) => {
+  for (const [x, top] of [[2, 6], [6, 1], [10, 8], [14, 3]]) { r(x, top, 1, 22 - top, DARK_GOLD); r(x + 1, top + 4, 1, 18 - top, GOLD); r(x - 1, top, 3, 6, INK); r(x, top + 1, 1, 4, "#C97F1E"); }
+});
+/** A tea seller's red umbrella over a bench spread with red cloth. */
+export const parasolSeat = () => make(46, 46, (g, r) => {
+  r(22, 8, 2, 36, DARK_WOOD); oval(g, 23, 11, 22, 10, INK); oval(g, 23, 10, 20, 8.5, RED); for (let x = 8; x < 40; x += 7) r(x, 6, 1, 8, "#F06A7B"); r(3, 11, 40, 8, "rgba(0,0,0,0)");
+  box(r, 5, 31, 36, 7, RED); box(r, 6, 37, 34, 4, DARK_CORAL); r(9, 41, 3, 5, INK); r(34, 41, 3, 5, INK); box(r, 11, 28, 5, 4, WHITE); box(r, 30, 28, 5, 4, CREAM);
+});
+/** Paper lanterns on a rope between two poles. */
+export const lanternRope = (w: number) => make(w, 34, (g, r) => {
+  for (const x of [0, w - 3]) { r(x, 2, 3, 32, INK); r(x + 1, 3, 1, 30, DARK_WOOD); }
+  for (let x = 3, i = 0; x < w - 3; x++) {
+    const y = 4 + Math.round(Math.sin((x / w) * Math.PI) * 5);
+    r(x, y, 1, 1, INK);
+    if (x % 16 === 9) { oval(g, x, y + 5, 4, 5, INK); oval(g, x, y + 5, 3, 4, [CORAL, GOLD, WISTERIA][i++ % 3]); r(x - 2, y + 4, 4, 1, CREAM); }
+  }
+});
+/** A low fence of split bamboo. */
+export const fence = (w: number) => make(w, 14, (_, r) => {
+  for (let x = 1; x < w - 3; x += 12) { r(x, 1, 4, 13, INK); r(x + 1, 2, 2, 11, GOLD); }
+  for (const y of [4, 9]) { r(0, y, w, 3, INK); r(0, y + 1, w, 1, "#F5C04A"); }
+});
