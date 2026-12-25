@@ -25,6 +25,8 @@ test("a new learner has nothing to fix", async ({ page }) => {
   await page.goto("/practice/mistakes");
   await expect(page.getByRole("heading", { name: "Nothing to fix" })).toBeVisible();
   await page.goto("/practice");
+  // Wait past the loading screen, which also has no link and has no heading.
+  await expect(page.getByRole("heading", { level: 1, name: "Practice" })).toBeVisible();
   await expect(page.getByRole("link", { name: "My mistakes" })).toHaveCount(0);
   expect(await axeFailures(page)).toEqual([]);
 });
