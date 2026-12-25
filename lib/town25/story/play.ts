@@ -13,7 +13,7 @@ registerQuests(CHAPTERS);
 export interface Host {
   flags: Save["flags"];
   keep(): void;
-  menu(title: string, rows: Row[], note?: string): void;
+  menu(title: string, rows: Row[], note?: string, look?: "journal"): void;
   closeMenu(): void;
   speak(ja: string, who: string): void;
   chime(kind: "good" | "bad" | "bell"): void;
@@ -36,10 +36,10 @@ export function createStory(host: Host) {
   function lines(list: Line[], who: string, done: () => void, at = 0) {
     if (at >= list.length) return done();
     const [ja, romaji, en] = list[at];
-    host.menu(ja, [
+    host.menu(who, [
       { label: "つぎ", sub: "tsugi, next", pick: () => lines(list, who, done, at + 1) },
       { label: "もういちど", sub: "mou ichido, hear it again", pick: () => host.speak(ja, who) },
-    ], [who, host.help(romaji, en)].filter(Boolean).join("\n"));
+    ], [ja, host.help(romaji, en)].filter(Boolean).join("\n"));
     host.speak(ja, who);
   }
 
@@ -69,7 +69,7 @@ export function createStory(host: Host) {
       }));
       if (task.listen) rows.push({ label: "もういちど", sub: "mou ichido, hear it again", pick: () => host.speak(ja, who) });
       const note = task.listen ? "きいて ください: listen, then choose." : host.help(romaji, en);
-      host.menu(task.listen ? "きいて ください" : ja, rows, wrong ? `ちがいます, try again. ${note}` : note);
+      host.menu(who, rows, [wrong ? "ちがいます, try again." : "", task.listen ? "" : ja, note].filter(Boolean).join("\n"));
       host.speak(ja, who);
     };
     show();
@@ -107,17 +107,18 @@ export function createStory(host: Host) {
     const now = tracked(flags);
     // What is still shut is only counted, so a new player is not faced with a wall of far-off errands.
     const later = active(flags).filter((q) => q !== now && host.shut(q.steps[stepOf(flags, q)].at));
-    const rows: Row[] = active(flags).filter((q) => !later.includes(q)).map((q) => ({
-      label: `${q.kind === "story" ? "★ " : ""}${q.title}`,
+    const rows: Row[] = active(flags).filter((q) => !later.includes(q)).sort((a, b) => Number(b === now) - Number(a === now)).map((q) => ({
+      label: q.title,
       sub: `${q.steps[stepOf(flags, q)].goal}${host.shut(q.steps[stepOf(flags, q)].at) ? " (Opens later in the story.)" : ""}`,
-      end: q === now ? "▶" : "",
+      end: q === now ? "Show the way" : "",
+      kind: q === now ? "now" as const : "quest" as const,
       pick: () => { track(flags, q.id); host.keep(); host.closeMenu(); guide(); },
     }));
-    if (later.length) rows.push({ label: `${later.length} more`, sub: "They open as you go on with the story.", disabled: true, pick: () => {} });
-    for (const q of allQuests()) if (isShown(flags, q) && isDone(flags, q)) rows.push({ label: q.title, sub: "Finished", disabled: true, pick: () => {} });
+    if (later.length) rows.push({ label: `${later.length} more`, sub: "They open as you go on with the story.", kind: "locked", disabled: true, pick: () => {} });
+    for (const q of allQuests()) if (isShown(flags, q) && isDone(flags, q)) rows.push({ label: q.title, sub: "Finished", kind: "done", disabled: true, pick: () => {} });
     const open = allOpen(flags);
-    rows.push({ label: open ? "Follow the story" : "Open every place", sub: open ? "Places open as you finish chapters" : "For trying the town without the story", pick: () => { setAllOpen(flags, !open); host.keep(); openLog(); } });
-    host.menu("ものがたり (quests)", rows, now ? "Pick one to see the way on your map." : "Everything is done. おつかれさま！");
+    rows.push({ label: open ? "Follow the story" : "Open every place", sub: open ? "Places open as you finish chapters" : "For trying the town without the story", kind: "tool", pick: () => { setAllOpen(flags, !open); host.keep(); openLog(); } });
+    host.menu("ものがたり (quests)", rows, now ? "Pick one to see the way on your map." : "Everything is done. おつかれさま！", "journal");
   }
 
   return {

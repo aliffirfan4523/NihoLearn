@@ -121,7 +121,7 @@ export function createCats(game: Game, save: Save, solid: (x: number, y: number)
         ? { label: `${cat.japanese}　${cat.name}`, sub: `${cat.coat.romaji}, ${cat.coat.english}`, icon: art(bigCat(cat.id)), end: now === cat.id ? "Playing" : "Play", pick: () => walkAs(cat.id) }
         : { label: "Not met yet", sub: whereIs(cat.id), disabled: true, pick: () => {} }),
     ];
-    game.menu(`Cats: ${known.length} of ${CATS.length} met`, rows);
+    game.menu(`Cats: ${known.length} of ${CATS.length} met`, rows, undefined, "cats");
   }
 
   return {

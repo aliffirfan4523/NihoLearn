@@ -100,7 +100,7 @@ for (let turn = 0; turn < 200; turn++) {
     if (await go.count()) { await go.first().click(); tried = 0; continue; }
     if (!noted) { noted = true; await shot(`${goal.id}-${goal.step}-ask`); }
     // Counted per question.
-    const asked = await page.locator("#menu-title").textContent();
+    const asked = await page.locator("#menu-ja").textContent();
     if (asked !== question) { question = asked; tried = 0; }
     const answers = page.locator("#menu-rows button:not(:disabled)", { hasNotText: "もういちど" });
     await answers.nth(tried++).click();

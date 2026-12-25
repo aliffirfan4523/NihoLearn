@@ -87,13 +87,13 @@ export function createLetters(game: Game, save: Save, o: { building: (room: stri
     /** Every letter, row by row, with a gap for each still out there. */
     album() {
       const have = found();
-      const rows: Row[] = HIDING_PLACES.map((place) => ({
+      const rows: Row[] = HIDING_PLACES.map((place, i) => ({
         label: place.letters.map((l) => (have.includes(l) ? l : "・")).join(" "),
-        sub: AREA_NAMES[place.area],
+        sub: HIDING_PLACES[i - 1]?.area === place.area ? "" : AREA_NAMES[place.area],
         end: `${place.letters.filter((l) => have.includes(l)).length}/${place.letters.length}`,
         pick: () => { const got = place.letters.filter((l) => have.includes(l)); if (got.length) game.speak(got.join("、")); },
       }));
-      game.menu(`Hidden letters: ${have.length} of ${LETTERS}`, rows, `Look behind roofs and in quiet corners. Each one you write brings ¥${FOUND_PAY}, and a full row ¥${FOUND_ROW_PAY} more. New ones come out every day.`);
+      game.menu(`Hidden letters: ${have.length} of ${LETTERS}`, rows, `Look behind roofs and in quiet corners. Each one you write brings ¥${FOUND_PAY}, and a full row ¥${FOUND_ROW_PAY} more. New ones come out every day.`, "album");
     },
   };
 }

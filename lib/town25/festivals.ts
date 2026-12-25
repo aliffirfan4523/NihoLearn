@@ -65,9 +65,9 @@ export function festival(town: FestivalTown) {
     const { romaji: r, english: e } = town.shows();
     return [japanese, r ? romaji : "", e ? english : ""].filter(Boolean).join("\n");
   };
-  const list: Game["menu"] = (title, rows, note) => {
+  const list: Game["menu"] = (title, rows, note, look) => {
     document.getElementById("menu-note")!.style.whiteSpace = "pre-line";
-    game.menu(title, rows, note);
+    game.menu(title, rows, note, look);
   };
 
   function words(event: YearEvent, back: () => void) {
@@ -162,12 +162,13 @@ export function festival(town: FestivalTown) {
     const kept = stamps().length;
     const now = coming[0]?.from <= day ? coming[0].event : null;
     list("The year in Japan", coming.map(({ event, from, to }) => ({
+      kind: event === now ? "now" as const : undefined,
       label: `${event.sign} ${event.meaning}`,
       sub: `${dayName(from)} to ${dayName(to)}`,
       icon: town.art(eventArt(event.id)),
       end: stamps().includes(keepsakeOf(event, from)) ? "Stamp ✓" : "",
       pick: () => words(event, calendar),
-    })), `${now ? `Now: ${now.sign}. Find ${nameOf(now.host)} in Station Square.` : `Next: ${coming[0].event.sign}, from ${dayName(coming[0].from)}.`} ${kept} ${kept === 1 ? "stamp" : "stamps"} kept.`);
+    })), `${now ? `Now: ${now.sign}. Find ${nameOf(now.host)} in Station Square.` : `Next: ${coming[0].event.sign}, from ${dayName(coming[0].from)}.`} ${kept} ${kept === 1 ? "stamp" : "stamps"} kept.`, "calendar");
   }
 
   town.add(calendarArt(), BOARD.x, BOARD.y, { w: 30, h: 8 });

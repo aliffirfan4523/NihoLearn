@@ -28,7 +28,7 @@ import { storyVoices } from "./story/voices";
 import { EXTRA } from "./areas";
 import { hasTalks, openTalk } from "./friends";
 import { openFishing } from "./fishing";
-import { WALL, sizeOf, type Game, type Item, type Room, type Row, type Save, type Spot, type StopId, type Thing as RoomThing } from "./rooms/api";
+import { WALL, cast, sizeOf, type Game, type Item, type Room, type Row, type Save, type Spot, type StopId, type Thing as RoomThing } from "./rooms/api";
 
 const INK = "#2A1C18", COCOA = "#4B2A20", WOOD = "#C08A5A", DARK_WOOD = "#7A4B3A", WHITE = "#FFFFFF", CREAM = "#FFF3DC";
 const CORAL = "#FF7F5C", DARK_CORAL = "#D9553A", GOLD = "#FFB938", DARK_GOLD = "#C97F1E", WISTERIA = "#A98BEB", DARK_WISTERIA = "#7657B8";
@@ -506,7 +506,9 @@ function show(id: string) {
   $("toast").hidden = true;
   if (!room) outside = { x: me.x, y: me.y };
   roomId = id;
+  cast.length = 0;
   room = make_(game);
+  staff = [...cast];
   addChats(room, id);
   floor = paintRoom(room);
   fit();
@@ -688,14 +690,13 @@ function say(who: string, ja: string, romaji: string, en: string, who_is?: HTMLC
   const help = [romaji && settings.romaji === "On" ? romaji : "", !romaji || settings.english === "On" ? en : ""];
   // A list in front would cover the speech box, so the line goes to the head of the list.
   if (menuOpen()) {
-    note([ja, ...help].filter(Boolean).join("\n"));
+    speech(who, [ja, ...help].filter(Boolean).join("\n"));
     $("menu").querySelector(".sheet")!.scrollTop = 0;
     return speak(ja, who);
   }
   justSaid = { text: [who + ": " + ja, ...help].filter(Boolean).join("\n"), at: performance.now() };
-  const face = $<HTMLCanvasElement>("face");
-  face.hidden = !who_is;
-  if (who_is) { const f = face.getContext("2d")!; f.clearRect(0, 0, 14, 14); f.drawImage(who_is, 0, 0, 14, 14, 0, 0, 14, 14); }
+  if (who_is) faces.set(who, who_is);
+  portrait("face", who_is ?? faceOf(who));
   $("who").textContent = who;
   $("ja").textContent = ja;
   $("romaji").textContent = romaji;
@@ -705,6 +706,7 @@ function say(who: string, ja: string, romaji: string, en: string, who_is?: HTMLC
   $("dialect").hidden = !local;
   // What the learner may switch off is the help under a Japanese line, never a message from the game.
   $("talk").classList.toggle("line", romaji !== "");
+  $("talk").classList.remove("welcome");
   $("talk").hidden = false;
   talking = true;
   chat = null;
@@ -715,6 +717,7 @@ function say(who: string, ja: string, romaji: string, en: string, who_is?: HTMLC
 let chat: Person | null = null;
 function talkMore() {
   const p = chat;
+  if (talking && $("talk").classList.contains("welcome")) return shut();
   if (!p || !talking) return;
   shut();
   if (p.look === "fisher") openFishing(game, p.name);
@@ -772,24 +775,95 @@ function purse() {
 function closeMenu() { $("menu").hidden = true; }
 /** What was just said, kept in case a list opens on top of it at once. */
 let justSaid = { text: "", at: -1000 };
-function note(text?: string) {
-  // A list opened under someone's words: the first line is what they said, with or without their name before it.
-  const local = text ? dialectNote(text.split("\n")[0].replace(/^[^:]+: /, ""), settings.english === "On") : "";
-  $("menu-note").textContent = local ? `${text}\n${local}` : (text ?? "");
-  $("menu-note").hidden = !text;
+/** Faces of those who have spoken, by name, and the people standing about in the room. */
+const faces = new Map<string, HTMLCanvasElement>();
+let staff: { img: HTMLCanvasElement; x: number; y: number }[] = [];
+function faceOf(who: string) {
+  if (!who || who === "タマ") return undefined;
+  const known = faces.get(who) ?? people.find((p) => p.name === who)?.img;
+  if (known || !room) return known;
+  // Whoever is behind the counter nearest to Tama.
+  const near = staff.map((a) => ({ a, far: Math.hypot(a.x - me.x, a.y - me.y) })).sort((x, y) => x.far - y.far)[0];
+  return near && near.far < 90 ? near.a.img : undefined;
 }
-function menu(title: string, rows: Row[], said?: string) {
+function portrait(id: string, img?: HTMLCanvasElement) {
+  const face = $<HTMLCanvasElement>(id);
+  face.hidden = !img;
+  if (!img) return;
+  const f = face.getContext("2d")!;
+  f.clearRect(0, 0, 14, 14);
+  f.drawImage(img, 0, 0, 14, 14, 0, 0, 14, 14);
+}
+/** Mostly kana and kanji, so it is somebody's line and not the help under one. */
+const japanese = (text: string) => (text.match(/[\u3040-\u30ff\u4e00-\u9fff]/g)?.length ?? 0) > (text.match(/[A-Za-z]/g)?.length ?? 0);
+/**
+ * Lays a list out as a conversation: who, what they say, then the help under it. A list is given a title and a note,
+ * where either of them may hold the line, so the line is looked for in both.
+ */
+function speech(title: string, said?: string) {
+  const sentence = /[。？！]|(です|ます|ません|ましょう)(か|ね|よ)?$|ください$/.test(title);
+  const lines = (said ?? "").split("\n").filter(Boolean);
+  let who = sentence ? "" : title, status = "", ja = sentence ? title : "";
+  if (sentence) {
+    if (lines[0] && (faces.has(lines[0]) || people.some((p) => p.name === lines[0]))) who = lines.shift()!;
+  } else {
+    const at = lines.findIndex(japanese);
+    if (at >= 0 && at < 2) {
+      const before = lines.splice(0, at);
+      status = before.filter((line) => !line.endsWith(":")).join("\n");
+      ja = lines.shift()!;
+      // "Name: line" says who it is as well.
+      const named = ja.match(/^([^:\u3002]{1,24}): (.+)$/);
+      if (named) [, who, ja] = named;
+    }
+  }
+  const romaji = settings.romaji === "On", english = settings.english === "On";
+  // Under a line come its reading and its meaning, either of which may be switched off.
+  const help = !ja ? lines : lines.flatMap((line, i) => {
+    if (i > 1 || japanese(line)) return [line];
+    const kept = words_.second(line, romaji, english);
+    return kept ? [kept] : [];
+  });
+  const local = ja ? dialectNote(ja, english) : "";
+  if (local) help.push(local);
+  $("menu").classList.toggle("says", !!ja || !!faceOf(who));
+  $("menu-title").textContent = who;
+  portrait("menu-face", faceOf(who));
+  $("menu-status").textContent = status;
+  $("menu-status").hidden = !status;
+  $("menu-ja").textContent = ja;
+  $("menu-speech").hidden = !ja;
+  $("menu-note").textContent = help.join("\n");
+  $("menu-note").hidden = !help.length;
+}
+/** What kind of box a list is, so that each looks like what it is for. */
+type Look25 = NonNullable<Parameters<Game["menu"]>[3]>;
+/** A coin or a note in the hand. */
+const isMoney = (row: Row) => /^a (coin|note)/.test(row.sub ?? "");
+/** Money and price lists say what they are by their rows. */
+function lookOf(rows: Row[]): Look25 | "" {
+  if (rows.some(isMoney)) return "coins";
+  return rows.filter((row) => row.end?.startsWith("¥")).length > rows.length / 2 ? "prices" : "";
+}
+/** What the speaker beside the line does, when the list has its own way of saying it again. */
+let replay: (() => void) | null = null;
+function menu(title: string, rows: Row[], said?: string, look?: Look25) {
   if (talking && performance.now() - justSaid.at < 50) said = [justSaid.text, said].filter(Boolean).join("\n");
   shut();
   keys.clear();
   me.target = null;
-  $("menu-title").textContent = title;
-  note(said);
+  speech(title, said);
+  const kind = look ?? lookOf(rows);
+  $("menu").dataset.look = kind;
   const list = $("menu-rows");
   // Choosing from a list that changes itself must not throw the keyboard back to the top.
   const at = [...list.children].indexOf(document.activeElement as Element);
-  list.replaceChildren(...rows.map((row) => {
-    const b = Object.assign(document.createElement("button"), { type: "button", className: "px", disabled: !!row.disabled });
+  // Hearing it again is the speaker beside the line, and going on is its own button: neither is something to say.
+  const again = !$("menu-speech").hidden ? rows.find((row) => row.sub?.includes("hear it again")) : undefined;
+  replay = again ? again.pick : null;
+  const onward = (row: Row) => (row.label === "つぎ" || row.label === "おわり") && /^(tsugi|owari)/.test(row.sub ?? "");
+  list.replaceChildren(...rows.filter((row) => row !== again).map((row) => {
+    const b = Object.assign(document.createElement("button"), { type: "button", className: onward(row) ? "px go" : "px", disabled: !!row.disabled });
     if (row.icon) {
       const c = make(row.icon.width, row.icon.height, (g) => g.drawImage(row.icon!, 0, 0));
       c.className = "pic";
@@ -797,7 +871,14 @@ function menu(title: string, rows: Row[], said?: string) {
     }
     const words = document.createElement("span");
     words.className = "words";
-    words.append(Object.assign(document.createElement("b"), { textContent: row.label }));
+    if (row.kind) b.classList.add(row.kind);
+    if (isMoney(row)) b.classList.add("money");
+    const name = Object.assign(document.createElement("b"), { textContent: row.label });
+    // The album shows a square for each letter of a set.
+    if (kind === "album") name.replaceChildren(...row.label.split(" ").map((c) => Object.assign(document.createElement("i"), { textContent: c === "・" ? "" : c, className: c === "・" ? "" : "got" })));
+    words.append(name);
+    const part = row.end?.match(/^(\d+)\/(\d+)$/);
+    if (part) b.style.setProperty("--done", `${(100 * Number(part[1])) / Number(part[2])}%`);
     const sub = row.sub && words_.second(row.sub, settings.romaji === "On", settings.english === "On");
     if (sub) words.append(Object.assign(document.createElement("small"), { textContent: sub }));
     b.append(words);
@@ -858,13 +939,13 @@ function openBag() {
   const rows = Object.entries(save.bag).map(([id, n]) => {
     const it = items[id] ?? { ja: id, romaji: "", en: "" };
     const eats = isGood(id) ? GOODS[id].use === "meal" || EATEN.includes(id) : id.startsWith("out_");
-    return { label: it.ja, sub: [it.romaji, it.en].filter(Boolean).join(", "), icon: it.icon, end: `×${n}`, pick: () => (eats && id !== "out_nagagutsu" ? eatIt(id, it) : speak(it.ja)) };
+    return { label: it.ja, kind: "thing" as const, sub: [it.romaji, it.en].filter(Boolean).join(", "), icon: it.icon, end: `×${n}`, pick: () => (eats && id !== "out_nagagutsu" ? eatIt(id, it) : speak(it.ja)) };
   });
   const books: Row[] = [
-    { label: "Cats", sub: "Meet them, and walk as one.", end: `${cats.met().length}/${cats.strays.length}`, pick: cats.list },
-    { label: "Hidden letters", sub: "Behind roofs and in quiet corners.", end: String(hidden.found().length), pick: hidden.album },
+    { label: "Cats", kind: "book", sub: "Meet them, and walk as one.", end: `${cats.met().length}/${cats.strays.length}`, pick: cats.list },
+    { label: "Hidden letters", kind: "book", sub: "Behind roofs and in quiet corners.", end: String(hidden.found().length), pick: hidden.album },
   ];
-  menu("Your bag", [...books, ...rows], rows.length ? "Tap a thing to hear its name. Food and drink can be had." : "No things yet. The shops in Shop Town sell them.");
+  menu("Your bag", [...books, ...rows], rows.length ? "Tap a thing to hear its name. Food and drink can be had." : "No things yet. The shops in Shop Town sell them.", "bag");
 }
 /** Goods that are eaten or drunk when she likes. */
 const EATEN = ["onigiri", "tea", "ice", "apple", "sweets", "melonBread", "sandwich", "cake", "cracker", "watermelon"];
@@ -1202,6 +1283,9 @@ function welcome() {
   $("toast").hidden = true;
   const how = matchMedia("(pointer:coarse)").matches ? "Move with the round stick. Walk up to someone and press Talk." : "Move with the arrow keys or WASD. Walk up to someone and press E.";
   say("タマ", "ようこそ！", "Youkoso!", `Welcome! You are Tama. ${how} Granny has a favour to ask: the line on your map shows the way.`);
+  $("talk").classList.add("welcome");
+  $("more").textContent = "いこう！ Let's go";
+  $("more").hidden = false;
   purse();
 }
 /** The sign counts the letters, and grey buildings are coloured as they come. */
@@ -1261,6 +1345,7 @@ if (window.parent !== window && new URLSearchParams(location.search).has("app"))
   $("side").append(leave);
 }
 $("close-menu").addEventListener("click", closeMenu);
+$("menu-again").addEventListener("click", () => (replay ? replay() : speak($("menu-ja").textContent!, $("menu-title").textContent!)));
 $("bag").addEventListener("click", openBag);
 $("out").addEventListener("click", leave);
 $("close-settings").addEventListener("click", closeSettings);
