@@ -34,6 +34,47 @@ const line = ({ japanese, romaji, english }: Said): Line => [japanese, romaji ??
 const answer = ({ japanese, romaji, english }: Said): [string, string] => [japanese, [romaji, english].filter(Boolean).join(", ")];
 const nameAt = (who: TownspersonId) => OUT[who] ?? nameOf(who);
 
+/**
+ * What to do now, step by step. The street's own "go here next" lines were written for the street, so in the
+ * town they are too thin to find someone by: these say who and where, as the town names them.
+ */
+const GOALS: Record<string, string[]> = {
+  "lost-cat": ["Little Mei is crying. Talk to her in Blossom Park.", "Ask at the library in Shop Town.", "The cat went towards the bakery. Go into the bakery.",
+    "It passed the police box. Go into the police box.", "Tell Little Mei in Blossom Park: under the bench!"],
+  wallet: ["Go into the convenience store in Shop Town.", "Take the wallet to the police box.", "There is a ramen card inside. Ask at the ramen shop.",
+    "Find Mr Tanaka, near the station.", "Tell the assistant at the convenience store."],
+  birthday: ["Ken is calling for you. Go into the school.", "Buy strawberries at the supermarket.", "Order a cake at the bakery.",
+    "Get a present at the clothes shop.", "Find Yui outside, on Hiragana Street."],
+  "sick-teacher": ["Ken is worried. Go into the school.", "Ask the doctor at the hospital.", "Get something warm at the supermarket.",
+    "Get a drink at the convenience store.", "Take it to the teacher at the school."],
+  postcard: ["Linh is by the sea. Talk to Linh on the Seaside.", "Go into the souvenir shop on the Seaside.", "Send it from the post office in Shop Town.",
+    "Ask Linh, on the Seaside, for the address.", "Take it back to the post office."],
+  "lost-charm": ["Go into the hot spring on the Seaside.", "The charm is from the shrine. Go into the shrine.", "Find the old Fisher by the sea.",
+    "Go into the aquarium on the Seaside.", "Go back to the hot spring."],
+  "boss-ramen": ["Mr Kuroda is waiting near the station. Talk to him.", "Ask the cook at the ramen shop.", "Ask Mr Matsuda, the old man in Blossom Park.",
+    "Ask the old Fisher by the sea for flying fish.", "Take the fish to the ramen shop.", "Hurry! Take the ramen to Mr Kuroda, near the station."],
+  penguin: ["Go into the aquarium on the Seaside.", "Ask the old Fisher by the sea.", "Find Ryou, the young surfer, on the Seaside.",
+    "Rest at the beach house while the waves calm down.", "Tell the old Fisher by the sea.", "Take the fish to the aquarium."],
+};
+
+/** How it all ended, said when the quest is paid: the last spoken line alone does not tell it. */
+const ENDS: Record<string, string> = {
+  "lost-cat": "Mike the cat is found, and Little Mei is happy again.",
+  wallet: "Mr Tanaka has his wallet back.",
+  birthday: "Yui got a cake and a present for her birthday.",
+  "sick-teacher": "The teacher has hot tea and will be well tomorrow.",
+  postcard: "Linh's parcel is on its way to Vietnam.",
+  "lost-charm": "The guest's charm is found.",
+  "boss-ramen": "Mr Kuroda has tasted his old ramen again.",
+  penguin: "The penguin is eating again.",
+};
+
+/** How each word to spell is read, shown with it: the square alone does not say what is being written. */
+const SPELT: Record<string, string> = {
+  "ミケ": "Mike, the cat's name", "たなか": "Tanaka, a family name", "いちご": "ichigo, strawberry", "おちゃ": "ocha, tea",
+  "ベトナム": "Betonamu, Vietnam", "しお": "shio, salt", "とびうお": "tobiuo, flying fish", "ゆうがた": "yuugata, evening",
+};
+
 /** [who|line, recording] for everything these people say, in their voices from the street. */
 export const questVoices: [string, string][] = [];
 const voiced = (who: TownspersonId, ...said: Said[]) => said.forEach(({ japanese }) => {
@@ -58,13 +99,13 @@ export const sideQuests: Quest[] = QUESTS.map((quest) => ({
   title: quest.title,
   ja: quest.sign,
   yen: FINISH + CHAPTER * quest.chapters.length,
-  end: quest.chapters.at(-1)!.next.english,
+  end: ENDS[quest.id] ?? quest.chapters.at(-1)!.next.english,
   steps: quest.chapters.map((chapter, i): Step => {
     const { who, lines, spell, next } = chapter;
     const tasks = lines.map((talk) => task(who, talk));
     if (spell) {
       voiced(who, spell.ask);
-      tasks.push({ kind: "write", chars: spell.answer, why: spell.ask.english });
+      tasks.push({ kind: "write", chars: spell.answer, why: `${spell.ask.english} Write ${spell.answer} (${SPELT[spell.answer]}).` });
     }
     voiced(who, next);
     const room = OUT[who] ? undefined : ROOM[who];
@@ -72,7 +113,7 @@ export const sideQuests: Quest[] = QUESTS.map((quest) => ({
     return {
       at: room ? { room } : { person: OUT[who]! },
       who: nameAt(who),
-      goal: i ? quest.chapters[i - 1].next.english : quest.start.english,
+      goal: GOALS[quest.id]?.[i] ?? (i ? quest.chapters[i - 1].next.english : quest.start.english),
       say: [],
       tasks,
       after: [line(next)],
