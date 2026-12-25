@@ -1,7 +1,7 @@
 """Records the lines of rooms, shops, stations and streets that had only the device's voice.
 
   python scripts/town25/room-voices.py                  records what is missing
-  python scripts/town25/room-voices.py check 0 800      listens to the first 800 and redoes bad ones
+  python scripts/town25/room-voices.py check some.json  listens to those (a list like ["voices/town/r/…mp3"]) and redoes bad ones
 
 Reads room-lines.json (who says what, in whose voice, first-visited places first) and writes
 public/voices/town/r/<voice>/<name>.mp3, then lib/town25/room-voices.json, which main.ts reads.
@@ -69,10 +69,10 @@ def people_of(lines: list[dict]) -> dict:
     return {l["voice"]: NEW.get(l["voice"]) or street.get(l["voice"]) or {"mood": "friendly, natural"} for l in lines}
 
 
-def check(first: int, count: int) -> None:
+def check(wanted: set[str]) -> None:
     """Listens to recordings with a speech recogniser and makes again what it hears as something else."""
-    lines = list({file_of(l): l for l in json.loads((HERE / "room-lines.json").read_text())}.values())[first : first + count]
-    lines = [l for l in lines if file_of(l).exists()]
+    lines = list({file_of(l): l for l in json.loads((HERE / "room-lines.json").read_text())}.values())
+    lines = [l for l in lines if str(file_of(l).relative_to(PUBLIC)) in wanted and file_of(l).exists()]
     people, ear = people_of(lines), Ear()
     program = Program("irodori-tts-v5", sorted({l["voice"] for l in lines}))
     doubtful = 0
@@ -101,7 +101,7 @@ def check(first: int, count: int) -> None:
 
 def main() -> None:
     if sys.argv[1:2] == ["check"]:
-        return check(int(sys.argv[2]), int(sys.argv[3]))
+        return check(set(json.loads(Path(sys.argv[2]).read_text())))
     lines = json.loads((HERE / "room-lines.json").read_text())
     todo, seen = [], set()
     for line in lines:
