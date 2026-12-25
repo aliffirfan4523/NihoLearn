@@ -26,6 +26,7 @@ export function StoryList({ stories, progress }: { stories: Story[]; progress: S
       <StoryShelves
         shelves={SHELVES.map(({ level, title, about }) => ({
           level,
+          count: stories.filter((story) => story.level === level).length,
           shelf: (
             <section aria-labelledby={`shelf-${level}`} className="flex flex-col gap-5">
               <div className="flex flex-col gap-1">

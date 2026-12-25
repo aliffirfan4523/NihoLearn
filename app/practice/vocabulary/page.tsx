@@ -1,5 +1,6 @@
 import { PracticeFrame } from "@/components/practice/PracticeFrame";
 import { Round } from "@/components/practice/Round";
+import { LevelLine } from "@/components/ui/LevelLine";
 import { SegmentedLinks } from "@/components/ui/Segmented";
 import { requireUser } from "@/lib/auth";
 import { pick, pickLevel, type Query } from "@/lib/practice/links";
@@ -24,7 +25,7 @@ export default async function WordPracticePage({ searchParams }: { searchParams:
 
   return (
     <PracticeFrame art="cards" title="Word practice" intro="Ten words. The ones you are learning come first, then new ones from the level you pick.">
-      <SegmentedLinks label="Level" items={jlptLevels.map((l) => ({ label: formatLevel(l), href: link(l, way) }))} current={link(level, way)} />
+      <LevelLine label="Level" stops={jlptLevels.map((l) => ({ label: formatLevel(l), href: link(l, way) }))} current={link(level, way)} />
       <SegmentedLinks label="Direction" items={WAYS.map((w) => ({ label: w.label, href: link(level, w.value) }))} current={link(level, way)} />
       <Round key={crypto.randomUUID()} steps={steps} userId={user.id} activity="words" />
     </PracticeFrame>

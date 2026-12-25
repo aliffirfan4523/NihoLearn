@@ -3,12 +3,16 @@
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 
-const GROUP = "flex flex-wrap pr-[3px]";
+// One tray holds the choices of one question. The chosen one is the gold key in it.
+const GROUP = "px mx-[3px] flex w-fit max-w-full flex-wrap gap-[3px] bg-sheet p-[3px]";
 const ITEM =
-  "-mr-[3px] -mb-[3px] inline-flex min-h-12 items-center border-[3px] border-edge px-2 min-[380px]:px-[9px] text-base font-bold transition sm:px-[18px]";
-const state = (on: boolean) => (on ? "bg-gold text-cocoa" : "bg-sheet text-ink hover:bg-tint");
+  "inline-flex min-h-10 items-center justify-center border-[3px] px-2 sm:min-h-11 min-[380px]:px-[9px] text-base font-bold transition-colors sm:px-4";
+const state = (on: boolean) =>
+  on
+    ? "border-edge bg-gold text-cocoa shadow-[inset_0_-4px_0_rgb(42_28_24/0.24)]"
+    : "border-transparent text-ink hover:bg-tint";
 
-/** Joined tabs that each lead to a page. */
+/** Choices that each lead to a page. */
 export function SegmentedLinks({
   label,
   items,
@@ -39,7 +43,7 @@ export function SegmentedLinks({
   );
 }
 
-/** Joined buttons for picking one setting. */
+/** Buttons for picking one setting. */
 export function Segmented<T extends string | number>({
   label,
   options,
