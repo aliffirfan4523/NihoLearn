@@ -208,12 +208,12 @@ function build(w: World) {
   for (const x of [58, 174, 412, 534]) w.add(redBench(), X0 + x + 26, 1320 - 6, [30, 6]);
 
   w.person("okami", "Innkeeper", X0 + 140, 796, [["いらっしゃいませ。おとまりですか。", "Irasshaimase. Otomari desu ka.", "Welcome. Are you staying the night?"], ["ゆうはんは ろくじです。", "Yuuhan wa rokuji desu.", "Dinner is at six."]]);
-  w.person("matsuda", "Old man", X0 + 262, 942, [["あしが あたたかいと、げんきに なります。", "Ashi ga atatakai to, genki ni narimasu.", "When my feet are warm, I feel well."]]);
-  w.person("mei", "Mei", X0 + 440, 966, [["しゃてきで ねこの にんぎょうが ほしいです。", "Shateki de neko no ningyou ga hoshii desu.", "At the gallery, I want the cat doll."]]);
-  w.person("fujita", "Manju seller", X0 + 516, 798, [["できたての まんじゅうは いかがですか。", "Dekitate no manjuu wa ikaga desu ka.", "Would you like a freshly made bun?"]]);
-  w.person("monk", "Bather", X0 + 340, 1140, [["いい ゆでした。", "Ii yu deshita.", "That was a good bath."], ["おふろの あとで みずを のみます。", "Ofuro no ato de mizu o nomimasu.", "After a bath I drink water."]]);
-  w.person("nami", "Visitor", X0 + 180, 806, [["ゆかたで さんぽします。", "Yukata de sanpo shimasu.", "I am taking a walk in my yukata."]], [X0 + 40, X0 + 560]);
-  w.person("linh", "Linh", X0 + 110, 1222, [["ゆげが たくさん でて いますね。", "Yuge ga takusan dete imasu ne.", "There is a lot of steam coming up."]], [X0 + 30, X0 + 560]);
+  w.person("matsuda", "Old man", X0 + 262, 942, [["あしが あったまると、げんきが でるねえ。", "Ashi ga attamaru to, genki ga deru nee.", "Warm feet really perk you up."]]);
+  w.person("mei", "Mei", X0 + 440, 966, [["しゃてきの ねこの にんぎょう、ほしいなあ。", "Shateki no neko no ningyou, hoshii naa.", "I really want that cat doll at the gallery."]]);
+  w.person("fujita", "Manju seller", X0 + 516, 798, [["あつい まんじゅうは いかがですか。", "Atsui manjuu wa ikaga desu ka.", "Would you like a hot bun?"]]);
+  w.person("monk", "Bather", X0 + 340, 1140, [["あー、いい おゆだった。", "Aa, ii oyu datta.", "Ahh, that was a good soak."], ["おふろの あとは、おみず のまなきゃ。", "Ofuro no ato wa, omizu nomanakya.", "Gotta drink water after a bath."]]);
+  w.person("nami", "Visitor", X0 + 180, 806, [["ゆかたで ちょっと おさんぽです。", "Yukata de chotto osanpo desu.", "Just a little stroll in my yukata."]], [X0 + 40, X0 + 560]);
+  w.person("linh", "Linh", X0 + 110, 1222, [["ゆげ、すごいですね。", "Yuge, sugoi desu ne.", "Look at all that steam."]], [X0 + 30, X0 + 560]);
 }
 
 /** A tall wooden post with a name on it. */

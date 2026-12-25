@@ -321,7 +321,7 @@ const ashiyu: RoomMaker = (game) => {
       spot(36, 176, "Use", "くつした", socks),
       spot(130, 176, "Sit", "あしゆ", bathe),
       spot(232, 110, "Take", "タオル", towel),
-      spot(36, 128, "Talk", "おじいさん", () => say(L("あしだけでも、からだが あったまりますよ。", "Ashi dake demo, karada ga attamarimasu yo.", "Even with only your feet in, your whole body warms up."))),
+      spot(36, 128, "Talk", "おじいさん", () => say(L("あしだけでも、ぽかぽかに なるよ。", "Ashi dake demo, pokapoka ni naru yo.", "Just your feet, and you get all nice and toasty."))),
     ],
     update(dt) { if (soaking) { soaking = Math.max(0, soaking - dt); if (!soaking) { game.chime("bell"); game.toast("ぽかぽかです！ Warm all over. Dry your feet at the towels."); } } },
     draw(g, t) {
@@ -329,7 +329,7 @@ const ashiyu: RoomMaker = (game) => {
       for (let i = 0; i < 9; i++) { const up = (t * 8 + i * 7) % 26; g.fillRect(70 + i * 15 + Math.round(Math.sin(t + i) * 3), Math.round(122 - up), 3, 5); }
     },
     leave() {
-      if (bare) { game.say("おじいさん", "くつしたを わすれて いますよ。", "Kutsushita o wasurete imasu yo.", "You have forgotten your socks.", old.img); return false; }
+      if (bare) { game.say("おじいさん", "おっと、くつした わすれてるよ。", "Otto, kutsushita wasureteru yo.", "Whoops, you're forgetting your socks.", old.img); return false; }
       return true;
     },
   };

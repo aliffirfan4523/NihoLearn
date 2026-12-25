@@ -209,11 +209,11 @@ const nekomachi: Area = {
     cat(w, CATS.grey, X + 345, 270); cat(w, CATS.brown, X + 520, 504); cat(w, CATS.black, X + 254, 384, true);
     roofCat(w, CATS.black, X + 180, 224, 50); roofCat(w, CATS.white, X + 480, 372, 60, true); roofCat(w, CATS.brown, X + 120, 488, 54); roofCat(w, CATS.grey, X + 450, 488, 56, true);
     w.sign(X + 250, 282, "こねこ どおり", "Kitten Street: shops, cafes and many cats. Please be gentle with them.");
-    w.person("granny", "Neko granny", X + 160, 398, [["この こは みけです。", "Kono ko wa mike desu.", "This one is a calico."], ["ねこは ひなたが すきです。", "Neko wa hinata ga suki desu.", "Cats like sunny spots."]]);
-    w.person("yui", "Girl", X + 420, 406, [["ねこが いっぱい！", "Neko ga ippai!", "So many cats!"], ["たいやきは おいしいですよ。", "Taiyaki wa oishii desu yo.", "The taiyaki is good."]], [X + 360, X + 570]);
-    w.person("painter", "Painter", X + 210, 606, [["おおきい ねこを かいて います。", "Ookii neko o kaite imasu.", "I'm painting the big cat."]]);
-    w.person("tourist", "Visitor", X + 120, 516, [["ふるい みせが たくさん ありますね。", "Furui mise ga takusan arimasu ne.", "There are lots of old shops, aren't there?"]], [X + 40, X + 250]);
-    w.person("ken", "Ken", X + 480, 606, [["どの ねこが すきですか。", "Dono neko ga suki desu ka.", "Which cat do you like?"]], [X + 370, X + 540]);
+    w.person("granny", "Neko granny", X + 160, 398, [["この こ、みけなのよ。", "Kono ko, mike na no yo.", "This one's a calico."], ["ねこは ひなたが すきなのよねえ。", "Neko wa hinata ga suki na no yo nee.", "Cats do love a sunny spot."]]);
+    w.person("yui", "Girl", X + 420, 406, [["わあ、ねこ いっぱい！", "Waa, neko ippai!", "Wow, so many cats!"], ["たいやき、おいしいよ。", "Taiyaki, oishii yo.", "The taiyaki's good."]], [X + 360, X + 570]);
+    w.person("painter", "Painter", X + 210, 606, [["いま、おおきい ねこ かいてるんです。", "Ima, ookii neko kaiterun desu.", "I'm painting a big cat."]]);
+    w.person("tourist", "Visitor", X + 120, 516, [["ふるい おみせが いっぱい ありますね。", "Furui omise ga ippai arimasu ne.", "There are so many old shops."]], [X + 40, X + 250]);
+    w.person("ken", "Ken", X + 480, 606, [["どの ねこが すき？", "Dono neko ga suki?", "Which cat do you like?"]], [X + 370, X + 540]);
   },
   rooms: pick(rooms, ["east1_cafe", "east1_reuse", "east1_coffee", "east1_taiyaki"]),
 };
@@ -288,11 +288,11 @@ const kurumachi: Area = {
     cat(w, CATS.calico, X + 206, 882, true); cat(w, CATS.white, X + 134, 1178); roofCat(w, CATS.black, X + 500, 868, 52, true);
     w.sign(X + 277, 1050, "すずね まち", "Bell Town: an old town of merchants. Their storehouses have thick white walls.");
     w.sign(X + 344, 912, "かねつきの やぐら", "The bell tower. In old towns, a bell told people the time.");
-    w.person("carpenter", "Porter", X + 80, 984, [["にもつは おもいです。", "Nimotsu wa omoi desu.", "The load is heavy."], ["くらで しごとが できますよ。", "Kura de shigoto ga dekimasu yo.", "You can get work at the storehouse."]]);
-    w.person("samurai", "Guide", X + 440, 910, [["たかい とうですね。", "Takai tou desu ne.", "What a tall tower."], ["いま なんじですか。", "Ima nanji desu ka.", "What time is it now?"]]);
-    w.person("miko", "Passer-by", X + 100, 912, [["おちゃを のみませんか。", "Ocha o nomimasen ka.", "Won't you have some tea?"]], [X + 30, X + 250]);
-    w.person("driver", "Cart puller", X + 420, 1150, [["この まちは しずかです。", "Kono machi wa shizuka desu.", "This town is quiet."]], [X + 340, X + 580]);
-    w.person("fisher", "Boatman", X + 410, 1268, [["ふねで こめを はこびます。", "Fune de kome o hakobimasu.", "I carry rice by boat."]], [X + 350, X + 500]);
+    w.person("carpenter", "Porter", X + 80, 984, [["よいしょ。これ、おもいなあ。", "Yoisho. Kore, omoi naa.", "Oof. This is heavy."], ["くらで しごとが できますよ。", "Kura de shigoto ga dekimasu yo.", "You can get work at the storehouse."]]);
+    w.person("samurai", "Guide", X + 440, 910, [["うわあ、たかい とうですねえ。", "Uwaa, takai tou desu nee.", "Wow, what a tall tower."], ["すみません、いま なんじですか。", "Sumimasen, ima nanji desu ka.", "Excuse me, what time is it?"]]);
+    w.person("miko", "Passer-by", X + 100, 912, [["おちゃでも どうですか。", "Ocha demo dou desu ka.", "How about some tea or something?"]], [X + 30, X + 250]);
+    w.person("driver", "Cart puller", X + 420, 1150, [["この まちは しずかで いいねえ。", "Kono machi wa shizuka de ii nee.", "This town's nice and quiet."]], [X + 340, X + 580]);
+    w.person("fisher", "Boatman", X + 410, 1268, [["ふねで おこめを はこんでるんだ。", "Fune de okome o hakonderun da.", "I carry rice by boat."]], [X + 350, X + 500]);
   },
   rooms: pick(rooms, ["east1_tower", "east1_kura", "east1_chaya", "east1_shoyu"]),
 };

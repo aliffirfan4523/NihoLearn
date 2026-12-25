@@ -144,10 +144,10 @@ function buildVillage(w: World) {
     id: "isle1-kaita", name: "かいた", voice: "20代の男性。牛車の御者。日焼けした元気な若者で、明るく太めの声、のんびりした調子", draw: kaita, x: X + 150, y: 350, walk: [X + 110, X + 270],
     lines: [
       ["すいぎゅうしゃに のりませんか。ゆっくりで たのしいですよ。", "Suigyuusha ni norimasen ka. Yukkuri de tanoshii desu yo.", "Won't you ride the buffalo cart? It's slow and fun."],
-      ["はなこ、きょうも がんばろうね。", "Hanako, kyou mo ganbarou ne.", "Hanako, let's do our best today too."],
+      ["はなこ、きょうも がんばろうな。", "Hanako, kyou mo ganbarou na.", "Let's give it our all today too, Hanako."],
     ],
   });
-  w.person("tourist", "Traveller", X + 380, 420, [["おおきい きですね！", "Ookii ki desu ne!", "What a big tree!"]], [X + 345, X + 500]);
+  w.person("tourist", "Traveller", X + 380, 420, [["うわあ、でっかい き！", "Uwaa, dekkai ki!", "Whoa, what a huge tree!"]], [X + 345, X + 500]);
 }
 
 function buildBeach(w: World) {
@@ -206,12 +206,12 @@ function buildBeach(w: World) {
   w.folk({
     id: "isle1-riku", name: "りく", voice: "7歳の男の子。高くて元気いっぱいの子どもの声。はしゃいで大きな声で話す", draw: riku, x: X + 130, y: 1100, walk: [X + 100, X + 240],
     lines: [
-      ["みて みて！ かいを ひろったよ！", "Mite mite! Kai o hirotta yo!", "Look, look! I found a shell!"],
-      ["ぼく、さかなが だいすき！", "Boku, sakana ga daisuki!", "I love fish!"],
+      ["ねえ みてみて！ かい ひろった！", "Nee mite mite! Kai hirotta!", "Hey, look, look! I found a shell!"],
+      ["ぼくね、さかな だーいすき！", "Boku ne, sakana daaisuki!", "I looove fish!"],
     ],
   });
-  w.person("fisher", "Island fisher", X + 300, 1240, [["きょうは いい てんきだね。", "Kyou wa ii tenki da ne.", "Lovely weather today."]]);
-  w.person("student", "Student", X + 380, 940, [["グラスボートに のりたいです。", "Gurasu booto ni noritai desu.", "I want to ride the glass boat."]], [X + 340, X + 560]);
+  w.person("fisher", "Island fisher", X + 300, 1240, [["きょうは いい てんきだねえ。", "Kyou wa ii tenki da nee.", "Nice day today, huh."]]);
+  w.person("student", "Student", X + 380, 940, [["グラスボート、のって みたいな。", "Gurasu bouto, notte mitai na.", "I'd love to try the glass boat."]], [X + 340, X + 560]);
 }
 
 export const areas: Area[] = [
