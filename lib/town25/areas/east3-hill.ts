@@ -39,11 +39,11 @@ const shrine: RoomMaker = (game) => {
   };
   drawKnots();
 
-  const counter = () => ask(game, "じゅよじょ", ["どの おまもりに しますか。ひとつ ごひゃくえんです。", "Dono omamori ni shimasu ka. Hitotsu gohyaku en desu.", "Which charm would you like? They are ¥500 each."],
+  const counter = () => ask(game, "じゅよじょ", ["どちらの おまもりに なさいますか。ひとつ ごひゃくえんです。", "Dochira no omamori ni nasaimasu ka. Hitotsu gohyaku en desu.", "Which charm would you like? They are ¥500 each."],
     CHARMS.map(([, line]) => ({ ...reply(line, () => {
       if (!paid(game, 500)) return;
       game.give(line[0]);
-      say(game, "みこ", [`${line[0]}ですね。どうぞ。`, `${line[1]} desu ne. Douzo.`, `${line[2]}. Here you are.`], miko);
+      say(game, "みこ", [`${line[0]}ですね。ようこそ おまいりでした。`, `${line[1]} desu ne. Youkoso omairi deshita.`, `${line[2]}. Thank you for visiting the shrine.`], miko);
     }, yen(500)) })));
   function fortune() {
     if (slip) return say(game, "タマ", ["おみくじは もう ひきました。むすぶところへ いきましょう。", "Omikuji wa mou hikimashita. Musubu tokoro e ikimashou.", `You already have a slip (${slip[1]}). The tying rack is over there.`]);
@@ -302,7 +302,7 @@ const flowers: RoomMaker = (game) => {
     hand = [];
     say(game, "ちゅうもん", [`${order.bloom.ja}の はなを ${STEMS[order.n]} ください。`, `${order.bloom.romaji} no hana o ${STEMS_R[order.n]} kudasai.`, `An order: ${order.n} ${order.bloom.en}. Pick them and wrap them at the table.`], florist);
   };
-  const counter = () => ask(game, "はなやさん", ["てつだいますか。", "Tetsudaimasu ka.", "Will you help with an order?"], [
+  const counter = () => ask(game, "はなやさん", ["ちゅうもん、てつだって くれますか。", "Chuumon, tetsudatte kuremasu ka.", "Would you help me with an order?"], [
     order ? reply(["ちゅうもんを もう いちど", "chuumon o mou ichido", "hear the order again"], () => say(game, "ちゅうもん", [`${order!.bloom.ja}の はなを ${STEMS[order!.n]} ください。`, `${order!.bloom.romaji} no hana o ${STEMS_R[order!.n]} kudasai.`, `${order!.n} ${order!.bloom.en}.`], florist))
       : reply(["はい、てつだいます", "hai, tetsudaimasu", "yes, I will help (earn ¥300)"], newOrder),
     reply(["いいえ", "iie", "no"], () => game.closeMenu()),
@@ -315,7 +315,7 @@ const flowers: RoomMaker = (game) => {
       order = null; hand = []; game.earn(300); game.chime("coin");
       return say(game, "はなやさん", ["ありがとう。さんびゃくえんです。", "Arigatou. Sanbyaku en desu.", "Thank you. Here is ¥300 for your work."], florist);
     }
-    ask(game, "つつむ", ["はなたばは よんひゃくえんです。リボンは どうしますか。", "Hanataba wa yonhyaku en desu. Ribon wa dou shimasu ka.", "A bouquet is ¥400. Which ribbon?"], ([["あかい リボン", "akai ribon", "a red ribbon"], ["あおい リボン", "aoi ribon", "a blue ribbon"]] as Line[]).map((w) => reply(w, () => {
+    ask(game, "つつむ", ["はなたばは よんひゃくえんです。リボンは どうなさいますか。", "Hanataba wa yonhyaku en desu. Ribon wa dou nasaimasu ka.", "A bouquet is ¥400. Which ribbon?"], ([["あかい リボン", "akai ribon", "a red ribbon"], ["あおい リボン", "aoi ribon", "a blue ribbon"]] as Line[]).map((w) => reply(w, () => {
       if (!paid(game, 400)) return;
       const id = "はなたば";
       game.item(id, { ja: id, romaji: "hanataba", en: "a bouquet", icon: bouquetArt(hand.map((b) => b.colour)) });

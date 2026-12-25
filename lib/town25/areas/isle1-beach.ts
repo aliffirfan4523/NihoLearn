@@ -31,7 +31,7 @@ const dive: RoomMaker = (game) => {
   const tellGuide = (line: Line) => say(game, "しおり", line, guide);
   const signUp = () => {
     if (paidUp()) return tellGuide(["マスクと シュノーケルと フィンと ライフジャケットを とって ください。", "Masuku to shunookeru to fin to raifu jaketto o totte kudasai.", "Take a mask, snorkel, flippers and a life jacket."]);
-    ask(game, "うけつけ", ["シュノーケルは せんごひゃくえんです。あしの サイズは？", "Shunookeru wa sen gohyaku en desu. Ashi no saizu wa?", "Snorkelling is ¥1,500. What is your foot size?"], (["にじゅうに", "にじゅうよん", "にじゅうろく"]).map((n, i) => ({ ...reply([`${n}センチ`, `${["nijuuni", "nijuuyon", "nijuuroku"][i]} senchi`, `${22 + i * 2} cm`], () => {
+    ask(game, "うけつけ", ["シュノーケルは せんごひゃくえんです。あしの サイズは おいくつですか。", "Shunookeru wa sen gohyaku en desu. Ashi no saizu wa oikutsu desu ka.", "Snorkelling is ¥1,500. What is your foot size?"], (["にじゅうに", "にじゅうよん", "にじゅうろく"]).map((n, i) => ({ ...reply([`${n}センチ`, `${["nijuuni", "nijuuyon", "nijuuroku"][i]} senchi`, `${22 + i * 2} cm`], () => {
       if (!paid(game, PRICE)) return;
       remember(game, "diving", true); remember(game, "gear", []);
       tellGuide(["はい。どうぐを よっつ とって ください。", "Hai. Dougu o yottsu totte kudasai.", "Right. Please take four pieces of gear."]);
@@ -133,7 +133,7 @@ const cafe: RoomMaker = (game) => {
   const total = () => order.reduce((sum, i) => sum + DISHES[i].price, 0);
   const staff = (line: Line) => say(game, "てんいん", line, waiter);
   function choose() {
-    ask(game, "メニュー", ["ごちゅうもんは？", "Gochuumon wa?", order.length ? `So far: ${order.map((i) => DISHES[i].line[2]).join(", ")}` : "What would you like?"], [
+    ask(game, "メニュー", ["ごちゅうもんは おきまりですか。", "Gochuumon wa okimari desu ka.", order.length ? `So far: ${order.map((i) => DISHES[i].line[2]).join(", ")}` : "What would you like?"], [
       ...DISHES.map((d, i) => ({ ...reply(d.line, () => {
         if (total() + d.price > game.save.yen) { game.chime("bad"); return staff(["おかねが たりないかも しれません。", "Okane ga tarinai kamo shiremasen.", "You may not have enough money. The juice stand has part-time work."]); }
         order.push(i); game.chime("pickup"); choose();
@@ -156,13 +156,13 @@ const cafe: RoomMaker = (game) => {
     })));
   };
   const pay = () => {
-    if (!served) return staff(["おすわりに なって、ごちゅうもん ください。", "Osuwari ni natte, gochuumon kudasai.", "Please sit down and order."]);
-    ask(game, "レジ", [`おかいけいは ${total()}えんです。`, `Okaikei wa ${total()} en desu.`, `That comes to ${yen(total())}.`], [
-      reply(["はらいます", "haraimasu", "I'll pay"], () => {
+    if (!served) return staff(["おせきで ごちゅうもんを おうかがいします。", "Oseki de gochuumon o oukagai shimasu.", "I'll take your order at the table. Please sit down."]);
+    ask(game, "レジ", [`おかいけい、${total()}えんに なります。`, `Okaikei, ${total()} en ni narimasu.`, `That comes to ${yen(total())}.`], [
+      reply(["おかいけい、おねがいします", "okaikei, onegai shimasu", "The bill, please"], () => {
         if (!paid(game, total())) return;
         room.things.splice(room.things.length - (eaten ? 0 : order.length));
         order = []; served = false; eaten = false;
-        staff(["ありがとうございました。また きて ください。", "Arigatou gozaimashita. Mata kite kudasai.", "Thank you. Please come again."]);
+        staff(["ありがとうございました。また おこし ください。", "Arigatou gozaimashita. Mata okoshi kudasai.", "Thank you. Please come again."]);
       }, yen(total())),
     ]);
   };
@@ -232,7 +232,7 @@ const glassBoat: RoomMaker = ride({
   floor: [SEA, "#3FBCE4"], wall: "#BFE8FA", driver: captain, driverName: "せんちょう", glass: true,
   deck: { x: 48, y: 78, w: 176, h: 88, colour: "#E4ECFA" },
   talk: [
-    ["したの ガラスを みて ください。", "Shita no garasu o mite kudasai.", "Please look at the glass below."],
+    ["あしもとの ガラスを ごらん ください。", "Ashimoto no garasu o goran kudasai.", "Please look through the glass at your feet."],
     ["きょうは うみが とても きれいですよ。", "Kyou wa umi ga totemo kirei desu yo.", "The sea is very clear today."],
   ],
   looks: [

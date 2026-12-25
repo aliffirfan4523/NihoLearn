@@ -29,12 +29,12 @@ const castle: RoomMaker = (game) => {
   let ticket = upstairs, shoes = upstairs;
   upstairs = false;
   const desk = () => {
-    if (ticket) return say(game, "うけつけの ひと", ["ごゆっくり どうぞ。", "Goyukkuri douzo.", "Please enjoy your visit."], clerk);
-    ask(game, "うけつけ", ["いらっしゃいませ。なんまいですか。", "Irasshaimase. Nan mai desu ka.", "Welcome. How many tickets?"], [
-      reply(["いちまい ください。", "Ichi mai kudasai.", "One, please."], () => {
+    if (ticket) return say(game, "うけつけの ひと", ["ごゆっくり ごらん ください。", "Goyukkuri goran kudasai.", "Please take your time looking round."], clerk);
+    ask(game, "うけつけ", ["いらっしゃいませ。なんめいさまですか。", "Irasshaimase. Nanmei-sama desu ka.", "Welcome. How many people?"], [
+      reply(["おとな ひとりです。", "Otona hitori desu.", "One adult."], () => {
         if (!paid(game, TICKET)) return;
         ticket = true;
-        say(game, "うけつけの ひと", [shoes ? "ありがとうございます。" : "ありがとうございます。くつは ここで ぬいで ください。", shoes ? "Arigatou gozaimasu." : "Arigatou gozaimasu. Kutsu wa koko de nuide kudasai.", shoes ? "Thank you." : "Thank you. Please take off your shoes here."], clerk);
+        say(game, "うけつけの ひと", [shoes ? "ありがとうございます。" : "ありがとうございます。こちらで くつを おぬぎ ください。", shoes ? "Arigatou gozaimasu." : "Arigatou gozaimasu. Kochira de kutsu o onugi kudasai.", shoes ? "Thank you." : "Thank you. Please take off your shoes here."], clerk);
       }, yen(TICKET)),
     ]);
   };
@@ -43,7 +43,7 @@ const castle: RoomMaker = (game) => {
   ]);
   const climb = () => {
     if (!ticket) return say(game, "がいど", ["さきに きっぷを かって ください。", "Saki ni kippu o katte kudasai.", "Please buy a ticket first."], guide);
-    if (!shoes) return say(game, "がいど", ["くつを ぬいで ください。", "Kutsu o nuide kudasai.", "Please take off your shoes."], guide);
+    if (!shoes) return say(game, "がいど", ["くつを おぬぎ ください。", "Kutsu o onugi kudasai.", "Please take off your shoes."], guide);
     game.enter("old2-tower");
   };
   const stamp = () => {
@@ -153,9 +153,9 @@ const boat: RoomMaker = (game) => {
   });
   const desk = () => {
     if (ticket) return say(game, "せんどうさん", ["ライフジャケットを きて、ふねに のって ください。", "Raifu jaketto o kite, fune ni notte kudasai.", "Put on a life jacket and get on the boat."], man);
-    ask(game, "のりば", ["ふねは ななひゃくえんです。のりますか。", "Fune wa nanahyaku en desu. Norimasu ka.", "The boat is ¥700. Will you ride?"], [
+    ask(game, "のりば", ["おひとり ななひゃくえんです。のられますか。", "Ohitori nanahyaku en desu. Noraremasu ka.", "It is ¥700 per person. Would you like to ride?"], [
       reply(["はい、おねがいします。", "Hai, onegaishimasu.", "Yes, please."], () => { if (!paid(game, FARE)) return; ticket = true; say(game, "せんどうさん", ["ありがとう。まず ライフジャケットを きてね。", "Arigatou. Mazu raifu jaketto o kite ne.", "Thanks. First put on a life jacket."], man); }, yen(FARE)),
-      reply(["あとに します。", "Ato ni shimasu.", "Maybe later."], () => game.closeMenu()),
+      reply(["また あとで きます。", "Mata ato de kimasu.", "I'll come back later."], () => game.closeMenu()),
     ]);
   };
   const wear = () => {
@@ -192,7 +192,7 @@ const boat: RoomMaker = (game) => {
   return room;
 };
 const SIGHTS: [Line, number][] = [
-  [["ひだりを みて ください。おしろの しろい かべです。", "Hidari o mite kudasai. Oshiro no shiroi kabe desu.", "Look to your left. The white walls of the castle."], 0],
+  [["ひだりを ごらん ください。おしろの しろい かべです。", "Hidari o goran kudasai. Oshiro no shiroi kabe desu.", "Look to your left. The white walls of the castle."], 0],
   [["おおきい いしがきですね。", "Ookii ishigaki desu ne.", "What a big stone wall."], 1],
   [["はしの したを とおります。あたまに きを つけて！", "Hashi no shita o toorimasu. Atama ni ki o tsukete!", "We go under the bridge. Mind your head!"], 2],
   [["さくらの はなが みずに うかんで います。", "Sakura no hana ga mizu ni ukande imasu.", "Cherry blossom floats on the water."], 3],
@@ -214,9 +214,9 @@ const ride: RoomMaker = (game) => {
     r(0, 0, 260, 3, INK); r(0, 87, 260, 3, INK); r(0, 0, 3, 90, INK); r(257, 0, 3, 90, INK);
   });
   const next = () => {
-    if (at >= SIGHTS.length) return say(game, "せんどうさん", ["つきましたよ。おりばは こちらです。", "Tsukimashita yo. Oriba wa kochira desu.", "We have arrived. This way off the boat."], man);
+    if (at >= SIGHTS.length) return say(game, "せんどうさん", ["おつかれさまでした。あしもとに きを つけて おおり ください。", "Otsukaresama deshita. Ashimoto ni ki o tsukete oori kudasai.", "Thank you. Watch your step as you get off."], man);
     const line = SIGHTS[at][0];
-    ask(game, "せんどうさん", line, [reply(["わあ！", "Waa!", "Wow!"], () => { game.closeMenu(); game.chime("pickup"); at++; if (at === SIGHTS.length) say(game, "せんどうさん", ["おわりです。ありがとうございました。", "Owari desu. Arigatou gozaimashita.", "That is the end. Thank you very much."], man); })]);
+    ask(game, "せんどうさん", line, [reply(["わあ！", "Waa!", "Wow!"], () => { game.closeMenu(); game.chime("pickup"); at++; if (at === SIGHTS.length) say(game, "せんどうさん", ["ごじょうせん、ありがとうございました。", "Gojousen, arigatou gozaimashita.", "Thank you for riding with us."], man); })]);
   };
   const room: Room = {
     ja: "ふねの うえ", name: "On the boat", w: 280, h: 196, floor: ["#7A4B3A", "#8F6A4A"], wall: "#D9553A", shut: true, start: { x: 140, y: 172 },
@@ -227,7 +227,7 @@ const ride: RoomMaker = (game) => {
     ],
     spots: [
       spot(66, 128, "Listen", "せんどうさん", next),
-      spot(232, 172, "Get off", "おりる", () => (at < SIGHTS.length ? say(game, "せんどうさん", ["まだ ですよ。すわって いて ください。", "Mada desu yo. Suwatte ite kudasai.", "Not yet. Please stay seated."], man) : game.enter("old2-boat"))),
+      spot(232, 172, "Get off", "おりる", () => (at < SIGHTS.length ? say(game, "せんどうさん", ["まだですよ。すわった まま おまちください。", "Mada desu yo. Suwatta mama omachi kudasai.", "Not yet. Please stay seated."], man) : game.enter("old2-boat"))),
     ],
     update: view.step,
   };
@@ -262,8 +262,8 @@ const tea: RoomMaker = (game) => {
   let dish = things[0];
   const counter = () => {
     if (order >= 0) return say(game, "おみせの ひと", ["あかい いすで おまちください。", "Akai isu de omachi kudasai.", "Please wait on the red bench."], host);
-    ask(game, "おしながき", ["いらっしゃいませ。なにに しますか。", "Irasshaimase. Nani ni shimasu ka.", "Welcome. What will you have?"],
-      SWEETS.map((s, i) => ({ ...reply([`${s.ja} を ください。`, `${s.romaji} o kudasai.`, s.en], () => { if (!paid(game, s.price)) return; order = i; t = 0; say(game, "おみせの ひと", ["かしこまりました。すわって おまちください。", "Kashikomarimashita. Suwatte omachi kudasai.", "Certainly. Please sit and wait."], host); }, yen(s.price)), icon: plate(i) })));
+    ask(game, "おしながき", ["いらっしゃいませ。ごちゅうもんは おきまりですか。", "Irasshaimase. Gochuumon wa okimari desu ka.", "Welcome. Are you ready to order?"],
+      SWEETS.map((s, i) => ({ ...reply([`${s.ja} を ください。`, `${s.romaji} o kudasai.`, s.en], () => { if (!paid(game, s.price)) return; order = i; t = 0; say(game, "おみせの ひと", ["かしこまりました。おかけに なって おまちください。", "Kashikomarimashita. Okake ni natte omachi kudasai.", "Certainly. Please have a seat and wait."], host); }, yen(s.price)), icon: plate(i) })));
   };
   const sit = () => {
     if (order < 0) return say(game, "タマ", ["さきに ちゅうもん します。", "Saki ni chuumon shimasu.", "I'll order first."]);
@@ -312,9 +312,9 @@ const costume: RoomMaker = (game) => {
   const staff = person("host-photo", 66, 102);
   let pick = -1, dressed = false;
   const counter = () => {
-    if (pick >= 0) return say(game, "おみせの ひと", [dressed ? "にあいますね！ しゃしんは あちらです。" : "こういしつで きがえて ください。", dressed ? "Niaimasu ne! Shashin wa achira desu." : "Kouishitsu de kigaete kudasai.", dressed ? "It suits you! Photos are over there." : "Please change in the fitting room."], staff);
+    if (pick >= 0) return say(game, "おみせの ひと", [dressed ? "よく おにあいですよ！ おしゃしんは あちらで どうぞ。" : "こういしつで おきがえ ください。", dressed ? "Yoku oniai desu yo! Oshashin wa achira de douzo." : "Kouishitsu de okigae kudasai.", dressed ? "It suits you! Photos are over there." : "Please change in the fitting room."], staff);
     ask(game, "へんしん かん", ["なにに へんしん しますか。ごひゃくえんです。", "Nani ni henshin shimasu ka. Gohyaku en desu.", "What will you turn into? It is ¥500."],
-      COSTUMES.map((c, i) => reply([c.ja, c.romaji, c.en], () => { if (!paid(game, 500)) return; pick = i; say(game, "おみせの ひと", ["はい、どうぞ。こういしつで きがえて ください。", "Hai, douzo. Kouishitsu de kigaete kudasai.", "Here you go. Change in the fitting room."], staff); }, yen(500))));
+      COSTUMES.map((c, i) => reply([c.ja, c.romaji, c.en], () => { if (!paid(game, 500)) return; pick = i; say(game, "おみせの ひと", ["はい、どうぞ。こういしつで おきがえ ください。", "Hai, douzo. Kouishitsu de okigae kudasai.", "Here you go. Please change in the fitting room."], staff); }, yen(500))));
   };
   const change = () => {
     if (pick < 0) return say(game, "タマ", ["さきに ふくを えらびます。", "Saki ni fuku o erabimasu.", "First I'll choose clothes."]);
@@ -327,7 +327,7 @@ const costume: RoomMaker = (game) => {
       const c = COSTUMES[pick], id = `${c.ja}の しゃしん`;
       game.item(id, { ja: id, romaji: `${c.romaji} no shashin`, en: `a photo as ${c.en}`, icon: photo(c.colour, pick, i) });
       game.give(id); game.chime("bell"); pick = -1; dressed = false;
-      say(game, "おみせの ひと", ["はい、チーズ！ しゃしんを どうぞ。", "Hai, chiizu! Shashin o douzo.", "Say cheese! Here is your photo."], staff);
+      say(game, "おみせの ひと", ["はい、チーズ！ こちら、おしゃしんです。", "Hai, chiizu! Kochira, oshashin desu.", "Say cheese! Here is your photo."], staff);
     })));
   };
   const room: Room = {

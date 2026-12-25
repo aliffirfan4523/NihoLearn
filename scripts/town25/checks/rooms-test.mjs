@@ -6,6 +6,8 @@ const problems = [];
 const sizes = { desktop: { viewport: { width: 1280, height: 720 } }, phone: { viewport: { width: 360, height: 640 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true }, sideways: { viewport: { width: 793, height: 226 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true } };
 for (const [name, options] of Object.entries(sizes)) {
   const page = await (await browser.newContext(options)).newPage();
+  // Every place open: these checks jump about.
+  await page.addInitScript(() => localStorage.getItem("niholearn-2.5d-save") ?? localStorage.setItem("niholearn-2.5d-save", JSON.stringify({ flags: { story_open: true } })));
   page.on("pageerror", (e) => problems.push(`${name} ${await_id}: ${e.message}`));
   page.on("console", (m) => m.type() === "error" && !m.text().includes("ERR_FILE_NOT_FOUND") && problems.push(`${name}: ${m.text()}`));
   var await_id = "";

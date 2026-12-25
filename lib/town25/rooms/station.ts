@@ -66,7 +66,7 @@ function charge(game: Game, back: () => void) {
 }
 function tickets(game: Game, here: number) {
   if (held.ticket(game)) {
-    return game.say("Ticket machine", "きっぷは もう あります。", "Kippu wa mou arimasu.", "You already have a ticket. The station worker can give your money back.");
+    return game.say("Ticket machine", "もう きっぷを おもちです。", "Mou kippu o omochi desu.", "You already have a ticket. The station worker can give your money back.");
   }
   game.menu("いくら の きっぷ？ (which fare?)", [150, 180, 210, 240].map((n): Row => ({
     label: `${n}えん`, icon: ticketIcon, end: `¥${n}`,
@@ -102,7 +102,7 @@ function kiosk(game: Game) {
       game.give(good.id);
       game.chime("coin");
       game.closeMenu();
-      game.say("Kiosk clerk", `${good.ja}ですね。${good.yen}えん です。ありがとうございました。`, `${good.romaji} desu ne. ${good.yen}-en desu. Arigatou gozaimashita.`, `The ${good.en}. That is ¥${good.yen}. Thank you very much.`);
+      game.say("Kiosk clerk", `${good.ja}ですね。${good.yen}えんに なります。ありがとうございました。`, `${good.romaji} desu ne. ${good.yen}-en ni narimasu. Arigatou gozaimashita.`, `The ${good.en}. That is ¥${good.yen}. Thank you very much.`);
     },
   })), "いらっしゃいませ (irasshaimase, welcome)");
 }
@@ -117,10 +117,10 @@ function job(game: Game) {
     label: c[0], sub: c[1],
     pick: () => {
       game.closeMenu();
-      if (c !== lost[k]) { game.chime("bad"); return game.say("Station worker", "いいえ、ちがいます。", "Iie, chigaimasu.", "No, that's not it. Ask me to try again."); }
+      if (c !== lost[k]) { game.chime("bad"); return game.say("Station worker", "いえ、それじゃ ないですね。", "Ie, sore ja nai desu ne.", "No, that's not it. Ask me to try again."); }
       game.earn(200);
       game.chime("good");
-      game.say("Station worker", "そうです！ ありがとう。200えん どうぞ。", "Sou desu! Arigatou. Nihyaku-en douzo.", "That's it! Thank you. Here is ¥200.");
+      game.say("Station worker", "あ、それです！ ありがとうございます。200えん どうぞ。", "A, sore desu! Arigatou gozaimasu. Nihyaku-en douzo.", "That's it! Thank you. Here is ¥200.");
     },
   })), `Someone lost their ${lost[k][2]}. Which is it?`);
 }
@@ -135,19 +135,19 @@ function worker(game: Game, here: number, reopen: () => void) {
         `${ways.map((w) => `Toward ${bound(w).name}: platform ${platformNo(w)}`).join(". ")}. Go through the gate first.`);
     } },
     { label: "いくら ですか。", sub: "How much is it?", pick: () => fareMap(game, here) },
-    { label: "きっぷの かいかたは？", sub: "How do I buy a ticket?", pick: () => tell("あの きかいで かって ください。", "Ano kikai de katte kudasai.", "Buy it at that machine: check the fare map, pick the price, then put your money in. Then go through the gate.") },
+    { label: "きっぷは どうやって かいますか。", sub: "How do I buy a ticket?", pick: () => tell("あちらの けんばいきで かえますよ。", "Achira no kenbaiki de kaemasu yo.", "You can buy it at the ticket machine over there: check the fare map, pick the price, then put your money in. Then go through the gate.") },
   ];
   if (ticket && !inside) rows.push({ label: "はらいもどし", sub: "haraimodoshi, give the ticket back", end: `¥${ticket.fare}`, icon: ticketIcon, pick: () => {
     held.setTicket(game); game.earn(ticket.fare); game.chime("coin");
-    tell("はい、どうぞ。", "Hai, douzo.", `Here is your ¥${ticket.fare} back.`);
+    tell(`はい、${ticket.fare}えんの おかえしです。`, `Hai, ${ticket.fare}-en no okaeshi desu.`, `Here is your ¥${ticket.fare} back.`);
   } });
-  if (inside && inside.from === here) rows.push({ label: "でんしゃに のりません。", sub: "I am not taking the train.", pick: () => {
+  if (inside && inside.from === here) rows.push({ label: "やっぱり のらないので、でたいです。", sub: "Yappari noranai node, detai desu. I won't ride after all, so I'd like to get out.", pick: () => {
     if (inside.by === "ticket") game.earn(inside.fare);
     held.setInside(game); game.closeMenu(); reopen();
-    game.say("Station worker", "わかりました。こちらへ どうぞ。", "Wakarimashita. Kochira e douzo.", inside.by === "ticket" ? "I understand. This way, please. Here is your money back." : "I understand. This way, please.");
+    game.say("Station worker", "かしこまりました。こちらへ どうぞ。", "Kashikomarimashita. Kochira e douzo.", inside.by === "ticket" ? "I understand. This way, please. Here is your money back." : "I understand. This way, please.");
   } });
-  if (game.save.yen < 500) rows.push({ label: "おてつだい します。", sub: "Can I help? (earn ¥200)", pick: () => job(game) });
-  game.menu("えきいんさん (station worker)", rows, "ごようけんは？ (how can I help?)");
+  if (game.save.yen < 500) rows.push({ label: "おてつだいしましょうか。", sub: "Otetsudai shimashou ka. Can I help? (earn ¥200)", pick: () => job(game) });
+  game.menu("えきいんさん (station worker)", rows, "はい、どうされましたか。(how can I help?)");
 }
 
 /* ── Ticket hall ── */
@@ -246,8 +246,8 @@ function hall(here: number): RoomMaker {
       if (paper) return paper();
       if (card) return card();
       if (ticket) return refuse("この きっぷは つかえません。", "Kono kippu wa tsukaemasen.", `This ticket was bought at ${STOPS[ticket.from].name}. The station worker can give your money back.`);
-      if (ic !== undefined) return refuse("ざんがくが たりません。", "Zangaku ga tarimasen.", `Only ¥${ic} on your card. Add money at the ticket machine.`);
-      refuse("きっぷが ひつようです。", "Kippu ga hitsuyou desu.", "You need a ticket. Buy one at the machine on the left.");
+      if (ic !== undefined) return refuse("ざんがくが たりません。チャージして ください。", "Zangaku ga tarimasen. Chaaji shite kudasai.", `Only ¥${ic} on your card. Please add money at the ticket machine.`);
+      refuse("きっぷを おかいもとめ ください。", "Kippu o okaimotome kudasai.", "Please buy a ticket, at the machine on the left.");
     };
 
     const out = () => {
@@ -258,9 +258,9 @@ function hall(here: number): RoomMaker {
     const goOut = () => {
       if (passing || !inside) return;
       const need = fare(inside.from, here);
-      if (!need) return refuse("えきいんに おしらせ ください。", "Ekiin ni oshirase kudasai.", "You got in at this station. Please tell the station worker at the window.");
+      if (!need) return refuse("かかりいんに おしらせ ください。", "Kakariin ni oshirase kudasai.", "You got in at this station. Please tell the station worker at the window.");
       if (inside.by === "ticket") {
-        if (inside.fare < need) return refuse("りょうきんが たりません。", "Ryoukin ga tarimasen.", `Your ticket is ¥${inside.fare}, but the ride is ¥${need}. Use the fare adjustment machine (せいさん).`);
+        if (inside.fare < need) return refuse("りょうきんが たりません。せいさんして ください。", "Ryoukin ga tarimasen. Seisan shite kudasai.", `Your ticket is ¥${inside.fare}, but the ride is ¥${need}. Use the fare adjustment machine (せいさん).`);
         game.say("Ticket gate", "ありがとうございました。", "Arigatou gozaimashita.", "Thank you. The gate keeps your ticket.");
         return open(out);
       }

@@ -37,7 +37,7 @@ const hondo: RoomMaker = (game) => {
       ["しずかに てを あわせる", "shizuka ni te o awaseru", "quietly put your palms together (no clapping)"],
       ["もういちど おじぎを する", "mou ichido ojigi o suru", "bow once more"],
     ], () => {
-      if (!game.pay(5)) return say(game, "おぼうさん", ["きもちだけで いいですよ。", "Kimochi dake de ii desu yo.", "Your good heart is enough."], priest);
+      if (!game.pay(5)) return say(game, "おぼうさん", ["おきもちで けっこうですよ。", "Okimochi de kekkou desu yo.", "The thought is enough."], priest);
       game.chime("bell"); remember(game, "prayed", flag(game, "prayed", 0) + 1);
       say(game, "おぼうさん", ["ようこそ おまいりくださいました。", "Youkoso omairi kudasaimashita.", `Thank you for coming to pray.${incense ? " The smoke suits you." : ""} (¥5 offered)`], priest);
     });
@@ -95,15 +95,15 @@ const shuin: RoomMaker = (game) => {
   const me = (l: Line) => say(game, "じゅよじょの ひと", l, clerk);
   function counter() {
     const has = (game.save.bag.old1_book ?? 0) > 0;
-    if (handed && !ready) return me(["いま かいて います。すこし おまちください。", "Ima kaite imasu. Sukoshi omachi kudasai.", "I am writing it now. Please wait a moment."]);
-    if (ready) return ask(game, "ごしゅいん", ["おまたせしました。ごひゃくえんです。", "Omatase shimashita. Gohyaku en desu.", "Sorry to keep you waiting. It is ¥500."], [
+    if (handed && !ready) return me(["いま かいて います。しょうしょう おまちください。", "Ima kaite imasu. Shoushou omachi kudasai.", "I am writing it now. Please wait a moment."]);
+    if (ready) return ask(game, "ごしゅいん", ["おまたせしました。ごひゃくえん おおさめ ください。", "Omatase shimashita. Gohyaku en oosame kudasai.", "Sorry to keep you waiting. The offering is ¥500."], [
       reply(["はい、どうぞ。", "hai, douzo", "Here you are."], () => {
         if (!paid(game, 500)) return;
         ready = handed = false; game.give("old1_stamp"); remember(game, "stamps", flag(game, "stamps", 0) + 1); game.chime("good");
         me([`ありがとうございました。ごしゅいんは ${flag(game, "stamps", 0)}つめですね。`, `Arigatou gozaimashita. Goshuin wa ${flag(game, "stamps", 0)}-tsu me desu ne.`, "Thank you. The stamp is in your book."]);
       }, yen(500)),
     ]);
-    ask(game, "じゅよじょ", ["こんにちは。なにに しますか。", "Konnichiwa. Nani ni shimasu ka.", "Hello. What would you like?"], [
+    ask(game, "じゅよじょ", ["こんにちは。ごようを おうかがいします。", "Konnichiwa. Goyou o oukagai shimasu.", "Hello. How may I help you?"], [
       reply(["ごしゅいんを おねがいします。", "goshuin o onegai shimasu", "A temple stamp, please."], () => {
         if (!has) return me(["ごしゅいんちょうは おもちですか。ここで かえますよ。", "Goshuinchou wa omochi desu ka. Koko de kaemasu yo.", "Do you have a stamp book? You can buy one here."]);
         ask(game, "ごしゅいん", ["ちょうめんは どうやって わたしますか。", "Choumen wa dou yatte watashimasu ka.", "How do you hand over the book?"], [
@@ -116,7 +116,7 @@ const shuin: RoomMaker = (game) => {
         if (!paid(game, 1500)) return;
         game.give("old1_book"); me(["はい、せんごひゃくえんの ちょうめんです。", "Hai, sen gohyaku en no choumen desu.", "Here is your ¥1,500 book."]);
       }, yen(1500)),
-      reply(["おまもりを ください。", "omamori o kudasai", "A charm, please."], () => ask(game, "おまもり", ["どれに しますか。ひとつ はっぴゃくえんです。", "Dore ni shimasu ka. Hitotsu happyaku en desu.", "Which one? They are ¥800 each."],
+      reply(["おまもりを ください。", "omamori o kudasai", "A charm, please."], () => ask(game, "おまもり", ["どれに なさいますか。おひとつ はっぴゃくえんです。", "Dore ni nasaimasu ka. Ohitotsu happyaku en desu.", "Which one would you like? They are ¥800 each."],
         CHARMS.map(([, line]) => reply(line, () => { if (!paid(game, 800)) return; game.give(line[0]); me([`${line[0]}ですね。どうぞ。`, `${line[1]} desu ne. Douzo.`, `${line[2]}. Here you are.`]); }, yen(800))).concat(no(game))), "¥800"),
       no(game),
     ]);
@@ -247,7 +247,7 @@ const kinden: RoomMaker = (game) => {
       ["きれいですね。", "Kirei desu ne.", "How beautiful."],
     ], () => game.closeMenu());
   };
-  const sell = () => ticket ? me(["じゅんろは こちらです。まず いけを みて ください。", "Junro wa kochira desu. Mazu ike o mite kudasai.", "The route is this way. Look at the pond first."]) : ask(game, "けんうりば", ["おとな ひとり ごひゃくえんです。", "Otona hitori gohyaku en desu.", "One adult is ¥500."], [
+  const sell = () => ticket ? me(["じゅんろは こちらです。まず いけを みて ください。", "Junro wa kochira desu. Mazu ike o mite kudasai.", "The route is this way. Look at the pond first."]) : ask(game, "けんうりば", ["はいかんりょうは おとな おひとり ごひゃくえんです。", "Haikanryou wa otona ohitori gohyaku en desu.", "Admission is ¥500 per adult."], [
     reply(["おとな ひとり、おねがいします。", "otona hitori, onegai shimasu", "One adult, please."], () => {
       if (!paid(game, 500)) return;
       ticket = true; game.give("old1_ticket"); me(["はい、どうぞ。じゅんろに そって すすんで ください。", "Hai, douzo. Junro ni sotte susunde kudasai.", "Here you are. Please follow the route."]);

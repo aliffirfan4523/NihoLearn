@@ -4,6 +4,8 @@ const dir = process.argv[2];
 const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROME });
 const problems = [];
 const page = await (await browser.newContext({ viewport: { width: 1280, height: 720 } })).newPage();
+  // Every place open: these checks jump about.
+  await page.addInitScript(() => localStorage.getItem("niholearn-2.5d-save") ?? localStorage.setItem("niholearn-2.5d-save", JSON.stringify({ flags: { story_open: true } })));
 page.on("pageerror", (e) => problems.push(e.message));
 page.on("console", (m) => m.type() === "error" && !m.text().includes("ERR_FILE_NOT_FOUND") && problems.push(m.text()));
 await page.goto(`file://${dir}/index.html`);

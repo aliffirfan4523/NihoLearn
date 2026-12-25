@@ -29,17 +29,17 @@ const glass: RoomMaker = (game) => {
     ask(game, w.ja, L(`${w.ja}は ${w.price}えんです。`, `${w.romaji} wa ${w.price} en desu.`, `${w.en} is ${yen(w.price)}.`), [
       reply(L("これを ください。", "kore o kudasai", "This one, please."), () => till(game, "てんいんさん", maker, w.price, () => {
         game.give(w.id); game.chime("good");
-        ask(game, "てんいんさん", L("プレゼントですか。", "Purezento desu ka.", "Is it a present?"), [
-          reply(L("はい、つつんで ください。", "hai, tsutsunde kudasai", "Yes, please wrap it."), () => say(L("かしこまりました。われないように つつみますね。", "Kashikomarimashita. Warenai you ni tsutsumimasu ne.", "Certainly. I'll wrap it so it won't break."))),
-          reply(L("いいえ、じぶんのです。", "iie, jibun no desu", "No, it's for me."), () => say(L("ありがとうございました。", "Arigatou gozaimashita.", "Thank you very much."))),
+        ask(game, "てんいんさん", L("プレゼントようですか。", "Purezento you desu ka.", "Is it for a present?"), [
+          reply(L("はい、つつんで ください。", "hai, tsutsunde kudasai", "Yes, please wrap it."), () => say(L("かしこまりました。われないように おつつみしますね。", "Kashikomarimashita. Warenai you ni otsutsumi shimasu ne.", "Certainly. I'll wrap it so it won't break."))),
+          reply(L("いいえ、じぶんようです。", "iie, jibun you desu", "No, it's for me."), () => say(L("ありがとうございました。", "Arigatou gozaimashita.", "Thank you very much."))),
         ]);
       }), { end: yen(w.price) }),
       close(game),
     ]);
   }
   function bench() {
-    if (flag(game, "cooling", "")) return say(L("コップは いま ひやして います。また きて ください。", "Koppu wa ima hiyashite imasu. Mata kite kudasai.", "Your cup is cooling now. Please come again. (Go out and come back.)"));
-    ask(game, "たいけん", L("ガラスの コップを つくって みませんか。せんにひゃくえんです。", "Garasu no koppu o tsukutte mimasen ka. Sen nihyaku en desu.", "Would you like to blow a glass cup? It is ¥1,200."),
+    if (flag(game, "cooling", "")) return say(L("コップは まだ ひやして います。あとで また おこし ください。", "Koppu wa mada hiyashite imasu. Ato de mata okoshi kudasai.", "Your cup is still cooling. Please come back later. (Go out and come back.)"));
+    ask(game, "たいけん", L("ガラスの コップづくり たいけんは いかがですか。せんにひゃくえんです。", "Garasu no koppu-zukuri taiken wa ikaga desu ka. Sen nihyaku en desu.", "Would you like to try blowing a glass cup? It is ¥1,200."),
       COLOURS.map(([ja, ro, en]) => reply(L(`${ja}に します。`, `${ro} ni shimasu`, `I'll have ${en}.`), () => till(game, "てんいんさん", maker, 1200, () => inOrder(game, "ふきガラス", [
         ["ガラスを とかす", "garasu o tokasu", "melt the glass"],
         ["ぼうに まきとる", "bou ni makitoru", "gather it on the pipe"],
@@ -90,8 +90,8 @@ const orgel: RoomMaker = (game) => {
     tell(game, "タマ", L(`♪ 「${ja}」です。きれいな おと。`, `"${ro}" desu. Kirei na oto.`, `This one is "${en}". What a pretty sound.`));
   }
   function order() {
-    ask(game, "はこ", L("どの はこが いいですか。", "Dono hako ga ii desu ka.", "Which box would you like?"), BOXES.map(([ja, ro, en, c], i) => reply(L(`${ja}に します。`, `${ro} ni shimasu`, `I'll take ${en}.`), () => {
-      ask(game, "きょく", L("きょくは どれに しますか。", "Kyoku wa dore ni shimasu ka.", "Which tune?"), TUNES.map(([tj, tr, te], k) => reply(L(tj, tr, te), () => till(game, "てんしゅ", owner, 1500, () => inOrder(game, "オルゴールを くむ", [
+    ask(game, "はこ", L("どの はこに なさいますか。", "Dono hako ni nasaimasu ka.", "Which box would you like?"), BOXES.map(([ja, ro, en, c], i) => reply(L(`${ja}に します。`, `${ro} ni shimasu`, `I'll take ${en}.`), () => {
+      ask(game, "きょく", L("きょくは どれに なさいますか。", "Kyoku wa dore ni nasaimasu ka.", "Which tune would you like?"), TUNES.map(([tj, tr, te], k) => reply(L(tj, tr, te), () => till(game, "てんしゅ", owner, 1500, () => inOrder(game, "オルゴールを くむ", [
         ["きかいを はこに いれる", "kikai o hako ni ireru", "put the works in the box"],
         ["ねじで とめる", "neji de tomeru", "fix it with screws"],
         ["ふたを しめる", "futa o shimeru", "close the lid"],
@@ -139,8 +139,8 @@ const market: RoomMaker = (game) => {
     ]);
   }
   function after(w: Ware) {
-    ask(game, "さかなやさん", L("まいど！ どうしますか。", "Maido! Dou shimasu ka.", "Thanks! What shall we do with it?"), [
-      reply(L("もって かえります。", "motte kaerimasu", "I'll take it home."), () => { game.give(w.id); say(L("こおりを いれて おくね。", "Koori o irete oku ne.", "I'll pop some ice in with it.")); }),
+    ask(game, "さかなやさん", L("まいど！ どう しましょう？", "Maido! Dou shimashou?", "Thanks! What shall we do with it?"), [
+      reply(L("もちかえりで。", "mochikaeri de", "To take home, please."), () => { game.give(w.id); say(L("こおりを いれて おくね。", "Koori o irete oku ne.", "I'll pop some ice in with it.")); }),
       reply(L("おくって ください。", "okutte kudasai", "Please send it."), () => till(game, "さかなやさん", seller, 800, () => say(L("あした とどくよ。たのしみに してね。", "Ashita todoku yo. Tanoshimi ni shite ne.", "It will arrive tomorrow. Look forward to it."))), { end: "¥800" }),
       ...(w.id === "snow1_hotate" || w.id === "snow1_kani" ? [reply(L("ここで やいて ください。", "koko de yaite kudasai", "Please grill it here."), () => eat(game, w, L("じゅうじゅう… もぐもぐ", "juujuu... mogumogu", "sizzle... munch"), () => say(L("どうだい、おいしいだろう！", "Dou dai, oishii darou!", "Well? Tasty, isn't it!"))))] : []),
     ]);
@@ -172,7 +172,7 @@ const don: RoomMaker = (game) => {
   function seat() {
     if (order && !eaten) return eat(game, order, L("ぱくぱく…", "pakupaku", "munch, munch"), () => { eaten = true; show(null); });
     if (order) return say(L("おかいけいは レジで おねがいします。", "Okaikei wa reji de onegai shimasu.", "Please pay at the register."));
-    ask(game, "ごはんの りょう", L("ごはんは なみと おおもり、どちらに しますか。", "Gohan wa nami to oomori, dochira ni shimasu ka.", "Regular or large rice?"), [
+    ask(game, "ごはんの りょう", L("ごはんは なみと おおもり、どちらに なさいますか。", "Gohan wa nami to oomori, dochira ni nasaimasu ka.", "Would you like regular or large rice?"), [
       reply(L("なみで おねがいします。", "nami de onegai shimasu", "Regular, please."), () => pick(1200, []), { end: "¥1,200" }),
       reply(L("おおもりで おねがいします。", "oomori de onegai shimasu", "Large, please."), () => pick(1400, []), { end: "¥1,400" }),
       close(game),

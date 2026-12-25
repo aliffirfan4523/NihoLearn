@@ -36,14 +36,14 @@ const kimono: RoomMaker = (game) => {
   };
   drawMirror();
   function choose() {
-    if (rented()) return ask(game, "きもの", ["おかえりなさい。きものを かえしますか。", "Okaerinasai. Kimono o kaeshimasu ka.", "Welcome back. Are you returning the kimono?"], [
-      reply(["はい、かえします。", "hai, kaeshimasu", "Yes, I'll return it."], () => { game.take("old1_kimono"); remember(game, "kimono", null); drawMirror(); game.chime("good"); me(["ありがとうございました。とても にあって いましたよ。", "Arigatou gozaimashita. Totemo niatte imashita yo.", "Thank you. It really suited you."]); }),
-      reply(["もう すこし きます。", "mou sukoshi kimasu", "I'll wear it a bit longer."], () => me(["はい。ごじまでに かえして ください。", "Hai. Goji made ni kaeshite kudasai.", "All right. Please bring it back by five."])),
+    if (rented()) return ask(game, "きもの", ["おかえりなさいませ。ごへんきゃくですか。", "Okaerinasaimase. Go-henkyaku desu ka.", "Welcome back. Are you returning the kimono?"], [
+      reply(["はい、かえします。", "hai, kaeshimasu", "Yes, I'll return it."], () => { game.take("old1_kimono"); remember(game, "kimono", null); drawMirror(); game.chime("good"); me(["ありがとうございました。とても おにあいでしたよ。", "Arigatou gozaimashita. Totemo oniai deshita yo.", "Thank you. It really suited you."]); }),
+      reply(["もう すこし きます。", "mou sukoshi kimasu", "I'll wear it a bit longer."], () => me(["かしこまりました。ごじまでに ごへんきゃく ください。", "Kashikomarimashita. Goji made ni go-henkyaku kudasai.", "Certainly. Please return it by five."])),
     ]);
-    ask(game, "きもの レンタル", ["いらっしゃいませ。いちにち にせんえんです。どの きものが いいですか。", "Irasshaimase. Ichinichi nisen en desu. Dono kimono ga ii desu ka.", "Welcome. A day is ¥2,000. Which kimono would you like?"],
+    ask(game, "きもの レンタル", ["いらっしゃいませ。いちにち にせんえんです。どの おきものに なさいますか。", "Irasshaimase. Ichinichi nisen en desu. Dono okimono ni nasaimasu ka.", "Welcome. A day is ¥2,000. Which kimono would you like?"],
       KIMONO.map(([c, line], k) => ({ ...reply(line, () => sash(k)), icon: robe(c, null) })).concat(no(game) as never));
   }
-  const sash = (k: number) => ask(game, "おび", ["おびは どれに しますか。", "Obi wa dore ni shimasu ka.", "Which sash?"], OBI.map(([, line], o) => reply(line, () => {
+  const sash = (k: number) => ask(game, "おび", ["おびは どれに なさいますか。", "Obi wa dore ni nasaimasu ka.", "Which sash would you like?"], OBI.map(([, line], o) => reply(line, () => {
     ask(game, "おしはらい", [`${KIMONO[k][1][0]}と ${line[0]}で、にせんえんです。`, `${KIMONO[k][1][1]} to ${line[1]} de, nisen en desu.`, `${KIMONO[k][1][2]} with ${line[2]}: ¥2,000.`], [
       reply(["はい、おねがいします。", "hai, onegai shimasu", "Yes, please."], () => {
         if (!paid(game, 2000)) return;
@@ -52,7 +52,7 @@ const kimono: RoomMaker = (game) => {
           ["きものを きる", "kimono o kiru", "put on the kimono"],
           ["おびを しめる", "obi o shimeru", "tie the sash"],
           ["ぞうりを はく", "zouri o haku", "put on the sandals"],
-        ], () => { remember(game, "kimono", [k, o]); game.give("old1_kimono"); drawMirror(); game.chime("good"); me(["とても にあいますよ。かがみを みて ください。", "Totemo niaimasu yo. Kagami o mite kudasai.", "It really suits you. Please look in the mirror."]); });
+        ], () => { remember(game, "kimono", [k, o]); game.give("old1_kimono"); drawMirror(); game.chime("good"); me(["よく おにあいですよ。かがみで ごらん ください。", "Yoku oniai desu yo. Kagami de goran kudasai.", "It really suits you. Please have a look in the mirror."]); });
       }, yen(2000)), no(game),
     ]);
   })));
@@ -89,9 +89,9 @@ const wagashi: RoomMaker = (game) => {
   const me = (l: Line) => say(game, "おみせの ひと", l, keeper);
   const shokunin = (l: Line) => say(game, "しょくにんさん", l, maker);
   for (const s of SWEETS) game.item(s.id, { ja: s.line[0], romaji: s.line[1], en: s.line[2], icon: sweetArt(s) });
-  const buy = () => ask(game, "わがし", ["いらっしゃいませ。どれに しますか。", "Irasshaimase. Dore ni shimasu ka.", "Welcome. Which would you like?"],
-    SWEETS.map((s) => ({ ...reply(s.line, () => ask(game, "かず", ["いくつに しますか。", "Ikutsu ni shimasu ka.", "How many?"], ([[1, "ひとつ", "hitotsu"], [3, "みっつ", "mittsu"]] as const).map(([n, ja, ro]) =>
-      reply([`${ja} ください。`, `${ro} kudasai`, `${n}, please`], () => { if (!paid(game, s.price * n)) return; game.give(s.id, n); me(["ありがとうございます。きょうの うちに たべて くださいね。", "Arigatou gozaimasu. Kyou no uchi ni tabete kudasai ne.", "Thank you. Please eat them today."]); }, yen(s.price * n)))), yen(s.price)), icon: sweetArt(s) })).concat(no(game) as never));
+  const buy = () => ask(game, "わがし", ["いらっしゃいませ。どれに なさいますか。", "Irasshaimase. Dore ni nasaimasu ka.", "Welcome. Which would you like?"],
+    SWEETS.map((s) => ({ ...reply(s.line, () => ask(game, "かず", ["おいくつに なさいますか。", "Oikutsu ni nasaimasu ka.", "How many would you like?"], ([[1, "ひとつ", "hitotsu"], [3, "みっつ", "mittsu"]] as const).map(([n, ja, ro]) =>
+      reply([`${ja} ください。`, `${ro} kudasai`, `${n}, please`], () => { if (!paid(game, s.price * n)) return; game.give(s.id, n); me(["ありがとうございます。きょうじゅうに おめしあがり くださいね。", "Arigatou gozaimasu. Kyoujuu ni omeshiagari kudasai ne.", "Thank you. Please eat them today."]); }, yen(s.price * n)))), yen(s.price)), icon: sweetArt(s) })).concat(no(game) as never));
   // The empty part below lifts it on to the counter, and it can be drawn on again.
   const board = make(52, 36, () => {});
   const show = (s: Sweet | null, step: number) => {
@@ -111,7 +111,7 @@ const wagashi: RoomMaker = (game) => {
     ], () => { show(s, 1); game.chime("good"); done(); });
   }
   const pick = (title: Line, then: (s: Sweet) => void) => ask(game, "しょくにんさん", title, SWEETS.map((s) => ({ ...reply(s.line, () => { show(s, 0); then(s); }), icon: sweetArt(s) })).concat(no(game) as never));
-  const workshop = () => ask(game, "しょくにんさん", ["わがしを つくりますか。", "Wagashi o tsukurimasu ka.", "Will you make Japanese sweets?"], [
+  const workshop = () => ask(game, "しょくにんさん", ["わがしづくりの たいけんは いかがですか。", "Wagashi-zukuri no taiken wa ikaga desu ka.", "Would you like to try making sweets?"], [
     reply(["たいけんしたいです。", "taiken shitai desu", "I want to try (a lesson)."], () => pick(["どれを つくりますか。", "Dore o tsukurimasu ka.", "Which will you make?"], (s) => {
       if (!paid(game, 800)) return;
       make_(s, () => { game.give(s.id); shokunin(["じょうずに できました！ おちゃと どうぞ。", "Jouzu ni dekimashita! Ocha to douzo.", "You made it well! Enjoy it with tea."]); });
@@ -228,12 +228,12 @@ const odori: RoomMaker = (game) => {
   const seller = actor("yui", 42, 108);
   let seat: "まえ" | "うしろ" | null = null, show = 0, clapped = true;
   const me = (l: Line) => say(game, "うけつけ", l, seller);
-  const sell = () => seat ? me(["おせきは あちらです。しゃしんは とらないで くださいね。", "Oseki wa achira desu. Shashin wa toranaide kudasai ne.", "Your seat is over there. Please don't take photos."])
-    : ask(game, "きっぷ", ["きょうの おどりの きっぷですか。", "Kyou no odori no kippu desu ka.", "A ticket for today's dance?"], ([
+  const sell = () => seat ? me(["おせきは あちらです。しゃしんの さつえいは ごえんりょ ください。", "Oseki wa achira desu. Shashin no satsuei wa go-enryo kudasai.", "Your seat is over there. Please refrain from taking photos."])
+    : ask(game, "きっぷ", ["きょうの おどりの きっぷですね。どの おせきに なさいますか。", "Kyou no odori no kippu desu ne. Dono oseki ni nasaimasu ka.", "A ticket for today's dance. Which seat would you like?"], ([
       ["まえ", "mae", "front seat", 1500], ["うしろ", "ushiro", "back seat", 900],
     ] as const).map(([ja, ro, en, price]) => reply([`${ja}の せきを おねがいします。`, `${ro} no seki o onegai shimasu`, `A ${en}, please`], () => {
       if (!paid(game, price)) return;
-      seat = ja; me(["はい、どうぞ。けいたいでんわは きって ください。", "Hai, douzo. Keitai denwa wa kitte kudasai.", "Here you are. Please switch off your phone."]);
+      seat = ja; me(["はい、どうぞ。けいたいでんわの でんげんは おきり ください。", "Hai, douzo. Keitai denwa no dengen wa okiri kudasai.", "Here you are. Please switch off your phone."]);
     }, yen(price))).concat(no(game)));
   function sit(where: "まえ" | "うしろ") {
     if (!seat) return me(["さきに きっぷを かって ください。", "Saki ni kippu o katte kudasai.", "Please buy a ticket first."]);
@@ -245,7 +245,7 @@ const odori: RoomMaker = (game) => {
   }
   const applaud = () => ask(game, "おしまい", ["おどりが おわりました。", "Odori ga owarimashita.", "The dance has ended."], [
     reply(["はくしゅを する", "hakushu o suru", "clap"], () => { clapped = true; seat = null; game.chime("good"); remember(game, "dance", flag(game, "dance", 0) + 1); say(game, "まいこさん", ["おおきに。また みに きて くださいね。", "Ookini. Mata mi ni kite kudasai ne.", "Thank you (old-capital style). Please come and watch again."], dancer); }),
-    reply(["しゃしんを とる", "shashin o toru", "take a photo"], () => { game.chime("bad"); me(["しゃしんは とらないで ください。", "Shashin wa toranaide kudasai.", "Please don't take photos."]); }),
+    reply(["しゃしんを とる", "shashin o toru", "take a photo"], () => { game.chime("bad"); me(["さつえいは ごえんりょ ください。", "Satsuei wa go-enryo kudasai.", "Please refrain from taking photos."]); }),
   ]);
   const curtain = make(250, 56, (_, r) => {
     r(0, 0, 250, 56, DARK_WOOD); r(8, 4, 234, 52, "#E8C468"); for (let x = 20; x < 240; x += 26) r(x, 4, 1, 52, DARK_GOLD);

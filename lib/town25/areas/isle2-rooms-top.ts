@@ -50,7 +50,7 @@ const market: RoomMaker = (game) => {
     if (plate) return tell(game, "りょうりにん", L("テーブルで どうぞ。", "teeburu de douzo.", "Please eat at the table."), cook);
     if (!bought) return tell(game, "りょうりにん", L("さきに さかなを かって ください。", "saki ni sakana o katte kudasai.", "Buy your seafood first, then bring it here."), cook);
     const b = bought;
-    ask(game, "りょうりにん", L("どうやって たべますか。", "dou yatte tabemasu ka.", "How would you like it?"), COOKING.map((c) => reply(L(c.ja, c.romaji, c.en), () => settle(game, "りょうりにん", cook, COOK_FEE, () => {
+    ask(game, "りょうりにん", L("りょうりは どう しますか。", "ryouri wa dou shimasu ka.", "How would you like it cooked?"), COOKING.map((c) => reply(L(c.ja, c.romaji, c.en), () => settle(game, "りょうりにん", cook, COOK_FEE, () => {
       bought = null;
       plate = { ...b, ja: `${b.ja}の ${c.ja}`, romaji: `${b.romaji} no ${c.romaji}`, en: `${b.en}, ${c.en}` };
       tell(game, "りょうりにん", L("できました！ テーブルへ どうぞ。", "dekimashita! teeburu e douzo.", "It's ready! Please go to the table."), cook);
@@ -123,8 +123,8 @@ const noodle: RoomMaker = (game) => {
   const cook = () => {
     if (step === 0) return tell(game, "たいしょう", L("いらっしゃい！ さきに しょっけんを おねがいします。", "irasshai! saki ni shokken o onegai shimasu.", "Welcome! Please buy a ticket first."), master);
     if (step === 2) return tell(game, "たいしょう", L("あついうちに どうぞ。", "atsui uchi ni douzo.", "Eat it while it is hot."), master);
-    ask(game, "たいしょう", L("めんは かたいのと ふつう、どちらに しますか。", "men wa katai no to futsuu, dochira ni shimasu ka.", "Firm noodles or ordinary?"),
-      [L("かたいの", "katai no", "firm"), L("ふつう", "futsuu", "ordinary")].map((a) => reply(a, () => {
+    ask(game, "たいしょう", L("めんは かためと ふつう、どちらに しますか。", "men wa katame to futsuu, dochira ni shimasu ka.", "Firm noodles or ordinary?"),
+      [L("かため", "katame", "firm"), L("ふつう", "futsuu", "ordinary")].map((a) => reply(a, () => {
         step = 2; game.chime("good");
         tell(game, "たいしょう", L(`はい、${a.ja}ですね。せきで まって ください。`, `hai, ${a.romaji} desu ne. seki de matte kudasai.`, `${a.en[0].toUpperCase() + a.en.slice(1)}, got it. Please wait at your seat.`), master);
       })));
@@ -180,9 +180,9 @@ const dough: RoomMaker = (game) => {
   };
   const tray = () => {
     if (!ready) return tell(game, "タマ", frying > 0 ? L("あぶらが じゅうじゅう いって います。", "abura ga juujuu itte imasu.", "The oil is sizzling.") : L("いい においです。", "ii nioi desu.", "It smells good."));
-    ask(game, "まるあげ", L("いま たべますか。もって かえりますか。", "ima tabemasu ka. motte kaerimasu ka.", "Eat now, or take away?"), [
-      reply(L("いま たべます", "ima tabemasu", "eat now"), () => { ready = false; if (n > 1) gift(game, want, n - 1); eat(game, want, L("そとは かりかり、なかは ふわふわです。", "soto wa karikari, naka wa fuwafuwa desu.", "Crisp outside, soft inside."), () => {}); }, { icon: want.icon }),
-      reply(L("もって かえります", "motte kaerimasu", "take them with me"), () => { ready = false; gift(game, want, n); game.chime("pickup"); tell(game, "おばちゃん", L("ありがとうね。", "arigatou ne.", "Thank you, dear."), aunt); }),
+    ask(game, "まるあげ", L("ここで たべますか。おもちかえりですか。", "koko de tabemasu ka. omochikaeri desu ka.", "Eating here, or taking them away?"), [
+      reply(L("ここで たべます", "koko de tabemasu", "eat here"), () => { ready = false; if (n > 1) gift(game, want, n - 1); eat(game, want, L("そとは かりかり、なかは ふわふわです。", "soto wa karikari, naka wa fuwafuwa desu.", "Crisp outside, soft inside."), () => {}); }, { icon: want.icon }),
+      reply(L("もちかえりで", "mochikaeri de", "to take away"), () => { ready = false; gift(game, want, n); game.chime("pickup"); tell(game, "おばちゃん", L("ありがとうね。", "arigatou ne.", "Thank you, dear."), aunt); }),
     ]);
   };
   const oil = moving(60, 36, (g, r, t) => {
@@ -224,8 +224,8 @@ const iceCream: RoomMaker = (game) => {
   let got: Ware | null = null;
   const order = () => {
     if (got) return tell(game, "てんいん", L("とける まえに どうぞ！", "tokeru mae ni douzo!", "Eat it before it melts!"), girl);
-    ask(game, "てんいん", L("コーンと カップ、どちらに しますか。", "koon to kappu, dochira ni shimasu ka.", "Cone or cup?"), [true, false].map((cone) => reply(cone ? L("コーン", "koon", "a cone") : L("カップ", "kappu", "a cup"), () =>
-      ask(game, "てんいん", L("シングルと ダブル、どちらに しますか。", "shinguru to daburu, dochira ni shimasu ka.", "One scoop or two?"), [1, 2].map((n) => reply(n === 1 ? L("シングル", "shinguru", "one scoop") : L("ダブル", "daburu", "two scoops"), () => {
+    ask(game, "てんいん", L("コーンと カップ、どちらに なさいますか。", "koon to kappu, dochira ni nasaimasu ka.", "Cone or cup?"), [true, false].map((cone) => reply(cone ? L("コーン", "koon", "a cone") : L("カップ", "kappu", "a cup"), () =>
+      ask(game, "てんいん", L("シングルと ダブル、どちらに なさいますか。", "shinguru to daburu, dochira ni nasaimasu ka.", "One scoop or two?"), [1, 2].map((n) => reply(n === 1 ? L("シングル", "shinguru", "one scoop") : L("ダブル", "daburu", "two scoops"), () => {
         const price = n === 1 ? 300 : 450, picked: (typeof TASTES)[number][] = [];
         const pick = () => ask(game, "てんいん", L(picked.length ? "もう ひとつは？" : "あじは どれに しますか。", picked.length ? "mou hitotsu wa?" : "aji wa dore ni shimasu ka.", picked.length ? "And the other one?" : "Which flavour?"), TASTES.map((t) => reply(L(t.ja, t.romaji, t.en), () => {
           picked.push(t);
@@ -279,7 +279,7 @@ const gifts: RoomMaker = (game) => {
   const cart = basket("かご", "basket");
   for (const g of GIFTS) game.item(g.id, { ja: g.ja, romaji: g.romaji, en: g.en, icon: g.icon });
   const till = () => checkout(game, { who: "てんいん", face: clerk, basket: cart, questions: [
-    { line: L("プレゼントですか。", "purezento desu ka", "Is it a present?"), answers: [{ ...L("はい、おねがいします。", "hai, onegai shimasu", "Yes, please wrap it."), add: ["ラッピング", 100] }, L("いいえ、じぶんようです。", "iie, jibun you desu", "No, it's for me.")] },
+    { line: L("プレゼントようですか。", "purezento you desu ka", "Is it for a present?"), answers: [{ ...L("はい、おねがいします。", "hai, onegai shimasu", "Yes, please wrap it."), add: ["ラッピング", 100] }, L("いいえ、じぶんようです。", "iie, jibun you desu", "No, it's for me.")] },
     BAG_QUESTION,
   ] });
   const post = () => {

@@ -210,7 +210,7 @@ function build(w: World) {
   w.person("okami", "Innkeeper", X0 + 140, 796, [["いらっしゃいませ。おとまりですか。", "Irasshaimase. Otomari desu ka.", "Welcome. Are you staying the night?"], ["ゆうはんは ろくじです。", "Yuuhan wa rokuji desu.", "Dinner is at six."]]);
   w.person("matsuda", "Old man", X0 + 262, 942, [["あしが あたたかいと、げんきに なります。", "Ashi ga atatakai to, genki ni narimasu.", "When my feet are warm, I feel well."]]);
   w.person("mei", "Mei", X0 + 440, 966, [["しゃてきで ねこの にんぎょうが ほしいです。", "Shateki de neko no ningyou ga hoshii desu.", "At the gallery, I want the cat doll."]]);
-  w.person("fujita", "Manju seller", X0 + 516, 798, [["あつい まんじゅうは いかがですか。", "Atsui manjuu wa ikaga desu ka.", "Would you like a hot bun?"]]);
+  w.person("fujita", "Manju seller", X0 + 516, 798, [["できたての まんじゅうは いかがですか。", "Dekitate no manjuu wa ikaga desu ka.", "Would you like a freshly made bun?"]]);
   w.person("monk", "Bather", X0 + 340, 1140, [["いい ゆでした。", "Ii yu deshita.", "That was a good bath."], ["おふろの あとで みずを のみます。", "Ofuro no ato de mizu o nomimasu.", "After a bath I drink water."]]);
   w.person("nami", "Visitor", X0 + 180, 806, [["ゆかたで さんぽします。", "Yukata de sanpo shimasu.", "I am taking a walk in my yukata."]], [X0 + 40, X0 + 560]);
   w.person("linh", "Linh", X0 + 110, 1222, [["ゆげが たくさん でて いますね。", "Yuge ga takusan dete imasu ne.", "There is a lot of steam coming up."]], [X0 + 30, X0 + 560]);
