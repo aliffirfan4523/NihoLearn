@@ -3,6 +3,7 @@ import { SettingRow } from "@/components/settings/SettingRow";
 import { InstallSetting, ReminderSetting } from "@/components/pwa/AppSettings";
 import { Button } from "@/components/ui/Button";
 import { PageHeading } from "@/components/ui/PageHeading";
+import { isAdmin } from "@/lib/admin/access";
 import { requireUser } from "@/lib/auth";
 import { passedLevel } from "@/lib/level";
 import { readStudyWay } from "@/lib/settings";
@@ -46,6 +47,13 @@ export default async function SettingsPage() {
             Manage
           </Button>
         </SettingRow>
+        {isAdmin(user.id) && (
+          <SettingRow title="Admin" detail="Learners, hard spots, suggestions and content. Only you see this">
+            <Button variant="second" href="/admin">
+              Open admin
+            </Button>
+          </SettingRow>
+        )}
         <SettingRow title="Account" detail={`Signed in as ${user.email}`}>
           <LogOut />
         </SettingRow>

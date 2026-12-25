@@ -1,7 +1,8 @@
 import { Pixels } from "@/components/street/Pixels";
 import { AheadLink } from "@/components/ui/AheadLink";
+import { LevelLine } from "@/components/ui/LevelLine";
 import { formatLevel, jlptLevels } from "@/lib/routes";
-import { gameArt, menuArt, train, type Picture } from "@/lib/street/scenery";
+import { gameArt, menuArt, type Picture } from "@/lib/street/scenery";
 import { cn } from "@/lib/utils";
 
 const PLACES: { label: string; detail: string; href: string; art: Picture }[] = [
@@ -35,26 +36,7 @@ export function LevelTabs({ current }: { current: string }) {
           );
         })}
       </ul>
-      {onLevel && (
-        <div className="relative px-[3px] pt-5">
-          {/* The levels are stops on one line, with the train at the chosen one. */}
-          <span aria-hidden className="absolute inset-x-0 top-[17px] h-[3px] bg-muted" />
-          <ul className="grid grid-cols-5 gap-2.5 sm:gap-4">
-            {LEVELS.map(({ label, href }) => (
-              <li key={href} className="relative">
-                {href === current && <Pixels picture={train()} className="absolute -top-[17px] left-1/2 h-[14px] w-[72px] -translate-x-1/2" />}
-                <AheadLink
-                  href={href}
-                  aria-current={href === current ? "page" : undefined}
-                  className={cn("px-key flex min-h-12 items-center justify-center pb-1.5 text-[17px] font-black", href === current ? "bg-gold text-cocoa" : "bg-sheet text-ink")}
-                >
-                  {label}
-                </AheadLink>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
+      {onLevel && <LevelLine label="JLPT level" stops={LEVELS} current={current} />}
     </nav>
   );
 }

@@ -251,6 +251,10 @@ const GAME_ART = {
     g.rect(1, 2, 11, 7, WHITE).rect(3, 9, 2, 2, WHITE).rect(8, 10, 11, 7, WISTERIA).rect(15, 17, 2, 2, WISTERIA).outline(INK);
     g.rect(3, 4, 3, 3, INK).rect(8, 4, 2, 3, CORAL).rect(10, 12, 2, 3, CORAL).rect(14, 12, 3, 3, WHITE);
   },
+  screen: (g) => {
+    g.rect(1, 3, 18, 13, DARK_WISTERIA).rect(5, 17, 10, 1, INK).outline(INK).rect(3, 5, 14, 9, CREAM);
+    for (let i = 0; i < 4; i++) g.rect(8 + i, 6 + i, 1, 7 - i * 2, CORAL);
+  },
   till: (g) => {
     g.rect(5, 2, 9, 5, DARK_WISTERIA).rect(2, 8, 16, 6, WISTERIA).rect(1, 14, 18, 4, DARK_WOOD).outline(INK).rect(6, 3, 7, 3, CREAM).rect(11, 4, 1, 1, INK);
     for (const x of [4, 7, 10, 13]) g.rect(x, 9, 2, 1, WHITE).rect(x, 11, 2, 1, GOLD);

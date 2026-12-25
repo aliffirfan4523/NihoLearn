@@ -41,6 +41,7 @@ export default defineConfig({
         // Suggestions go to the stand-in server, never to GitHub.
         GITHUB_API_URL: `http://localhost:${authPort}/github`,
         GITHUB_ISSUES_TOKEN: "test",
+        ADMIN_USER_IDS: "00000000-0000-4000-8000-000000000001",
       },
       url: `http://localhost:${port}/login`,
       reuseExistingServer: true,
