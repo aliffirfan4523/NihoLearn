@@ -2,6 +2,7 @@
  * The first newer column (x 2000 to 2600). Above: こねこ どおり, a little shopping street full of cats.
  * Below: すずね まち, an old merchant town of white and black storehouses, with a tall bell tower.
  */
+import { firstTown } from "./first-town";
 import { meadow } from "./meadow";
 import { streetLamp, stoneLantern } from "@/lib/street/town-art";
 import { art, make, BLUE, COCOA, CORAL, CREAM, DARK_CORAL, DARK_GOLD, DARK_WISTERIA, DARK_WOOD, GOLD, INK, LIGHT_BLUE, LILAC, PINK, RED, STONE, WHITE, WISTERIA, WOOD, type Draw } from "../rooms/api";
@@ -161,6 +162,7 @@ const nekomachi: Area = {
     for (let y = 130, i = 0; y < 228; y += 8, i++) { r(X + 276, y, 48, 7, i % 2 ? "#C9BEDD" : "#D9D0E8"); r(X + 276, y + 6, 48, 2, "#8D70D6"); }
   },
   build(w) {
+    firstTown(w);
     // The top row, facing the long road.
     w.house({ style: "tiled", wall: "#FFE6EC", roof: "#D9553A", shade: "#8F2F20", light: "#FF7F5C", noren: DARK_WISTERIA, wide: 112, sign: "ねこカフェ" }, X + 90, 224,
       { room: "east1_cafe", title: "Cat cafe", romaji: "neko kafe", note: "Drink something and play with the cats." });
