@@ -26,7 +26,7 @@ const OUT: Partial<Record<TownspersonId, string>> = {
 export const questPeople: [LookId, string, number, number, Line[]][] = [
   ["mei", "Mei", 1360, 286, [["ねこが すきです。", "Neko ga suki desu.", "I like cats."]]],
   ["matsuda", "Mr Matsuda", 1545, 270, [["こうえんは いいですね。", "Kouen wa ii desu ne.", "The park is nice, isn't it?"]]],
-  ["kuroda", "Mr Kuroda", 1180, 700, [["ラーメンは いい。", "Raamen wa ii.", "Ramen is good."]]],
+  ["kuroda", "Mr Kuroda", 1180, 700, [["ラーメンは うまい。", "Raamen wa umai.", "Ramen is good."]]],
 ];
 
 const line = ({ japanese, romaji, english }: Said): Line => [japanese, romaji ?? "", english];
