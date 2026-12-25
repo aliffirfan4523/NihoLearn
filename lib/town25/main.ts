@@ -24,7 +24,9 @@ import { closeWriter, writing } from "./story/write";
 import { questPeople, questVoices } from "./side/quests";
 import { festival } from "./festivals";
 import { createAlive, type Alive } from "./alive";
+import { nameOfLine, spokenLine } from "@/lib/voices/recording";
 import { storyVoices } from "./story/voices";
+import roomVoices from "./room-voices.json";
 import { EXTRA } from "./areas";
 import { hasTalks, openTalk } from "./friends";
 import { openFishing } from "./fishing";
@@ -740,17 +742,24 @@ const recorded = new Map<string, string>();
 /** Where the recordings are: set by scripts/town25/build.mjs. */
 declare const __VOICES__: string;
 const voice = new Audio();
+/** Lines of rooms, shops and streets (scripts/town25/room-voices.py): who and what → the recording. */
+const inRooms = new Map(Object.entries(roomVoices as Record<string, string>).flatMap(([who, keys]) =>
+  keys.split(" ").map((pair): [string, string] => { const [key, name] = pair.split(":"); return [key, `${who}/${name}.mp3`]; })));
 function speak(text: string, who = "") {
   if (!volume.voice) return;
   voice.pause();
   if ("speechSynthesis" in window) speechSynthesis.cancel();
-  const file = recorded.get(`${who}|${text}`);
+  const room = inRooms.get(nameOfLine(spokenLine(`${who}|${text}`)));
+  const file = recorded.get(`${who}|${text}`) ?? (room && `${__VOICES__}/r/${room}`);
   if (file) {
     voice.src = file;
     voice.volume = volume.voice / 100;
-    voice.play().catch(() => speak(text));
+    voice.play().catch(() => deviceSpeak(text));
     return;
   }
+  deviceSpeak(text);
+}
+function deviceSpeak(text: string) {
   if (!("speechSynthesis" in window)) return;
   const u = new SpeechSynthesisUtterance(text);
   u.lang = "ja-JP";
