@@ -110,7 +110,7 @@ const teahouse: RoomMaker = (game) => {
     ],
     leave() {
       if (order) { game.say("おばあさん", "おかいけいを おねがいします。", "Okaikei o onegai shimasu.", "Please pay before you go.", host.img); return false; }
-      if (shoesOff) { game.say("おばあさん", "くつを わすれて いますよ。", "Kutsu o wasurete imasu yo.", "You have forgotten your shoes.", host.img); return false; }
+      if (shoesOff) { game.say("おばあさん", "あら、くつ わすれてるわよ。", "Ara, kutsu wasureteru wa yo.", "Oh, you're forgetting your shoes.", host.img); return false; }
       return true;
     },
   };

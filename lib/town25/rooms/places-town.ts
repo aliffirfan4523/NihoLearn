@@ -201,7 +201,7 @@ const library: RoomMaker = (game) => {
       spot(240, 82, "Take", "ほんだな", shelf),
       spot(232, 153, "Talk", "カウンター", desk),
       spot(80, 192, "Read", "つくえ", read),
-      spot(240, 192, "Talk", "おばあさん", () => tell(game, "おばあさん", ["わたしは まいにち しんぶんを よみます。", "Watashi wa mainichi shinbun o yomimasu.", "I read the newspaper every day."])),
+      spot(240, 192, "Talk", "おばあさん", () => tell(game, "おばあさん", ["しんぶんはね、まいにち よんでるのよ。", "Shinbun wa ne, mainichi yonderu no yo.", "The paper? Oh, I read it every day."])),
     ],
   };
   dropLost(game, room, "library", 140, 140);

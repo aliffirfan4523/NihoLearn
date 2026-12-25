@@ -70,7 +70,7 @@ const supermarket: RoomMaker = (game) => {
     if (going) return;
     going = true;
     game.chime("pickup");
-    tell(game, "おばあさん (ahead of you)", L("ちょっと まってね。いま はらって いますよ。", "chotto matte ne. ima haratte imasu yo", "Just a moment. I am paying now."), ahead);
+    tell(game, "おばあさん (ahead of you)", L("ごめんね、ちょっと まってね。いま はらってるから。", "gomen ne, chotto matte ne. ima haratteru kara", "Sorry, hang on a sec. I'm just paying."), ahead);
   });
 
   let beeps = 0, time = 0;

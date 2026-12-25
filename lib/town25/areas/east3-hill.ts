@@ -202,7 +202,7 @@ const farm: RoomMaker = (game) => {
   };
   const noShoes = () => {
     if (!shoes) return false;
-    say(game, "おばあさん", ["あら、くつを ぬいで ください。", "Ara, kutsu o nuide kudasai.", "Oh, please take your shoes off first, at the entrance."], granny);
+    say(game, "おばあさん", ["あらあら、くつは ぬいでね。", "Araara, kutsu wa nuide ne.", "Oh dear, shoes off, please."], granny);
     return true;
   };
   function irori() {
@@ -211,14 +211,14 @@ const farm: RoomMaker = (game) => {
       FOODS.map((f) => reply(f.line, () => { if (!paid(game, FARM_PRICE)) return; food = f; heat = 0; turned = false; game.closeMenu(); game.toast("ひの そばに おきました。 Watch the colour."); }, yen(FARM_PRICE))));
     ask(game, food.line[0], heat < 3 ? ["まだです。", "Mada desu.", "Not yet."] : heat < 7 ? ["いい いろです。", "Ii iro desu.", "A good colour."] : ["こげました。", "Kogemashita.", "It burnt."], [
       reply(["ひっくりかえす", "hikkurikaesu", "turn it over"], () => {
-        if (turned || heat < 3) return say(game, "おばあさん", ["もう すこし まちましょう。", "Mou sukoshi machimashou.", "Let's wait a little more."], granny);
+        if (turned || heat < 3) return say(game, "おばあさん", ["もう ちょっと まとうね。", "Mou chotto matou ne.", "Let's wait just a bit more."], granny);
         turned = true; heat = 0; draw(); game.chime("pickup"); game.closeMenu();
       }),
       reply(["たべる", "taberu", "eat it"], () => {
-        if (heat >= 7) { food = null; draw(); return say(game, "おばあさん", ["あらあら、こげましたね。もう いちど どうぞ。", "Araara, kogemashita ne. Mou ichido douzo.", "Oh dear, it burnt. Try again."], granny); }
-        if (!turned || heat < 3) return say(game, "おばあさん", ["りょうほう よく やいて ください。", "Ryouhou yoku yaite kudasai.", "Cook both sides well first."], granny);
+        if (heat >= 7) { food = null; draw(); return say(game, "おばあさん", ["あらあら、こげちゃったねえ。もう いっかい やってごらん。", "Araara, kogechatta nee. Mou ikkai yattegoran.", "Oh dear, it got burnt. Have another go."], granny); }
+        if (!turned || heat < 3) return say(game, "おばあさん", ["りょうほう、よーく やいてね。", "Ryouhou, yooku yaite ne.", "Cook both sides nice and well."], granny);
         ask(game, "たべる まえに", ["なんと いいますか。", "Nan to iimasu ka.", "What do you say before eating?"], shuffle<Line>([["いただきます", "itadakimasu", "said before eating"], ["ごちそうさま", "gochisousama", "said after eating"], ["いってきます", "ittekimasu", "said when leaving home"]]).map((w) => reply(w, () => {
-          if (w[0] !== "いただきます") { game.chime("bad"); return say(game, "おばあさん", ["たべる まえは「いただきます」ですよ。", "Taberu mae wa \"itadakimasu\" desu yo.", "Before eating, we say itadakimasu."], granny); }
+          if (w[0] !== "いただきます") { game.chime("bad"); return say(game, "おばあさん", ["たべる まえは「いただきます」でしょ。", "Taberu mae wa \"itadakimasu\" desho.", "What do we say before eating? Itadakimasu!"], granny); }
           food = null; draw(); game.chime("good");
           say(game, "タマ", ["いただきます。あつくて おいしいです。", "Itadakimasu. Atsukute oishii desu.", "Thank you for the food. It is hot and tasty."]);
         })));
@@ -260,7 +260,7 @@ const farm: RoomMaker = (game) => {
     },
     leave() {
       if (shoes) return true;
-      say(game, "おばあさん", ["くつを わすれて いますよ。", "Kutsu o wasurete imasu yo.", "You are forgetting your shoes."], granny);
+      say(game, "おばあさん", ["あら、くつ わすれてるわよ。", "Ara, kutsu wasureteru wa yo.", "Oh, you're forgetting your shoes."], granny);
       return false;
     },
   };
