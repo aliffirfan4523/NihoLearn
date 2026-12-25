@@ -1,6 +1,7 @@
 // The radar in the corner and the full map, in the manner of a big open-world game: a flat dark map drawn from
 // shapes, a route to the place you mark, and blips that stay on the edge of the radar when they are off it.
 import { COAST } from "./japan";
+import { isLandmark, kindOf, logo } from "./mapicons";
 import { REGIONS, ZONES, regionAt } from "./zones";
 
 export interface MapData {
@@ -9,7 +10,7 @@ export interface MapData {
   grounds: { x: number; wide: number; img: HTMLCanvasElement }[];
   roads: [number, number, number, number][];
   buildings: { x: number; y: number; w: number; h: number }[];
-  doors: { x: number; y: number; ja: string; room?: string }[];
+  doors: { x: number; y: number; ja: string; title: string; room?: string }[];
   solid(x: number, y: number): boolean;
 }
 type Point = { x: number; y: number };
@@ -248,12 +249,15 @@ export function createMap(data: MapData) {
       for (const pt of route.slice(2)) c.lineTo(sx(pt.x), sy(pt.y));
       c.stroke();
     }
-    for (const d of data.doors) {
-      if (!d.room || regionAt(d.x) !== regionAt(me.x)) continue;
+    // Each place wears the logo of its kind. From far off, landmarks stay large and the rest are small.
+    const near = zoom > dot * 0.14;
+    const places = data.doors.flatMap((d) => {
+      const kind = regionAt(d.x) === regionAt(me.x) ? kindOf(d) : null;
+      return kind ? [{ d, kind, size: isLandmark(kind) ? dot * 1.5 : near ? dot * 1.25 : dot * 0.8 }] : [];
+    }).sort((a, b) => a.size - b.size);
+    for (const { d, kind, size } of places) {
       const x = sx(d.x), y = sy(d.y - 8);
-      if (x < -20 || x > w + 20 || y < -20 || y > h + 20) continue;
-      const train = d.room.startsWith("station");
-      blip(c, x, y, train ? "#6FA8FF" : "#FFB938", train ? dot : dot * 0.65);
+      if (x > -20 && x < w + 20 && y > -20 && y < h + 20) logo(c, kind, x, y, size);
     }
     if (names) {
       c.textAlign = "center"; c.textBaseline = "middle"; c.lineJoin = "round"; c.strokeStyle = "#1B1230"; c.lineWidth = dot * 0.9;
@@ -263,8 +267,8 @@ export function createMap(data: MapData) {
         c.fillStyle = fill;
         c.fillText(text, x, y);
       };
-      if (zoom > dot * 0.14) for (const d of data.doors) if (d.room && regionAt(d.x) === regionAt(me.x)) write(d.ja, sx(d.x), sy(d.y - 8) + dot * 2.2, dot * 2, "#fff");
-      for (const z of ZONES) if (regionAt(z.box[0]) === regionAt(me.x)) write(z.name, sx((z.box[0] + z.box[2]) / 2), sy(z.box[1]) + dot * 3, dot * 2.6, "#FFD98A");
+      if (zoom > dot * 0.14) for (const d of data.doors) if (d.room && regionAt(d.x) === regionAt(me.x)) write(d.ja, sx(d.x), sy(d.y - 8) + dot * 2.6, dot * 1.9, "#fff");
+      for (const z of ZONES) if (regionAt(z.box[0]) === regionAt(me.x)) write(z.name, sx((z.box[0] + z.box[2]) / 2), sy(z.box[1]) - dot, dot * 2.6, "#FFD98A");
     }
     if (mark) {
       // Off the radar, the mark waits on the edge nearest to it.
