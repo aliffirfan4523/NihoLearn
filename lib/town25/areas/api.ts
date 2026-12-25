@@ -35,6 +35,9 @@ export interface Folk {
   lines: Line[];
 }
 
+/** Someone already on the street or in a room, whose lines are recorded. */
+export type Voiced = Pick<Folk, "id" | "name" | "voice" | "lines">;
+
 export interface World {
   /** A picture standing with its foot at (x, base), centred on x. `block` is the solid part [w, h] up from the foot.
    * `fade` turns it thin when Tama walks behind it. Add { flat: true } for no shadow. */
@@ -48,6 +51,7 @@ export interface World {
   tree(kind: TreeKind, x: number, y: number): void;
   person(look: LookId, name: string, x: number, y: number, lines: Line[], walk?: [number, number]): void;
   folk(who: Folk): void;
+  voiced(who: Voiced): void;
   /** Glows in the evening and at night. */
   light(x: number, y: number, radius: number): void;
   /** A signpost that can be read. */
@@ -70,5 +74,5 @@ export interface Area {
   /** Rooms behind your doors. Prefix ids with your area, so they stay unique. */
   rooms: Record<string, RoomMaker>;
   /** Filled in by the game. */
-  folkList?: Folk[];
+  folkList?: Voiced[];
 }

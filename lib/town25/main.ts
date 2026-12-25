@@ -299,9 +299,12 @@ function buildMap() {
       light: (x, y, r) => void lights.push([x, y, r]),
       folk(who) {
         const p: Person = { look: "tourist", name: who.name, x: who.x, y: who.y, lines: who.lines, said: 0, walk: who.walk, way: 1, img: who.draw() };
+        this.voiced(who);
+        people.push(p);
+      },
+      voiced(who) {
         who.lines.forEach((line, i) => recorded.set(`${who.name}|${line[0]}`, `${__VOICES__}/${who.id}/${i}.mp3`));
         (a.folkList ??= []).push(who);
-        people.push(p);
       },
       sign(x, y, ja, note) { add(post(), x, y, { w: 6, h: 4 }); doors.push({ x, y, title: "Signpost", ja, romaji: "", note }); },
     });
