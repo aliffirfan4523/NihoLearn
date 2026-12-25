@@ -21,7 +21,10 @@ export function StoryReader({
   progress,
   kanjiStrokes,
   picture,
+  next,
 }: {
+  /** The story to offer after the questions, if the shelf has one left. */
+  next: { id: string; title: string } | null;
   story: Story;
   progress: StoryProgress;
   kanjiStrokes: Record<string, string[]>;
@@ -284,7 +287,7 @@ export function StoryReader({
       </div>
 
       <div className="px mt-12 bg-sheet p-5 lg:p-8">
-        <StoryQuiz story={story} />
+        <StoryQuiz story={story} next={next} />
       </div>
     </div>
   );

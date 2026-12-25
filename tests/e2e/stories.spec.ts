@@ -135,6 +135,7 @@ test("answers are checked against the story", async ({ page }) => {
   await expect(page.getByText("1 of 2 correct")).toBeVisible();
   await expect(page.getByText(/Line 4 says/)).toBeVisible();
 
+  await expect(page.getByRole("link", { name: "Next story: My House" })).toBeVisible();
   // The list remembers it.
   await page.goto("/stories");
   const book = page.getByRole("link", { name: /Tama and Me/ });

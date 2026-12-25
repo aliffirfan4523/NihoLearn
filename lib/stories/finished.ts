@@ -25,3 +25,10 @@ export async function getFinishedStories(userId: string): Promise<FinishedStorie
   });
   return finishedFrom(sessions.map((session) => session.notes));
 }
+
+/** The next story at the same level that is not finished, going round to the start of the shelf. */
+export function nextStory<T extends { id: string; level: string }>(list: T[], current: T, finished: FinishedStories): T | null {
+  const shelf = list.filter((story) => story.level === current.level);
+  const at = shelf.findIndex((story) => story.id === current.id);
+  return [...shelf.slice(at + 1), ...shelf.slice(0, at)].find((story) => !finished[story.id]) ?? null;
+}
