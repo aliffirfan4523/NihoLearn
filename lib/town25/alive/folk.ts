@@ -50,8 +50,11 @@ export function createFolk(world: TownWorld) {
     for (let i = 1; i <= steps; i++) if (!free(p, from.x + ((to.x - from.x) * i) / steps, from.y + ((to.y - from.y) * i) / steps)) return false;
     return true;
   }
+  /** The city's two roads are for cars. */
+  const road = (x: number, y: number) => x > 1200 && x < 2000 && ((y > 628 && y < 672) || (y > 808 && y < 852));
   const busy = (p: Walker, x: number, y: number) =>
-    world.doors.some((d) => Math.abs(d.x - x) < 18 && y > d.y - 8 && y < d.y + 24)
+    (road(x, y) && !road(p.x, p.y))
+    || world.doors.some((d) => Math.abs(d.x - x) < 18 && y > d.y - 8 && y < d.y + 24)
     || world.keep.some((k) => Math.hypot(k.x - x, k.y - y) < 20)
     || world.people.some((q) => q !== p && Math.hypot(q.x - x, q.y - y) < 18);
 

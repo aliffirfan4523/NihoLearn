@@ -1078,7 +1078,7 @@ function update(dt: number) {
     }
   } else me.safe = { x: me.x, y: me.y };
   if (room || document.hidden) alive.quiet();
-  else alive.update(performance.now() / 1000, dt, reduce(), time, heard ? volume.effects / 100 : 0);
+  else alive.update(performance.now() / 1000, covered() ? 0 : dt, reduce(), time, heard ? volume.effects / 100 : 0);
   for (const l of room ? [] : letters) {
     if (l.got || Math.hypot(l.x - me.x, l.y - me.y) > 10) continue;
     l.got = true;
