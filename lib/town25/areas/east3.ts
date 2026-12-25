@@ -1,4 +1,5 @@
 /** The easternmost column: Komorebi Hill to the north and Salt Cat Bay to the south. All names are made up. */
+import { meadow } from "./meadow";
 import type { Area, World } from "./api";
 import { BLUE, COCOA, CORAL, CREAM, DARK_CORAL, DARK_GOLD, DARK_WISTERIA, DARK_WOOD, DEEP_PINK, GOLD, INK, LIGHT_BLUE, LILAC, PINK, RED, STONE, WHITE, WISTERIA, WOOD, art, make, type Draw } from "../rooms/api";
 import { box, oval } from "../rooms/places-kit";
@@ -127,6 +128,7 @@ const crate = () => make(22, 18, (g, r) => { box(r, 0, 5, 22, 13, WOOD); r(1, 11
 
 /* ── The hill ── */
 function paintHill(g: CanvasRenderingContext2D, r: Draw) {
+  meadow(r, 3200, 0, 600, 620);
   // The hill itself: two steps of pale rock behind the shrine.
   r(3200, 46, 286, 102, "#DCCEFC");
   for (let i = 0; i < 500; i++) r(3200 + ((i * 97) % 284), 46 + ((i * 41) % 100), 2, 1, i % 2 ? "#C6B0F8" : "#EEE5FF");
@@ -237,6 +239,7 @@ function buildHill(w: World) {
 }
 /* ── The bay ── */
 function paintBay(g: CanvasRenderingContext2D, r: Draw) {
+  meadow(r, 3200, 620, 600, 700);
   // Stone lanes in the old port.
   const paving = (x: number, y: number, wide: number, high: number) => {
     r(x, y, wide, high, "#E4D5CA");
