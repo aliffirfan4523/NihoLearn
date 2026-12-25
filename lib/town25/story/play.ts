@@ -78,8 +78,13 @@ export function createStory(host: Host) {
       if (task.listen) rows.push({ label: "もういちど", sub: "mou ichido, hear it again", pick: () => host.speak(ja, who) });
       // With the voice off a listening question is read instead, so nobody has to guess.
       const heard = task.listen && !silent();
-      const note = heard ? "きいて ください: listen, then choose." : host.help(romaji, en);
-      host.menu(who, rows, [wrong ? "ちがいます, try again." : "", heard ? "" : ja, note].filter(Boolean).join("\n"));
+      // A reply task's English says what was said to you. Any other task's English is the question itself,
+      // so it is shown even while listening, and with Meaning switched off.
+      const help = task.then
+        ? [heard ? "" : host.help(romaji, en), "Your turn: what do you say back?"]
+        : [heard ? "" : host.help(romaji, ""), `Question: ${en}`];
+      const note = [heard ? "きいて ください: listen, then choose." : "", ...help];
+      host.menu(who, rows, [wrong ? "ちがいます, try again." : "", heard ? "" : ja, ...note].filter(Boolean).join("\n"));
       host.speak(ja, who);
     };
     show();
