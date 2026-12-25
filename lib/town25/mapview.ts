@@ -157,42 +157,52 @@ export function createMap(data: MapData) {
   }
 
   /* ── The route: the cheapest walk, which likes roads ── */
-  const cols = Math.ceil(wide / CELL), rows = Math.ceil(high / CELL);
-  let cost: Uint8Array | null = null;
-  const costs = () => {
-    if (cost) return cost;
-    cost = new Uint8Array(cols * rows);
-    for (let cy = 0; cy < rows; cy++) for (let cx = 0; cx < cols; cx++) {
-      const x = cx * CELL + CELL / 2, y = cy * CELL + CELL / 2;
-      if (!data.solid(x, y)) cost[cy * cols + cx] = data.roads.some(([rx, ry, w, h]) => x >= rx && x < rx + w && y >= ry && y < ry + h) ? 2 : 5;
-    }
-    return cost;
+  const cols = Math.ceil(wide / CELL), rows = Math.ceil(high / CELL), size = cols * rows;
+  // What a step into each cell costs (0: a wall), looked up only when a search first gets there.
+  const UNKNOWN = 255;
+  const cost = new Uint8Array(size).fill(UNKNOWN);
+  const costOf = (cell: number) => {
+    if (cost[cell] !== UNKNOWN) return cost[cell];
+    const x = (cell % cols) * CELL + CELL / 2, y = Math.floor(cell / cols) * CELL + CELL / 2;
+    return (cost[cell] = data.solid(x, y) ? 0 : data.roads.some(([rx, ry, w, h]) => x >= rx && x < rx + w && y >= ry && y < ry + h) ? 2 : 5);
   };
+  const dist = new Int32Array(size), next = new Int32Array(size), seen = new Uint32Array(size), done = new Uint32Array(size);
+  let search = 0;
   function findRoute(from: Point, to: Point): Point[] {
-    const c = costs();
     const at = (pt: Point) => Math.min(rows - 1, Math.max(0, Math.floor(pt.y / CELL))) * cols + Math.min(cols - 1, Math.max(0, Math.floor(pt.x / CELL)));
     const start = at(to), goal = at(from);
-    const dist = new Int32Array(cols * rows).fill(-1), next = new Int32Array(cols * rows);
-    // Steps cost at most 5, so six buckets taken in turn keep them in order.
-    const buckets: [number, number][][] = [[[start, start]], [], [], [], [], []];
-    let waiting = 1;
-    for (let d = 0; waiting && dist[goal] < 0; d++) {
-      const now = buckets[d % 6];
+    search++;
+    // A*, from the mark back to Tama. No step costs less than 2, so twice the cells apart never guesses too high.
+    const gx = goal % cols, gy = Math.floor(goal / cols);
+    const guess = (cell: number) => 2 * (Math.abs((cell % cols) - gx) + Math.abs(Math.floor(cell / cols) - gy));
+    // The guess changes by at most 2 a step and a step costs at most 5, so eight buckets in turn keep the order.
+    const buckets: number[][] = [[], [], [], [], [], [], [], []];
+    let f = guess(start), waiting = 1, found = false;
+    buckets[f % 8].push(start);
+    seen[start] = search; dist[start] = 0; next[start] = start;
+    for (; waiting && !found; f++) {
+      const now = buckets[f % 8];
       while (now.length) {
-        const [cell, came] = now.pop()!;
+        const cell = now.pop()!;
         waiting--;
-        if (dist[cell] >= 0) continue;
-        dist[cell] = d;
-        next[cell] = came;
+        if (done[cell] === search || dist[cell] + guess(cell) !== f) continue;
+        done[cell] = search;
+        if (cell === goal) { found = true; break; }
         const x = cell % cols;
-        for (const n of [x > 0 ? cell - 1 : -1, x < cols - 1 ? cell + 1 : -1, cell - cols, cell + cols]) {
-          if (n < 0 || n >= cols * rows || dist[n] >= 0 || (!c[n] && n !== goal)) continue;
-          buckets[(d + (c[n] || 5)) % 6].push([n, cell]);
+        for (let k = 0; k < 4; k++) {
+          const n = k === 0 ? (x > 0 ? cell - 1 : -1) : k === 1 ? (x < cols - 1 ? cell + 1 : -1) : k === 2 ? cell - cols : cell + cols;
+          if (n < 0 || n >= size || done[n] === search) continue;
+          const c = costOf(n);
+          if (!c && n !== goal) continue;
+          const d = dist[cell] + (c || 5);
+          if (seen[n] === search && dist[n] <= d) continue;
+          seen[n] = search; dist[n] = d; next[n] = cell;
+          buckets[(d + guess(n)) % 8].push(n);
           waiting++;
         }
       }
     }
-    if (dist[goal] < 0) return [from, to];
+    if (!found) return [from, to];
     const way: Point[] = [from];
     for (let cell = goal; cell !== start; cell = next[cell]) way.push({ x: (cell % cols) * CELL + CELL / 2, y: Math.floor(cell / cols) * CELL + CELL / 2 });
     way.push(to);
@@ -213,7 +223,15 @@ export function createMap(data: MapData) {
     // Flown away: the mark was for the other region.
     if (regionAt(mark.x) !== regionAt(me.x)) return setMark(null, me), false;
     if (Math.hypot(me.x - mark.x, me.y - mark.y) < 20) return setMark(null, me), true;
-    if (Math.hypot(me.x - from.x, me.y - from.y) > 24) setMark(mark, me);
+    if (Math.hypot(me.x - from.x, me.y - from.y) < 6) return false;
+    // While she keeps to the way, the part behind her is dropped; only straying off it needs a new search.
+    let near = -1;
+    for (let i = 0; i < Math.min(route.length, 12); i++) if (Math.hypot(me.x - route[i].x, me.y - route[i].y) < 14) near = i;
+    if (near < 0) setMark(mark, me);
+    else {
+      from = { x: me.x, y: me.y };
+      route = [from, ...route.slice(near + 1)];
+    }
     return false;
   }
   /** How far there is still to walk, in metres (16 pixels to the metre). */

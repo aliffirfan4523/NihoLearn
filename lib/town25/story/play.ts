@@ -32,6 +32,8 @@ const whoOf = (step: Step) => step.who ?? ("person" in step.at ? step.at.person 
 
 export function createStory(host: Host) {
   const { flags } = host;
+  const answers = new Map<string, boolean>();
+  let asked = 0;
 
   function lines(list: Line[], who: string, done: () => void, at = 0) {
     if (at >= list.length) return done();
@@ -139,7 +141,15 @@ export function createStory(host: Host) {
       if (q) play(q);
     },
     /** Where the marker "!" goes. */
-    waitsFor: (at: { person?: string; room?: string }) => !!waiting(flags, at),
+    // Asked for every person and door in every frame, so an answer is kept for a moment.
+    waitsFor(at: { person?: string; room?: string }) {
+      const now = performance.now();
+      if (now - asked > 400) { answers.clear(); asked = now; }
+      const key = at.person ?? `room:${at.room}`;
+      let yes = answers.get(key);
+      if (yes === undefined) answers.set(key, (yes = !!waiting(flags, at)));
+      return yes;
+    },
     /** Why this zone or region cannot be entered yet, or "" when it can. */
     blocked(place: string) {
       const q = lockOn(flags, place);

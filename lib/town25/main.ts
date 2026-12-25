@@ -573,10 +573,26 @@ function solidIndoors(r: Room, x: number, y: number) {
     || r.people.some((p) => Math.abs(p.x - x) < 9 && Math.abs(p.y - y) < 5);
 }
 
+/** The blocks by the squares of ground they reach into, so a step is checked against the few near it and not thousands. */
+const NEAR = 48;
+const nearby: (typeof blocks)[] = [];
+let sorted = 0;
+const across = Math.ceil(W / NEAR) + 1;
+function blocksAt(x: number, y: number) {
+  // Blocks are only ever added, so what has been sorted stays sorted.
+  for (; sorted < blocks.length; sorted++) {
+    const b = blocks[sorted];
+    for (let cy = Math.max(0, Math.floor(b[1] / NEAR)); cy <= Math.floor((b[3] + 4) / NEAR); cy++) {
+      for (let cx = Math.max(0, Math.floor((b[0] - 4) / NEAR)); cx <= Math.min(across - 1, Math.floor((b[2] + 4) / NEAR)); cx++) (nearby[cy * across + cx] ??= []).push(b);
+    }
+  }
+  return nearby[Math.floor(y / NEAR) * across + Math.floor(x / NEAR)] ?? [];
+}
+const hits = ([x0, y0, x1, y1]: [number, number, number, number], x: number, y: number) => x + 4 > x0 && x - 4 < x1 && y > y0 && y - 4 < y1;
 /** Walls, water and the edges of the world, out of doors. */
-const walled = (x: number, y: number) => x < 6 || x > W - 6 || y < 46 || y > H - 4 || blocks.some(([x0, y0, x1, y1]) => x + 4 > x0 && x - 4 < x1 && y > y0 && y - 4 < y1);
+const walled = (x: number, y: number) => x < 6 || x > W - 6 || y < 46 || y > H - 4 || blocksAt(x, y).some((b) => hits(b, x, y));
 const solid = (x: number, y: number) => room ? solidIndoors(room, x, y) : x < 6 || x > W - 6 || y < 46 || y > H - 4
-  || blocks.some((b) => !(me.air && low.has(b)) && ((x0, y0, x1, y1) => x + 4 > x0 && x - 4 < x1 && y > y0 && y - 4 < y1)(...b))
+  || blocksAt(x, y).some((b) => !(me.air && low.has(b)) && hits(b, x, y))
   || people.some((p) => !p.walk && Math.abs(p.x - x) < 9 && Math.abs(p.y - y) < 5);
 
 /* ── Controls ── */
@@ -621,6 +637,8 @@ const menuOpen = () => !$("menu").hidden;
 /** The map, Settings or a list is in front, so the town waits. */
 const covered = () => mapOpen() || settingsOpen() || menuOpen() || padOpen() || writing();
 let talking = false;
+/** Canvas dots to a CSS pixel: see fit(). */
+let ratio = 1;
 let scale = 3, camX = 0, camY = 0;
 
 type Near = { label: string; act: () => void; /** Where the marker hangs. */ x: number; y: number; name?: string } | null;
@@ -1231,7 +1249,7 @@ addEventListener("keydown", (e) => {
 });
 addEventListener("keyup", (e) => keys.delete(e.key === "Shift" ? "Run" : e.code));
 addEventListener("blur", () => { keys.clear(); hold(false); });
-const inWorld = (e: PointerEvent) => ({ x: camX + (e.clientX * devicePixelRatio) / scale, y: camY + (e.clientY * devicePixelRatio) / scale });
+const inWorld = (e: PointerEvent) => ({ x: camX + (e.clientX * ratio) / scale, y: camY + (e.clientY * ratio) / scale });
 canvas.addEventListener("pointerdown", (e) => {
   shut();
   const at = inWorld(e), thing = under(at.x, at.y);
@@ -1403,7 +1421,7 @@ function marker(g: CanvasRenderingContext2D, t: number, x: number, y: number, ki
 }
 /** What the mouse is over, and the marker over whatever can be used. */
 function markers(g: CanvasRenderingContext2D, t: number) {
-  const over = mouse && !covered() ? under(camX + (mouse.x * devicePixelRatio) / scale, camY + (mouse.y * devicePixelRatio) / scale) : null;
+  const over = mouse && !covered() ? under(camX + (mouse.x * ratio) / scale, camY + (mouse.y * ratio) / scale) : null;
   canvas.style.cursor = over ? "pointer" : "";
   if (near && !talking && !(over && over.x === near.x && over.y === near.y)) marker(g, t, Math.round(near.x), near.y, near.label, near.name);
   if (over) marker(g, t, Math.round(over.x), over.y, over.label, over.name ?? (room ? undefined : people.find((p) => p.x === over.x)?.name ?? doors.find((d) => d.x === over.x && over.y > d.y - 30 && over.y < d.y)?.ja));
@@ -1416,7 +1434,7 @@ function quests(g: CanvasRenderingContext2D, t: number) {
     g.fillStyle = "#FFB938"; g.fillRect(x - 3, y - 10 + bob, 6, 11);
     g.fillStyle = INK; g.fillRect(x - 1, y - 8 + bob, 2, 5); g.fillRect(x - 1, y - 2 + bob, 2, 2);
   };
-  for (const p of people) if (firstOfName(p) && story.waitsFor({ person: p.name }) && near?.x !== p.x) flag(Math.round(p.x), Math.round(p.y - 30));
+  for (const p of people) if (story.waitsFor({ person: p.name }) && firstOfName(p) && near?.x !== p.x) flag(Math.round(p.x), Math.round(p.y - 30));
   for (const d of doors) if (d.room && story.waitsFor({ room: d.room }) && near?.x !== d.x) flag(Math.round(d.x), d.y - 34);
 }
 function drawRoom(r: Room, t: number) {
@@ -1596,13 +1614,18 @@ function radar() {
 }
 
 function fit() {
-  canvas.width = Math.round(innerWidth * devicePixelRatio);
-  canvas.height = Math.round(innerHeight * devicePixelRatio);
+  const wide = innerWidth * devicePixelRatio, high = innerHeight * devicePixelRatio;
   // Whole numbers only, so every square of the pictures stays square.
-  const usual = Math.round(Math.min(canvas.width / 200, canvas.height / 180));
-  scale = Math.max(1, usual + (settings.camera === "Close" ? 1 : settings.camera === "Far" ? -1 : 0));
+  const usual = Math.round(Math.min(wide / 200, high / 180));
+  let full = Math.max(1, usual + (settings.camera === "Close" ? 1 : settings.camera === "Far" ? -1 : 0));
   // Indoors, step back until the back wall and the door are both in view.
-  if (room) while (scale > 2 && canvas.height / scale < room.h + 24) scale--;
+  if (room) while (full > 2 && high / full < room.h + 24) full--;
+  // A phone's very fine screen is painted at fewer dots per square and stretched by the browser:
+  // the same view for about a third of the work.
+  scale = devicePixelRatio > 2 ? Math.min(full, Math.max(3, Math.round(full * 0.6))) : full;
+  ratio = (devicePixelRatio * scale) / full;
+  canvas.width = Math.round(innerWidth * ratio);
+  canvas.height = Math.round(innerHeight * ratio);
 }
 
 async function start() {
@@ -1628,7 +1651,7 @@ async function start() {
   });
   alive = createAlive({ people, doors, grounds, walled, zoneAt, me, keep: [...letterCorners, ...EXTRA.map((a) => a.letter), ...EXITS, ...arrival] });
   town = createMap({
-    wide: W, high: H, grounds, roads: ROADS, doors, solid,
+    wide: W, high: H, grounds, roads: ROADS, doors, solid: walled,
     buildings: things.filter((t) => t.img.width > 40 && !t.flat).map((t) => ({ x: t.x - t.img.width / 2 + 2, y: t.base - t.img.height * 0.55, w: t.img.width - 4, h: t.img.height * 0.55 })),
   });
   buildMapControls();
