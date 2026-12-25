@@ -255,7 +255,7 @@ export function checkout(game: Game, till: Till) {
     }, { end: a.add ? `+${yen(a.add[1])}` : "" })), q.under?.() ?? "");
   };
   // One point is one yen off, as at most Japanese tills.
-  const pay = () => payTray(game, who, bill(), finish, 0, [reply(L("しなものを もどします。", "shinamono o modoshimasu", "I'll put something back."), () => lookIn(game, b, () => checkout(game, till)))]);
+  const pay = () => payTray(game, who, bill(), finish, 0, [reply(L("しなものを もどします。", "shinamono o modoshimasu", "I'll put something back."), () => lookIn(game, b))]);
   const usePoints = () => {
     const n = Math.min(points(), bill());
     if (n < 10) return pay();
