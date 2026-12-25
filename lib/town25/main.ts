@@ -786,7 +786,9 @@ function jump() {
 let sprint = false;
 
 /* ── Lists, money and the bag ── */
-const SAVE = "niholearn-2.5d-save";
+// Each account has its own: the app sends it to the account (components/street/town25-sync.ts).
+const owner = new URLSearchParams(location.hash.slice(1)).get("owner");
+const SAVE = owner ? `niholearn-2.5d-save-${owner}` : "niholearn-2.5d-save";
 const save: Save = { yen: 3000, bag: {}, flags: {} };
 try {
   const kept = JSON.parse(localStorage.getItem(SAVE) ?? "{}");
