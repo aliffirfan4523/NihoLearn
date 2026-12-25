@@ -8,6 +8,7 @@ import type { TownspersonId } from "@/lib/street/townsfolk";
 import { findRecording } from "@/lib/voices/recording";
 import type { Line } from "../areas/api";
 import { registerQuests, type Quest, type Step, type Task } from "../story/log";
+import "./regions";
 
 /** The pay of the street: a chapter, and finishing. */
 const CHAPTER = 100, FINISH = 500;
@@ -19,12 +20,12 @@ const ROOM: Partial<Record<TownspersonId, string>> = {
 };
 /** Who is met out of doors, under the name they have on the street of this town. */
 const OUT: Partial<Record<TownspersonId, string>> = {
-  tanaka: "Mr Tanaka", yui: "Yui", linh: "Linh", fisher: "Fisher", ryou: "Ryou", mei: "Mei", matsuda: "Mr Matsuda", kuroda: "Mr Kuroda",
+  tanaka: "Mr Tanaka", yui: "Yui", linh: "Linh", fisher: "Fisher", ryou: "Ryou", mei: "Little Mei", matsuda: "Mr Matsuda", kuroda: "Mr Kuroda",
 };
 
 /** Those the town did not have yet: they stand where their story says they are. */
 export const questPeople: [LookId, string, number, number, Line[]][] = [
-  ["mei", "Mei", 1360, 286, [["ねこが すきです。", "Neko ga suki desu.", "I like cats."]]],
+  ["mei", "Little Mei", 1360, 286, [["ねこが すきです。", "Neko ga suki desu.", "I like cats."]]],
   ["matsuda", "Mr Matsuda", 1545, 270, [["こうえんは いいですね。", "Kouen wa ii desu ne.", "The park is nice, isn't it?"]]],
   ["kuroda", "Mr Kuroda", 1180, 700, [["ラーメンは いい。", "Raamen wa ii.", "Ramen is good."]]],
 ];
