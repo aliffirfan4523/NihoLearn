@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { START } from "@/lib/street/save";
 import { signUp } from "../support/account";
 
 const town = (page: Page) => page.frameLocator("iframe[title='The new town (trial)']");
@@ -51,4 +52,25 @@ test("another account on the same browser starts its own town", async ({ page })
   await page.goto("/street");
   await expect(town(page).locator("#yen")).toHaveText("¥3,000");
   expect((await account(page)).rev).toBe(0);
+});
+
+test("what was earned on the usual street comes into the town once, and the street keeps it", async ({ page }) => {
+  await signUp(page.request);
+  const street = { ...START, rev: 10, money: 1200, friends: { granny: 8 }, bag: { tea: 2 } };
+  expect((await page.request.put("/api/town", { data: street })).ok()).toBe(true);
+  await page.goto("/street?town=new");
+  await expect(town(page).locator("#yen")).toHaveText("¥4,200");
+  expect((await account(page)).save.bag).toEqual({ tea: 2 });
+
+  // Opening it again copies nothing again.
+  await page.reload();
+  await expect(town(page).locator("#yen")).toHaveText("¥4,200");
+  await earn(page, 100);
+  await expect.poll(async () => (await account(page)).save.yen).toBe(4300);
+
+  // The street's own save is untouched, and the profile shows the money of the town played since.
+  const data = await (await page.request.get("/api/user/data")).json();
+  expect(data.town).toMatchObject({ money: 1200, friends: { granny: 8 }, bag: { tea: 2 } });
+  await page.goto("/profile");
+  await expect(page.getByText("4,300 yen")).toBeVisible();
 });

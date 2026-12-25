@@ -31,7 +31,8 @@ test("a letter and a word from lessons reach the town, and writing there counts"
 
   // Granny's first chapter asks for はる. は is known, so it is asked from memory at once.
   const town = page.frameLocator("iframe[title='The new town (trial)']");
-  await expect(town.locator("#yen")).toHaveText("¥3,000");
+  // The usual street may have paid pocket money for は already; if so it has been copied in.
+  await expect(town.locator("#yen")).toHaveText(/^¥3,(000|350)$/);
   // A new player is welcomed first.
   await town.getByRole("button", { name: "Close" }).click();
   const inside = page.frames().find((f) => f.url().includes("/town25/"))!;

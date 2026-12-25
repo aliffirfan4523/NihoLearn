@@ -8,7 +8,7 @@ import { localDay } from "@/lib/reviews/schedule";
 import { getWrittenKanji, getWrittenRows, type Clock } from "@/lib/reviews/server";
 import { buildStreet } from "@/lib/street/progress";
 import { isFriend, levelOf, pointsOf } from "@/lib/street/save";
-import { getTownSave } from "@/lib/street/save-server";
+import { getStanding } from "@/lib/town25-save-server";
 import { KANJI_SHOPS, KATAKANA_SHOPS } from "@/lib/street/shops";
 import type { LookId } from "@/lib/street/people-art";
 import type { Point } from "@/lib/strokes";
@@ -60,7 +60,7 @@ export async function getProfile(user: AuthedUser, clock: Clock) {
       select: { strokes: true, kana: { select: { character: true } } },
     }),
     loadPath(user),
-    getTownSave(user.id),
+    getStanding(user.id),
   ]);
 
   const today = localDay(clock.now, clock.offset);
