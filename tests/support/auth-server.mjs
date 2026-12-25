@@ -80,7 +80,8 @@ createServer(async (request, response) => {
   if (pathname.endsWith("/signup")) {
     if (users.has(body.email)) return send(422, { code: "user_already_exists", msg: "User already registered" });
     const user = {
-      id: randomUUID(),
+      // The admin page is for one account, so its test needs an id it knows beforehand.
+      id: body.email === "owner@example.test" ? "00000000-0000-4000-8000-000000000001" : randomUUID(),
       email: body.email,
       password: body.password,
       metadata: body.data ?? {},
