@@ -3,6 +3,7 @@
 import { kanaToRomaji } from "@/lib/japanese-utils";
 import { inkToPath, type Point, type Strictness, type TraceMode } from "@/lib/strokes";
 import { addStroke, canTrace, isGuided, showStroke, startSession, toResult, type Session } from "@/lib/strokes/session";
+import { wrote } from "./report";
 
 export interface PadOptions {
   /** Over the square, such as "Trace it to keep it". */
@@ -59,6 +60,8 @@ export function openPad(characters: string | string[], options: PadOptions): () 
   if (!speak) button("hear").hidden = true;
 
   let at = 0, mistakes = 0, showing = false, session: Session;
+  /** Only the first go at a letter says anything about memory. */
+  const told = new Set<number>();
   /** The stroke under the pen, or a wrong one left on the screen. */
   let live: Point[] = [], pen: number | null = null;
   const start = () => {
@@ -135,6 +138,7 @@ export function openPad(characters: string | string[], options: PadOptions): () 
     showing = false;
     if (next.status === "mistake") mistakes++;
     else live = [];
+    if (mode === "memory" && next.status === "done" && !told.has(at)) { told.add(at); wrote(all[at], toResult(next).passed); }
     draw();
   });
   svg.addEventListener("pointercancel", (e) => { if (pen === e.pointerId) { pen = null; live = []; draw(); } });

@@ -14,6 +14,8 @@ await page.waitForTimeout(500);
 let shots = 0;
 const shot = (name) => page.screenshot({ path: `${dir}/story-${size}-${name}.png` });
 
+/** The strokes traced so far, by letter: a letter already written in the town is asked from memory straight away. */
+const byLetter = {};
 /** Writes what the square asks, with the mouse: copies the pale guide, then repeats it from memory. */
 async function write() {
   const svg = page.locator("#write svg");
@@ -28,7 +30,12 @@ async function write() {
       if (label !== "Now from memory") { learned = []; done = 0; }
       await next.click(); continue;
     }
-    const memory = (await page.locator("#write-chars").textContent()).includes("from memory");
+    const heading = await page.locator("#write-chars").textContent();
+    const memory = heading.includes("from memory");
+    const shown = heading.split("   ")[0].split(" ");
+    const chars = [...(await page.locator("#write").getAttribute("aria-label")).slice("Write ".length)];
+    const at = memory ? shown.indexOf("？") : shown.indexOf("？") < 0 ? shown.length - 1 : shown.indexOf("？") - 1;
+    if (memory && !done && !learned.length) learned = byLetter[chars[at]] ?? [];
     if (!memory) {
       const pts = await svg.evaluate((s) => {
         const guide = [...s.querySelectorAll("path")].find((p) => p.getAttribute("stroke") === "#C9B6EF");
@@ -36,6 +43,7 @@ async function write() {
         return Array.from({ length: 25 }, (_, i) => { const q = guide.getPointAtLength((long * i) / 24); return [box.left + (q.x / 109) * box.width, box.top + (q.y / 109) * box.height]; });
       });
       learned.push(pts);
+      byLetter[chars[at]] = learned;
       await stroke(pts);
     } else {
       if (done >= learned.length) { problems.push("memory round asked for more strokes than traced"); return false; }
