@@ -152,6 +152,10 @@ button.px:active:not(:disabled){transform:translateY(3px);box-shadow:inset 0 -1p
 @media (max-width:520px),(max-height:420px){#side{gap:8px}#bag,#gear{width:42px;height:42px}}
 @media (max-height:420px){#side{flex-wrap:wrap-reverse;justify-content:flex-start;align-items:flex-start;max-width:330px}#toast{top:8px}#menu .sheet{width:min(560px,calc(100% - 20px))}#menu-rows{grid-template-columns:1fr 1fr;gap:8px}#menu-note{margin-top:2px}}
 
+/* A short line must not cover a list or the sign. */
+body:has(#menu:not([hidden])) #toast{top:auto;bottom:8px}
+@media (max-width:520px){#toast{top:200px}}
+
 /* The radar and the full map. */
 #mini{position:fixed;left:14px;bottom:14px;padding:3px;border:2px solid #1B1230;border-radius:14px;background:#1b1230cc;box-shadow:0 3px 0 #1B1230;pointer-events:auto}
 #mini span{display:none}

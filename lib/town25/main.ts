@@ -414,24 +414,24 @@ type Line = [string, string, string];
 interface Person { look: LookId; name: string; x: number; y: number; lines: Line[]; said: number; walk?: [number, number]; way: 1 | -1; img: HTMLCanvasElement }
 const person = (look: LookId, name: string, x: number, y: number, lines: Line[], walk?: [number, number]): Person => ({ look, name, x, y, lines, said: 0, walk, way: 1, img: art(personArt(look)) });
 const people: Person[] = [
-  person("granny", "Granny", 122, 624, [["こんにちは。", "Konnichiwa.", "Hello."], ["いい てんきですね。", "Ii tenki desu ne.", "Nice weather, isn't it?"]]),
-  person("florist", "Flower seller", 530, 624, [["はなは いかがですか。", "Hana wa ikaga desu ka.", "Would you like some flowers?"]]),
-  person("yui", "Yui", 300, 652, [["あ、ねこ！ かわいい。", "A, neko! Kawaii.", "Oh, a cat! So cute."]], [80, 760]),
-  person("stationWorker", "Station worker", 1075, 626, [["でんしゃが きます。", "Densha ga kimasu.", "A train is coming."]]),
-  person("tanaka", "Mr Tanaka", 920, 690, [["えきは ここです。", "Eki wa koko desu.", "The station is here."]]),
-  person("sam", "Sam", 1100, 790, [["ふんすいは きれいですね。", "Funsui wa kirei desu ne.", "The fountain is pretty, isn't it?"]], [850, 1120]),
-  person("tourist", "Tourist", 1290, 626, [["ここは にぎやかですね。", "Koko wa nigiyaka desu ne.", "It's lively here, isn't it?"]]),
-  person("singer", "Singer", 1700, 828, [["うたを ききますか。", "Uta o kikimasu ka.", "Will you listen to a song?"]]),
-  person("runner", "Runner", 1500, 652, [["おはようございます。", "Ohayou gozaimasu.", "Good morning."]], [1240, 1960]),
-  person("monk", "Monk", 250, 212, [["ここは しずかです。", "Koko wa shizuka desu.", "It is quiet here."]]),
-  person("samurai", "Samurai", 700, 388, [["ふるい まちです。", "Furui machi desu.", "This is an old town."]]),
-  person("painter", "Painter", 1250, 232, [["さくらが きれいですね。", "Sakura ga kirei desu ne.", "The cherry blossoms are pretty."]]),
-  person("ken", "Ken", 1420, 248, [["いっしょに あるきましょう。", "Issho ni arukimashou.", "Let's walk together."]], [1180, 1760]),
-  person("postman", "Postman", 560, 1012, [["てがみが あります。", "Tegami ga arimasu.", "There is a letter."]], [100, 1100]),
-  person("chef", "Chef", 1400, 1014, [["いらっしゃいませ。", "Irasshaimase.", "Welcome."]]),
-  person("fisher", "Fisher", 1568, 1262, [["さかなは いません。", "Sakana wa imasen.", "There are no fish."]]),
-  person("linh", "Linh", 930, 1166, [["うみは ひろいですね。", "Umi wa hiroi desu ne.", "The sea is wide, isn't it?"]]),
-  person("ryou", "Ryou", 620, 1168, [["きょうは あついですね。", "Kyou wa atsui desu ne.", "It's hot today."]], [200, 1300]),
+  person("granny", "Granny", 122, 624, [["こんにちは。", "Konnichiwa.", "Hello."], ["いい てんきですね。", "Ii tenki desu ne.", "Nice weather, isn't it?"], ["おげんきですか。", "Ogenki desu ka.", "Are you well?"], ["きを つけてね。", "Ki o tsukete ne.", "Take care."]]),
+  person("florist", "Flower seller", 530, 624, [["はなは いかがですか。", "Hana wa ikaga desu ka.", "Would you like some flowers?"], ["きょうは ばらが やすいですよ。", "Kyou wa bara ga yasui desu yo.", "Roses are cheap today."], ["ひとつ どうぞ。", "Hitotsu douzo.", "Please, have one."]]),
+  person("yui", "Yui", 300, 652, [["あ、ねこ！ かわいい。", "A, neko! Kawaii.", "Oh, a cat! So cute."], ["なまえは なあに？", "Namae wa naani?", "What's your name?"], ["また あそぼうね。", "Mata asobou ne.", "Let's play again."]], [80, 760]),
+  person("stationWorker", "Station worker", 1075, 626, [["でんしゃが きます。", "Densha ga kimasu.", "A train is coming."], ["きいろい せんの うちがわで おまちください。", "Kiiroi sen no uchigawa de omachi kudasai.", "Please wait behind the yellow line."], ["きっぷは こちらです。", "Kippu wa kochira desu.", "Tickets are this way."]]),
+  person("tanaka", "Mr Tanaka", 920, 690, [["えきは ここです。", "Eki wa koko desu.", "The station is here."], ["これから かいしゃです。", "Kore kara kaisha desu.", "I'm off to the office now."], ["でんしゃは こみますね。", "Densha wa komimasu ne.", "The trains get crowded, don't they?"]]),
+  person("sam", "Sam", 1100, 790, [["ふんすいは きれいですね。", "Funsui wa kirei desu ne.", "The fountain is pretty, isn't it?"], ["わたしは がくせいです。", "Watashi wa gakusei desu.", "I am a student."], ["にほんごを べんきょうしています。", "Nihongo o benkyou shite imasu.", "I am studying Japanese."]], [850, 1120]),
+  person("tourist", "Tourist", 1290, 626, [["ここは にぎやかですね。", "Koko wa nigiyaka desu ne.", "It's lively here, isn't it?"], ["すみません、えきは どこですか。", "Sumimasen, eki wa doko desu ka.", "Excuse me, where is the station?"], ["しゃしんを とっても いいですか。", "Shashin o tottemo ii desu ka.", "May I take a photo?"]]),
+  person("singer", "Singer", 1700, 828, [["うたを ききますか。", "Uta o kikimasu ka.", "Will you listen to a song?"], ["おんがくは すきですか。", "Ongaku wa suki desu ka.", "Do you like music?"], ["きいてくれて ありがとう。", "Kiite kurete arigatou.", "Thank you for listening."]]),
+  person("runner", "Runner", 1500, 652, [["おはようございます。", "Ohayou gozaimasu.", "Good morning."], ["まいあさ はしっています。", "Maiasa hashitte imasu.", "I run every morning."], ["いっしょに はしりますか。", "Issho ni hashirimasu ka.", "Will you run with me?"]], [1240, 1960]),
+  person("monk", "Monk", 250, 212, [["ここは しずかです。", "Koko wa shizuka desu.", "It is quiet here."], ["ゆっくり どうぞ。", "Yukkuri douzo.", "Please take your time."], ["あさの かねは ろくじです。", "Asa no kane wa rokuji desu.", "The morning bell is at six."]]),
+  person("samurai", "Samurai", 700, 388, [["ふるい まちです。", "Furui machi desu.", "This is an old town."], ["わたしの かたなは ほんものでは ありません。", "Watashi no katana wa honmono dewa arimasen.", "My sword is not a real one."], ["この まちが だいすきです。", "Kono machi ga daisuki desu.", "I love this town."]]),
+  person("painter", "Painter", 1250, 232, [["さくらが きれいですね。", "Sakura ga kirei desu ne.", "The cherry blossoms are pretty."], ["いま えを かいています。", "Ima e o kaite imasu.", "I am painting a picture now."], ["ピンクの えのぐが たりません。", "Pinku no enogu ga tarimasen.", "I don't have enough pink paint."]]),
+  person("ken", "Ken", 1420, 248, [["いっしょに あるきましょう。", "Issho ni arukimashou.", "Let's walk together."], ["こうえんは ひろいですね。", "Kouen wa hiroi desu ne.", "The park is big, isn't it?"], ["ベンチで やすみませんか。", "Benchi de yasumimasen ka.", "Shall we rest on the bench?"]], [1180, 1760]),
+  person("postman", "Postman", 560, 1012, [["てがみが あります。", "Tegami ga arimasu.", "There is a letter."], ["ゆうびんきょくは あそこです。", "Yuubinkyoku wa asoko desu.", "The post office is over there."], ["きょうも いそがしいです。", "Kyou mo isogashii desu.", "I'm busy today too."]], [100, 1100]),
+  person("chef", "Chef", 1400, 1014, [["いらっしゃいませ。", "Irasshaimase.", "Welcome."], ["おすすめは ラーメンです。", "Osusume wa raamen desu.", "I recommend the ramen."], ["おなかが すきましたか。", "Onaka ga sukimashita ka.", "Are you hungry?"]]),
+  person("fisher", "Fisher", 1568, 1262, [["さかなは いません。", "Sakana wa imasen.", "There are no fish."], ["きのうは たくさん つれました。", "Kinou wa takusan tsuremashita.", "I caught a lot yesterday."], ["しずかに してください。", "Shizuka ni shite kudasai.", "Please be quiet."]]),
+  person("linh", "Linh", 930, 1166, [["うみは ひろいですね。", "Umi wa hiroi desu ne.", "The sea is wide, isn't it?"], ["わたしは ベトナムから きました。", "Watashi wa Betonamu kara kimashita.", "I came from Vietnam."], ["なみの おとが すきです。", "Nami no oto ga suki desu.", "I like the sound of the waves."]]),
+  person("ryou", "Ryou", 620, 1168, [["きょうは あついですね。", "Kyou wa atsui desu ne.", "It's hot today."], ["アイスが たべたいです。", "Aisu ga tabetai desu.", "I want to eat ice cream."], ["うみで およぎますか。", "Umi de oyogimasu ka.", "Will you swim in the sea?"]], [200, 1300]),
 ];
 
 interface Letter { kana: string; x: number; y: number; area: number; got: boolean }
@@ -475,6 +475,7 @@ function show(id: string) {
   roomId = id;
   room = make_(game);
   floor = paintRoom(room);
+  fit();
   const at = room.start ?? { x: room.w / 2, y: room.h - 18 };
   Object.assign(me, { x: at.x, y: at.y, face: "up", target: null, air: 0, safe: { ...at } });
   settled = 0.4;
@@ -494,6 +495,7 @@ function comeOut(to = outside) {
   room = null;
   roomId = "";
   area = -1;
+  fit();
   Object.assign(me, { x: to.x, y: to.y, face: "down", target: null, air: 0, safe: { ...to } });
   settled = 0.4;
   wanted = null;
@@ -593,6 +595,14 @@ function under(x: number, y: number): (Near & { stand: { x: number; y: number } 
   return d ? { ...enter(d)!, stand: { x: d.x, y: d.y + 7 } } : null;
 }
 function say(who: string, ja: string, romaji: string, en: string, who_is?: HTMLCanvasElement) {
+  const help = [romaji && settings.romaji === "On" ? romaji : "", !romaji || settings.english === "On" ? en : ""];
+  // A list in front would cover the speech box, so the line goes to the head of the list.
+  if (menuOpen()) {
+    note([ja, ...help].filter(Boolean).join("\n"));
+    $("menu").querySelector(".sheet")!.scrollTop = 0;
+    return speak(ja, who);
+  }
+  justSaid = { text: [who + ": " + ja, ...help].filter(Boolean).join("\n"), at: performance.now() };
   const face = $<HTMLCanvasElement>("face");
   face.hidden = !who_is;
   if (who_is) { const f = face.getContext("2d")!; f.clearRect(0, 0, 14, 14); f.drawImage(who_is, 0, 0, 14, 14, 0, 0, 14, 14); }
@@ -656,13 +666,19 @@ function purse() {
   try { localStorage.setItem(SAVE, JSON.stringify(save)); } catch { /* It still holds until the page is closed. */ }
 }
 function closeMenu() { $("menu").hidden = true; }
-function menu(title: string, rows: Row[], note?: string) {
+/** What was just said, kept in case a list opens on top of it at once. */
+let justSaid = { text: "", at: -1000 };
+function note(text?: string) {
+  $("menu-note").textContent = text ?? "";
+  $("menu-note").hidden = !text;
+}
+function menu(title: string, rows: Row[], said?: string) {
+  if (talking && performance.now() - justSaid.at < 50) said = [justSaid.text, said].filter(Boolean).join("\n");
   shut();
   keys.clear();
   me.target = null;
   $("menu-title").textContent = title;
-  $("menu-note").textContent = note ?? "";
-  $("menu-note").hidden = !note;
+  note(said);
   const list = $("menu-rows");
   // Choosing from a list that changes itself must not throw the keyboard back to the top.
   const at = [...list.children].indexOf(document.activeElement as Element);
@@ -686,7 +702,9 @@ function menu(title: string, rows: Row[], note?: string) {
   const wasShut = $("menu").hidden;
   $("menu").hidden = false;
   const target = (list.children[at] ?? list.querySelector("button:not(:disabled)")) as HTMLButtonElement | null;
-  if (wasShut || at >= 0) (target && !target.disabled ? target : $("close-menu")).focus();
+  if (wasShut || at >= 0) (target && !target.disabled ? target : $("close-menu")).focus({ preventScroll: true });
+  // A new list is read from the top, with its title and total.
+  if (wasShut) $("menu").querySelector(".sheet")!.scrollTop = 0;
 }
 let toastTimer: ReturnType<typeof setTimeout>;
 function toast(said: string) {
@@ -1091,6 +1109,8 @@ function update(dt: number) {
   if (room && !room.shut && settled <= 0 && me.y > room.h - 5) leave();
   $("out").hidden = !room || !!room.shut;
   $("mini").hidden = !!room;
+  // The hidden letters are a matter for outdoors.
+  $("found").hidden = $("goal").hidden = !!room;
   const at = room ? -1 : areaAt(me.x, me.y);
   if (at !== area && at >= 0) {
     area = at;
@@ -1311,6 +1331,8 @@ function fit() {
   // Whole numbers only, so every square of the pictures stays square.
   const usual = Math.round(Math.min(canvas.width / 200, canvas.height / 180));
   scale = Math.max(1, usual + (settings.camera === "Close" ? 1 : settings.camera === "Far" ? -1 : 0));
+  // Indoors, step back until the back wall and the door are both in view.
+  if (room) while (scale > 2 && canvas.height / scale < room.h + 24) scale--;
 }
 
 async function start() {
@@ -1351,5 +1373,18 @@ async function start() {
     get room() { return room; }, get roomId() { return roomId; } } });
   restoreItems();
   purse();
+  returnHere();
+}
+/** A reload, or a visit to the old street and back, finds her where she was. */
+function returnHere() {
+  const AT = "niholearn-2.5d-at";
+  try {
+    const [x, y] = JSON.parse(localStorage.getItem(AT) ?? "[]");
+    if (Number.isFinite(x) && Number.isFinite(y) && !solid(x, y)) Object.assign(me, { x, y });
+  } catch { /* She starts in the square. */ }
+  addEventListener("pagehide", () => {
+    const { x, y } = room ? outside : me;
+    try { localStorage.setItem(AT, JSON.stringify([Math.round(x), Math.round(y)])); } catch { /* Not kept. */ }
+  });
 }
 start();
