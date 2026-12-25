@@ -105,12 +105,15 @@ export function createStory(host: Host) {
 
   function openLog() {
     const now = tracked(flags);
-    const rows: Row[] = active(flags).map((q) => ({
+    // What is still shut is only counted, so a new player is not faced with a wall of far-off errands.
+    const later = active(flags).filter((q) => q !== now && host.shut(q.steps[stepOf(flags, q)].at));
+    const rows: Row[] = active(flags).filter((q) => !later.includes(q)).map((q) => ({
       label: `${q.kind === "story" ? "★ " : ""}${q.title}`,
       sub: `${q.steps[stepOf(flags, q)].goal}${host.shut(q.steps[stepOf(flags, q)].at) ? " (Opens later in the story.)" : ""}`,
       end: q === now ? "▶" : "",
       pick: () => { track(flags, q.id); host.keep(); host.closeMenu(); guide(); },
     }));
+    if (later.length) rows.push({ label: `${later.length} more`, sub: "They open as you go on with the story.", disabled: true, pick: () => {} });
     for (const q of allQuests()) if (isShown(flags, q) && isDone(flags, q)) rows.push({ label: q.title, sub: "Finished", disabled: true, pick: () => {} });
     const open = allOpen(flags);
     rows.push({ label: open ? "Follow the story" : "Open every place", sub: open ? "Places open as you finish chapters" : "For trying the town without the story", pick: () => { setAllOpen(flags, !open); host.keep(); openLog(); } });
@@ -123,7 +126,7 @@ export function createStory(host: Host) {
     /** The next place to go, and the chapter it belongs to. For the checks. */
     next() {
       const q = tracked(flags);
-      return q ? { id: q.id, step: stepOf(flags, q), at: q.steps[stepOf(flags, q)].at } : null;
+      return q ? { id: q.id, step: stepOf(flags, q), at: q.steps[stepOf(flags, q)].at, goal: q.steps[stepOf(flags, q)].goal } : null;
     },
     /** True if a quest had something to say here; the person's usual line is then left out. */
     talk(person: string) {

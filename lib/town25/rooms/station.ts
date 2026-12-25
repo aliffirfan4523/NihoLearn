@@ -345,7 +345,7 @@ function hall(here: number): RoomMaker {
     }), x: 62, base: 186, block: [44, 6] });
 
     const room: Room = {
-      ja: `${stop.ja}えき`, name: `${stop.name} station`,
+      ja: `${stop.ja} えき`, name: `${stop.name} station`,
       w: W, h: H, floor: ["#F3E3C3", "#EAD3AC"], wall: "#FFF0D6",
       start: inside ? { x: 164, y: 104 } : undefined,
       things,
