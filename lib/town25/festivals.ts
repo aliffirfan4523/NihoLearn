@@ -48,6 +48,9 @@ function asked(): YearEvent | null {
   return null;
 }
 
+/** On a name tag "the ramen cook" starts with a capital. In the middle of a sentence it does not. */
+const tag = (look: YearEvent["host"]) => nameOf(look).replace(/^./, (c) => c.toUpperCase());
+
 const calendarArt = () => make(34, 34, (_, r) => {
   const INK = "#2A1C18";
   r(6, 26, 3, 8, INK); r(25, 26, 3, 8, INK); r(0, 2, 34, 26, INK); r(2, 4, 30, 22, "#FFF3DC"); r(2, 4, 30, 6, "#D63A4F");
@@ -73,7 +76,7 @@ export function festival(town: FestivalTown) {
   };
 
   function words(event: YearEvent, back: () => void) {
-    const say = (word: string) => town.voice(nameOf(event.host), word, findRecording(event.host, word));
+    const say = (word: string) => town.voice(tag(event.host), word, findRecording(event.host, word));
     list(`${event.sign}: words`, [
       ...event.words.map(({ word, romaji, meaning }) => ({ label: word, sub: `${romaji}, ${meaning}`, end: "♪", pick: () => say(word) })),
       { label: "もどる", sub: "modoru, Back", pick: back },
@@ -82,9 +85,11 @@ export function festival(town: FestivalTown) {
 
   /** The host's talk, turn by turn. A reply that does not fit gets the same line again. */
   function talk(event: YearEvent, live: boolean, home: () => void) {
-    const who = nameOf(event.host);
+    const who = tag(event.host);
     const lines = talkOfEvent(event);
     let right = 0;
+    // Shuffled once for each line, so the replies stay where they were after a wrong one.
+    const order = lines.map((line) => ("answers" in line ? line.answers.map(({ reply }) => reply) : shuffle([line.right, ...line.wrong])));
     const say = (line: Said) => town.voice(who, line.japanese, findRecording(event.host, line.japanese));
     const finish = () => {
       const day = today();
@@ -97,8 +102,7 @@ export function festival(town: FestivalTown) {
       const line = lines[i];
       if (!line) return finish();
       const open = "answers" in line;
-      const replies = open ? line.answers.map(({ reply }) => reply) : shuffle([line.right, ...line.wrong]);
-      list(who, replies.map((reply) => ({
+      list(who, order[i].map((reply) => ({
         label: reply.japanese,
         sub: [town.shows().romaji ? reply.romaji : "", town.shows().english ? reply.english : ""].filter(Boolean).join(", "),
         pick: () => {
@@ -144,7 +148,7 @@ export function festival(town: FestivalTown) {
     if (pays && game.save.flags[DREW] === day) return list("おみくじ", [{ label: "もどる", sub: "modoru, Back", pick: home }], "また あした。 (You have drawn today's fortune.)");
     const got = FORTUNES[Math.floor(Math.random() * FORTUNES.length)];
     if (pays) { game.earn(got.yen); flag(DREW, day); }
-    town.voice(nameOf(event.host), got.word, findRecording(event.host, got.word));
+    town.voice(tag(event.host), got.word, findRecording(event.host, got.word));
     game.chime("bell");
     list("おみくじ", [{ label: "もどる", sub: "modoru, Back", pick: home }], `${help({ japanese: got.word, romaji: got.romaji, english: got.meaning })}${pays ? `\n+¥${got.yen}` : ""}`);
   }
@@ -166,7 +170,7 @@ export function festival(town: FestivalTown) {
     const kept = stamps().length;
     const now = coming[0]?.from <= day ? coming[0].event : null;
     // The host of an event that began while the town was open is not standing there yet.
-    const host = now && now.id === (preview ?? on)?.id ? `Find ${nameOf(now.host)} in Station Square.` : "Open the town again to meet its host.";
+    const host = now && now.id === (preview ?? on)?.id ? `Find ${nameOf(now.host)}${nameOf(now.host).includes(",") ? "," : ""} in Station Square.` : "Open the town again to meet its host.";
     list("The year in Japan", coming.map(({ event, from, to }) => ({
       kind: event === now ? "now" as const : undefined,
       label: `${event.sign} ${event.meaning}`,
@@ -183,5 +187,5 @@ export function festival(town: FestivalTown) {
   if (!on) return;
   for (const [x, y] of FLAGS) town.add(town.art(eventFlag(on.id)), x, y);
   town.add(town.art(eventArt(on.id)), STAND.x, STAND.y, { w: 20, h: 8 });
-  town.person(on.host, nameOf(on.host), HOST.x, HOST.y, () => greet(on, !preview));
+  town.person(on.host, tag(on.host), HOST.x, HOST.y, () => greet(on, !preview));
 }
