@@ -16,12 +16,12 @@ const plane = () => make(62, 30, (_, r) => { r(8, 11, 46, 9, INK); r(9, 12, 44, 
 const seats = () => make(56, 20, (_, r) => { for (let i = 0; i < 4; i++) { r(i * 14, 2, 12, 14, INK); r(i * 14 + 1, 3, 10, 12, BLUE); r(i * 14 + 1, 16, 2, 4, INK); r(i * 14 + 9, 16, 2, 4, INK); } });
 
 /** `here` says which region Tama is in; `fly` takes her to another. */
-export function airport(here: () => number, fly: (to: number) => void): RoomMaker {
+export function airport(here: () => number, fly: (to: number) => void, shutTo: (to: number) => boolean = () => false): RoomMaker {
   return (game: Game): Room => {
     let to = -1, checked = false, through = false;
     const say = (who: string, ja: string, romaji: string, en: string) => { game.closeMenu(); game.say(who, ja, romaji, en); };
     const tickets = () => game.menu("きっぷ (ticket)", REGIONS.map((r, i) => ({
-      label: r.ja, sub: r.name, end: i === here() ? "ここ" : `¥${FARE}`, disabled: i === here(),
+      label: r.ja, sub: shutTo(i) ? `${r.name}: opens later in the story` : r.name, end: i === here() ? "ここ" : `¥${FARE}`, disabled: i === here() || shutTo(i),
       pick: () => {
         // Nobody is left stranded: with too little money, the ticket is a gift.
         const free = !game.pay(FARE);
