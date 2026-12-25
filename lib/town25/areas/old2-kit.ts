@@ -15,7 +15,7 @@ export const yen = (n: number) => `¥${n.toLocaleString("en")}`;
 export function paid(game: Game, price: number) {
   if (game.pay(price)) { game.chime("coin"); return true; }
   game.chime("bad");
-  say(game, "おみせの ひと", ["おかねが たりません。たこぽんで アルバイトが できますよ。", "Okane ga tarimasen. Takopon de arubaito ga dekimasu yo.", "Not enough money. You can work part-time at Takopon on Harapeko Street."]);
+  say(game, "おみせの ひと", ["おかねが たりないようです。たこぽんで アルバイトが できますよ。", "Okane ga tarinai you desu. Takopon de arubaito ga dekimasu yo.", "Not enough money. You can work part-time at Takopon on Harapeko Street."]);
   return false;
 }
 

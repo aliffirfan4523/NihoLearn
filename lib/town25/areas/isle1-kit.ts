@@ -14,7 +14,7 @@ export const yen = (n: number) => `¥${n.toLocaleString("en")}`;
 export function paid(game: Game, price: number) {
   if (game.pay(price)) { game.chime("coin"); return true; }
   game.chime("bad");
-  say(game, "おみせの ひと", ["おかねが たりません。ジュースやさんで アルバイトが できますよ。", "Okane ga tarimasen. Juusuya san de arubaito ga dekimasu yo.", "Not enough money. You can work part time at the juice stand in the old village."]);
+  say(game, "おみせの ひと", ["おかねが たりないようです。ジュースやさんで アルバイトが できますよ。", "Okane ga tarinai you desu. Juusuya san de arubaito ga dekimasu yo.", "Not enough money. You can work part time at the juice stand in the old village."]);
   return false;
 }
 /** A shelf against the wall with jars and bowls on it. */
