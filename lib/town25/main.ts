@@ -12,12 +12,13 @@ import * as words_ from "./words";
 import { createMap, type TownMap } from "./mapview";
 import { EXITS, HIGH, REGIONS, WIDE, ZONES, regionAt, zoneAt } from "./zones";
 import { airport } from "./airport";
-import { padOpen } from "./pad";
+import { padOpen, openPad } from "./pad";
 import { createCats, type Cats } from "./cats";
 import { createLetters, type Hidden, type Letters, LETTERS } from "./letters";
 import { createStory } from "./story/play";
 import { closeWriter, writing } from "./story/write";
 import { questPeople, questVoices } from "./side/quests";
+import { festival } from "./festivals";
 import { EXTRA } from "./areas";
 import { WALL, sizeOf, type Game, type Item, type Room, type Row, type Save, type Spot, type StopId, type Thing as RoomThing } from "./rooms/api";
 
@@ -161,7 +162,7 @@ type Spot_ = { name: string; ja: string; x: number; y: number; box: readonly [nu
 const PLACES_ON_MAP: Spot_[] = [...AREAS, ...EXTRA.map((a) => ({ name: a.name, ja: a.ja, x: a.go.x, y: a.go.y, box: a.box }))];
 const areaAt = (x: number, y: number) => PLACES_ON_MAP.findIndex(({ box: [x0, y0, x1, y1] }) => x >= x0 && x < x1 && y >= y0 && y < y1);
 
-interface Door { x: number; y: number; title: string; ja: string; romaji: string; note: string; /** The room behind it. */ room?: string }
+interface Door { x: number; y: number; title: string; ja: string; romaji: string; note: string; /** The room behind it. */ room?: string; /** Or what using it does. */ act?: () => void }
 const doors: Door[] = [];
 const lights: [number, number, number][] = [];
 
@@ -425,7 +426,7 @@ function paint() {
 
 /* ── People ── */
 type Line = [string, string, string];
-interface Person { look: LookId; name: string; x: number; y: number; lines: Line[]; said: number; walk?: [number, number]; way: 1 | -1; img: HTMLCanvasElement }
+interface Person { look: LookId; name: string; x: number; y: number; lines: Line[]; said: number; walk?: [number, number]; way: 1 | -1; img: HTMLCanvasElement; act?: () => void }
 const person = (look: LookId, name: string, x: number, y: number, lines: Line[], walk?: [number, number]): Person => ({ look, name, x, y, lines, said: 0, walk, way: 1, img: art(personArt(look)) });
 const people: Person[] = [
   person("granny", "Granny", 122, 624, [["こんにちは。", "Konnichiwa.", "Hello."], ["いい てんきですね。", "Ii tenki desu ne.", "Nice weather, isn't it?"]]),
@@ -578,12 +579,13 @@ type Near = { label: string; act: () => void; /** Where the marker hangs. */ x: 
 let near: Near = null;
 /** A quest means the first of that name on the map, not a namesake in another town. */
 const firstOfName = (p: Person) => people.find((other) => other.name === p.name) === p;
-const talkTo = (p: Person): Near => ({ label: "Talk", x: p.x, y: p.y - 30, act: () => {
+const talkTo = (p: Person): Near => ({ label: "Talk", x: p.x, y: p.y - 30, act: p.act ?? (() => {
   if (firstOfName(p) && story.talk(p.name)) return;
   const [ja, romaji, en] = p.lines[p.said++ % p.lines.length];
   say(p.name, ja, romaji, en, p.img);
-} });
+}) });
 const enter = (d: Door): Near => ({ label: d.title === "Signpost" ? "Read" : "Go in", x: d.x, y: d.y - (d.title === "Signpost" ? 26 : 24), act: () => {
+  if (d.act) return d.act();
   if (d.room && show(d.room)) return;
   say(d.title, d.ja, d.romaji, d.note);
 } });
@@ -1463,6 +1465,14 @@ async function start() {
   const all = [...STREETS.street, ...STREETS.katakana, ...STREETS.kanji, ...PLACES].map((s) => s.sign).join("");
   await Promise.race([document.fonts.load("900 11px 'Zen Kaku Gothic New'", all), new Promise((r) => setTimeout(r, 1500))]);
   buildMap();
+  festival({
+    game, art, add: (img, x, base, block) => void add(img, x, base, block),
+    person: (look_, name, x, y, act) => void people.push({ ...person(look_, name, x, y, []), act }),
+    thing: (x, y, ja, title, act) => void doors.push({ x, y, ja, title, romaji: "", note: "", act }),
+    voice(name, ja, file) { if (file) recorded.set(`${name}|${ja}`, file); speak(ja, name); },
+    write: (word, title, done) => void openPad(word, { title, speak, onDone: done }),
+    shows: () => ({ romaji: settings.romaji === "On", english: settings.english === "On" }),
+  });
   busStops();
   paint();
   cats = createCats(game, save, solid, () => volume.effects);
