@@ -59,6 +59,8 @@ export function festival(town: FestivalTown) {
   const { game } = town;
   const preview = asked();
   const stamps = () => (game.save.flags[STAMPS] ?? []) as string[];
+  /** Asked at the moment of paying: a town left open past midnight must not pay for a day that has gone. */
+  const stillOn = (event: YearEvent) => !preview && eventOn(today())?.id === event.id;
   const flag = (key: string, value: unknown) => { game.save.flags[key] = value; game.keep(); };
   /** A line under a list's title: the Japanese, then as much help as the player wants. */
   const help = ({ japanese, romaji, english }: Said) => {
@@ -86,7 +88,7 @@ export function festival(town: FestivalTown) {
     const say = (line: Said) => town.voice(who, line.japanese, findRecording(event.host, line.japanese));
     const finish = () => {
       const day = today();
-      const paid = live && right > 0 && game.save.flags[TALKED] !== `${event.id} ${day}`;
+      const paid = live && stillOn(event) && right > 0 && game.save.flags[TALKED] !== `${event.id} ${day}`;
       if (paid) { game.earn(TALK_PAY); flag(TALKED, `${event.id} ${day}`); game.chime("coin"); }
       home();
       game.toast(paid ? `たのしかった です！ (That was fun. +¥${TALK_PAY})` : "また どうぞ。 (Come again.)");
@@ -98,7 +100,7 @@ export function festival(town: FestivalTown) {
       const replies = open ? line.answers.map(({ reply }) => reply) : shuffle([line.right, ...line.wrong]);
       list(who, replies.map((reply) => ({
         label: reply.japanese,
-        sub: [reply.romaji, reply.english].filter(Boolean).join(", "),
+        sub: [town.shows().romaji ? reply.romaji : "", town.shows().english ? reply.english : ""].filter(Boolean).join(", "),
         pick: () => {
           if (open) {
             right++;
@@ -122,7 +124,8 @@ export function festival(town: FestivalTown) {
     game.closeMenu();
     town.write(event.write.word, `Write ${event.write.word} (${event.write.meaning}) for the stamp`, () => {
       const keepsake = keepsakeOf(event, today());
-      if (live && !stamps().includes(keepsake)) {
+      const pays = live && stillOn(event);
+      if (pays && !stamps().includes(keepsake)) {
         game.earn(STAMP_PAY);
         flag(STAMPS, [...stamps(), keepsake]);
         game.chime("good");
@@ -130,19 +133,20 @@ export function festival(town: FestivalTown) {
         game.toast(`スタンプ！ (Stamp kept. +¥${STAMP_PAY})`);
       } else {
         home();
-        game.toast(live ? "You have this stamp already." : "That is the word.");
+        game.toast(pays ? "You have this stamp already." : "That is the word.");
       }
     });
   }
 
   function fortune(event: YearEvent, live: boolean, home: () => void) {
     const day = today();
-    if (live && game.save.flags[DREW] === day) return void game.toast("また あした。 (You have drawn today's fortune.)");
+    const pays = live && stillOn(event);
+    if (pays && game.save.flags[DREW] === day) return list("おみくじ", [{ label: "もどる", sub: "modoru, Back", pick: home }], "また あした。 (You have drawn today's fortune.)");
     const got = FORTUNES[Math.floor(Math.random() * FORTUNES.length)];
-    if (live) { game.earn(got.yen); flag(DREW, day); }
+    if (pays) { game.earn(got.yen); flag(DREW, day); }
     town.voice(nameOf(event.host), got.word, findRecording(event.host, got.word));
     game.chime("bell");
-    list("おみくじ", [{ label: "もどる", sub: "modoru, Back", pick: home }], `${help({ japanese: got.word, romaji: got.romaji, english: got.meaning })}${live ? `\n+¥${got.yen}` : ""}`);
+    list("おみくじ", [{ label: "もどる", sub: "modoru, Back", pick: home }], `${help({ japanese: got.word, romaji: got.romaji, english: got.meaning })}${pays ? `\n+¥${got.yen}` : ""}`);
   }
 
   function greet(event: YearEvent, live: boolean) {
@@ -161,6 +165,8 @@ export function festival(town: FestivalTown) {
     const coming = yearFrom(day);
     const kept = stamps().length;
     const now = coming[0]?.from <= day ? coming[0].event : null;
+    // The host of an event that began while the town was open is not standing there yet.
+    const host = now && now.id === (preview ?? on)?.id ? `Find ${nameOf(now.host)} in Station Square.` : "Open the town again to meet its host.";
     list("The year in Japan", coming.map(({ event, from, to }) => ({
       kind: event === now ? "now" as const : undefined,
       label: `${event.sign} ${event.meaning}`,
@@ -168,12 +174,12 @@ export function festival(town: FestivalTown) {
       icon: town.art(eventArt(event.id)),
       end: stamps().includes(keepsakeOf(event, from)) ? "Stamp ✓" : "",
       pick: () => words(event, calendar),
-    })), `${now ? `Now: ${now.sign}. Find ${nameOf(now.host)} in Station Square.` : `Next: ${coming[0].event.sign}, from ${dayName(coming[0].from)}.`} ${kept} ${kept === 1 ? "stamp" : "stamps"} kept.`, "calendar");
+    })), `${now ? `Now: ${now.sign}. ${host}` : `Next: ${coming[0].event.sign}, from ${dayName(coming[0].from)}.`} ${kept} ${kept === 1 ? "stamp" : "stamps"} kept.`, "calendar");
   }
 
+  const on = preview ?? eventOn(today());
   town.add(calendarArt(), BOARD.x, BOARD.y, { w: 30, h: 8 });
   town.thing(BOARD.x, BOARD.y + 6, "ぎょうじ カレンダー", "Calendar", calendar);
-  const on = preview ?? eventOn(today());
   if (!on) return;
   for (const [x, y] of FLAGS) town.add(town.art(eventFlag(on.id)), x, y);
   town.add(town.art(eventArt(on.id)), STAND.x, STAND.y, { w: 20, h: 8 });

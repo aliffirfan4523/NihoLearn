@@ -119,11 +119,11 @@ export const CHAPTERS: Quest[] = [
     id: "story7", kind: "story", title: "7. Haru", ja: "はる", yen: 3000, needs: ["story6"],
     end: "The letter has arrived, and Granny has her answer. But the two of them had a promise.",
     steps: [
-      { at: { person: "げんぞう せんせい" }, goal: "Fly to the Coral Isles and ask the sanshin teacher.",
+      { at: { person: "げんぞう せんせい" }, goal: "Fly to the Coral Isles and ask げんぞう (Genzou), the sanshin teacher.",
         say: [["はるおの ことかね。とうだいで はたらいて いるよ。", "Haruo no koto kane. Toudai de hataraite iru yo.", "You mean Haruo? He works at the lighthouse."]],
         tasks: [ask(["とうだい", "toudai", "Where does Haruo work?"], "at the lighthouse", ["at the harbour", "at the school", "at the temple"], true)],
         after: [["くじら みさきへ いきなさい。", "Kujira misaki e ikinasai.", "Go to Whale Cape."]] },
-      { at: { person: "げんじい" }, goal: "Give the letter to げんじい at Whale Cape.",
+      { at: { person: "げんじい" }, goal: "Give the letter to げんじい (Gen-jii) at Whale Cape.",
         say: [["…はるお。そう よばれるのは ひさしぶりじゃ。", "...Haruo. Sou yobareru no wa hisashiburi ja.", "...Haruo. It's a long time since anyone called me that."], ["あの こは げんきか。そうか、よかった。", "Ano ko wa genki ka. Sou ka, yokatta.", "Is she well? Good. I am glad."], ["へんじを おくりたい。「げんき」と かいて くれ。", "Henji o okuritai. 'Genki' to kaite kure.", "I want to send an answer. Write 'genki', I'm well."]],
         tasks: [write("げんき", "げんき (genki) means well and full of life.")],
         after: [["たのんだぞ、たま。", "Tanonda zo, Tama.", "I'm counting on you, Tama."]] },

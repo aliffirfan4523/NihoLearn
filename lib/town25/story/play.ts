@@ -30,8 +30,16 @@ export interface Host {
 const shuffled = <T>(list: T[]) => list.map((v) => [Math.random(), v] as const).sort((a, b) => a[0] - b[0]).map(([, v]) => v);
 const whoOf = (step: Step) => step.who ?? ("person" in step.at ? step.at.person : "");
 
+/** True when nothing said can be heard: the voice turned off in Settings, or a browser that cannot speak. */
+function silent() {
+  if (!("speechSynthesis" in window)) return true;
+  try { return JSON.parse(localStorage.getItem("niholearn-2.5d-settings") ?? "{}").voice === 0; } catch { return false; }
+}
+
 export function createStory(host: Host) {
   const { flags } = host;
+  const answers = new Map<string, boolean>();
+  let asked = 0;
 
   function lines(list: Line[], who: string, done: () => void, at = 0) {
     if (at >= list.length) return done();
@@ -68,8 +76,10 @@ export function createStory(host: Host) {
         },
       }));
       if (task.listen) rows.push({ label: "もういちど", sub: "mou ichido, hear it again", pick: () => host.speak(ja, who) });
-      const note = task.listen ? "きいて ください: listen, then choose." : host.help(romaji, en);
-      host.menu(who, rows, [wrong ? "ちがいます, try again." : "", task.listen ? "" : ja, note].filter(Boolean).join("\n"));
+      // With the voice off a listening question is read instead, so nobody has to guess.
+      const heard = task.listen && !silent();
+      const note = heard ? "きいて ください: listen, then choose." : host.help(romaji, en);
+      host.menu(who, rows, [wrong ? "ちがいます, try again." : "", heard ? "" : ja, note].filter(Boolean).join("\n"));
       host.speak(ja, who);
     };
     show();
@@ -140,7 +150,15 @@ export function createStory(host: Host) {
       if (q) play(q);
     },
     /** Where the marker "!" goes. */
-    waitsFor: (at: { person?: string; room?: string }) => !!waiting(flags, at),
+    // Asked for every person and door in every frame, so an answer is kept for a moment.
+    waitsFor(at: { person?: string; room?: string }) {
+      const now = performance.now();
+      if (now - asked > 400) { answers.clear(); asked = now; }
+      const key = at.person ?? `room:${at.room}`;
+      let yes = answers.get(key);
+      if (yes === undefined) answers.set(key, (yes = !!waiting(flags, at)));
+      return yes;
+    },
     /** Why this zone or region cannot be entered yet, or "" when it can. */
     blocked(place: string) {
       const q = lockOn(flags, place);
