@@ -955,9 +955,10 @@ const arrival = REGIONS.map((r, i) => (i ? { x: r.x + 300, y: 247 } : { x: 985, 
 function fly(to: number) {
   comeOut();
   Object.assign(me, { ...arrival[to], target: null, face: "down" });
-  toast(`${REGIONS[to].ja}に つきました！ (You have arrived in ${REGIONS[to].name}.)`);
+  // After the area's sign has had its moment, so the two do not cover each other.
+  setTimeout(() => toast(`${REGIONS[to].ja} に つきました！ (You have arrived in ${REGIONS[to].name}.)`), 2300);
 }
-const busArt = () => make(30, 40, (_, r) => { r(13, 16, 4, 24, INK); r(14, 17, 2, 22, "#9A93B0"); r(1, 0, 28, 18, INK); r(2, 1, 26, 16, "#4F7BD9"); r(5, 7, 18, 4, WHITE); r(11, 3, 5, 12, WHITE); r(20, 5, 3, 8, WHITE); });
+const busArt = () => make(30, 40, (_, r) => { r(13, 16, 4, 24, INK); r(14, 17, 2, 22, "#9A93B0"); r(1, 0, 28, 18, INK); r(2, 1, 26, 16, "#4F7BD9"); r(14, 2, 2, 1, WHITE); r(13, 3, 4, 12, WHITE); r(10, 7, 10, 1, WHITE); r(6, 8, 18, 2, WHITE); r(4, 10, 5, 1, WHITE); r(21, 10, 5, 1, WHITE); r(10, 13, 10, 2, WHITE); });
 /** Puts the airport bus stop on open ground as near the wanted spot as there is. */
 function busStops() {
   for (const at of arrival) {

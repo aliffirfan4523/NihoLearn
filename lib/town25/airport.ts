@@ -1,5 +1,5 @@
 // The airport, the same in every region: a ticket, check-in, the security gate, then the flight.
-import { make } from "./rooms/api";
+import { actor, make } from "./rooms/api";
 import type { Game, Room, RoomMaker } from "./rooms/api";
 import { REGIONS } from "./zones";
 
@@ -38,7 +38,8 @@ export function airport(here: () => number, fly: (to: number) => void, shutTo: (
         { img: gate(), x: 214, base: 104 },
         { img: seats(), x: 58, base: 176, block: [56, 8] },
       ],
-      people: [],
+      // Someone behind each counter and at the gates, and travellers waiting.
+      people: [actor("clerk", 46, 72), actor("stationWorker", 130, 72), actor("officer", 238, 112), actor("tourist", 168, 176), actor("granny", 252, 168)],
       spots: [
         { x: 46, y: 108, label: "Buy", name: "きっぷ", act: tickets },
         { x: 130, y: 108, label: "Use", name: "チェックイン", act: () => {

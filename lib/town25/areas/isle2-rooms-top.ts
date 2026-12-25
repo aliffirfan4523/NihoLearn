@@ -126,7 +126,7 @@ const noodle: RoomMaker = (game) => {
     ask(game, "たいしょう", L("めんは かたいのと ふつう、どちらに しますか。", "men wa katai no to futsuu, dochira ni shimasu ka.", "Firm noodles or ordinary?"),
       [L("かたいの", "katai no", "firm"), L("ふつう", "futsuu", "ordinary")].map((a) => reply(a, () => {
         step = 2; game.chime("good");
-        tell(game, "たいしょう", L(`はい、${a.ja}ですね。せきで まって ください。`, `hai, ${a.romaji} desu ne. seki de matte kudasai.`, `${a.en}, got it. Please wait at your seat.`), master);
+        tell(game, "たいしょう", L(`はい、${a.ja}ですね。せきで まって ください。`, `hai, ${a.romaji} desu ne. seki de matte kudasai.`, `${a.en[0].toUpperCase() + a.en.slice(1)}, got it. Please wait at your seat.`), master);
       })));
   };
   const seat = () => {

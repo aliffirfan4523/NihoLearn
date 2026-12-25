@@ -198,7 +198,7 @@ const sled: RoomMaker = (game) => {
     const run = (n: number) => {
       if (n === 4) {
         game.chime("good");
-        return tell(game, "タマ", hits ? L(`とうちゃく！ ${hits}かい ぶつかりました。`, `Touchaku! ${hits} kai butsukarimashita.`, `Made it! I bumped ${hits} time(s).`) : L("とうちゃく！ いちども ぶつかりませんでした。", "Touchaku! Ichido mo butsukarimasen deshita.", "Made it! I did not bump once."));
+        return tell(game, "タマ", hits ? L(`とうちゃく！ ${hits}かい ぶつかりました。`, `Touchaku! ${hits} kai butsukarimashita.`, `Made it! I bumped ${hits} ${hits === 1 ? "time" : "times"}.`) : L("とうちゃく！ いちども ぶつかりませんでした。", "Touchaku! Ichido mo butsukarimasen deshita.", "Made it! I did not bump once."));
       }
       const left = Math.random() < 0.5;
       ask(game, `さかみち ${n + 1}/4`, L(`${left ? "ひだり" : "みぎ"}に ゆきだるまが あります！`, `${left ? "Hidari" : "Migi"} ni yukidaruma ga arimasu!`, `There is a snowman on the ${left ? "left" : "right"}!`),
