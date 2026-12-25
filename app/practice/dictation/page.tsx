@@ -1,6 +1,6 @@
 import { Dictation } from "@/components/practice/Dictation";
 import { PracticeFrame } from "@/components/practice/PracticeFrame";
-import { SegmentedLinks } from "@/components/ui/Segmented";
+import { LevelLine } from "@/components/ui/LevelLine";
 import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 
@@ -20,7 +20,7 @@ export default async function DictationPage({ searchParams }: { searchParams: Pr
   });
   return (
     <PracticeFrame art="dictation" title="Dictation" intro="Listen to a sentence and write what you hear.">
-      <SegmentedLinks label="Level" items={LEVELS.map((l) => ({ label: l, href: link(l) }))} current={link(level)} />
+      <LevelLine label="Level" stops={LEVELS.map((l) => ({ label: l, href: link(l) }))} current={link(level)} />
       <Dictation key={level} sentences={sentences} />
     </PracticeFrame>
   );

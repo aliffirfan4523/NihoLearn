@@ -580,7 +580,8 @@ function solidIndoors(r: Room, x: number, y: number) {
 
 /** The walls near a point. They are sorted into squares, since a walk or a route asks tens of thousands of times. */
 const SQUARE = 64, ACROSS = Math.ceil(W / SQUARE) + 1, none: typeof blocks = [];
-let squares: (typeof blocks)[] = [], sorted = 0;
+const squares: (typeof blocks)[] = [];
+let sorted = 0;
 function wallsAt(x: number, y: number) {
   // Walls are only ever added.
   for (; sorted < blocks.length; sorted++) {

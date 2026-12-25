@@ -8,7 +8,7 @@ const MAX_PAGES = 30;
 const MAX_FILES = 400;
 const PRECACHE = ["/offline.html", "/icons/icon-192.png"];
 /** Never kept: signing in, and pages about the account itself. */
-const PRIVATE = ["/login", "/signup", "/settings", "/api"];
+const PRIVATE = ["/login", "/signup", "/settings", "/admin", "/api"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(SHELL).then((cache) => cache.addAll(PRECACHE)).then(() => self.skipWaiting()));

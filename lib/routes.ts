@@ -29,7 +29,7 @@ export const secondaryNav: NavItem[] = [
   { label: "Profile", href: "/profile", match: ["/profile"] },
   { label: "Friends", href: "/friends", match: ["/friends"] },
   { label: "Progress", href: "/progress", match: ["/progress"] },
-  { label: "Settings", href: "/settings", match: ["/settings", "/sources", "/suggest"] },
+  { label: "Settings", href: "/settings", match: ["/settings", "/sources", "/suggest", "/admin"] },
 ];
 
 /** The menu item for a page. The first match wins, so list narrower prefixes earlier. */

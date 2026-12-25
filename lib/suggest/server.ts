@@ -52,7 +52,7 @@ export function tooMany(createdAt: string[], now = Date.now()) {
   return ages.filter((age) => age < HOUR).length >= PER_HOUR || ages.filter((age) => age < 24 * HOUR).length >= PER_DAY;
 }
 
-function github(path: string, init?: RequestInit) {
+export function github(path: string, init?: RequestInit) {
   const base = process.env.GITHUB_API_URL || "https://api.github.com";
   return fetch(`${base}/repos/${REPOSITORY}${path}`, {
     ...init,
