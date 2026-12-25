@@ -30,7 +30,7 @@ function choose(on: boolean) {
   listeners.forEach((listener) => listener());
 }
 
-export function NewTown({ children }: { children: ReactNode }) {
+export function NewTown({ children, known }: { children: ReactNode; /** Letters already written from memory, for the town's house and fishing. */ known: string }) {
   const on = useSyncExternalStore(subscribe, chosen, () => false);
 
   useEffect(() => {
@@ -53,5 +53,5 @@ export function NewTown({ children }: { children: ReactNode }) {
 
   // The usual street is not drawn underneath, so only one of the two plays music.
   if (!on) return children;
-  return <iframe title="The new town (trial)" src="/town25/index.html" allow="autoplay; fullscreen" className="fixed inset-0 z-[100] h-dvh w-full border-0" />;
+  return <iframe title="The new town (trial)" src={`/town25/index.html#known=${encodeURIComponent(known)}`} allow="autoplay; fullscreen" className="fixed inset-0 z-[100] h-dvh w-full border-0" />;
 }

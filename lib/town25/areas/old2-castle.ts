@@ -29,12 +29,12 @@ const castle: RoomMaker = (game) => {
   let ticket = upstairs, shoes = upstairs;
   upstairs = false;
   const desk = () => {
-    if (ticket) return say(game, "うけつけの ひと", ["ごゆっくり ごらん ください。", "Goyukkuri goran kudasai.", "Please take your time looking round."], clerk);
+    if (ticket) return say(game, "うけつけの ひと", ["ゆっくり みて ください。", "Yukkuri mite kudasai.", "Please take your time looking round."], clerk);
     ask(game, "うけつけ", ["いらっしゃいませ。なんめいさまですか。", "Irasshaimase. Nanmei-sama desu ka.", "Welcome. How many people?"], [
       reply(["おとな ひとりです。", "Otona hitori desu.", "One adult."], () => {
         if (!paid(game, TICKET)) return;
         ticket = true;
-        say(game, "うけつけの ひと", [shoes ? "ありがとうございます。" : "ありがとうございます。こちらで くつを おぬぎ ください。", shoes ? "Arigatou gozaimasu." : "Arigatou gozaimasu. Kochira de kutsu o onugi kudasai.", shoes ? "Thank you." : "Thank you. Please take off your shoes here."], clerk);
+        say(game, "うけつけの ひと", [shoes ? "ありがとうございます。" : "ありがとうございます。こちらで くつを ぬいで ください。", shoes ? "Arigatou gozaimasu." : "Arigatou gozaimasu. Kochira de kutsu o nuide kudasai.", shoes ? "Thank you." : "Thank you. Please take off your shoes here."], clerk);
       }, yen(TICKET)),
     ]);
   };
@@ -43,7 +43,7 @@ const castle: RoomMaker = (game) => {
   ]);
   const climb = () => {
     if (!ticket) return say(game, "がいど", ["さきに きっぷを かって ください。", "Saki ni kippu o katte kudasai.", "Please buy a ticket first."], guide);
-    if (!shoes) return say(game, "がいど", ["くつを おぬぎ ください。", "Kutsu o onugi kudasai.", "Please take off your shoes."], guide);
+    if (!shoes) return say(game, "がいど", ["くつを ぬいで ください。", "Kutsu o nuide kudasai.", "Please take off your shoes."], guide);
     game.enter("old2-tower");
   };
   const stamp = () => {
@@ -192,7 +192,7 @@ const boat: RoomMaker = (game) => {
   return room;
 };
 const SIGHTS: [Line, number][] = [
-  [["ひだりを ごらん ください。おしろの しろい かべです。", "Hidari o goran kudasai. Oshiro no shiroi kabe desu.", "Look to your left. The white walls of the castle."], 0],
+  [["ひだりを みて ください。おしろの しろい かべです。", "Hidari o mite kudasai. Oshiro no shiroi kabe desu.", "Look to your left. The white walls of the castle."], 0],
   [["おおきい いしがきですね。", "Ookii ishigaki desu ne.", "What a big stone wall."], 1],
   [["はしの したを とおります。あたまに きを つけて！", "Hashi no shita o toorimasu. Atama ni ki o tsukete!", "We go under the bridge. Mind your head!"], 2],
   [["さくらの はなが みずに うかんで います。", "Sakura no hana ga mizu ni ukande imasu.", "Cherry blossom floats on the water."], 3],
@@ -214,7 +214,7 @@ const ride: RoomMaker = (game) => {
     r(0, 0, 260, 3, INK); r(0, 87, 260, 3, INK); r(0, 0, 3, 90, INK); r(257, 0, 3, 90, INK);
   });
   const next = () => {
-    if (at >= SIGHTS.length) return say(game, "せんどうさん", ["おつかれさまでした。あしもとに きを つけて おおり ください。", "Otsukaresama deshita. Ashimoto ni ki o tsukete oori kudasai.", "Thank you. Watch your step as you get off."], man);
+    if (at >= SIGHTS.length) return say(game, "せんどうさん", ["おつかれさまでした。あしもとに きを つけて おりて ください。", "Otsukaresama deshita. Ashimoto ni ki o tsukete orite kudasai.", "Thank you. Watch your step as you get off."], man);
     const line = SIGHTS[at][0];
     ask(game, "せんどうさん", line, [reply(["わあ！", "Waa!", "Wow!"], () => { game.closeMenu(); game.chime("pickup"); at++; if (at === SIGHTS.length) say(game, "せんどうさん", ["ごじょうせん、ありがとうございました。", "Gojousen, arigatou gozaimashita.", "Thank you for riding with us."], man); })]);
   };

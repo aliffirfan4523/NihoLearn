@@ -13,3 +13,12 @@ Before go-live: the town page loads Google Fonts (the app hosts its own); its mo
 - They replace the sample's one walk-over letter per area. A grey building is coloured by a letter from its part of town.
 - pad.ts: openPad(characters, { title, mode, strokes, speak, onDone }) is the writing square for anything in the town.
 - A build outside the app needs MEOWS=url (and the meows beside it), as VOICES does.
+
+## Story and quests (branch town25/story)
+story/log.ts quest log, story/chapters.ts 7 chapters, story/write.ts writing square (`openWriter(chars, why, done, sound?)`),
+story/play.ts dialogue, list, locks. Chapters open zones and flights; "Quests" button > "Open every place" skips them
+(save flag `story_open`; set it in checks that jump about). Check: scripts/town25/checks/story-test.mjs.
+Story lines have no recordings yet (device voice) and nobody fluent has checked them.
+- Street features (merged): extra talks, friendship and presents, Tama's house (door tama-home), two fishing games, Auto time with weather. written.ts holds letters learned.
+
+Life in the town (lib/town25/alive): routines (folk.ts, set `stay: true` on someone who must not leave their spot), animals, traffic, train, boats, and place sounds made in code (no recordings, under the Effects volume). Movement off stops it all. Homes of animals and road lanes are lists at the top of animals.ts and traffic.ts.

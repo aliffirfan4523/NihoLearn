@@ -1,6 +1,7 @@
 // The radar in the corner and the full map, in the manner of a big open-world game: a flat dark map drawn from
 // shapes, a route to the place you mark, and blips that stay on the edge of the radar when they are off it.
 import { COAST } from "./japan";
+import { isLandmark, kindOf, logo } from "./mapicons";
 import { REGIONS, ZONES, regionAt } from "./zones";
 
 export interface MapData {
@@ -9,7 +10,7 @@ export interface MapData {
   grounds: { x: number; wide: number; img: HTMLCanvasElement }[];
   roads: [number, number, number, number][];
   buildings: { x: number; y: number; w: number; h: number }[];
-  doors: { x: number; y: number; ja: string; room?: string }[];
+  doors: { x: number; y: number; ja: string; title: string; room?: string }[];
   solid(x: number, y: number): boolean;
 }
 type Point = { x: number; y: number };
@@ -18,7 +19,7 @@ const ROUTE = "#F06CD0", CELL = 8;
 const ROUND = 340, SEA = [52, 86, 148], LAND = [72, 58, 104];
 const rgb = ([r, g, b]: number[]) => `rgb(${r},${g},${b})`;
 /** Where each region is on the map of Japan: longitude, latitude. */
-const WHERE: Record<string, [number, number]> = { capital: [139.75, 35.68], snow: [141.35, 43.06], old: [135.75, 35.01], isles: [127.68, 26.21] };
+const WHERE: Record<string, [number, number]> = { capital: [139.75, 35.68], snow: [141.35, 43.06], old: [135.75, 35.01], isles: [127.68, 26.21], lake: [137.9, 36.9] };
 /** A flat projection true enough at Japan's latitude. */
 const flat = (lon: number, lat: number) => ({ x: (lon - 134.5) * 0.81, y: 34.8 - lat });
 const FONT = "'Zen Kaku Gothic New','Noto Sans JP',sans-serif";
@@ -248,12 +249,15 @@ export function createMap(data: MapData) {
       for (const pt of route.slice(2)) c.lineTo(sx(pt.x), sy(pt.y));
       c.stroke();
     }
-    for (const d of data.doors) {
-      if (!d.room || regionAt(d.x) !== regionAt(me.x)) continue;
+    // Each place wears the logo of its kind. From far off, landmarks stay large and the rest are small.
+    const near = zoom > dot * 0.14;
+    const places = data.doors.flatMap((d) => {
+      const kind = regionAt(d.x) === regionAt(me.x) ? kindOf(d) : null;
+      return kind ? [{ d, kind, size: isLandmark(kind) ? dot * 1.5 : near ? dot * 1.25 : dot * 0.8 }] : [];
+    }).sort((a, b) => a.size - b.size);
+    for (const { d, kind, size } of places) {
       const x = sx(d.x), y = sy(d.y - 8);
-      if (x < -20 || x > w + 20 || y < -20 || y > h + 20) continue;
-      const train = d.room.startsWith("station");
-      blip(c, x, y, train ? "#6FA8FF" : "#FFB938", train ? dot : dot * 0.65);
+      if (x > -20 && x < w + 20 && y > -20 && y < h + 20) logo(c, kind, x, y, size);
     }
     if (names) {
       c.textAlign = "center"; c.textBaseline = "middle"; c.lineJoin = "round"; c.strokeStyle = "#1B1230"; c.lineWidth = dot * 0.9;
@@ -263,8 +267,8 @@ export function createMap(data: MapData) {
         c.fillStyle = fill;
         c.fillText(text, x, y);
       };
-      if (zoom > dot * 0.14) for (const d of data.doors) if (d.room && regionAt(d.x) === regionAt(me.x)) write(d.ja, sx(d.x), sy(d.y - 8) + dot * 2.2, dot * 2, "#fff");
-      for (const z of ZONES) if (regionAt(z.box[0]) === regionAt(me.x)) write(z.name, sx((z.box[0] + z.box[2]) / 2), sy(z.box[1]) + dot * 3, dot * 2.6, "#FFD98A");
+      if (zoom > dot * 0.14) for (const d of data.doors) if (d.room && regionAt(d.x) === regionAt(me.x)) write(d.ja, sx(d.x), sy(d.y - 8) + dot * 2.6, dot * 1.9, "#fff");
+      for (const z of ZONES) if (regionAt(z.box[0]) === regionAt(me.x)) write(z.name, sx((z.box[0] + z.box[2]) / 2), sy(z.box[1]) - dot, dot * 2.6, "#FFD98A");
     }
     if (mark) {
       // Off the radar, the mark waits on the edge nearest to it.
@@ -311,11 +315,13 @@ export function createMap(data: MapData) {
     REGIONS.forEach((r, i) => {
       const at = on(r.id);
       blip(c, at.x, at.y, i === here ? ROUTE : "#FFB938", dot * (i === here ? 1.7 : 1.3));
-      for (const [text, size, dy, fill] of [[r.ja, dot * 2.6, 3.6, "#fff"], [r.name, dot * 2, 6.4, "#FFD98A"]] as const) {
+      // Three regions sit close together on the main island, so their names fan out.
+      const up = r.id === "lake", x = at.x + dot * (r.id === "old" ? -6 : r.id === "capital" ? 6 : 0);
+      for (const [text, size, dy, fill] of [[r.ja, dot * 2.6, up ? -6.6 : 3.6, "#fff"], [r.name, dot * 2, up ? -3.8 : 6.4, "#FFD98A"]] as const) {
         c.font = `900 ${size}px ${FONT}`;
-        c.strokeText(text, at.x, at.y + dot * dy);
+        c.strokeText(text, x, at.y + dot * dy);
         c.fillStyle = fill;
-        c.fillText(text, at.x, at.y + dot * dy);
+        c.fillText(text, x, at.y + dot * dy);
       }
     });
   }

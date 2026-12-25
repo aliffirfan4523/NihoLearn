@@ -6,6 +6,8 @@ import { tree, torii, vending, postbox, picture, type Picture, type TreeKind } f
 import { stoneLantern, streetLamp, pagoda, pine, parasol, sail } from "@/lib/street/town-art";
 import { STREETS } from "@/lib/street/shops";
 import { PLACES } from "@/lib/street/town";
+import { skyOf, type Weather } from "@/lib/street/sky";
+import { TOWNSFOLK } from "@/lib/street/townsfolk";
 import { GOODS, isGood, type GoodId } from "@/lib/street/goods";
 import { goodArt, wornArt } from "@/lib/street/town-art";
 import { ROOMS } from "./rooms";
@@ -13,10 +15,18 @@ import * as words_ from "./words";
 import { createMap, type TownMap } from "./mapview";
 import { EXITS, HIGH, REGIONS, WIDE, ZONES, regionAt, zoneAt } from "./zones";
 import { airport } from "./airport";
-import { padOpen } from "./pad";
+import { padOpen, openPad } from "./pad";
 import { createCats, type Cats } from "./cats";
 import { createLetters, type Hidden, type Letters, LETTERS } from "./letters";
+import { createStory } from "./story/play";
+import { closeWriter, writing } from "./story/write";
+import { questPeople, questVoices } from "./side/quests";
+import { festival } from "./festivals";
+import { createAlive, type Alive } from "./alive";
+import { storyVoices } from "./story/voices";
 import { EXTRA } from "./areas";
+import { hasTalks, openTalk } from "./friends";
+import { openFishing } from "./fishing";
 import { WALL, sizeOf, type Game, type Item, type Room, type Row, type Save, type Spot, type StopId, type Thing as RoomThing } from "./rooms/api";
 
 const INK = "#2A1C18", COCOA = "#4B2A20", WOOD = "#C08A5A", DARK_WOOD = "#7A4B3A", WHITE = "#FFFFFF", CREAM = "#FFF3DC";
@@ -159,7 +169,7 @@ type Spot_ = { name: string; ja: string; x: number; y: number; box: readonly [nu
 const PLACES_ON_MAP: Spot_[] = [...AREAS, ...EXTRA.map((a) => ({ name: a.name, ja: a.ja, x: a.go.x, y: a.go.y, box: a.box }))];
 const areaAt = (x: number, y: number) => PLACES_ON_MAP.findIndex(({ box: [x0, y0, x1, y1] }) => x >= x0 && x < x1 && y >= y0 && y < y1);
 
-interface Door { x: number; y: number; title: string; ja: string; romaji: string; note: string; /** The room behind it. */ room?: string }
+interface Door { x: number; y: number; title: string; ja: string; romaji: string; note: string; /** The room behind it. */ room?: string; /** Or what using it does. */ act?: () => void }
 const doors: Door[] = [];
 const lights: [number, number, number][] = [];
 
@@ -212,6 +222,7 @@ function buildMap() {
   // The station, and the park's tea house.
   place({ ...look(4, "tiled", "えき", 150), wall: CREAM }, 985, 610, { room: "station-square", title: "The station", romaji: "eki", note: "Trains leave from here." }, 0);
   place({ ...look(0, "old", "ちゃや", 90), wall: "#FFF6E6" }, 1840, 190, { room: "teahouse", title: "The tea house", romaji: "chaya", note: "Tea under the blossoms." });
+  place({ ...look(3, "tiled", "たま"), wall: CREAM }, 752, 790, { room: "tama-home", title: "Tama's house", romaji: "Tama no ie", note: "Your own house." });
   // A small station for each other stop of the train.
   for (const [stop, x, base] of STATIONS) place({ ...look(5, "hut", "えき", 80), wall: CREAM }, x, base, { room: `station-${stop}`, title: "The station", romaji: "eki", note: "Trains leave from here." });
 
@@ -294,6 +305,10 @@ function buildMap() {
       sign(x, y, ja, note) { add(post(), x, y, { w: 6, h: 4 }); doors.push({ x, y, title: "Signpost", ja, romaji: "", note }); },
     });
   }
+  // Those the side quests send her to, with their voices from the street.
+  for (const q of questPeople) people.push(person(...q));
+  for (const [key, file] of questVoices) recorded.set(key, file);
+  for (const { who, ja, file } of storyVoices) recorded.set(`${who}|${ja}`, `${__VOICES__}/${file}`);
   // Signposts that name each place.
   AREAS.forEach((a, i) => {
     const [x, y] = [[1030, 660], [350, 660], [1540, 660], [380, 218], [1050, 250], [380, 1016], [1040, 1178]][i];
@@ -316,7 +331,7 @@ const ROADS: [number, number, number, number][] = [
   // East: one road down the middle of each column of newer areas.
   [2286, 236, 28, 790], [2886, 236, 28, 790], [3486, 236, 28, 790],
   // The other regions: the same two roads across, and one down each column.
-  ...REGIONS.slice(1).flatMap((r): [number, number, number, number][] => [[r.x, 236, r.wide, 22], [r.x, 990, r.wide, 36], [r.x + 286, 236, 28, 790], [r.x + 886, 236, 28, 790]]),
+  ...REGIONS.slice(1).flatMap((r): [number, number, number, number][] => [[r.x, 236, r.wide, 22], [r.x, 990, r.wide, 36], [r.x + 286, 236, 28, 790], ...(r.wide > 600 ? [[r.x + 886, 236, 28, 790] as [number, number, number, number]] : [])]),
   ...WAYS.map((x): [number, number, number, number] => [x - 14, 190, 28, 984]),
 ];
 const onPath = (x: number, y: number, by: number) => ROADS.some(([rx, ry, w, h]) => x > rx - by && x < rx + w + by && y > ry - by && y < ry + h + by);
@@ -420,7 +435,7 @@ function paint() {
 
 /* ── People ── */
 type Line = [string, string, string];
-interface Person { look: LookId; name: string; x: number; y: number; lines: Line[]; said: number; walk?: [number, number]; way: 1 | -1; img: HTMLCanvasElement }
+interface Person { look: LookId; name: string; x: number; y: number; lines: Line[]; said: number; walk?: [number, number]; way: 1 | -1; img: HTMLCanvasElement; act?: () => void; /** Has the street's longer talks too. */ chats?: boolean }
 const person = (look: LookId, name: string, x: number, y: number, lines: Line[], walk?: [number, number]): Person => ({ look, name, x, y, lines, said: 0, walk, way: 1, img: art(personArt(look)) });
 const people: Person[] = [
   person("granny", "Granny", 122, 624, [["あら、こんにちは。", "Ara, konnichiwa.", "Oh, hello."], ["きょうは いい おてんきねえ。", "Kyou wa ii otenki nee.", "Lovely weather today, isn't it."]]),
@@ -442,6 +457,8 @@ const people: Person[] = [
   person("linh", "Linh", 930, 1166, [["うみ、ひろいですねえ。", "Umi, hiroi desu nee.", "The sea's so wide, isn't it."]]),
   person("ryou", "Ryou", 620, 1168, [["いやー、きょうは あついね。", "Iyaa, kyou wa atsui ne.", "Phew, hot today, huh."]], [200, 1300]),
 ];
+// Only these, the first townspeople: later ones share their looks but are other people.
+for (const p of people) p.chats = hasTalks(p.look) || p.look === "fisher";
 
 /** The other cats and the hidden letters, set up once the map stands. */
 let cats: Cats;
@@ -478,7 +495,7 @@ function paintRoom(r: Room) {
   });
 }
 function show(id: string) {
-  const make_ = id === "airport" ? airport(() => regionAt(outside.x), fly) : ROOMS[id] ?? EXTRA.find((a) => a.rooms[id])?.rooms[id];
+  const make_ = id === "airport" ? airport(() => regionAt(outside.x), fly, (i) => !!story.blocked(REGIONS[i].id)) : ROOMS[id] ?? EXTRA.find((a) => a.rooms[id])?.rooms[id];
   if (!make_) return false;
   shut();
   closeMenu();
@@ -486,6 +503,7 @@ function show(id: string) {
   if (!room) outside = { x: me.x, y: me.y };
   roomId = id;
   room = make_(game);
+  addChats(room, id);
   floor = paintRoom(room);
   const at = room.start ?? { x: room.w / 2, y: room.h - 18 };
   Object.assign(me, { x: at.x, y: at.y, face: "up", target: null, air: 0, safe: { ...at } });
@@ -497,7 +515,25 @@ function show(id: string) {
   $("banner").hidden = true;
   $("where").textContent = room.name;
   $("where-ja").textContent = room.ja;
+  story.entered(id);
   return true;
+}
+/** The person who runs a place can be talked with, from the nearest clear bit of floor. */
+function addChats(r: Room, id: string) {
+  const place_ = PLACES.find((p) => p.id === id);
+  if (!place_) return;
+  for (const who of [place_.host, place_.visitor]) {
+    const p = r.people.find((p) => p.look === who);
+    if (!who || !p || !hasTalks(who)) continue;
+    const clear = (x: number, y: number) => !solidIndoors(r, x, y) && r.spots.every((s) => Math.hypot(s.x - x, s.y - y) > 18);
+    let at: { x: number; y: number } | null = null;
+    for (let d = 14; !at && d < 80; d += 4) for (const a of [90, 45, 135, 0, 180]) {
+      const x = Math.round(p.x + Math.cos((a * Math.PI) / 180) * d), y = Math.round(p.y + Math.sin((a * Math.PI) / 180) * d);
+      if (clear(x, y)) { at = { x, y }; break; }
+    }
+    const spot = at;
+    if (spot) r.spots.push({ ...spot, label: "Chat", name: "おしゃべり", mark: p.y - 26, act: () => openTalk(game, who, TOWNSFOLK[who].name.replace(/^the /, "The ")) });
+  }
 }
 /** Back to the street, by the door or at another station. */
 function comeOut(to = outside) {
@@ -528,6 +564,8 @@ function solidIndoors(r: Room, x: number, y: number) {
     || r.people.some((p) => Math.abs(p.x - x) < 9 && Math.abs(p.y - y) < 5);
 }
 
+/** Walls, water and the edges of the world, out of doors. */
+const walled = (x: number, y: number) => x < 6 || x > W - 6 || y < 46 || y > H - 4 || blocks.some(([x0, y0, x1, y1]) => x + 4 > x0 && x - 4 < x1 && y > y0 && y - 4 < y1);
 const solid = (x: number, y: number) => room ? solidIndoors(room, x, y) : x < 6 || x > W - 6 || y < 46 || y > H - 4
   || blocks.some((b) => !(me.air && low.has(b)) && ((x0, y0, x1, y1) => x + 4 > x0 && x - 4 < x1 && y > y0 && y - 4 < y1)(...b))
   || people.some((p) => !p.walk && Math.abs(p.x - x) < 9 && Math.abs(p.y - y) < 5);
@@ -539,11 +577,11 @@ const screen = canvas.getContext("2d")!;
 const keys = new Set<string>();
 const stick = { x: 0, y: 0 };
 /** What the player chooses in Settings, kept in this browser. */
-const CHOICES = { camera: ["Close", "Normal", "Far"], time: ["Day", "Evening", "Night"], romaji: ["On", "Off"], english: ["On", "Off"], petals: ["On", "Off"], buttons: ["Normal", "Large"], stick: ["Left", "Right"] } as const;
+const CHOICES = { camera: ["Close", "Normal", "Far"], time: ["Auto", "Day", "Evening", "Night"], weather: ["Auto", "Clear"], romaji: ["On", "Off"], english: ["On", "Off"], petals: ["On", "Off"], buttons: ["Normal", "Large"], stick: ["Left", "Right"] } as const;
 const VOLUMES = ["music", "effects", "voice"] as const;
 type Setting = keyof typeof CHOICES;
 type Volume = (typeof VOLUMES)[number];
-const USUAL: Record<Setting, string> = { camera: "Normal", time: "Day", romaji: "On", english: "On", petals: "On", buttons: "Normal", stick: "Left" };
+const USUAL: Record<Setting, string> = { camera: "Normal", time: "Auto", weather: "Auto", romaji: "On", english: "On", petals: "On", buttons: "Normal", stick: "Left" };
 const LOUD: Record<Volume, number> = { music: 30, effects: 60, voice: 100 };
 const settings = { ...USUAL };
 const volume = { ...LOUD };
@@ -560,18 +598,34 @@ try {
   for (const k of VOLUMES) if (typeof kept[k] === "number" && kept[k] >= 0 && kept[k] <= 100) volume[k] = kept[k];
 } catch { /* A browser that keeps nothing starts as above. */ }
 const SPEED = 46, RUN = 100;
+/** 0 day, 1 evening, 2 night. */
 let time = 0;
+/** Follows the clock and the made-up weather of the street (lib/street/sky.ts). */
+let sky: Weather = "sunny";
+function lookUp() {
+  const now = skyOf(new Date());
+  time = settings.time === "Auto" ? (now.time === "evening" ? 1 : now.time === "night" ? 2 : 0) : CHOICES.time.indexOf(settings.time as "Day") - 1;
+  sky = settings.weather === "Auto" ? now.weather : "sunny";
+}
 const settingsOpen = () => !$("settings").hidden;
 const menuOpen = () => !$("menu").hidden;
 /** The map, Settings or a list is in front, so the town waits. */
-const covered = () => mapOpen() || settingsOpen() || menuOpen() || padOpen();
+const covered = () => mapOpen() || settingsOpen() || menuOpen() || padOpen() || writing();
 let talking = false;
 let scale = 3, camX = 0, camY = 0;
 
 type Near = { label: string; act: () => void; /** Where the marker hangs. */ x: number; y: number; name?: string } | null;
 let near: Near = null;
-const talkTo = (p: Person): Near => ({ label: "Talk", x: p.x, y: p.y - 30, act: () => { const [ja, romaji, en] = p.lines[p.said++ % p.lines.length]; say(p.name, ja, romaji, en, p.img); } });
+/** A quest means the first of that name on the map, not a namesake in another town. */
+const firstOfName = (p: Person) => people.find((other) => other.name === p.name) === p;
+const talkTo = (p: Person): Near => ({ label: "Talk", x: p.x, y: p.y - 30, act: p.act ?? (() => {
+  if (firstOfName(p) && story.talk(p.name)) return;
+  const [ja, romaji, en] = p.lines[p.said++ % p.lines.length];
+  say(p.name, ja, romaji, en, p.img);
+  if (p.chats) { chat = p; $("more").textContent = p.look === "fisher" ? "Go fishing" : "Chat"; $("more").hidden = false; }
+}) });
 const enter = (d: Door): Near => ({ label: d.title === "Signpost" ? "Read" : "Go in", x: d.x, y: d.y - (d.title === "Signpost" ? 26 : 24), act: () => {
+  if (d.act) return d.act();
   if (d.room && show(d.room)) return;
   say(d.title, d.ja, d.romaji, d.note);
 } });
@@ -606,6 +660,7 @@ function under(x: number, y: number): (Near & { stand: { x: number; y: number } 
     return s ? { ...actSpot(s)!, stand: { x: s.x, y: s.y } } : null;
   }
   const p = people.find((p) => Math.abs(p.x - x) < 9 && y > p.y - 27 && y < p.y + 3);
+  if (p) alive.hold(p);
   if (p) return { ...talkTo(p)!, stand: { x: p.x, y: p.y + 12 } };
   const c = cats.about().find((c) => Math.abs(c.wx - x) < 10 && y > c.wy - 18 && y < c.wy + 3);
   if (c) return { ...meet(c)!, stand: { x: c.wx, y: c.wy + 10 } };
@@ -629,7 +684,18 @@ function say(who: string, ja: string, romaji: string, en: string, who_is?: HTMLC
   $("talk").classList.toggle("line", romaji !== "");
   $("talk").hidden = false;
   talking = true;
+  chat = null;
+  $("more").hidden = true;
   speak(ja, who);
+}
+/** Who the Chat button in the speech box goes to. */
+let chat: Person | null = null;
+function talkMore() {
+  const p = chat;
+  if (!p || !talking) return;
+  shut();
+  if (p.look === "fisher") openFishing(game, p.name);
+  else openTalk(game, p.look, p.name, true);
 }
 /** Recordings of the new characters, by who and what. Anything else is read by the device. */
 const recorded = new Map<string, string>();
@@ -739,6 +805,7 @@ const game: Game = {
   give(id, n = 1) { save.bag[id] = (save.bag[id] ?? 0) + n; purse(); },
   take(id, n = 1) { if ((save.bag[id] ?? 0) < n) return false; save.bag[id] -= n; if (!save.bag[id]) delete save.bag[id]; purse(); return true; },
   speak,
+  me: () => ({ x: me.x, y: me.y }),
   chime: (kind) => chime(SOUNDS[kind], kind === "bell" ? 0.16 : 0.08),
   toast,
   enter: (id) => void show(id),
@@ -766,6 +833,33 @@ function openBag() {
     { label: "Hidden letters", sub: "Behind roofs and in quiet corners.", end: String(hidden.found().length), pick: hidden.album },
   ];
   menu("Your bag", [...books, ...rows], rows.length ? "Tap a thing to hear its name." : "No things yet. The shops in Shop Town sell them.");
+}
+
+/* ── The story and the side quests ── */
+const story = createStory({
+  flags: save.flags, keep: purse, menu, closeMenu, speak, toast,
+  chime: (kind) => game.chime(kind),
+  earn: (yen) => game.earn(yen),
+  help: (romaji, english) => [settings.romaji === "On" ? romaji : "", settings.english === "On" ? english : ""].filter(Boolean).join(" / "),
+  shut(at) {
+    const to = "person" in at ? people.find((p) => p.name === at.person) : doors.find((d) => d.room === at.room);
+    return !!to && !!shutAt(to.x, to.y + 8);
+  },
+  mark(at) {
+    const from = room ? outside : me;
+    let to: { x: number; y: number } | undefined = "person" in at ? people.find((p) => p.name === at.person) : doors.find((d) => d.room === at.room);
+    if (!to) return false;
+    // In another region: the way there starts at the airport bus.
+    if (regionAt(to.x) !== regionAt(from.x)) to = doors.find((d) => d.room === "airport" && regionAt(d.x) === regionAt(from.x));
+    if (to) town.setMark({ x: to.x, y: to.y + 8 }, from);
+    return !!to;
+  },
+});
+function questButton() {
+  const b = Object.assign(document.createElement("button"), { type: "button", id: "quests", className: "px", textContent: "Quests" });
+  b.style.pointerEvents = "auto";
+  b.addEventListener("click", () => { closeWriter(); story.openLog(); });
+  $("side").append(b);
 }
 
 /* ── The map ── */
@@ -869,9 +963,10 @@ const arrival = REGIONS.map((r, i) => (i ? { x: r.x + 300, y: 247 } : { x: 985, 
 function fly(to: number) {
   comeOut();
   Object.assign(me, { ...arrival[to], target: null, face: "down" });
-  toast(`${REGIONS[to].ja}に つきました！ (You have arrived in ${REGIONS[to].name}.)`);
+  // After the area's sign has had its moment, so the two do not cover each other.
+  setTimeout(() => toast(`${REGIONS[to].ja} に つきました！ (You have arrived in ${REGIONS[to].name}.)`), 2300);
 }
-const busArt = () => make(30, 40, (_, r) => { r(13, 16, 4, 24, INK); r(14, 17, 2, 22, "#9A93B0"); r(1, 0, 28, 18, INK); r(2, 1, 26, 16, "#4F7BD9"); r(5, 7, 18, 4, WHITE); r(11, 3, 5, 12, WHITE); r(20, 5, 3, 8, WHITE); });
+const busArt = () => make(30, 40, (_, r) => { r(13, 16, 4, 24, INK); r(14, 17, 2, 22, "#9A93B0"); r(1, 0, 28, 18, INK); r(2, 1, 26, 16, "#4F7BD9"); r(14, 2, 2, 1, WHITE); r(13, 3, 4, 12, WHITE); r(10, 7, 10, 1, WHITE); r(6, 8, 18, 2, WHITE); r(4, 10, 5, 1, WHITE); r(21, 10, 5, 1, WHITE); r(10, 13, 10, 2, WHITE); });
 /** Puts the airport bus stop on open ground as near the wanted spot as there is. */
 function busStops() {
   for (const at of arrival) {
@@ -894,12 +989,24 @@ function busStops() {
 
 /* ── Zones: walking off one goes to the next ── */
 let zone = -1, fade = 0;
+/** The last place outdoors that she was free to be. */
+const free = { x: 1050, y: 720 };
+let told = 0;
+const shutAt = (x: number, y: number) => story.blocked(ZONES[zoneAt(x, y)].name) || (regionAt(x) ? story.blocked(REGIONS[regionAt(x)].id) : "");
 const last = { x: 0, y: 0 };
 function watchZone(dt: number) {
   fade = Math.max(0, fade - dt * 2.5);
   if (room) return;
   const dx = me.x - last.x, dy = me.y - last.y, far = Math.hypot(dx, dy);
   if (far > 0.05 && far < 20) heading = Math.atan2(dy, dx);
+  // Walked, hurried or carried into a place that is still shut: back she goes.
+  const why = shutAt(me.x, me.y);
+  if (why) {
+    Object.assign(me, { ...free, target: null, safe: { ...free } });
+    if (performance.now() - told > 2500) { told = performance.now(); toast(why); }
+    return;
+  }
+  free.x = me.x; free.y = me.y;
   const now = zoneAt(me.x, me.y);
   if (now !== zone) {
     if (zone >= 0) {
@@ -919,18 +1026,20 @@ function watchZone(dt: number) {
 }
 /** A board by each way out, naming the zone beyond it. */
 function exits(g: CanvasRenderingContext2D, t: number) {
-  const nudge = reduce ? 0 : Math.round(Math.sin(t * 4) * 1.5);
+  const nudge = reduce() ? 0 : Math.round(Math.sin(t * 4) * 1.5);
   const arrows = { left: "◀", right: "▶", up: "▲", down: "▼" };
   g.font = `900 7px ${FONT}`; g.textAlign = "center"; g.textBaseline = "middle";
   for (const e of EXITS) {
     if (zoneAt(e.x, e.y) !== zone) continue;
-    const name = ZONES[e.to].name;
+    const region = regionAt(ZONES[e.to].box[0]);
+    const closed = story.blocked(ZONES[e.to].name) || (region ? story.blocked(REGIONS[region].id) : "");
+    const name = closed ? `${ZONES[e.to].name} (shut)` : ZONES[e.to].name;
     const text = e.dir === "right" ? `${name} ▶` : e.dir === "left" ? `◀ ${name}` : `${arrows[e.dir]} ${name}`;
     const w = Math.ceil(g.measureText(text).width) + 8;
     const x = Math.round(e.dir === "right" ? e.x - w / 2 + 18 + nudge : e.dir === "left" ? e.x + w / 2 - 18 - nudge : e.x);
     const y = e.y - 24 + (e.dir === "up" ? -nudge : e.dir === "down" ? nudge : 0);
     g.fillStyle = INK; g.fillRect(x - w / 2, y - 6, w, 12);
-    g.fillStyle = "#FFD98A"; g.fillText(text, x, y + 0.5);
+    g.fillStyle = closed ? "#B8ADB0" : "#FFD98A"; g.fillText(text, x, y + 0.5);
   }
 }
 
@@ -954,7 +1063,7 @@ function openSettings() {
 }
 function closeSettings() { $("settings").hidden = true; }
 function apply() {
-  time = CHOICES.time.indexOf(settings.time as "Day");
+  lookUp();
   if (!volume.voice && "speechSynthesis" in window) speechSynthesis.cancel();
   document.body.classList.toggle("no-romaji", settings.romaji === "Off");
   document.body.classList.toggle("no-english", settings.english === "Off");
@@ -1045,12 +1154,14 @@ function tally() {
   $("goal").textContent = "Hidden letters";
 }
 addEventListener("keydown", (e) => {
+  if (padOpen()) return;
   if ((e.code === "Enter" || e.code === "Space") && (e.target as Element).closest("button")) return;
   if (e.code === "KeyM") { if (!e.repeat && !settingsOpen() && !menuOpen() && !room) mapOpen() ? closeMap() : openMap(); return; }
   if (padOpen()) return;
-  if (e.code === "Escape") { closeMap(); closeSettings(); closeMenu(); return shut(); }
+  if (e.code === "Escape") { closeWriter(); closeMap(); closeSettings(); closeMenu(); return shut(); }
   if (covered()) return;
   if (e.code === "Space") { e.preventDefault(); if (!e.repeat) jump(); return; }
+  if (e.code === "KeyT") return talkMore();
   if (["KeyE", "Enter"].includes(e.code)) { e.preventDefault(); if (!e.repeat) press(); return; }
   if (e.key === "Shift") keys.add("Run");
   if (/^(Arrow|Key[WASD])/.test(e.code)) { e.preventDefault(); keys.add(e.code); me.target = null; if (talking) shut(); }
@@ -1077,6 +1188,7 @@ $("sprint").addEventListener("keydown", (e) => { if (e.code === "Space" || e.cod
 $("sprint").addEventListener("keyup", () => hold(false));
 $("sprint").addEventListener("blur", () => hold(false));
 $("shut").addEventListener("click", shut);
+$("more").addEventListener("click", talkMore);
 $("hear").addEventListener("click", () => speak($("ja").textContent!, $("who").textContent!));
 $("gear").addEventListener("click", openSettings);
 // Inside the app, a way back to the street everyone else has.
@@ -1150,12 +1262,8 @@ function update(dt: number) {
       if (solid(me.x, me.y)) Object.assign(me, me.safe);
     }
   } else me.safe = { x: me.x, y: me.y };
-  for (const p of room ? [] : people) {
-    if (!p.walk || Math.hypot(p.x - me.x, p.y - me.y) < 24) continue;
-    p.x += p.way * 16 * dt;
-    if (p.x < p.walk[0]) p.way = 1;
-    if (p.x > p.walk[1]) p.way = -1;
-  }
+  if (room || document.hidden) alive.quiet();
+  else alive.update(performance.now() / 1000, covered() ? 0 : dt, reduce(), time, heard ? volume.effects / 100 : 0);
   // Walking onto the mat at the bottom goes out.
   if (room && !room.shut && settled <= 0 && me.y > room.h - 5) leave();
   $("out").hidden = !room || !!room.shut;
@@ -1189,7 +1297,12 @@ function update(dt: number) {
 
 const petals = Array.from({ length: 36 }, (_, i) => ({ x: i * 197, y: i * 131, s: 8 + (i % 5) * 3 }));
 const letterArt = make(12, 12, (_, r) => { r(0, 0, 12, 12, INK); r(1, 1, 10, 10, GOLD); r(2, 2, 8, 8, CREAM); });
-const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+// The app's Movement setting wins over what the device asks for, as everywhere else in the app.
+const lessMotion = matchMedia("(prefers-reduced-motion: reduce())");
+let movement = "auto";
+try { movement = JSON.parse(localStorage.getItem("niholearn-storage") ?? "{}").state?.movement ?? "auto"; } catch { /* Follows the device. */ }
+const reduce = () => movement === "off" || (movement !== "on" && lessMotion.matches);
+let alive: Alive;
 const FONT = "'Zen Kaku Gothic New','Noto Sans JP',sans-serif";
 
 function cat3(g: CanvasRenderingContext2D, t: number) {
@@ -1208,7 +1321,7 @@ function cat3(g: CanvasRenderingContext2D, t: number) {
   g.restore();
 }
 function marker(g: CanvasRenderingContext2D, t: number, x: number, y: number, kind: string, name?: string) {
-  const up = reduce ? 0 : Math.round(Math.sin(t * 5) * 1.5);
+  const up = reduce() ? 0 : Math.round(Math.sin(t * 5) * 1.5);
   g.fillStyle = INK; g.fillRect(x - 8, y - 14 + up, 16, 13); g.fillRect(x - 2, y - 1 + up, 4, 2);
   g.fillStyle = kind === "Talk" ? "#FFF3DC" : "#FFB938"; g.fillRect(x - 7, y - 13 + up, 14, 11);
   g.fillStyle = INK;
@@ -1230,6 +1343,17 @@ function markers(g: CanvasRenderingContext2D, t: number) {
   if (near && !talking && !(over && over.x === near.x && over.y === near.y)) marker(g, t, Math.round(near.x), near.y, near.label, near.name);
   if (over) marker(g, t, Math.round(over.x), over.y, over.label, over.name ?? (room ? undefined : people.find((p) => p.x === over.x)?.name ?? doors.find((d) => d.x === over.x && over.y > d.y - 30 && over.y < d.y)?.ja));
 }
+/** A gold "!" over whoever a quest is waiting for. */
+function quests(g: CanvasRenderingContext2D, t: number) {
+  const bob = reduce() ? 0 : Math.round(Math.sin(t * 4) * 1.5);
+  const flag = (x: number, y: number) => {
+    g.fillStyle = INK; g.fillRect(x - 4, y - 11 + bob, 8, 13);
+    g.fillStyle = "#FFB938"; g.fillRect(x - 3, y - 10 + bob, 6, 11);
+    g.fillStyle = INK; g.fillRect(x - 1, y - 8 + bob, 2, 5); g.fillRect(x - 1, y - 2 + bob, 2, 2);
+  };
+  for (const p of people) if (firstOfName(p) && story.waitsFor({ person: p.name }) && near?.x !== p.x) flag(Math.round(p.x), Math.round(p.y - 30));
+  for (const d of doors) if (d.room && story.waitsFor({ room: d.room }) && near?.x !== d.x) flag(Math.round(d.x), d.y - 34);
+}
 function drawRoom(r: Room, t: number) {
   const vw = canvas.width / scale, vh = canvas.height / scale;
   const clamp = (v: number, size: number, view: number) => (view >= size ? (size - view) / 2 : Math.min(size - view, Math.max(0, v)));
@@ -1248,7 +1372,7 @@ function drawRoom(r: Room, t: number) {
   const scene: { base: number; draw: () => void }[] = r.things.filter((th) => !th.flat).map((th) => ({ base: th.base, draw: () => put(th) }));
   for (const p of r.people) scene.push({ base: p.y, draw: () => {
     g.fillStyle = "rgba(58,42,120,.3)"; g.beginPath(); g.ellipse(p.x, p.y - 1, 7, 2.5, 0, 0, Math.PI * 2); g.fill();
-    g.drawImage(p.img, Math.round(p.x - 7), Math.round(p.y - 24 - (!reduce && Math.floor(t * 1.4 + p.x) % 4 === 0 ? 1 : 0)));
+    g.drawImage(p.img, Math.round(p.x - 7), Math.round(p.y - 24 - (!reduce() && Math.floor(t * 1.4 + p.x) % 4 === 0 ? 1 : 0)));
   } });
   scene.push({ base: me.y, draw: () => cat3(g, t) });
   scene.sort((a, b) => a.base - b.base).forEach((s) => s.draw());
@@ -1275,7 +1399,7 @@ function draw(t: number) {
   const seen = (x: number, y: number, w: number, h: number) => x + w > camX && x - w < camX + vw && y > camY && y - h < camY + vh;
   // Water that moves.
   g.fillStyle = "#9DB9F2";
-  const drift = reduce ? 0 : t;
+  const drift = reduce() ? 0 : t;
   for (let i = 0; i < 260; i++) {
     const x = Math.round((i * 89 + drift * (i % 2 ? 6 : 9)) % OLD);
     const y = i < 90 ? RIVER.top + 9 + ((i * 7) % 22) : SEA + 14 + ((i * 17) % 108);
@@ -1303,20 +1427,18 @@ function draw(t: number) {
     } });
   }
   for (const p of people) {
-    if (!seen(p.x, p.y + 4, 8, 32)) continue;
-    scene.push({ base: p.y, draw: () => {
-      shadow(p.x, p.y - 1, 7, 2.5);
-      const bob = reduce ? 0 : p.walk ? (Math.floor(t * 6) % 2) : Math.floor(t * 1.4 + p.x) % 4 === 0 ? 1 : 0;
-      g.drawImage(p.img, Math.round(p.x - 7), Math.round(p.y - 24 - bob));
-    } });
+    if (!seen(p.x, p.y + 4, 12, 44)) continue;
+    scene.push({ base: p.y, draw: () => alive.drawPerson(g, p) });
   }
+  const sight = { x: camX, y: camY, w: vw, h: vh };
+  alive.items(g, scene, sight);
   for (const c of cats.about()) {
     if (!seen(c.wx, c.wy + 4, 12, 24)) continue;
     scene.push({ base: c.wy, draw: () => {
       const close = Math.hypot(c.wx - me.x, c.wy - me.y) < 30, img = cats.picture(c, close);
       shadow(c.wx, c.wy - 1, 8, 2.5);
       g.save();
-      g.translate(Math.round(c.wx), Math.round(c.wy - (!reduce && Math.floor(t * 1.2 + c.wx) % 5 === 0 ? 1 : 0)));
+      g.translate(Math.round(c.wx), Math.round(c.wy - (!reduce() && Math.floor(t * 1.2 + c.wx) % 5 === 0 ? 1 : 0)));
       if (!close) g.scale(c.facing, 1);
       g.drawImage(img, -img.width / 2, -img.height + 1);
       g.restore();
@@ -1326,7 +1448,7 @@ function draw(t: number) {
     if (!seen(l.x, l.y + 4, 8, 110)) continue;
     // One behind a house is drawn just before it, so the roof covers all but its top.
     scene.push({ base: l.roof ? l.roof.base - 0.5 : l.y, draw: () => {
-      const bob = reduce ? 0 : Math.round(Math.sin(t * 3 + l.x) * (l.roof ? 1.5 : 2));
+      const bob = reduce() ? 0 : Math.round(Math.sin(t * 3 + l.x) * (l.roof ? 1.5 : 2));
       const top = (l.roof ? l.roof.top : l.y - 17) + bob;
       if (!l.roof) shadow(l.x, l.y - 1, 6, 2);
       g.drawImage(letterArt, l.x - 6, top);
@@ -1343,10 +1465,12 @@ function draw(t: number) {
     g.fillRect(x - 3, y - 1, 6, 4);
     for (const [dx, dy] of [[-5, -4], [-2, -6], [1, -6], [4, -4]]) g.fillRect(x + dx, y + dy, 2, 3);
   }
+  alive.sky(g, sight);
   exits(g, t);
+  quests(g, t);
   markers(g, t);
   // Falling petals.
-  if (!reduce && settings.petals === "On") for (const p of petals) {
+  if (!reduce() && settings.petals === "On") for (const p of petals) {
     g.fillStyle = p.s % 2 ? PINK : WHITE;
     g.fillRect(Math.round(camX + ((p.x + t * p.s + Math.sin(t + p.y) * 8) % vw)), Math.round(camY + ((p.y + t * p.s * 0.7) % vh)), 2, 2);
   }
@@ -1367,13 +1491,28 @@ function draw(t: number) {
     }
     g.globalCompositeOperation = "source-over";
   }
+  // Cloud, rain or snow. The snow country only has snow, and it never snows on the islands.
+  const here = REGIONS[regionAt(me.x)].name;
+  const weather = sky === "rain" && here === "Snow Country" ? "snow" : sky === "snow" && here === "Coral Isles" ? "cloudy" : sky;
+  if (weather !== "sunny") {
+    g.fillStyle = "rgba(58,56,110,.16)";
+    g.fillRect(camX - 1, camY - 1, vw + 2, vh + 2);
+  }
+  if (weather === "rain" || weather === "snow") {
+    const rain = weather === "rain", fall = reduce() ? 0 : t;
+    g.fillStyle = rain ? "rgba(220,235,255,.75)" : WHITE;
+    for (let i = 0; i < 110; i++) {
+      const x = (i * 97 + fall * (rain ? -30 : 0) + (rain ? 0 : Math.sin(fall + i) * 6)) % vw, y = (i * 61 + fall * (rain ? 190 + (i % 5) * 12 : 14 + (i % 4) * 4)) % vh;
+      g.fillRect(Math.round(camX + (x + vw) % vw), Math.round(camY + y), rain ? 1 : 2, rain ? 6 : 2);
+    }
+  }
   // Beyond the zone is dark.
   g.fillStyle = "#1E1440";
   if (camX < zx0) g.fillRect(camX - 1, camY - 1, zx0 - camX + 1, vh + 2);
   if (camX + vw > zx1) g.fillRect(zx1, camY - 1, camX + vw - zx1 + 1, vh + 2);
   if (camY < zy0) g.fillRect(camX - 1, camY - 1, vw + 2, zy0 - camY + 1);
   if (camY + vh > zy1) g.fillRect(camX - 1, zy1, vw + 2, camY + vh - zy1 + 1);
-  if (fade && !reduce) {
+  if (fade && !reduce()) {
     g.fillStyle = `rgba(30,20,64,${fade})`;
     g.fillRect(camX - 1, camY - 1, vw + 2, vh + 2);
   }
@@ -1403,6 +1542,14 @@ async function start() {
   const all = [...STREETS.street, ...STREETS.katakana, ...STREETS.kanji, ...PLACES].map((s) => s.sign).join("");
   await Promise.race([document.fonts.load("900 11px 'Zen Kaku Gothic New'", all), new Promise((r) => setTimeout(r, 1500))]);
   buildMap();
+  festival({
+    game, art, add: (img, x, base, block) => void add(img, x, base, block),
+    person: (look_, name, x, y, act) => void people.push({ ...person(look_, name, x, y, []), act }),
+    thing: (x, y, ja, title, act) => void doors.push({ x, y, ja, title, romaji: "", note: "", act }),
+    voice(name, ja, file) { if (file) recorded.set(`${name}|${ja}`, file); speak(ja, name); },
+    write: (word, title, done) => void openPad(word, { title, speak, onDone: done }),
+    shows: () => ({ romaji: settings.romaji === "On", english: settings.english === "On" }),
+  });
   busStops();
   paint();
   cats = createCats(game, save, solid, () => volume.effects);
@@ -1411,6 +1558,7 @@ async function start() {
     corners: [...letterCorners, ...EXTRA.map((a) => a.letter)],
     solid, changed: tally,
   });
+  alive = createAlive({ people, doors, grounds, walled, zoneAt, me, keep: [...letterCorners, ...EXTRA.map((a) => a.letter), ...EXITS, ...arrival] });
   town = createMap({
     wide: W, high: H, grounds, roads: ROADS, doors, solid,
     buildings: things.filter((t) => t.img.width > 40 && !t.flat).map((t) => ({ x: t.x - t.img.width / 2 + 2, y: t.base - t.img.height * 0.55, w: t.img.width - 4, h: t.img.height * 0.55 })),
@@ -1418,10 +1566,12 @@ async function start() {
   buildMapControls();
   Object.assign($<HTMLCanvasElement>("little"), { width: 240, height: 160 });
   buildPlaces();
+  questButton();
   tally();
   addEventListener("resize", fit);
   buildSettings();
   apply();
+  setInterval(lookUp, 30_000);
   let before = 0;
   const frame = (ms: number) => {
     const t = ms / 1000;
@@ -1436,11 +1586,11 @@ async function start() {
   requestAnimationFrame(frame);
   $("loading").remove();
   // For checking the sample from a script.
-  Object.assign(window, { sample: { picture: (g: CanvasRenderingContext2D, x: number, y: number) => {
+  Object.assign(window, { sample: { story, picture: (g: CanvasRenderingContext2D, x: number, y: number) => {
     g.translate(-x, -y);
     for (const gr of grounds) g.drawImage(gr.img, gr.x, 0);
     for (const t of [...things].sort((a, b) => a.base - b.base)) g.drawImage(t.img, t.x - t.img.width / 2, t.base - t.img.height);
-  }, folk: EXTRA.flatMap((a) => a.folkList ?? []), fly, me, get letters() { return hidden.list().map((l) => ({ kana: l.character, x: l.x, y: l.y })); }, cats, hidden, solid, doors, people, W, H, game, rooms: [...Object.keys(ROOMS), ...EXTRA.flatMap((a) => Object.keys(a.rooms))], areas: PLACES_ON_MAP, get zone() { return zone; }, get mark() { return town.mark; }, get japan() { return japan; }, enter: show, out: comeOut,
+  }, folk: EXTRA.flatMap((a) => a.folkList ?? []), fly, me, get letters() { return hidden.list().map((l) => ({ kana: l.character, x: l.x, y: l.y })); }, cats, hidden, solid, doors, people, W, H, game, rooms: [...Object.keys(ROOMS), ...EXTRA.flatMap((a) => Object.keys(a.rooms))], areas: PLACES_ON_MAP, get zone() { return zone; }, get alive() { return alive; }, get mark() { return town.mark; }, get japan() { return japan; }, enter: show, out: comeOut,
     get room() { return room; }, get roomId() { return roomId; } } });
   restoreItems();
   purse();

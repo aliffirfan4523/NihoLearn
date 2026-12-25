@@ -17,11 +17,11 @@ const rental: RoomMaker = (game) => {
   lowMoney(game);
   const geared = () => flag(game, "gear", false);
   const order = () => {
-    if (geared()) return ask(game, "てんいん", L("ごへんきゃくですか。", "Go-henkyaku desu ka.", "Are you returning your rental?"), [
+    if (geared()) return ask(game, "てんいん", L("かえしますか。", "Kaeshimasu ka.", "Are you returning your rental?"), [
       reply(L("はい、かえします", "hai, kaeshimasu", "yes, I'll return them"), () => { remember(game, "gear", false); game.chime("pickup"); say(L("ありがとうございました。", "Arigatou gozaimashita.", "Thank you very much.")); }),
       reply(L("いいえ、まだです", "iie, mada desu", "no, not yet"), () => game.closeMenu()),
     ]);
-    ask(game, "てんいん", L("いらっしゃいませ。スキーと スノーボード、どちらに なさいますか。", "Irasshaimase. Sukii to sunooboodo, dochira ni nasaimasu ka.", "Welcome. Skis or a snowboard?"), [
+    ask(game, "てんいん", L("いらっしゃいませ。スキーと スノーボード、どちらに しますか。", "Irasshaimase. Sukii to sunooboodo, dochira ni shimasu ka.", "Welcome. Skis or a snowboard?"), [
       reply(L("スキーを かります", "sukii o karimasu", "I'll rent skis"), () => shoe("スキー")),
       reply(L("スノーボードを かります", "sunooboodo o karimasu", "I'll rent a snowboard"), () => shoe("スノーボード")),
     ]);
@@ -56,7 +56,7 @@ const lift: RoomMaker = (game) => {
   const say = (l: Said) => tell(game, "りんさん", l, rin);
   lowMoney(game);
   const rides = () => flag(game, "rides", 0);
-  const ticket = () => ask(game, "きっぷうりば", L("リフトけんは どれに なさいますか。", "Rifuto ken wa dore ni nasaimasu ka.", "Which lift ticket would you like?"),
+  const ticket = () => ask(game, "きっぷうりば", L("リフトけんは どれに しますか。", "Rifuto ken wa dore ni shimasu ka.", "Which lift ticket would you like?"),
     ([["いっかいけん", "ikkai ken", "one ride", 1, 500], ["ごかいけん", "gokai ken", "five rides", 5, 2000]] as const).map(([ja, ro, en, n, price]): Row => ({
       label: ja, sub: `${ro}, ${en}`, end: yen(price), icon: ticketIcon(),
       pick: () => buy(game, "きっぷうりば", window_, price, () => { remember(game, "rides", rides() + n); game.toast(`リフトけんを かいました。あと ${rides()}かい。 (Rides left: ${rides()})`); }),
@@ -149,7 +149,7 @@ const slope: RoomMaker = (game) => {
       if (i === gates) {
         const prize = falls ? 200 : 600;
         game.earn(prize); game.chime("coin"); remember(game, "runs", flag(game, "runs", 0) + 1);
-        return say(falls ? L("よく できました！", "Yoku dekimashita!", `Well done! You fell ${falls} time(s). Prize: ${yen(prize)}.`) : L("すごい！ いちども ころびませんでした。", "Sugoi! Ichido mo korobimasen deshita.", `Amazing! Not one fall. Prize: ${yen(prize)}.`));
+        return say(falls ? L("よく できました！", "Yoku dekimashita!", `Well done! You fell ${falls} ${falls === 1 ? "time" : "times"}. Prize: ${yen(prize)}.`) : L("すごい！ いちども ころびませんでした。", "Sugoi! Ichido mo korobimasen deshita.", `Amazing! Not one fall. Prize: ${yen(prize)}.`));
       }
       const [line, want] = TURNS[(i * 3 + flag(game, "runs", 0) + Math.floor(Math.random() * 5)) % 5];
       const move = (ok: boolean) => () => { if (ok) game.chime("pickup"); else { falls++; game.chime("bad"); game.toast("ころびました！ (You fell. Up you get.)"); } gate(i + 1); };

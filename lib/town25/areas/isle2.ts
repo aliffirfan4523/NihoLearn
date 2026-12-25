@@ -111,7 +111,7 @@ function buildMarket(w: World) {
     ["あついから、きを つけてね。", "Atsui kara, ki o tsukete ne.", "They're hot, so be careful."],
   ] });
   w.person("tourist", "Tourist", 7220, 414, [["あおい アイス、きれい！", "Aoi aisu, kirei!", "Blue ice cream, so pretty!"]], [7150, 7370]);
-  w.person("granny", "Granny", 7190, 206, [["いい てんきで よかったさー。", "Ii tenki de yokatta saa.", "Lucky we got good weather."]], [7150, 7340]);
+  w.person("granny", "Island granny", 7190, 206, [["いい てんきで よかったさー。", "Ii tenki de yokatta saa.", "Lucky we got good weather."]], [7150, 7340]);
   w.person("linh", "Linh", 6900, 574, [["おみやげ、なにが いいかな？", "Omiyage, nani ga ii kana?", "What should I get as a souvenir?"]], [6880, 7060]);
 }
 

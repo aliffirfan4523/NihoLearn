@@ -4,6 +4,7 @@ import { box, counterArt, flat, inOrder, on, oval, paperArt, spot, tableArt, thi
 import { L, ask, canPay, cushion, give, lanternArt, reply, settle, stool, tell, yen, type Said } from "./east2-kit";
 
 /* ── まるはさみ: the crab restaurant ── */
+import { broadway } from "./east2-rooms-broadway";
 const DISHES: (Said & { yen: number; pot?: boolean })[] = [
   { ...L("かに なべ", "kani nabe", "crab hot pot"), yen: 2400, pot: true },
   { ...L("やきがに", "yakigani", "grilled crab"), yen: 1500 },
@@ -36,7 +37,7 @@ const crab: RoomMaker = (game) => {
     if (seated) return say(L("ごゆっくり どうぞ。", "Goyukkuri douzo.", "Please take your time."));
     ask(game, "てんいん", L("いらっしゃいませ！ なんめいさまですか。", "Irasshaimase! Nanmei-sama desu ka.", "Welcome! How many people?"), [
       reply(L("ひとりです", "hitori desu", "just me"), () => { seated = true; game.chime("good"); say(L("こちらの せきへ どうぞ。", "Kochira no seki e douzo.", "This way to your seat, please. Sit at the table with the red cushion.")); }),
-      reply(L("ふたりです", "futari desu", "two people"), () => say(L("おきゃくさま、おひとりですよね。", "Okyakusama, ohitori desu yo ne.", "You are on your own, aren't you? (ひとり means one person.)"))),
+      reply(L("ふたりです", "futari desu", "two people"), () => say(L("あれ？ おひとりですよね。", "Are? Ohitori desu yo ne.", "You are on your own, aren't you? (ひとり means one person.)"))),
     ]);
   }
   function eat() {
@@ -68,7 +69,7 @@ const crab: RoomMaker = (game) => {
   }
   function pay() {
     if (!order) return say(L("おかいけいは おしょくじの あとで おねがいします。", "Okaikei wa oshokuji no ato de onegai shimasu.", "You can pay after your meal."));
-    if (!eaten) return say(L("あたたかいうちに おめしあがり ください。", "Atatakai uchi ni omeshiagari kudasai.", "Please eat it while it is warm."));
+    if (!eaten) return say(L("あたたかいうちに どうぞ。", "Atatakai uchi ni douzo.", "Please eat it while it is warm."));
     settle(game, "てんいん", host, order.yen, () => { order = null; eaten = false; seated = false; serve(false); });
   }
   function tank() {
@@ -223,11 +224,11 @@ const denki: RoomMaker = (game) => {
     game.menu("でんきせいひん", rows, `${note}かご: ${cart.length}こ、${yen(total())}`);
   }
   function register() {
-    if (!cart.length) return say(L("いらっしゃいませ。どうぞ ごらん ください。", "Irasshaimase. Douzo goran kudasai.", "Welcome. Please have a look. The goods are on the shelves."));
+    if (!cart.length) return say(L("いらっしゃいませ。ゆっくり みて ください。", "Irasshaimase. Yukkuri mite kudasai.", "Welcome. Please have a look. The goods are on the shelves."));
     if (!canPay(game, total(), "てんいん", clerk)) { cart.length = 0; return; }
     const pay = () => settle(game, "てんいん", clerk, total(), () => { cart.forEach((w) => give(game, { ja: w.ja, romaji: w.romaji, en: w.en, icon: w.icon })); cart.length = 0; });
     const card = () => ask(game, "てんいん", L("ポイントカードは おもちですか。", "Pointo kaado wa omochi desu ka.", "Do you have a points card?"), [reply(L("いえ、ないです", "ie, nai desu", "no, I don't"), pay), reply(L("はい、あります", "hai, arimasu", "yes, I do"), pay)]);
-    if (cart.some((w) => w.ja === "かいちゅうでんとう") && !cart.some((w) => w.ja === "でんち")) return ask(game, "てんいん", L("でんちは べつうりです。ごいっしょに いかがですか。", "Denchi wa betsuuri desu. Goissho ni ikaga desu ka.", "Batteries are sold separately. Would you like some with it?"), [
+    if (cart.some((w) => w.ja === "かいちゅうでんとう") && !cart.some((w) => w.ja === "でんち")) return ask(game, "てんいん", L("でんちは べつです。でんちも いりますか。", "Denchi wa betsu desu. Denchi mo irimasu ka.", "Batteries are sold separately. Do you need batteries too?"), [
       reply(L("でんちも ください", "denchi mo kudasai", "batteries too, please"), () => { cart.push(GOODS_[0]); if (canPay(game, total(), "てんいん", clerk)) card(); else cart.length = 0; }, { end: "¥300" }),
       reply(L("いえ、だいじょうぶです", "ie, daijoubu desu", "no, I'm fine, thanks"), card),
     ]);
@@ -287,6 +288,9 @@ const denki: RoomMaker = (game) => {
       thing(counterArt(54, "#4F7BD9"), 56, 124, [54, 12]), on(paperArt(12, 9), 70, 110, 124),
       thing(cabinet, 228, 122, [92, 22]),
       thing(gacha, 284, 180, [26, 14]), thing(gacha, 254, 180, [26, 14]),
+      // The way up to the collectors' floor.
+      thing(make(34, 30, (_, r) => { box(r, 0, 0, 34, 30, "#3A2C3C"); for (let i = 0; i < 5; i++) box(r, 3 + i * 3, 24 - i * 5, 28 - i * 6, 6, i % 2 ? WOOD : "#D9A875"); }), 30, 176, [34, 12]),
+      flat(label("コレクターがい ▲", 6), 34, 140),
       flat(make(100, 40, (_, r) => { r(0, 0, 100, 40, "#C9B6EF"); r(3, 3, 94, 1, WHITE); r(3, 36, 94, 1, WHITE); }), 228, 168),
     ],
     spots: [
@@ -294,6 +298,7 @@ const denki: RoomMaker = (game) => {
       spot(56, 136, "Pay", "レジ", register),
       spot(228, 138, "Use", "クレーンゲーム", crane),
       spot(270, 194, "Use", "ガチャガチャ", capsule),
+      spot(34, 192, "Go up", "かいだん", () => (cart.length ? game.say("てんいん", "おかいけいが まだです。", "Okaikei ga mada desu.", "You have not paid yet.", clerk.img) : game.enter("east2-broadway"))),
     ],
     update(dt) {
       if (!drop) return;
@@ -330,7 +335,7 @@ const yakitori: RoomMaker = (game) => {
       reply(L("いただきます", "itadakimasu", "(said before eating)"), () => { ready = 0; game.chime("good"); tell(game, "タマ", L("あつくて、おいしいです！", "Atsukute, oishii desu!", "Hot and delicious! I can order more, or ask for the bill.")); }),
     ]);
     const rows: Row[] = SKEWERS.map((s) => reply(L(`${s.ja}を ください`, `${s.romaji} o kudasai`, `${s.en}, please`), () => flavour(s), { end: yen(s.yen), disabled: plate.length >= 6 }));
-    if (plate.length) rows.push(reply(L("いじょうです", "ijou desu", "that's all"), () => { grilling = 5; game.chime("good"); say(L(`はい、${COUNT_HON[plate.length - 1]}ですね。`, `Hai, ${["ippon", "nihon", "sanbon", "yonhon", "gohon", "roppon"][plate.length - 1]} desu ne.`, `Right, ${plate.length} skewer(s). (Long things are counted with ほん.)`)); }));
+    if (plate.length) rows.push(reply(L("いじょうです", "ijou desu", "that's all"), () => { grilling = 5; game.chime("good"); say(L(`はい、${COUNT_HON[plate.length - 1]}ですね。`, `Hai, ${["ippon", "nihon", "sanbon", "yonhon", "gohon", "roppon"][plate.length - 1]} desu ne.`, `Right, ${plate.length} ${plate.length === 1 ? "skewer" : "skewers"}. (Long things are counted with ほん.)`)); }));
     ask(game, "たいしょう", L("なにに しましょうか。", "Nani ni shimashou ka.", "What can I get you?"), rows, plate.length ? `${plate.length} ordered: ${plate.map((p) => p.s.ja).join("、")}` : "");
   }
   function flavour(s: (typeof SKEWERS)[number]) {
@@ -445,4 +450,4 @@ const oden: RoomMaker = (game) => {
   return room;
 };
 
-export const cityRooms: Record<string, RoomMaker> = { "east2-crab": crab, "east2-takoyaki": takoyaki, "east2-denki": denki, "east2-yakitori": yakitori, "east2-oden": oden };
+export const cityRooms: Record<string, RoomMaker> = { "east2-crab": crab, "east2-takoyaki": takoyaki, "east2-denki": denki, "east2-yakitori": yakitori, "east2-oden": oden, "east2-broadway": broadway };

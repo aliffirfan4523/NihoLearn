@@ -210,7 +210,7 @@ function buildBeach(w: World) {
       ["ぼくね、さかな だーいすきさー！", "Boku ne, sakana daaisuki saa!", "I looove fish!"],
     ],
   });
-  w.person("fisher", "Fisher", X + 300, 1240, [["きょうは いい てんきさー。", "Kyou wa ii tenki saa.", "Nice day today, huh."]]);
+  w.person("fisher", "Island fisher", X + 300, 1240, [["きょうは いい てんきさー。", "Kyou wa ii tenki saa.", "Nice day today, huh."]]);
   w.person("student", "Student", X + 380, 940, [["グラスボート、のって みたいな。", "Gurasu bouto, notte mitai na.", "I'd love to try the glass boat."]], [X + 340, X + 560]);
 }
 

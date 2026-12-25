@@ -95,7 +95,7 @@ const juice: RoomMaker = (game) => {
       game.give(JUICE);
       say(game, "うめこ", ["はい、どうぞ。すっぱくて おいしいですよ。", "Hai, douzo. Suppakute oishii desu yo.", "Here you are. It's sour and tasty."], auntie);
     })));
-  const order = () => ask(game, "ジュースや", ["いらっしゃいませ。サイズは どちらに なさいますか。", "Irasshaimase. Saizu wa dochira ni nasaimasu ka.", "Welcome. Which size would you like?"],
+  const order = () => ask(game, "ジュースや", ["いらっしゃいませ。サイズは どちらに しますか。", "Irasshaimase. Saizu wa dochira ni shimasu ka.", "Welcome. Which size would you like?"],
     sizes.map(([line, price]) => ({ ...reply(line, () => addIce(price)), end: yen(price) })));
   function work() {
     inOrder(game, "アルバイト", MAKE, () => {

@@ -138,9 +138,9 @@ const dock: RoomMaker = (game) => {
   const ticket = () => flag(game, "boat", "");
   const buy = () => {
     if (ticket()) return tell(game, "かかりの ひと", L("きっぷは おもちですね。のりばへ どうぞ。", "kippu wa omochi desu ne. noriba e douzo.", "You have your ticket. Please go to the boarding door."), man);
-    ask(game, "かかりの ひと", L("なんじの びんに なさいますか。ななひゃくえんです。", "nanji no bin ni nasaimasu ka. nanahyaku en desu.", "Which departure time? It is ¥700."), [["いちじ", "ichiji", "one o'clock"], ["にじ", "niji", "two o'clock"], ["さんじ", "sanji", "three o'clock"]].map(([ja, ro, en]) => reply(L(ja, ro, en), () => settle(game, "かかりの ひと", man, 700, () => {
+    ask(game, "かかりの ひと", L("なんじの ふねに しますか。ななひゃくえんです。", "nanji no fune ni shimasu ka. nanahyaku en desu.", "Which departure time? It is ¥700."), [["いちじ", "ichiji", "one o'clock"], ["にじ", "niji", "two o'clock"], ["さんじ", "sanji", "three o'clock"]].map(([ja, ro, en]) => reply(L(ja, ro, en), () => settle(game, "かかりの ひと", man, 700, () => {
       remember(game, "boat", ja); game.chime("good");
-      tell(game, "かかりの ひと", L(`${ja}の びんの きっぷです。`, `${ro} no bin no kippu desu.`, `Your ticket for ${en}.`), man);
+      tell(game, "かかりの ひと", L(`${ja}の ふねの きっぷです。`, `${ro} no fune no kippu desu.`, `Your ticket for ${en}.`), man);
     }), { end: yen(700) })));
   };
   const board = () => {
