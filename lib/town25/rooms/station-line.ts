@@ -216,7 +216,7 @@ const trainRoom: RoomMaker = (game) => {
   register(game);
   const later = timers();
   const speed = () => (ride.phase === "run" ? Math.min(1, ride.t / 2.5, Math.max(0.05, (RUN - ride.t) / 2.5)) : 0);
-  const RUN = 11, STOPPED = 7;
+  const RUN = 11, STOPPED = 10;
   const nextStop = () => STOPS[ride.at + ride.way];
   const side = () => (ride.way === 1 ? "ひだりがわ" : "みぎがわ");
 
@@ -400,7 +400,7 @@ const trainRoom: RoomMaker = (game) => {
     if (ride.fast) {
       g.fillStyle = "rgba(42,28,24,.35)";
       g.fillRect(0, 0, W, 176);
-      word(g, "ぐう ぐう…", ride.seat === null ? 160 : SEATS[ride.seat] + 14, 50, 9, WHITE);
+      word(g, "ぐう ぐう…", ride.seat === null ? 160 : SEATS[ride.seat] + 14, 34, 9, WHITE);
     }
   };
   return room;
