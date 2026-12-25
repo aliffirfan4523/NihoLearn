@@ -320,7 +320,7 @@ const inPond = (x: number, y: number, by = 0) => ((x - POND.x) / (POND.rx + by))
 const RIVER = { top: 450, bottom: 484 };
 const PIER = { x: 1548, w: 40, end: 1290 };
 
-const grounds: { x: number; img: HTMLCanvasElement }[] = [];
+const grounds: { x: number; wide: number; img: HTMLCanvasElement }[] = [];
 const stonesOn = (r: (x: number, y: number, w: number, h: number, c: string) => void, n: () => number) => (x0: number, y0: number, w: number, h: number, base: string, a: string, b: string) => {
   r(x0, y0, w, h, base);
   for (let y = y0, row = 0; y < y0 + h; y += 9, row++) {
@@ -334,7 +334,7 @@ const stonesOn = (r: (x: number, y: number, w: number, h: number, c: string) => 
 function paint() {
   // The first region, painted as one picture.
   const W = REGIONS[0].wide;
-  grounds.push({ x: 0, img: make(W, H, (g, r) => {
+  grounds.push({ x: 0, wide: W, img: make(W, H, (g, r) => {
     const n = rand(7);
     r(0, 0, W, H, "#C6B0F8");
     for (let i = 0; i < 9000; i++) { const x = n() * W | 0, y = n() * H | 0, c = n(); r(x, y, 2, 1, c > 0.5 ? "#B79CF2" : "#D6C6FB"); if (c > 0.93) { r(x, y - 2, 1, 3, "#8D70D6"); r(x + 2, y - 1, 1, 2, "#8D70D6"); } }
@@ -390,7 +390,9 @@ function paint() {
   }) });
   // Every other region is painted by its own areas, with the same roads.
   for (const region of REGIONS.slice(1)) {
-    grounds.push({ x: region.x, img: make(region.wide, H, (g, r) => {
+    // Painted when Tama first flies there: a phone need not hold four countries to start in one.
+    let done: HTMLCanvasElement | undefined;
+    const paintIt = () => make(region.wide, H, (g, r) => {
       const n = rand(region.x);
       g.translate(-region.x, 0);
       r(region.x, 0, region.wide, H, "#C6B0F8");
@@ -399,7 +401,8 @@ function paint() {
       for (const [x, y, w, h] of roads) r(x - 2, y - 2, w + 4, h + 4, "#8D70D6");
       for (const [x, y, w, h] of roads) stonesOn(r, n)(x, y, w, h, "#C9B2A4", "#E4D5CA", "#D8C5B8");
       for (const d of doors) if (d.title !== "Signpost" && d.x >= region.x && d.x < region.x + region.wide) stonesOn(r, n)(d.x - 9, d.y, 18, 22, "#C9B2A4", "#E4D5CA", "#D8C5B8");
-    }) });
+    });
+    grounds.push({ x: region.x, wide: region.wide, get img() { return (done ??= paintIt()); } });
     // No walking from one region into the next.
     blocks.push([region.x - 6, 0, region.x + 6, H]);
   }
@@ -750,16 +753,40 @@ const big = () => $<HTMLCanvasElement>("big");
 function drawBig() {
   const c = big(), w = Math.round(c.clientWidth * devicePixelRatio), h = Math.round(c.clientHeight * devicePixelRatio);
   if (c.width !== w || c.height !== h) Object.assign(c, { width: w, height: h });
-  town.paint(c.getContext("2d")!, w, h, view.x, view.y, view.zoom * devicePixelRatio, me, heading, 5 * devicePixelRatio, true);
-  $("unmark").hidden = !town.mark;
+  if (japan) town.country(c.getContext("2d")!, w, h, { x: far_.x, y: far_.y, k: far_.k * devicePixelRatio }, regionAt(me.x), 5 * devicePixelRatio);
+  else town.paint(c.getContext("2d")!, w, h, view.x, view.y, view.zoom * devicePixelRatio, me, heading, 5 * devicePixelRatio, true);
+  $("unmark").hidden = japan || !town.mark;
 }
 function openBig() {
   // Only the places of this region can be hurried to; the others are a flight away.
   for (const b of document.querySelectorAll<HTMLElement>("#places button")) b.hidden = b.dataset.region !== String(regionAt(me.x));
-  $("region").textContent = REGIONS[regionAt(me.x)].name;
+  showJapan(false);
   Object.assign(view, { x: me.x, y: me.y, zoom: Math.max(0.45, Math.min(innerWidth / 900, innerHeight / 600)) });
 }
-function zoomBy(by: number) { view.zoom = Math.min(2.5, Math.max(0.2, view.zoom * by)); }
+/** Whether the full map shows the whole country, and where it is looking then. */
+let japan = false;
+const far_ = { x: 0, y: 0, k: 20 };
+function showJapan(on: boolean) {
+  japan = on;
+  // All of the country, from the northern tip to the southern islands.
+  if (on) Object.assign(far_, { x: -0.6, y: -0.2, k: Math.min(innerWidth / 21, innerHeight / 25) });
+  $("to-japan").textContent = on ? "Town" : "Japan";
+  $("region").textContent = on ? "Japan" : REGIONS[regionAt(me.x)].name;
+  $("map-hint").textContent = on ? "Fly from the airport bus" : "Tap to mark a route";
+  $("places").hidden = on;
+  if (!on) view.zoom = Math.max(view.zoom, 0.3);
+}
+function zoomBy(by: number) {
+  if (japan) {
+    // Zooming far in goes back down to the town.
+    far_.k = Math.max(8, far_.k * by);
+    if (far_.k > 90) showJapan(false);
+    return;
+  }
+  // Zooming out past the town shows the country it is in.
+  if (by < 1 && view.zoom <= 0.21) return showJapan(true);
+  view.zoom = Math.min(2.5, Math.max(0.2, view.zoom * by));
+}
 function buildMapControls() {
   const c = big(), fingers = new Map<number, { x: number; y: number }>();
   let travelled = 0;
@@ -778,8 +805,14 @@ function buildMapControls() {
       if (before > 10) zoomBy(after / before);
       travelled = 99;
     } else {
-      view.x = Math.min(W, Math.max(0, view.x - (e.clientX - was.x) / view.zoom));
-      view.y = Math.min(H, Math.max(0, view.y - (e.clientY - was.y) / view.zoom));
+      if (japan) {
+        far_.x = Math.min(10, Math.max(-10, far_.x - (e.clientX - was.x) / far_.k));
+        far_.y = Math.min(11, Math.max(-11, far_.y - (e.clientY - was.y) / far_.k));
+      } else {
+        const region = REGIONS[regionAt(me.x)];
+        view.x = Math.min(region.x + region.wide, Math.max(region.x, view.x - (e.clientX - was.x) / view.zoom));
+        view.y = Math.min(H, Math.max(0, view.y - (e.clientY - was.y) / view.zoom));
+      }
       travelled += Math.abs(e.clientX - was.x) + Math.abs(e.clientY - was.y);
     }
     fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -788,6 +821,12 @@ function buildMapControls() {
     if (!fingers.delete(e.pointerId) || e.type !== "pointerup" || fingers.size || travelled > 8) return;
     // A tap marks a place, or takes the mark away again.
     const at = c.getBoundingClientRect();
+    if (japan) {
+      const pin = town.pinAt(e.clientX - at.left, e.clientY - at.top, at.width, at.height, far_);
+      if (pin === regionAt(me.x)) showJapan(false);
+      else if (pin >= 0) toast(`${REGIONS[pin].ja}: fly there from the airport bus.`);
+      return;
+    }
     const to = { x: view.x + (e.clientX - at.left - at.width / 2) / view.zoom, y: view.y + (e.clientY - at.top - at.height / 2) / view.zoom };
     const mark = town.mark;
     town.setMark(mark && Math.hypot(mark.x - to.x, mark.y - to.y) * view.zoom < 22 ? null : to, me);
@@ -797,6 +836,7 @@ function buildMapControls() {
   c.addEventListener("wheel", (e) => { e.preventDefault(); zoomBy(e.deltaY < 0 ? 1.15 : 1 / 1.15); }, { passive: false });
   $("zoom-in").addEventListener("click", () => zoomBy(1.3));
   $("zoom-out").addEventListener("click", () => zoomBy(1 / 1.3));
+  $("to-japan").addEventListener("click", () => showJapan(!japan));
   $("unmark").addEventListener("click", () => town.setMark(null, me));
 }
 
@@ -811,7 +851,12 @@ const busArt = () => make(30, 40, (_, r) => { r(13, 16, 4, 24, INK); r(14, 17, 2
 /** Puts the airport bus stop on open ground as near the wanted spot as there is. */
 function busStops() {
   for (const at of arrival) {
-    const free = (x: number, y: number) => [-12, 0, 12].every((dx) => [-4, 4, 14].every((dy) => !solid(x + dx, y + dy))) && !ROADS.some(([rx, ry, w, h]) => x > rx - 14 && x < rx + w + 14 && y > ry - 4 && y < ry + h + 4) && !things.some((t) => Math.abs(t.x - x) < t.img.width / 2 + 14 && y > t.base - t.img.height - 4 && y - 40 < t.base);
+    // Only what is near is worth asking about, and the cheap questions come first.
+    const near = things.filter((t) => Math.abs(t.x - at.x) < 420 + t.img.width);
+    const free = (x: number, y: number) =>
+      !near.some((t) => Math.abs(t.x - x) < t.img.width / 2 + 14 && y > t.base - t.img.height - 4 && y - 40 < t.base) &&
+      !ROADS.some(([rx, ry, w, h]) => x > rx - 14 && x < rx + w + 14 && y > ry - 4 && y < ry + h + 4) &&
+      [-12, 0, 12].every((dx) => [-4, 4, 14].every((dy) => !solid(x + dx, y + dy)));
     let best: { x: number; y: number } | null = null;
     for (let d = 20; !best && d < 400; d += 8) for (let a = 0; a < 40; a++) {
       const x = Math.round(at.x + Math.cos((a / 40) * 7) * d), y = Math.round(at.y + Math.sin((a / 40) * 7) * d);
@@ -1207,7 +1252,7 @@ function draw(t: number) {
   g.fillRect(0, 0, canvas.width, canvas.height);
   g.setTransform(scale, 0, 0, scale, -camX * scale, -camY * scale);
   g.imageSmoothingEnabled = false;
-  for (const gr of grounds) if (gr.x < camX + vw && gr.x + gr.img.width > camX) g.drawImage(gr.img, gr.x, 0);
+  for (const gr of grounds) if (gr.x < camX + vw && gr.x + gr.wide > camX) g.drawImage(gr.img, gr.x, 0);
   const seen = (x: number, y: number, w: number, h: number) => x + w > camX && x - w < camX + vw && y > camY && y - h < camY + vh;
   // Water that moves.
   g.fillStyle = "#9DB9F2";
@@ -1298,9 +1343,12 @@ function draw(t: number) {
     g.fillStyle = `rgba(30,20,64,${fade})`;
     g.fillRect(camX - 1, camY - 1, vw + 2, vh + 2);
   }
-  radar();
+  // Ten times a second is plenty for the radar.
+  if (t - radarAt > 0.1) radar();
 }
+let radarAt = -1;
 function radar() {
+  radarAt = performance.now() / 1000;
   const little = $<HTMLCanvasElement>("little"), c = little.getContext("2d")!;
   town.paint(c, little.width, little.height, me.x, me.y, 0.75, me, heading, 5, false);
   c.font = `900 17px ${FONT}`; c.textBaseline = "top"; c.lineWidth = 4; c.strokeStyle = "#1B1230"; c.fillStyle = "#fff"; c.lineJoin = "round";
@@ -1347,12 +1395,13 @@ async function start() {
     requestAnimationFrame(frame);
   };
   requestAnimationFrame(frame);
+  $("loading").remove();
   // For checking the sample from a script.
   Object.assign(window, { sample: { picture: (g: CanvasRenderingContext2D, x: number, y: number) => {
     g.translate(-x, -y);
     for (const gr of grounds) g.drawImage(gr.img, gr.x, 0);
     for (const t of [...things].sort((a, b) => a.base - b.base)) g.drawImage(t.img, t.x - t.img.width / 2, t.base - t.img.height);
-  }, folk: EXTRA.flatMap((a) => a.folkList ?? []), fly, me, letters, solid, doors, people, W, H, game, rooms: [...Object.keys(ROOMS), ...EXTRA.flatMap((a) => Object.keys(a.rooms))], areas: PLACES_ON_MAP, get zone() { return zone; }, get alive() { return alive; }, get mark() { return town.mark; }, enter: show, out: comeOut,
+  }, folk: EXTRA.flatMap((a) => a.folkList ?? []), fly, me, letters, solid, doors, people, W, H, game, rooms: [...Object.keys(ROOMS), ...EXTRA.flatMap((a) => Object.keys(a.rooms))], areas: PLACES_ON_MAP, get zone() { return zone; }, get alive() { return alive; }, get mark() { return town.mark; }, get japan() { return japan; }, enter: show, out: comeOut,
     get room() { return room; }, get roomId() { return roomId; } } });
   restoreItems();
   purse();

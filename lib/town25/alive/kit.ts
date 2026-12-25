@@ -7,7 +7,8 @@ export interface TownWorld {
   doors: { x: number; y: number }[];
   /** Spots people must not stand on: hidden letters, ways out, bus stops. */
   keep: { x: number; y: number }[];
-  grounds: { x: number; img: HTMLCanvasElement }[];
+  /** The painted ground by region. A far region is painted only when its `img` is first read. */
+  grounds: { x: number; wide: number; img: HTMLCanvasElement }[];
   /** Walls, water and the edges of the world. People are not counted. */
   walled(x: number, y: number): boolean;
   zoneAt(x: number, y: number): number;

@@ -1,6 +1,7 @@
 // Birds and beasts. Small ones fly or hop off when Tama comes close and come back when she has gone.
 import { INK, pix, seen, shade, stand, type Item, type Now, type TownWorld, type View } from "./kit";
 import type { Water } from "./water";
+import { regionAt } from "../zones";
 
 export type Cry = "flutter" | "gull" | "quack" | "bark" | "splash" | "moo";
 type Kind = "pigeon" | "sparrow" | "gull" | "duck" | "deer" | "dog" | "rabbit" | "fox" | "crab" | "butterfly";
@@ -86,26 +87,29 @@ export function createAnimals(world: TownWorld, water: Water, cry: (kind: Cry, x
     }
     return null;
   }
-  let made = false;
+  const waiting = HOMES.map((home, lot) => ({ home, lot }));
+  /** Places those whose home Tama has come near. */
   function make() {
-    made = true;
-    HOMES.forEach(([kind, hx, hy, many], lot) => {
+    for (let at = waiting.length - 1; at >= 0; at--) {
+      const { home: [kind, hx, hy, many], lot } = waiting[at];
+      if (Math.abs(hx - world.me.x) > 500 || Math.abs(hy - world.me.y) > 500 || regionAt(hx) !== regionAt(world.me.x)) continue;
+      waiting.splice(at, 1);
       let home: { x: number; y: number } | null = kind === "duck" ? water.near(hx, hy) : null;
       if (kind === "butterfly") home = { x: hx, y: hy };
       else if (kind !== "duck") for (let d = 0; !home && d < 80; d += 6) for (let a = 0; a < 16 && !home; a++) {
         const x = hx + Math.cos(a / 16 * 6.283) * d, y = hy + Math.sin(a / 16 * 6.283) * d;
         if (open(x, y)) home = { x, y };
       }
-      if (!home) return;
+      if (!home) continue;
       for (let i = 0; i < many; i++) {
         const at = spot(kind, home, 24) ?? home;
         beasts.push({ kind, home, x: at.x, y: at.y, to: { ...at }, wait: Math.random() * 3, left: Math.random() < 0.5, fled: 0, from: 1, n: lot * 7 + i });
       }
-    });
+    }
   }
 
   function update({ dt, still, time }: Now) {
-    if (!made) make();
+    make();
     if (still) return;
     const { me } = world;
     for (const b of beasts) {
@@ -172,7 +176,8 @@ export function createAnimals(world: TownWorld, water: Water, cry: (kind: Cry, x
       const moving = Math.hypot(b.to.x - b.x, b.to.y - b.y) > 0.6;
       if (b.fled) {
         if (b.fled > 2.2) continue;
-        const up = b.fled * b.fled * 26 + b.fled * 20, x = b.x + b.from * b.fled * 46, y = b.y - up;
+        // Each at its own pace, so a flock bursts apart instead of leaving in a line.
+        const up = (b.fled * b.fled * 26 + b.fled * 20) * (0.6 + (b.n % 4) * 0.22), x = b.x + b.from * b.fled * (26 + (b.n % 5) * 13), y = b.y - up;
         list.push({ base: b.y + 200, draw: () => {
           g.globalAlpha = Math.max(0, 1 - b.fled / 2.2);
           stand(g, frames[0], x, y, b.from < 0);
