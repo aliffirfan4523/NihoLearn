@@ -208,6 +208,7 @@ function buildMap() {
   // The station, and the park's tea house.
   place({ ...look(4, "tiled", "えき", 150), wall: CREAM }, 985, 610, { room: "station-square", title: "The station", romaji: "eki", note: "Trains leave from here." }, 0);
   place({ ...look(0, "old", "ちゃや", 90), wall: "#FFF6E6" }, 1840, 190, { room: "teahouse", title: "The tea house", romaji: "chaya", note: "Tea under the blossoms." });
+  place({ ...look(3, "tiled", "たま"), wall: CREAM }, 752, 790, { room: "tama-home", title: "Tama's house", romaji: "Tama no ie", note: "Your own house." });
   // A small station for each other stop of the train.
   for (const [stop, x, base] of STATIONS) place({ ...look(5, "hut", "えき", 80), wall: CREAM }, x, base, { room: `station-${stop}`, title: "The station", romaji: "eki", note: "Trains leave from here." });
 
@@ -692,6 +693,8 @@ function menu(title: string, rows: Row[], note?: string) {
   shut();
   keys.clear();
   me.target = null;
+  // A writing square from the list before (pad.ts).
+  document.getElementById("pad")?.remove();
   $("menu-title").textContent = title;
   $("menu-note").textContent = note ?? "";
   $("menu-note").hidden = !note;
@@ -744,6 +747,7 @@ const game: Game = {
   give(id, n = 1) { save.bag[id] = (save.bag[id] ?? 0) + n; purse(); },
   take(id, n = 1) { if ((save.bag[id] ?? 0) < n) return false; save.bag[id] -= n; if (!save.bag[id]) delete save.bag[id]; purse(); return true; },
   speak,
+  me: () => ({ x: me.x, y: me.y }),
   chime: (kind) => chime(SOUNDS[kind], kind === "bell" ? 0.16 : 0.08),
   toast,
   enter: (id) => void show(id),

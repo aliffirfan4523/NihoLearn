@@ -137,6 +137,8 @@ export interface Game {
   give(id: string, n?: number): void;
   take(id: string, n?: number): boolean;
   speak(ja: string): void;
+  /** Where Tama stands. */
+  me(): { x: number; y: number };
   chime(kind: "good" | "bad" | "coin" | "door" | "pickup" | "bell"): void;
   /** A short line at the top that goes away by itself. */
   toast(text: string): void;
