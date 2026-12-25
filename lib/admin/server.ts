@@ -8,8 +8,9 @@ export const DAYS = 14;
 
 export async function getLearners() {
   const since = (ago: number) => ({ createdAt: { gte: startOfDay(ago) } });
-  const [total, week, month, active, friendships, publicProfiles, reminders] = await Promise.all([
+  const [total, joinedToday, week, month, active, friendships, publicProfiles, reminders] = await Promise.all([
     prisma.user.count(),
+    prisma.user.count({ where: since(0) }),
     prisma.user.count({ where: since(6) }),
     prisma.user.count({ where: since(29) }),
     Promise.all([0, 6, 29].map((ago) => activeSince(startOfDay(ago)))),
@@ -18,7 +19,7 @@ export async function getLearners() {
     optional(prisma.pushSubscription.count()),
   ]);
   const [today, activeWeek, activeMonth] = active;
-  return { total, week, month, today, activeWeek, activeMonth, friendships, publicProfiles, reminders };
+  return { total, joinedToday, week, month, today, activeWeek, activeMonth, friendships, publicProfiles, reminders };
 }
 
 /** Learners who answered something or studied since then. */
@@ -42,16 +43,19 @@ async function optional(count: Promise<number>) {
   }
 }
 
+/** Right and wrong answers for each of the last days, oldest first. */
 export async function getActivity() {
   const from = startOfDay(DAYS - 1);
-  const [rows, total, right] = await Promise.all([
-    prisma.$queryRaw<{ day: string; count: number }[]>`
-      SELECT to_char("createdAt" + interval '8 hours', 'YYYY-MM-DD') AS day, count(*)::int AS count
-      FROM "Answer" WHERE "createdAt" >= ${from} GROUP BY 1`,
-    prisma.answer.count({ where: { createdAt: { gte: from } } }),
-    prisma.answer.count({ where: { createdAt: { gte: from }, correct: true } }),
-  ]);
-  return { days: fillDays(rows, DAYS), total, right };
+  const rows = await prisma.$queryRaw<{ day: string; right: number; wrong: number }[]>`
+    SELECT to_char("createdAt" + interval '8 hours', 'YYYY-MM-DD') AS day,
+      count(*) FILTER (WHERE correct)::int AS "right",
+      count(*) FILTER (WHERE NOT correct)::int AS wrong
+    FROM "Answer" WHERE "createdAt" >= ${from} GROUP BY 1`;
+  const right = fillDays(rows.map((r) => ({ day: r.day, count: r.right })), DAYS);
+  const wrong = fillDays(rows.map((r) => ({ day: r.day, count: r.wrong })), DAYS);
+  const days = right.map((d, i) => ({ day: d.day, right: d.count, wrong: wrong[i].count }));
+  const total = days.reduce((sum, d) => sum + d.right + d.wrong, 0);
+  return { days, total, right: days.reduce((sum, d) => sum + d.right, 0) };
 }
 
 export interface HardSpot {

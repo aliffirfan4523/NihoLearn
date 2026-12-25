@@ -20,7 +20,7 @@ test("the owner sees learners, hard spots, suggestions and content", async ({ pa
   await page.getByRole("link", { name: "Open admin" }).click();
   await expect(page).toHaveURL("/admin");
   await expect(page.getByRole("heading", { level: 1, name: "Admin" })).toBeVisible();
-  for (const name of ["Learners", "Where learners struggle", "Suggestions", "Content"]) {
+  for (const name of ["Hardest to get right", "Learners", "Suggestions", "What's in the app"]) {
     await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
   }
   await expect(page.getByText(words)).toBeVisible();
@@ -38,7 +38,7 @@ test("anyone else finds no such page", async ({ page }) => {
   await signUp(page.request);
   const answer = await page.goto("/admin");
   expect(answer?.status()).toBe(404);
-  await expect(page.getByRole("heading", { name: "Where learners struggle" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Hardest to get right" })).toHaveCount(0);
   await page.goto("/settings");
   await expect(page.getByRole("link", { name: "Open admin" })).toHaveCount(0);
 });
