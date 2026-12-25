@@ -749,16 +749,40 @@ const big = () => $<HTMLCanvasElement>("big");
 function drawBig() {
   const c = big(), w = Math.round(c.clientWidth * devicePixelRatio), h = Math.round(c.clientHeight * devicePixelRatio);
   if (c.width !== w || c.height !== h) Object.assign(c, { width: w, height: h });
-  town.paint(c.getContext("2d")!, w, h, view.x, view.y, view.zoom * devicePixelRatio, me, heading, 5 * devicePixelRatio, true);
-  $("unmark").hidden = !town.mark;
+  if (japan) town.country(c.getContext("2d")!, w, h, { x: far_.x, y: far_.y, k: far_.k * devicePixelRatio }, regionAt(me.x), 5 * devicePixelRatio);
+  else town.paint(c.getContext("2d")!, w, h, view.x, view.y, view.zoom * devicePixelRatio, me, heading, 5 * devicePixelRatio, true);
+  $("unmark").hidden = japan || !town.mark;
 }
 function openBig() {
   // Only the places of this region can be hurried to; the others are a flight away.
   for (const b of document.querySelectorAll<HTMLElement>("#places button")) b.hidden = b.dataset.region !== String(regionAt(me.x));
-  $("region").textContent = REGIONS[regionAt(me.x)].name;
+  showJapan(false);
   Object.assign(view, { x: me.x, y: me.y, zoom: Math.max(0.45, Math.min(innerWidth / 900, innerHeight / 600)) });
 }
-function zoomBy(by: number) { view.zoom = Math.min(2.5, Math.max(0.2, view.zoom * by)); }
+/** Whether the full map shows the whole country, and where it is looking then. */
+let japan = false;
+const far_ = { x: 0, y: 0, k: 20 };
+function showJapan(on: boolean) {
+  japan = on;
+  // All of the country, from the northern tip to the southern islands.
+  if (on) Object.assign(far_, { x: -0.6, y: -0.2, k: Math.min(innerWidth / 21, innerHeight / 25) });
+  $("to-japan").textContent = on ? "Town" : "Japan";
+  $("region").textContent = on ? "Japan" : REGIONS[regionAt(me.x)].name;
+  $("map-hint").textContent = on ? "Fly from the airport bus" : "Tap to mark a route";
+  $("places").hidden = on;
+  if (!on) view.zoom = Math.max(view.zoom, 0.3);
+}
+function zoomBy(by: number) {
+  if (japan) {
+    // Zooming far in goes back down to the town.
+    far_.k = Math.max(8, far_.k * by);
+    if (far_.k > 90) showJapan(false);
+    return;
+  }
+  // Zooming out past the town shows the country it is in.
+  if (by < 1 && view.zoom <= 0.21) return showJapan(true);
+  view.zoom = Math.min(2.5, Math.max(0.2, view.zoom * by));
+}
 function buildMapControls() {
   const c = big(), fingers = new Map<number, { x: number; y: number }>();
   let travelled = 0;
@@ -777,8 +801,14 @@ function buildMapControls() {
       if (before > 10) zoomBy(after / before);
       travelled = 99;
     } else {
-      view.x = Math.min(W, Math.max(0, view.x - (e.clientX - was.x) / view.zoom));
-      view.y = Math.min(H, Math.max(0, view.y - (e.clientY - was.y) / view.zoom));
+      if (japan) {
+        far_.x = Math.min(10, Math.max(-10, far_.x - (e.clientX - was.x) / far_.k));
+        far_.y = Math.min(11, Math.max(-11, far_.y - (e.clientY - was.y) / far_.k));
+      } else {
+        const region = REGIONS[regionAt(me.x)];
+        view.x = Math.min(region.x + region.wide, Math.max(region.x, view.x - (e.clientX - was.x) / view.zoom));
+        view.y = Math.min(H, Math.max(0, view.y - (e.clientY - was.y) / view.zoom));
+      }
       travelled += Math.abs(e.clientX - was.x) + Math.abs(e.clientY - was.y);
     }
     fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -787,6 +817,12 @@ function buildMapControls() {
     if (!fingers.delete(e.pointerId) || e.type !== "pointerup" || fingers.size || travelled > 8) return;
     // A tap marks a place, or takes the mark away again.
     const at = c.getBoundingClientRect();
+    if (japan) {
+      const pin = town.pinAt(e.clientX - at.left, e.clientY - at.top, at.width, at.height, far_);
+      if (pin === regionAt(me.x)) showJapan(false);
+      else if (pin >= 0) toast(`${REGIONS[pin].ja}: fly there from the airport bus.`);
+      return;
+    }
     const to = { x: view.x + (e.clientX - at.left - at.width / 2) / view.zoom, y: view.y + (e.clientY - at.top - at.height / 2) / view.zoom };
     const mark = town.mark;
     town.setMark(mark && Math.hypot(mark.x - to.x, mark.y - to.y) * view.zoom < 22 ? null : to, me);
@@ -796,6 +832,7 @@ function buildMapControls() {
   c.addEventListener("wheel", (e) => { e.preventDefault(); zoomBy(e.deltaY < 0 ? 1.15 : 1 / 1.15); }, { passive: false });
   $("zoom-in").addEventListener("click", () => zoomBy(1.3));
   $("zoom-out").addEventListener("click", () => zoomBy(1 / 1.3));
+  $("to-japan").addEventListener("click", () => showJapan(!japan));
   $("unmark").addEventListener("click", () => town.setMark(null, me));
 }
 
@@ -1359,7 +1396,7 @@ async function start() {
     g.translate(-x, -y);
     for (const gr of grounds) g.drawImage(gr.img, gr.x, 0);
     for (const t of [...things].sort((a, b) => a.base - b.base)) g.drawImage(t.img, t.x - t.img.width / 2, t.base - t.img.height);
-  }, folk: EXTRA.flatMap((a) => a.folkList ?? []), fly, me, letters, solid, doors, people, W, H, game, rooms: [...Object.keys(ROOMS), ...EXTRA.flatMap((a) => Object.keys(a.rooms))], areas: PLACES_ON_MAP, get zone() { return zone; }, get mark() { return town.mark; }, enter: show, out: comeOut,
+  }, folk: EXTRA.flatMap((a) => a.folkList ?? []), fly, me, letters, solid, doors, people, W, H, game, rooms: [...Object.keys(ROOMS), ...EXTRA.flatMap((a) => Object.keys(a.rooms))], areas: PLACES_ON_MAP, get zone() { return zone; }, get mark() { return town.mark; }, get japan() { return japan; }, enter: show, out: comeOut,
     get room() { return room; }, get roomId() { return roomId; } } });
   restoreItems();
   purse();

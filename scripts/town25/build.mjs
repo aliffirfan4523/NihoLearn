@@ -181,10 +181,10 @@ button.px:active:not(:disabled){transform:translateY(3px);box-shadow:inset 0 -1p
 #map{position:fixed;inset:0;background:#231A3C;z-index:5}
 #big{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
 #bar{position:absolute;top:10px;left:10px;right:10px;display:flex;align-items:center;gap:8px;color:#fff;pointer-events:none}
-#bar button{pointer-events:auto;min-width:44px}
+#bar button{pointer-events:auto;min-width:44px;padding:4px 10px}
 #bar .title{font-size:20px;color:#fff;text-shadow:0 2px 0 #1B1230}
 #map-hint{flex:1;font-size:12px;text-shadow:0 1px 0 #1B1230}
-@media (max-width:520px){#map-hint{visibility:hidden}}
+@media (max-width:520px){#map-hint{visibility:hidden}#bar{gap:6px}#bar .title{font-size:15px}#bar button{font-size:13px;min-width:40px}}
 #places{position:absolute;right:10px;top:68px;bottom:10px;width:170px;overflow:auto;display:flex;flex-direction:column;gap:8px;padding:2px 2px 6px}
 #places button{flex:none;font-size:13px}
 @media (orientation:portrait){#places{left:0;right:0;top:auto;bottom:0;width:auto;flex-direction:row;padding:6px 10px 14px;background:#1b1230cc}#places button{white-space:nowrap}}
@@ -197,7 +197,7 @@ button.px:active:not(:disabled){transform:translateY(3px);box-shadow:inset 0 -1p
 <audio id="theme" src="${process.env.THEME ?? "/music/theme.mp3"}" loop preload="none"></audio>
 <div id="menu" hidden role="dialog" aria-labelledby="menu-title"><div class="px sheet"><div class="noren" aria-hidden="true"></div><div class="head"><b class="title" id="menu-title"></b><button id="close-menu" class="px" type="button">Close</button></div><p id="menu-note" hidden></p><div id="menu-rows"></div></div></div>
 <div id="toast" class="px" role="status" hidden></div>
-<div id="map" hidden role="dialog" aria-label="Map"><canvas id="big" role="img" aria-label="Map of the town. Drag to move, tap to mark a route."></canvas><div id="bar"><b class="title" id="region">Map</b><span id="map-hint">Tap to mark a route</span><button id="zoom-out" class="px" type="button" aria-label="Zoom out">−</button><button id="zoom-in" class="px" type="button" aria-label="Zoom in">+</button><button id="unmark" class="px" type="button" hidden>Clear route</button><button id="close-map" class="px" type="button">Close</button></div><div id="places"></div></div>
+<div id="map" hidden role="dialog" aria-label="Map"><canvas id="big" role="img" aria-label="Map of the town. Drag to move, tap to mark a route."></canvas><div id="bar"><b class="title" id="region">Map</b><span id="map-hint">Tap to mark a route</span><button id="to-japan" class="px" type="button">Japan</button><button id="zoom-out" class="px" type="button" aria-label="Zoom out">−</button><button id="zoom-in" class="px" type="button" aria-label="Zoom in">+</button><button id="unmark" class="px" type="button" hidden>Clear route</button><button id="close-map" class="px" type="button">Close</button></div><div id="places"></div></div>
 <div id="banner" aria-hidden="true" hidden><b lang="ja"></b><span></span></div>
 <div id="hint" class="px" hidden></div>
 <div id="stick" class="px" role="img" aria-label="Joystick"><span id="knob"></span></div>
