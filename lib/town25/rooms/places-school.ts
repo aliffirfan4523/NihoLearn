@@ -1,4 +1,4 @@
-/** The school: change into slippers at the entrance, sit at your desk and take the teacher's quiz. */
+/** The school: change into indoor shoes at the entrance, sit at your desk and take the teacher's quiz. */
 import { COCOA, CREAM, DARK_WOOD, INK, LIGHT_BLUE, RED, WHITE, WOOD, actor, art,  make, type Game, type Room, type RoomMaker } from "./api";
 import { fixtureArt } from "@/lib/street/town-art";
 import { ask, box, clockArt, flag, flat, pages, remember, reply, shuffle, spot, tell, thing, today, vaseArt, windowArt, type Line } from "./places-kit";
@@ -59,11 +59,11 @@ const school: RoomMaker = (game) => {
     if (!slippers) {
       slippers = true;
       game.chime("pickup");
-      tell(game, "タマ", ["くつを ぬいで、スリッパを はきます。", "Kutsu o nuide, surippa o hakimasu.", "I take off my shoes and put on slippers."]);
+      tell(game, "タマ", ["くつを ぬいで、うわばきを はきます。", "Kutsu o nuide, uwabaki o hakimasu.", "I take off my shoes and put on indoor school shoes."]);
     } else {
       slippers = false; seated = false;
       game.chime("pickup");
-      tell(game, "タマ", ["スリッパを かえして、くつを はきます。", "Surippa o kaeshite, kutsu o hakimasu.", "I put the slippers back and put my shoes on."]);
+      tell(game, "タマ", ["うわばきを ぬいで、くつを はきます。", "Uwabaki o nuide, kutsu o hakimasu.", "I take off my indoor shoes and put my shoes on."]);
     }
   }
 
@@ -141,7 +141,7 @@ const school: RoomMaker = (game) => {
         ], lesson);
       }),
       spot(83, 138, "Talk", "けん", () => tell(game, "けん", ["ぼくの せきは ここです。クイズは たのしいよ。", "Boku no seki wa koko desu. Kuizu wa tanoshii yo.", "My seat is here. The quizzes are fun."], ken.img)),
-      spot(220, 80, "Read", "こくばん", () => tell(game, "こくばん", ["こくばんは blackboard です。", "Kokuban wa blackboard desu.", "こくばん (kokuban) is a blackboard."])),
+      spot(220, 80, "Read", "こくばん", () => tell(game, "こくばん", ["これは こくばんです。", "Kore wa kokuban desu.", "This is a blackboard. こくばん (kokuban) means blackboard."])),
     ],
     leave() {
       if (!slippers) return true;

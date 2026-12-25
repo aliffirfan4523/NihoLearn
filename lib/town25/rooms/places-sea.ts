@@ -95,7 +95,7 @@ const aquarium: RoomMaker = (game) => {
     remember(game, "aquaSeen", now);
     const fact = told.has(c.id) ? c.more : c.fact;
     if (!told.delete(c.id)) told.add(c.id);
-    game.say(c.name[0], `${c.name[0]}です。${fact[0]}`, `${c.name[1]} desu. ${fact[1]}`, `These are ${c.name[2]}. ${fact[2]}`);
+    game.say(c.name[0], `${c.name[0]}です。${fact[0]}`, `${c.name[1]} desu. ${fact[1]}`, `Look, ${c.name[2]}! ${fact[2]}`);
     if (now !== seen) game.toast(`スタンプ ${now.length}/6`);
   }
   /** One question about the tanks before the prize. A wrong answer only asks again. */
@@ -112,7 +112,7 @@ const aquarium: RoomMaker = (game) => {
   }
   function booth() {
     const seen = flag<string[]>(game, "aquaSeen", []);
-    if (!has()) return ask(game, "きっぷうりば", ["いらっしゃいませ。おとな いちまい せんにひゃくえんです。", "Irasshaimase. Otona ichi mai sen nihyaku en desu.", `Welcome. One adult ticket is ¥${TICKET.toLocaleString("en")}.`], [
+    if (!has()) return ask(game, "きっぷうりば", ["いらっしゃいませ。おとな いちまい せんにひゃくえんです。", "Irasshaimase. Otona ichimai sen nihyaku en desu.", `Welcome. One adult ticket is ¥${TICKET.toLocaleString("en")}.`], [
       { ...reply(["おとな いちまい おねがいします", "otona ichimai onegai shimasu", "one adult, please"], () => {
         if (!game.pay(TICKET)) return tell(game, "うみのさん", ["おかねが たりないようです。がっこうの クイズで もらえますよ。", "Okane ga tarinai you desu. Gakkou no kuizu de moraemasu yo.", "You seem short of money. The school quiz pays pocket money."], umino.img);
         remember(game, "aqua", today()); remember(game, "aquaSeen", []); game.take("にゅうじょうけん", game.save.bag["にゅうじょうけん"] ?? 0); game.give("にゅうじょうけん"); game.chime("coin");
@@ -241,7 +241,7 @@ const shrine: RoomMaker = (game) => {
     if (fortune >= 0) return result();
     ask(game, "おみくじ", ["おみくじは ひゃくえんです。", "Omikuji wa hyaku en desu.", "A fortune slip is ¥100."], [
       { ...reply(["おみくじを ひきます", "omikuji o hikimasu", "I will draw one"], () => {
-        if (!game.pay(OMIKUJI)) return say(["ひゃくえん たりません。また どうぞ。", "Hyaku en tarimasen. Mata douzo.", "You are short of ¥100. Come again."]);
+        if (!game.pay(OMIKUJI)) return say(["おかねが たりないようです。また どうぞ。", "Okane ga tarinai you desu. Mata douzo.", "You seem short of money. Come again."]);
         game.chime("coin"); hold(Math.floor(Math.random() * FORTUNES.length)); result();
       }), end: "¥100" },
     ]);
@@ -318,7 +318,7 @@ const onsen: RoomMaker = (game) => {
   function front() {
     if (!visit.shoes) return say(["くつを ぬいで おあがり ください。", "Kutsu o nuide oagari kudasai.", "Please take your shoes off before coming up."]);
     if (visit.paid) return say(["ごゆっくり どうぞ。", "Goyukkuri douzo.", "Please enjoy your bath."]);
-    ask(game, "ばんだい", ["いらっしゃいませ。おふろは はっぴゃくえんです。", "Irasshaimase. Ofuro wa happyaku en desu.", "Welcome. The bath is ¥800. A towel is included."], [
+    ask(game, "ばんだい", ["いらっしゃいませ。おふろは タオルつきで はっぴゃくえんです。", "Irasshaimase. Ofuro wa taoru tsuki de happyaku en desu.", "Welcome. The bath is ¥800 with a towel."], [
       { ...reply(["おとな ひとり おねがいします", "otona hitori onegai shimasu", "one adult, please"], () => {
         if (!game.pay(BATH_FEE)) return say(["おかねが たりないようですね。", "Okane ga tarinai you desu ne.", "You seem short of money. The school quiz pays pocket money."]);
         visit.paid = true; keepPaid(); game.chime("coin");
@@ -332,7 +332,7 @@ const onsen: RoomMaker = (game) => {
     if (kind === "men") return say(["そちらは おとこゆです。タマさんは おんなゆへ どうぞ。", "Sochira wa otokoyu desu. Tama-san wa onnayu e douzo.", "That is the men's bath (男). Tama, the women's bath (女) is yours."]);
     const go = () => { visit.bath = kind; visit.washed = false; game.closeMenu(); game.enter("onsen-bath"); game.toast("Ready in the changing room (だついじょ)"); };
     if (kind === "women" || visit.family) return go();
-    ask(game, "かぞくぶろ", ["かぞくぶろは かしきりです。せんえんです。", "Kazokuburo wa kashikiri desu. Sen en desu.", "The family bath is private, ¥1,000 more."], [
+    ask(game, "かぞくぶろ", ["かぞくぶろは かしきりで、プラス せんえんです。", "Kazokuburo wa kashikiri de, purasu sen en desu.", "The family bath is private, ¥1,000 more."], [
       { ...reply(["おねがいします", "onegai shimasu", "yes, please"], () => (game.pay(FAMILY_FEE) ? (visit.family = true, keepPaid(), game.chime("coin"), go()) : say(["おかねが たりないようですね。", "Okane ga tarinai you desu ne.", "You seem short of money."]))), end: "¥1,000" },
       reply(["やめます", "yamemasu", "no, thank you"], () => game.closeMenu()),
     ]);

@@ -129,7 +129,7 @@ function platformRoom(i: number): RoomMaker {
           });
         }
         if (passed(SHUT)) game.toast("ドアが しまります (the doors are closing)");
-        if (t >= PERIOD) { t = 0; showTimes("つぎ の でんしゃ"); }
+        if (t >= PERIOD) { t = 0; showTimes("つぎの でんしゃ"); }
         // In from one end, out at the other: toward the sea is to the right.
         const x = t < IN ? 1000 : t < DOORS ? 160 - way * 320 * ((DOORS - t) / (DOORS - IN)) ** 2 : t < GO ? 160 : t < GO + 2 ? 160 + way * 330 * ((t - GO) / 2) ** 2 : 1000;
         car.x = x;
@@ -158,11 +158,11 @@ function timetable(game: Game, way: Way) {
 
 function vending(game: Game) {
   const sell = (id: "tea", ja: string, yen: number) => {
-    if (!game.pay(yen)) return game.toast("おかね が たりません (not enough money)");
+    if (!game.pay(yen)) return game.toast("おかねが たりません (not enough money)");
     game.give(id);
     game.chime("coin");
     game.closeMenu();
-    game.say("Vending machine", `${ja} を かいました。`, "Ocha o kaimashita.", `You bought tea for ¥${yen}.`);
+    game.say("Vending machine", `${ja}を かいました。`, "Ocha o kaimashita.", `You bought tea for ¥${yen}.`);
   };
   game.menu("じはんき", [{ label: "おちゃ", sub: "ocha, tea", end: "¥110", icon: goodIcon("tea"), disabled: game.save.yen < 110, pick: () => sell("tea", "おちゃ", 110) }], "じはんき (jihanki) means vending machine.");
 }

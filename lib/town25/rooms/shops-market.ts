@@ -61,7 +61,7 @@ function errand(game: Game) {
   const back = list.reduce((sum, w) => sum + w.price, THANKS);
   ask(game, "おつかいメモ (shopping list)", L("これを かって きて ください。", "kore o katte kite kudasai", "Please buy these for me."), [
     ...list.map((w): Row => ({ label: w.ja, sub: `${w.romaji}, ${w.en}`, icon: w.icon, end: got(w) ? "✓" : "まだ", pick: () => game.speak(w.ja) })),
-    reply(L("おばあちゃんに とどける。", "obaachan ni todokeru", "send them to Grandma"), () => {
+    reply(L("おばあちゃんに とどける。", "obaachan ni todokeru", "deliver them to Grandma"), () => {
       if (!list.every(got)) return;
       for (const w of list) game.take(w.id);
       game.save.flags.shops_errand = n + 1;

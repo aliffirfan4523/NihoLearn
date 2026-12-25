@@ -10,7 +10,7 @@ const MENU: Order[] = [
 ];
 const ETIQUETTE: Line[] = [
   ["おかしを さきに たべる", "okashi o saki ni taberu", "eat the sweet first"],
-  ["「おてまえ ちょうだいいたします」と いう", "\"otemae choudai itashimasu\" to iu", "thank for the tea before drinking"],
+  ["「おてまえ ちょうだいいたします」と いう", "\"otemae choudai itashimasu\" to iu", "say thanks for the tea before drinking"],
   ["ちゃわんを ひだりてに のせる", "chawan o hidarite ni noseru", "rest the bowl on your left palm"],
   ["ちゃわんを にど まわす", "chawan o nido mawasu", "turn the bowl twice, away from its front"],
   ["おちゃを のむ", "ocha o nomu", "drink the tea"],

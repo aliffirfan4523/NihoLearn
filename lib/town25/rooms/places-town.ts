@@ -93,7 +93,7 @@ type Check = [ask: Line, right: Line, ...wrong: Line[]];
 const CHECKS: Check[] = [
   [["ねこは いつ おきますか。", "Neko wa itsu okimasu ka.", "When does the cat get up?"], ["あさ", "asa", "in the morning"], ["ひる", "hiru", "at noon"], ["よる", "yoru", "at night"]],
   [["あめの あと、そらに なにが でましたか。", "Ame no ato, sora ni nani ga demashita ka.", "What came out in the sky after the rain?"], ["にじ", "niji", "a rainbow"], ["つき", "tsuki", "the moon"], ["ほし", "hoshi", "a star"]],
-  [["なんで うみへ いきましたか。", "Nan de umi e ikimashita ka.", "How did they get to the sea?"], ["でんしゃ", "densha", "by train"], ["バス", "basu", "by bus"], ["じてんしゃ", "jitensha", "by bicycle"]],
+  [["なにで うみへ いきましたか。", "Nani de umi e ikimashita ka.", "How did they get to the sea?"], ["でんしゃ", "densha", "by train"], ["バス", "basu", "by bus"], ["じてんしゃ", "jitensha", "by bicycle"]],
   [["おばあさんは おにぎりを いくつ つくりましたか。", "Obaasan wa onigiri o ikutsu tsukurimashita ka.", "How many rice balls did she make?"], ["みっつ", "mittsu", "three"], ["ふたつ", "futatsu", "two"], ["いつつ", "itsutsu", "five"]],
   [["ジャンプしたのは だれですか。", "Janpu shita no wa dare desu ka.", "Who jumped?"], ["うさぎ", "usagi", "the rabbit"], ["ねこ", "neko", "the cat"], ["いぬ", "inu", "the dog"]],
   [["タマは どこで ことりに あいましたか。", "Tama wa doko de kotori ni aimashita ka.", "Where did Tama meet the bird?"], ["こうえん", "kouen", "in the park"], ["がっこう", "gakkou", "at school"], ["えき", "eki", "at the station"]],
@@ -313,7 +313,7 @@ const hospital: RoomMaker = (game) => {
         look,
         found,
         advice,
-        ["くすりを だします。おだいじに。うけつけで はらって ください。", "Kusuri o dashimasu. Odaiji ni. Uketsuke de haratte kudasai.", "I will give you medicine. Take care. Please pay at reception."],
+        ["くすりを だします。うけつけで はらって ください。おだいじに。", "Kusuri o dashimasu. Uketsuke de haratte kudasai. Odaiji ni.", "I will give you medicine. Please pay at reception. Take care."],
       ], () => { go("pay"); showNumber(); game.closeMenu(); game.toast("Pay at reception (かいけい)"); })))))));
   }
   function pharmacy() {

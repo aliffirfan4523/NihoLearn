@@ -10,6 +10,8 @@ import {
 
 /* ── Clothes ── */
 const WEAR = [good("hat"), good("scarf"), good("glasses"), OWN.ribbon];
+/** Japanese uses a different verb for putting on each thing: kana and romaji of "is wearing". */
+const WEARING: Record<string, [string, string]> = { hat: ["かぶって", "kabutte"], scarf: ["まいて", "maite"], glasses: ["かけて", "kakete"] };
 /** Tama as the mirror shows her, with the thing on. */
 function reflected(w: Ware | null) {
   const cat = art(tamaStep("stand"));
@@ -71,7 +73,7 @@ const clothes: RoomMaker = (game) => {
   };
   const tryOn = () => {
     if (!b.items.length) return tell(game, WHO, L("さきに、ふくを えらんで ください。", "saki ni, fuku o erande kudasai", "Please choose something first."), mori);
-    ask(game, WHO, L("いらっしゃいませ。どうしましたか。", "irasshaimase. dou shimashita ka", "How can I help?"), [
+    ask(game, WHO, L("いらっしゃいませ。なにか おさがしですか。", "irasshaimase. nanika osagashi desu ka", "Welcome. Are you looking for something?"), [
       reply(L("しちゃくしても いいですか。", "shichaku shite mo ii desu ka", "May I try this on?"), () =>
         ask(game, WHO, L("はい、どうぞ。くつを ぬいで ください。", "hai, douzo. kutsu o nuide kudasai", "Yes, go ahead. Please take your shoes off."),
           [...new Set(b.items)].map((w): Row => ({ label: w.ja, sub: `${w.romaji}, ${w.en}`, icon: reflected(w), end: yen(w.price), pick: () => look(w) })),
@@ -104,8 +106,8 @@ const clothes: RoomMaker = (game) => {
           who: WHO, face: mori, basket: b, key: "clothes", questions: [pointQuestion(game, "clothes"), BAG_QUESTION],
           paid: (bought) => {
             const w = wearing && bought.includes(wearing) ? wearing : bought[0];
-            ask(game, WHO, L("すぐ きて いきますか。", "sugu kite ikimasu ka", "Will you wear it now?"), [
-              reply(L("はい、きて いきます。", "hai, kite ikimasu", "Yes, I'll wear it."), () => {
+            ask(game, WHO, L("このまま つけて いきますか。", "kono mama tsukete ikimasu ka", "Will you wear it now?"), [
+              reply(L("はい、つけて いきます。", "hai, tsukete ikimasu", "Yes, I'll wear it."), () => {
                 game.save.flags.shops_wearing = w.id; game.keep(); look(w);
               }, { icon: reflected(w) }),
               reply(L("いいえ、ふくろに いれて ください。", "iie, fukuro ni irete kudasai", "No, please put it in a bag."), () =>
@@ -119,7 +121,7 @@ const clothes: RoomMaker = (game) => {
         picture = reflected(wearing = w);
         showing = 10;
         tell(game, "かがみ (mirror)", w
-          ? L(`たまは ${w.ja}を つけて います。`, `tama wa ${w.romaji} o tsukete imasu`, `Tama has ${w.en} on.`)
+          ? L(`たまは ${w.ja}を ${WEARING[w.id]?.[0] ?? "つけて"} います。`, `tama wa ${w.romaji} o ${WEARING[w.id]?.[1] ?? "tsukete"} imasu`, `Tama has ${w.en} on.`)
           : L("かがみに たまが うつって います。", "kagami ni tama ga utsutte imasu", "Tama is in the mirror."));
       }, { mark: 34 }),
     ],

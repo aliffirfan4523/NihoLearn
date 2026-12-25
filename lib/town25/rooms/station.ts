@@ -33,7 +33,7 @@ function payIn(game: Game, title: string, price: number, done: (change: number) 
         done(put - price);
       },
     })),
-    { label: "とりけし", sub: "torikeshi, cancel and take the money back", pick: () => { put = 0; game.closeMenu(); game.toast("おかね が もどりました (your money is back)"); } },
+    { label: "とりけし", sub: "torikeshi, cancel and take the money back", pick: () => { put = 0; game.closeMenu(); game.toast("おかねが もどりました (your money is back)"); } },
   ], `Price ¥${price}. Put in ¥${put}. ¥${Math.max(0, price - put)} to go.${game.save.yen < price ? "\nNot enough money. The station worker has a little job." : ""}`);
   show();
 }
@@ -44,14 +44,14 @@ const changeEn = (n: number) => (n ? `Here is ¥${n} change.` : "Thank you.");
 function ticketMachine(game: Game, here: number) {
   const ic = held.ic(game);
   game.menu("きっぷうりば (ticket machine)", [
-    { label: "きっぷ を かう", sub: "kippu o kau, buy a ticket", icon: ticketIcon, pick: () => tickets(game, here) },
+    { label: "きっぷを かう", sub: "kippu o kau, buy a ticket", icon: ticketIcon, pick: () => tickets(game, here) },
     ic === undefined
-      ? { label: "ICカード を かう", sub: "buy a train card (¥500 deposit + ¥1,500 on it)", end: "¥2,000", icon: icIcon, pick: () => payIn(game, "ICカード を かう", 2000, (change) => {
+      ? { label: "ICカードを かう", sub: "buy a train card (¥500 deposit + ¥1,500 on it)", end: "¥2,000", icon: icIcon, pick: () => payIn(game, "ICカードを かう", 2000, (change) => {
         held.setIc(game, 1500);
         game.chime("good");
         game.say("Ticket machine", "ICカードを おとりください。", "Ai shii kaado o otori kudasai.", `Please take your card. It has ¥1,500 on it.${change ? ` ¥${change} change.` : ""}`);
       }) }
-      : { label: "チャージ する", sub: "chaaji suru, put money on the card", end: `¥${ic}`, icon: icIcon, pick: () => charge(game, ticketMachine.bind(null, game, here)) },
+      : { label: "チャージする", sub: "chaaji suru, put money on the card", end: `¥${ic}`, icon: icIcon, pick: () => charge(game, ticketMachine.bind(null, game, here)) },
   ], ic === undefined ? "Buy one ticket each ride, or buy a card and just touch the gates." : `Your card has ¥${ic}.`);
 }
 function charge(game: Game, back: () => void) {
@@ -59,7 +59,7 @@ function charge(game: Game, back: () => void) {
     ...[500, 1000, 2000].map((n): Row => ({ label: `${n}えん`, end: `¥${n}`, icon: icIcon, pick: () => payIn(game, "チャージ", n, () => {
       held.setIc(game, (held.ic(game) ?? 0) + n);
       game.chime("good");
-      game.toast(`チャージ しました。のこり ¥${held.ic(game)}`);
+      game.toast(`チャージしました。のこり ¥${held.ic(game)}`);
     }) })),
     { label: "もどる", sub: "modoru, go back", pick: back },
   ], `Your card has ¥${held.ic(game) ?? 0}.`);
@@ -68,7 +68,7 @@ function tickets(game: Game, here: number) {
   if (held.ticket(game)) {
     return game.say("Ticket machine", "きっぷは もう あります。", "Kippu wa mou arimasu.", "You already have a ticket. The station worker can give your money back.");
   }
-  game.menu("いくら の きっぷ？ (which fare?)", [150, 180, 210, 240].map((n): Row => ({
+  game.menu("いくらの きっぷ？ (which fare?)", [150, 180, 210, 240].map((n): Row => ({
     label: `${n}えん`, icon: ticketIcon, end: `¥${n}`,
     pick: () => payIn(game, `きっぷ ${n}えん`, n, (change) => {
       held.setTicket(game, { from: here, fare: n });
@@ -82,7 +82,7 @@ function fareMap(game: Game, here: number) {
   game.menu("うんちんひょう (fare map)", STOPS.map((s, i): Row => ({
     label: `T${i + 1}  ${s.ja}`, sub: `${s.romaji}, ${s.name}`, end: i === here ? "ここ" : `¥${fare(here, i)}`,
     pick: () => (i === here
-      ? game.say("Fare map", "ここ です。", "Koko desu.", "You are here.")
+      ? game.say("Fare map", "ここです。", "Koko desu.", "You are here.")
       : game.say("Fare map", `${s.ja}まで ${fare(here, i)}えん です。`, `${s.romaji} made ${fare(here, i)}-en desu.`, `It is ¥${fare(here, i)} to ${s.name}, from platform ${platformNo(wayTo(here, i))}.`)),
   })), `You are at ${STOPS[here].name}. うんちん (unchin) means fare.`);
 }
@@ -129,13 +129,13 @@ function worker(game: Game, here: number, reopen: () => void) {
   const inside = held.inside(game), ticket = held.ticket(game);
   const tell = (ja: string, romaji: string, en: string) => { game.closeMenu(); game.say("Station worker", ja, romaji, en); };
   const rows: Row[] = [
-    { label: "ホームは どこ ですか。", sub: "Where is the platform?", pick: () => {
+    { label: "ホームは どこですか。", sub: "Where is the platform?", pick: () => {
       const ways = waysFrom(here);
-      tell(ways.map((w) => `${bound(w).ja}は ${platformNo(w)}ばんせん`).join("、") + " です。", ways.map((w) => `${bound(w).romaji} wa ${platformNo(w)}-bansen`).join(", ") + " desu.",
+      tell(ways.map((w) => `${bound(w).ja} ほうめんは ${platformNo(w)}ばんせん`).join("、") + "です。", ways.map((w) => `${bound(w).romaji} houmen wa ${platformNo(w)}-bansen`).join(", ") + " desu.",
         `${ways.map((w) => `Toward ${bound(w).name}: platform ${platformNo(w)}`).join(". ")}. Go through the gate first.`);
     } },
     { label: "いくら ですか。", sub: "How much is it?", pick: () => fareMap(game, here) },
-    { label: "きっぷの かいかたは？", sub: "How do I buy a ticket?", pick: () => tell("あの きかいで かって ください。", "Ano kikai de katte kudasai.", "Buy it at that machine: check the fare map, pick the price, then put your money in. Then go through the gate.") },
+    { label: "きっぷの かいかたは？", sub: "How do I buy a ticket?", pick: () => tell("あの きかいで かって ください。", "Ano kikai de katte kudasai.", "Please buy it at that machine. (Check the fare map, pick the price, put your money in, then go through the gate.)") },
   ];
   if (ticket && !inside) rows.push({ label: "はらいもどし", sub: "haraimodoshi, give the ticket back", end: `¥${ticket.fare}`, icon: ticketIcon, pick: () => {
     held.setTicket(game); game.earn(ticket.fare); game.chime("coin");
@@ -246,8 +246,8 @@ function hall(here: number): RoomMaker {
         ? () => enterWith("ic", 0, `ピッ。のこりは ${ic}えん です。`, `Pi! Nokori wa ${ic}-en desu.`, `Beep. ¥${ic} left on your card. The fare is taken when you get off.`)
         : null;
       if (paper && card) return game.menu("かいさつ (ticket gate)", [
-        { label: "きっぷ を いれる", sub: "put the ticket in", icon: ticketIcon, pick: paper },
-        { label: "カード を タッチ する", sub: "touch the card", icon: icIcon, end: `¥${ic}`, pick: card },
+        { label: "きっぷを いれる", sub: "put the ticket in", icon: ticketIcon, pick: paper },
+        { label: "カードを タッチする", sub: "touch the card", icon: icIcon, end: `¥${ic}`, pick: card },
       ]);
       if (paper) return paper();
       if (card) return card();

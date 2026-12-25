@@ -65,7 +65,8 @@ export function said(n: number): [string, string] {
     place(Math.floor(n / 1000) % 10, "せん", "sen", { 1: ["せん", "sen"], 3: ["さんぜん", "sanzen"], 8: ["はっせん", "hassen"] }),
     place(Math.floor(n / 100) % 10, "ひゃく", "hyaku", { 1: ["ひゃく", "hyaku"], 3: ["さんびゃく", "sanbyaku"], 6: ["ろっぴゃく", "roppyaku"], 8: ["はっぴゃく", "happyaku"] }),
     place(Math.floor(n / 10) % 10, "じゅう", "juu", { 1: ["じゅう", "juu"] }),
-    place(n % 10, "", "", {}),
+    // 4 yen is よえん, not よんえん. Every caller puts えん straight after.
+    place(n % 10, "", "", { 4: ["よ", "yo"] }),
   ];
   return [parts.map((p) => p[0]).join(""), parts.map((p) => p[1]).filter(Boolean).join(" ")];
 }
@@ -298,7 +299,7 @@ export const unpaid = (game: Game, b: Basket, who: string, face: Actor) => () =>
   if (!b.items.length) return true;
   game.chime("bad");
   tell(game, who, L("おきゃくさま、おかいけいが まだです。", "okyakusama, okaikei ga mada desu", "Excuse me, you have not paid yet."), face);
-  game.toast(`はらうか、${b.ja}を もどしてください。 (Pay, or put them back.)`);
+  game.toast(`はらうか、${b.ja}を もどして ください。 (Pay, or put them back.)`);
   return false;
 };
 
