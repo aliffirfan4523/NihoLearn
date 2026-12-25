@@ -193,7 +193,7 @@ export function payTray(game: Game, who: string, price: number, done: (down: num
 export interface Question { line: Line; answers: (Line & { add?: [string, number]; then?: () => void })[] }
 
 export const BAG_QUESTION: Question = {
-  line: L("ふくろは ごりようですか。", "fukuro wa goriyou desu ka", "Would you like a bag?"),
+  line: L("ふくろは いりますか。", "fukuro wa irimasu ka", "Do you need a bag?"),
   answers: [
     { ...L("はい、おねがいします。", "hai, onegai shimasu", "Yes, please."), add: ["レジぶくろ", 10] },
     L("いいえ、だいじょうぶです。", "iie, daijoubu desu", "No, I'm fine."),

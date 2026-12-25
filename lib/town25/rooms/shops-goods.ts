@@ -298,7 +298,7 @@ const post: RoomMaker = (game) => {
     ask(game, WHO, L("なにを おくりますか。", "nani o okurimasu ka", "What are you sending?"), kinds.map((w) => reply(L(`${w.ja}です。`, `${w.romaji} desu`, `It's ${w.en}.`), () => {
       const no = missing(w.id as GoodId);
       if (no) return lack(no);
-      ask(game, WHO, L("ふつうですか、そくたつですか。", "futsuu desu ka, sokutatsu desu ka", "Ordinary or express?"), [
+      ask(game, WHO, L("ふつうゆうびんで いいですか。", "futsuu yuubin de ii desu ka", "Is regular mail all right?"), [
         reply(L("ふつうで おねがいします。", "futsuu de onegai shimasu", "Ordinary, please."), () => {
           post_(w.id as GoodId, 0);
           tell(game, WHO, L("はい、おあずかりします。", "hai, oazukari shimasu", "Right, I'll take it."), hayashi);
@@ -327,7 +327,7 @@ const post: RoomMaker = (game) => {
       }), { disabled: !b.items.length }),
       { label: `${b.ja}を みる`, sub: `see the ${b.en}`, end: `${b.items.length}こ`, pick: () => lookIn(game, b, buy) },
     ], wallet(game));
-    ask(game, WHO, L("こんにちは。ごようけんを おうかがいします。", "konnichiwa. goyouken o oukagai shimasu", "Hello. How may I help you?"), [
+    ask(game, WHO, L("こんにちは。いらっしゃいませ。", "konnichiwa. irasshaimase", "Hello. Welcome."), [
       reply(L("きってや はがきを かいたいです。", "kitte ya hagaki o kaitai desu", "I want to buy stamps or postcards."), buy),
       reply(L("てがみを おくりたいです。", "tegami o okuritai desu", "I want to send a letter."), send),
       reply(L("だいじょうぶです。", "daijoubu desu", "Nothing, thank you."), () => tell(game, WHO, L("ありがとう ございました。", "arigatou gozaimashita", "Thank you very much."), hayashi)),
