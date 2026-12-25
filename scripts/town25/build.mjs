@@ -104,7 +104,7 @@ button:focus-visible{outline:3px solid #2A1C18;outline-offset:3px}
 .px{border:3px solid var(--ink);border-radius:10px;background:var(--cream);box-shadow:inset 0 -3px 0 #E8C9A0,0 4px 0 var(--ink)}
 button.px{transition:transform .09s,box-shadow .09s,filter .09s}
 button.px:active:not(:disabled){transform:translateY(3px);box-shadow:inset 0 -1px 0 #E8C9A0,0 1px 0 var(--ink)}
-@media (hover:hover){button.px:hover:not(:disabled){transform:translateY(-2px);box-shadow:inset 0 -3px 0 #E8C9A0,0 6px 0 var(--ink);filter:brightness(1.05)}button.px:hover:not(:disabled) .ico{animation:wiggle .5s steps(4) 1}#mini:hover #little{filter:saturate(1.3)}}
+@media (hover:hover){button.px:hover:not(:disabled){transform:scale(1.04);filter:brightness(1.05)}button.px:hover:not(:disabled) .ico{animation:wiggle .5s steps(4) 1}#mini:hover #little{filter:saturate(1.3)}}
 @keyframes wiggle{25%{transform:rotate(-12deg)}75%{transform:rotate(12deg)}}
 /* The sign that hangs in the corner. */
 #card{position:relative;padding-top:9px;max-width:220px}
