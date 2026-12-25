@@ -1,19 +1,19 @@
 /** By the sea: the aquarium, the shrine and the hot spring. */
 import { BLUE, COCOA, CORAL, CREAM, DARK_CORAL, DARK_GOLD, DARK_WISTERIA, DARK_WOOD, DEEP_PINK, GOLD, INK, LIGHT_BLUE, LILAC, PINK, RED, STONE, WHITE, WISTERIA, WOOD, actor, art, label, make, type Draw, type Room, type RoomMaker } from "./api";
 import { fixtureArt } from "@/lib/street/town-art";
-import { ask, benchArt, box, counterArt, flag, flat, inOrder, on, oval, pages, paperArt, remember, reply, spot, tell, thing, today, vaseArt, type Line } from "./places-kit";
+import { ask, benchArt, box, counterArt, flag, flat, inOrder, on, oval, pages, paperArt, remember, reply, shuffle, spot, tell, thing, today, vaseArt, type Line } from "./places-kit";
 import { dropLost } from "./places-lost";
 
 /* ── すいぞくかん ── */
 const TICKET = 1200;
-type Creature = { id: string; name: Line; fact: Line };
+type Creature = { id: string; name: Line; fact: Line; more: Line };
 const CREATURES: Record<string, Creature> = {
-  iwashi: { id: "iwashi", name: ["いわし", "iwashi", "sardines"], fact: ["たくさんの いわしが いっしょに およぎます。", "Takusan no iwashi ga issho ni oyogimasu.", "Lots of sardines swim together."] },
-  same: { id: "same", name: ["さめ と エイ", "same to ei", "a shark and a ray"], fact: ["さめは おおきいです。エイは ひらたいです。", "Same wa ookii desu. Ei wa hiratai desu.", "The shark is big. The ray is flat."] },
-  kumanomi: { id: "kumanomi", name: ["くまのみ", "kumanomi", "clownfish"], fact: ["くまのみは いそぎんちゃくと くらします。", "Kumanomi wa isoginchaku to kurashimasu.", "Clownfish live with sea anemones."] },
-  kurage: { id: "kurage", name: ["くらげ", "kurage", "jellyfish"], fact: ["くらげは ゆっくり およぎます。", "Kurage wa yukkuri oyogimasu.", "Jellyfish swim slowly."] },
-  pengin: { id: "pengin", name: ["ペンギン", "pengin", "penguins"], fact: ["ペンギンは とりですが、そらを とびません。", "Pengin wa tori desu ga, sora o tobimasen.", "Penguins are birds, but they do not fly."] },
-  kame: { id: "kame", name: ["うみがめ", "umigame", "a sea turtle"], fact: ["うみがめは うみで くらします。", "Umigame wa umi de kurashimasu.", "Sea turtles live in the sea."] },
+  iwashi: { id: "iwashi", name: ["いわし", "iwashi", "sardines"], fact: ["たくさんの いわしが いっしょに およぎます。", "Takusan no iwashi ga issho ni oyogimasu.", "Lots of sardines swim together."], more: ["いわしは ぎんいろに ひかります。", "Iwashi wa gin iro ni hikarimasu.", "Sardines shine silver."] },
+  same: { id: "same", name: ["さめ と エイ", "same to ei", "a shark and a ray"], fact: ["さめは おおきいです。エイは ひらたいです。", "Same wa ookii desu. Ei wa hiratai desu.", "The shark is big. The ray is flat."], more: ["エイは さめの なかまです。", "Ei wa same no nakama desu.", "Rays are relatives of sharks."] },
+  kumanomi: { id: "kumanomi", name: ["くまのみ", "kumanomi", "clownfish"], fact: ["くまのみは いそぎんちゃくと くらします。", "Kumanomi wa isoginchaku to kurashimasu.", "Clownfish live with sea anemones."], more: ["くまのみは ちいさい さかなです。", "Kumanomi wa chiisai sakana desu.", "Clownfish are small fish."] },
+  kurage: { id: "kurage", name: ["くらげ", "kurage", "jellyfish"], fact: ["くらげは ゆっくり およぎます。", "Kurage wa yukkuri oyogimasu.", "Jellyfish swim slowly."], more: ["くらげには ほねが ありません。", "Kurage ni wa hone ga arimasen.", "Jellyfish have no bones."] },
+  pengin: { id: "pengin", name: ["ペンギン", "pengin", "penguins"], fact: ["ペンギンは とりですが、そらを とびません。", "Pengin wa tori desu ga, sora o tobimasen.", "Penguins are birds, but they do not fly."], more: ["ペンギンは およぐのが じょうずです。", "Pengin wa oyogu no ga jouzu desu.", "Penguins are good swimmers."] },
+  kame: { id: "kame", name: ["うみがめ", "umigame", "a sea turtle"], fact: ["うみがめは うみで くらします。", "Umigame wa umi de kurashimasu.", "Sea turtles live in the sea."], more: ["うみがめは すなはまで たまごを うみます。", "Umigame wa sunahama de tamago o umimasu.", "Sea turtles lay eggs on sandy beaches."] },
 };
 
 type Paint = (g: CanvasRenderingContext2D, r: Draw, t: number) => void;
@@ -37,6 +37,12 @@ const water = (r: Draw, w: number, h: number, t: number) => {
   for (let i = 0; i < 4; i++) r(6 + ((i * 29 + 11) % (w - 14)), h - 10 - ((t * 9 + i * 13) % (h - 16)), 2, 2, WHITE);
 };
 
+/** A question, the tank that answers it, and two that do not. */
+const QUIZ: [ask: Line, right: string, ...wrong: string[]][] = [
+  [["とりは どれですか。", "Tori wa dore desu ka.", "Which one is a bird?"], "pengin", "kame", "same"],
+  [["ほねが ないのは どれですか。", "Hone ga nai no wa dore desu ka.", "Which one has no bones?"], "kurage", "iwashi", "kumanomi"],
+  [["いそぎんちゃくと くらすのは どれですか。", "Isoginchaku to kurasu no wa dore desu ka.", "Which one lives with sea anemones?"], "kumanomi", "iwashi", "kurage"],
+];
 const aquarium: RoomMaker = (game) => {
   const umino = actor("umino", 266, 188);
   game.item("にゅうじょうけん", { ja: "にゅうじょうけん", romaji: "nyuujouken", en: "entry ticket", icon: paperArt(16, 11, "#CFE0FA") });
@@ -80,26 +86,41 @@ const aquarium: RoomMaker = (game) => {
     }),
   };
 
+  /** Which tanks she has already heard about on this visit, so a second look tells something new. */
+  const told = new Set<string>();
   function look(c: Creature) {
     if (!has()) return tell(game, "うみのさん", ["さきに にゅうじょうけんを かって ください。", "Saki ni nyuujouken o katte kudasai.", "Please buy a ticket first."], umino.img);
     const seen = flag<string[]>(game, "aquaSeen", []);
     const now = seen.includes(c.id) ? seen : [...seen, c.id];
     remember(game, "aquaSeen", now);
-    game.say(c.name[0], `${c.name[0]}です。${c.fact[0]}`, `${c.name[1]} desu. ${c.fact[1]}`, `These are ${c.name[2]}. ${c.fact[2]}`);
+    const fact = told.has(c.id) ? c.more : c.fact;
+    if (!told.delete(c.id)) told.add(c.id);
+    game.say(c.name[0], `${c.name[0]}です。${fact[0]}`, `${c.name[1]} desu. ${fact[1]}`, `These are ${c.name[2]}. ${fact[2]}`);
     if (now !== seen) game.toast(`スタンプ ${now.length}/6`);
+  }
+  /** One question about the tanks before the prize. A wrong answer only asks again. */
+  function quiz(n: number, wrong: boolean) {
+    const [question, right, ...others] = QUIZ[n];
+    ask(game, "うみのさん", wrong ? ["ちがいます。もういちど。", "Chigaimasu. Mou ichido.", `Not that one. ${question[2]}`] : question, shuffle([right, ...others]).map((id) => {
+      const [ja, romaji, en] = CREATURES[id].name;
+      return reply([ja, romaji, en], () => {
+        if (id !== right) { game.chime("bad"); return quiz(n, true); }
+        remember(game, "aquaPrize", today()); game.give("postcard"); game.chime("good");
+        tell(game, "うみのさん", ["せいかいです！はがきを どうぞ。", "Seikai desu! Hagaki o douzo.", "Correct! Here is a postcard."], umino.img);
+      });
+    }));
   }
   function booth() {
     const seen = flag<string[]>(game, "aquaSeen", []);
     if (!has()) return ask(game, "きっぷうりば", ["いらっしゃいませ。おとな いちまい せんにひゃくえんです。", "Irasshaimase. Otona ichi mai sen nihyaku en desu.", `Welcome. One adult ticket is ¥${TICKET.toLocaleString("en")}.`], [
       { ...reply(["おとな いちまい おねがいします", "otona ichimai onegai shimasu", "one adult, please"], () => {
         if (!game.pay(TICKET)) return tell(game, "うみのさん", ["おかねが たりないようです。がっこうの クイズで もらえますよ。", "Okane ga tarinai you desu. Gakkou no kuizu de moraemasu yo.", "You seem short of money. The school quiz pays pocket money."], umino.img);
-        remember(game, "aqua", today()); remember(game, "aquaSeen", []); game.give("にゅうじょうけん"); game.chime("coin");
+        remember(game, "aqua", today()); remember(game, "aquaSeen", []); game.take("にゅうじょうけん", game.save.bag["にゅうじょうけん"] ?? 0); game.give("にゅうじょうけん"); game.chime("coin");
         tell(game, "うみのさん", ["どうぞ。スタンプを むっつ あつめて ください。", "Douzo. Sutanpu o muttsu atsumete kudasai.", "Here you are. Look at all six tanks to collect six stamps."], umino.img);
       }), end: `¥${TICKET.toLocaleString("en")}` },
     ]);
     if (seen.length >= 6 && flag(game, "aquaPrize", "") !== today()) {
-      remember(game, "aquaPrize", today()); game.give("postcard"); game.chime("good");
-      return tell(game, "うみのさん", ["ぜんぶ みましたね。はがきを どうぞ。", "Zenbu mimashita ne. Hagaki o douzo.", "You saw them all. Here is a postcard."], umino.img);
+      return quiz(Math.floor(Math.random() * QUIZ.length), false);
     }
     tell(game, "うみのさん", ["ごゆっくり どうぞ。", "Goyukkuri douzo.", `Take your time. (Stamps: ${seen.length}/6)`], umino.img);
   }
@@ -161,7 +182,8 @@ const OMIKUJI = 100, EMA = 500, SAISEN = 5;
 
 const shrine: RoomMaker = (game) => {
   const miko = actor("miko", 262, 110);
-  let washed = false, fortune = -1, tied = false;
+  let washed = false, fortune = flag(game, "fortune", -1), tied = false;
+  const hold = (n: number) => { fortune = n; remember(game, "fortune", n); };
 
   const hall = make(132, 82, (g, r) => {
     box(r, 16, 22, 100, 60, CREAM); for (const x of [18, 40, 87, 108]) box(r, x, 24, 7, 58, RED);
@@ -212,25 +234,25 @@ const shrine: RoomMaker = (game) => {
   }
   function pray() {
     if (!washed) return say(["さきに てみずで てを あらって ください。", "Saki ni temizu de te o aratte kudasai.", "Wash your hands at the basin first, please."]);
-    const paid = game.pay(SAISEN);
-    inOrder(game, "おまいり", PRAY, () => { game.chime("bell"); tell(game, "タマ", ["おねがいを しました。", "Onegai o shimashita.", paid ? "I made my wish. (¥5 offered: ごえん sounds like the word for a good connection.)" : "I made my wish."]); });
+    // Paid at the end, so closing the list halfway costs nothing.
+    inOrder(game, "おまいり", PRAY, () => { const paid = game.pay(SAISEN); game.chime("bell"); tell(game, "タマ", ["おねがいを しました。", "Onegai o shimashita.", paid ? "I made my wish. (¥5 offered: ごえん sounds like the word for a good connection.)" : "I made my wish."]); });
   }
   function draw() {
     if (fortune >= 0) return result();
     ask(game, "おみくじ", ["おみくじは ひゃくえんです。", "Omikuji wa hyaku en desu.", "A fortune slip is ¥100."], [
       { ...reply(["おみくじを ひきます", "omikuji o hikimasu", "I will draw one"], () => {
         if (!game.pay(OMIKUJI)) return say(["ひゃくえん たりません。また どうぞ。", "Hyaku en tarimasen. Mata douzo.", "You are short of ¥100. Come again."]);
-        game.chime("coin"); fortune = Math.floor(Math.random() * FORTUNES.length); result();
+        game.chime("coin"); hold(Math.floor(Math.random() * FORTUNES.length)); result();
       }), end: "¥100" },
     ]);
   }
   function result() {
     const [kanji, kana, romaji, en] = FORTUNES[fortune], bad = kanji === "凶";
-    ask(game, `おみくじ: ${kanji}`, [`${kana}です。`, `${romaji} desu.`, `${kanji} (${kana}): ${en}.`], [
-      reply(["むすびます", "musubimasu", "tie it on the rack"], () => { fortune = -1; tied = true; drawKnots(); game.chime("pickup"); say(bad ? ["だいじょうぶ。これで わるい うんは ここに のこります。", "Daijoubu. Kore de warui un wa koko ni nokorimasu.", "Don't worry. People say the bad luck stays here now."] : ["いい ことが ありますように。", "Ii koto ga arimasu you ni.", "May good things come."]); }),
+    ask(game, `おみくじ: ${kanji}`, [`${kana}です。`, `${romaji[0].toUpperCase()}${romaji.slice(1)} desu.`, `${kanji} (${kana}): ${en}.`], [
+      reply(["むすびます", "musubimasu", "tie it on the rack"], () => { hold(-1); tied = true; drawKnots(); game.chime("pickup"); say(bad ? ["だいじょうぶ。これで わるい うんは ここに のこります。", "Daijoubu. Kore de warui un wa koko ni nokorimasu.", "Don't worry. People say the bad luck stays here now."] : ["いい ことが ありますように。", "Ii koto ga arimasu you ni.", "May good things come."]); }),
       reply(["もって かえります", "motte kaerimasu", "take it home"], () => {
         game.item(`おみくじ（${kanji}）`, { ja: `おみくじ（${kana}）`, romaji: `omikuji, ${romaji}`, en: `fortune: ${en}`, icon: paperArt(12, 16) });
-        game.give(`おみくじ（${kanji}）`); fortune = -1; game.chime("pickup"); say(["たいせつに して ください。", "Taisetsu ni shite kudasai.", "Look after it."]);
+        game.give(`おみくじ（${kanji}）`); hold(-1); game.chime("pickup"); say(["たいせつに して ください。", "Taisetsu ni shite kudasai.", "Look after it."]);
       }),
     ]);
   }
@@ -272,7 +294,7 @@ const shrine: RoomMaker = (game) => {
 /* ── おんせん ── */
 const BATH_FEE = 800, FAMILY_FEE = 1000, MILK = 150, CHAIR = 100;
 /** This visit, kept while she goes between the front room and the bath. */
-const visit = { shoes: false, paid: false, bath: "" as "" | "women" | "family", washed: false, soaked: false };
+const visit = { shoes: false, paid: false, family: false, bath: "" as "" | "women" | "family", washed: false, soaked: false };
 
 const curtain = (colour: string, mark: string, name: string) => make(46, 44, (g, r) => {
   box(r, 0, 0, 46, 44, DARK_WOOD); r(4, 6, 38, 36, COCOA); r(2, 3, 42, 3, WOOD);
@@ -285,6 +307,9 @@ const onsen: RoomMaker = (game) => {
   const okami = actor("okami", 58, 100);
   game.item("フルーツぎゅうにゅう", { ja: "フルーツぎゅうにゅう", romaji: "furuutsu gyuunyuu", en: "fruit milk" });
   const say = (line: Line) => tell(game, "おかみさん", line, okami.img);
+  // Money already handed over is remembered until she leaves, so a reload does not charge twice.
+  Object.assign(visit, flag(game, "onsenPaid", { paid: visit.paid, family: visit.family }));
+  const keepPaid = () => remember(game, "onsenPaid", { paid: visit.paid, family: visit.family });
   function shoes() {
     visit.shoes = !visit.shoes;
     game.chime("pickup");
@@ -296,7 +321,7 @@ const onsen: RoomMaker = (game) => {
     ask(game, "ばんだい", ["いらっしゃいませ。おふろは はっぴゃくえんです。", "Irasshaimase. Ofuro wa happyaku en desu.", "Welcome. The bath is ¥800. A towel is included."], [
       { ...reply(["おとな ひとり おねがいします", "otona hitori onegai shimasu", "one adult, please"], () => {
         if (!game.pay(BATH_FEE)) return say(["おかねが たりないようですね。", "Okane ga tarinai you desu ne.", "You seem short of money. The school quiz pays pocket money."]);
-        visit.paid = true; game.chime("coin");
+        visit.paid = true; keepPaid(); game.chime("coin");
         say(["ありがとうございます。タオルを どうぞ。おんなゆは あかい のれんです。", "Arigatou gozaimasu. Taoru o douzo. Onnayu wa akai noren desu.", "Thank you. Here is a towel. The women's bath is the red curtain."]);
       }), end: "¥800" },
     ]);
@@ -306,9 +331,9 @@ const onsen: RoomMaker = (game) => {
     if (!visit.paid) return say(["さきに うけつけで おねがいします。", "Saki ni uketsuke de onegai shimasu.", "Please pay at the front desk first."]);
     if (kind === "men") return say(["そちらは おとこゆです。タマさんは おんなゆへ どうぞ。", "Sochira wa otokoyu desu. Tama-san wa onnayu e douzo.", "That is the men's bath (男). Tama, the women's bath (女) is yours."]);
     const go = () => { visit.bath = kind; visit.washed = false; game.closeMenu(); game.enter("onsen-bath"); game.toast("Ready in the changing room (だついじょ)"); };
-    if (kind === "women") return go();
+    if (kind === "women" || visit.family) return go();
     ask(game, "かぞくぶろ", ["かぞくぶろは かしきりです。せんえんです。", "Kazokuburo wa kashikiri desu. Sen en desu.", "The family bath is private, ¥1,000 more."], [
-      { ...reply(["おねがいします", "onegai shimasu", "yes, please"], () => (game.pay(FAMILY_FEE) ? (game.chime("coin"), go()) : say(["おかねが たりないようですね。", "Okane ga tarinai you desu ne.", "You seem short of money."]))), end: "¥1,000" },
+      { ...reply(["おねがいします", "onegai shimasu", "yes, please"], () => (game.pay(FAMILY_FEE) ? (visit.family = true, keepPaid(), game.chime("coin"), go()) : say(["おかねが たりないようですね。", "Okane ga tarinai you desu ne.", "You seem short of money."]))), end: "¥1,000" },
       reply(["やめます", "yamemasu", "no, thank you"], () => game.closeMenu()),
     ]);
   }
@@ -320,6 +345,16 @@ const onsen: RoomMaker = (game) => {
     }), end: `¥${MILK}` })));
   }
 
+  function chair() {
+    if (!visit.shoes) return say(["くつを ぬいで おあがり ください。", "Kutsu o nuide oagari kudasai.", "Please take your shoes off before coming up."]);
+    ask(game, "マッサージいす", ["ひゃくえんを いれて ください。", "Hyaku en o irete kudasai.", "Please put in ¥100."], [
+      { ...reply(["いれます", "iremasu", "put the coin in"], () => {
+        if (!game.pay(CHAIR)) return say(["ひゃくえん ひつようです。", "Hyaku en hitsuyou desu.", "The massage chair needs ¥100."]);
+        game.chime("coin"); tell(game, "タマ", ["ああ、きもちいい。", "Aa, kimochi ii.", "Ahh, that feels good."]);
+      }), end: `¥${CHAIR}` },
+      reply(["やめます", "yamemasu", "no, thank you"], () => game.closeMenu()),
+    ]);
+  }
   const lockers = make(52, 36, (_, r) => { box(r, 0, 0, 52, 36, DARK_WOOD); for (let y = 0; y < 3; y++) for (let x = 0; x < 4; x++) { box(r, 2 + x * 12, 2 + y * 11, 11, 11, WOOD); r(5 + x * 12, 4 + y * 11, 5, 2, COCOA); r(6 + x * 12, 8 + y * 11, 3, 1, INK); } });
   const fridge = make(30, 46, (_, r) => { box(r, 0, 0, 30, 46, WHITE); r(3, 4, 24, 34, "#CFE0FA"); for (let row = 0; row < 3; row++) { for (let i = 0; i < 5; i++) { box(r, 4 + i * 5, 7 + row * 11, 4, 8, [PINK, "#E8C9A0", WHITE][row]); r(5 + i * 5, 6 + row * 11, 2, 1, BLUE); } r(3, 15 + row * 11, 24, 1, STONE); } r(10, 41, 10, 2, STONE); });
   const massage = make(30, 34, (_, r) => { box(r, 4, 0, 22, 24, DARK_WISTERIA); box(r, 9, 3, 12, 6, WISTERIA); box(r, 0, 14, 7, 16, COCOA); box(r, 23, 14, 7, 16, COCOA); box(r, 5, 20, 20, 12, WISTERIA); });
@@ -341,14 +376,12 @@ const onsen: RoomMaker = (game) => {
       spot(150, 68, "Go in", "おんなゆ", () => enter("women")),
       spot(232, 68, "Go in", "かぞくぶろ", () => enter("family")),
       spot(276, 134, "Buy", "ぎゅうにゅう", milk),
-      spot(266, 194, "Sit", "マッサージいす", () => {
-        if (!game.pay(CHAIR)) return say(["ひゃくえん ひつようです。", "Hyaku en hitsuyou desu.", "The massage chair needs ¥100."]);
-        game.chime("coin"); tell(game, "タマ", ["ああ、きもちいい。", "Aa, kimochi ii.", "Ahh, that feels good."]);
-      }),
+      spot(266, 194, "Sit", "マッサージいす", chair),
     ],
     leave() {
       if (visit.shoes) { game.say("おかみさん", "おきゃくさま、くつを おわすれですよ。", "Okyakusama, kutsu o owasure desu yo.", "Excuse me, you have forgotten your shoes.", okami.img); return false; }
-      Object.assign(visit, { paid: false, bath: "", washed: false, soaked: false });
+      Object.assign(visit, { paid: false, family: false, bath: "", washed: false, soaked: false });
+      keepPaid();
       return true;
     },
   };
@@ -404,7 +437,7 @@ const bath: RoomMaker = (game) => {
     for (let i = 0; i < 9; i++) { const up = (t * 9 + i * 11) % 30; g.globalAlpha = 1 - up / 30; g.fillRect(Math.round(130 + ((i * 37) % 110) + Math.sin(t + i) * 4), Math.round(120 - up), 3, 5); }
     g.globalAlpha = 1;
     // A folded towel on her head while she soaks.
-    if (soaking) { g.fillStyle = INK; g.fillRect(179, 108, 12, 5); g.fillStyle = WHITE; g.fillRect(180, 109, 10, 3); }
+    if (soaking) { g.fillStyle = INK; g.fillRect(179, 114, 12, 5); g.fillStyle = WHITE; g.fillRect(180, 115, 10, 3); }
   };
   const room: Room = {
     ja: family ? "かぞくぶろ" : "おんなゆ", name: family ? "Family bath" : "Women's bath", w: 280, h: 216, floor: ["#C9C0C8", "#BFB5BE"], wall: "#E8B878",
@@ -412,13 +445,19 @@ const bath: RoomMaker = (game) => {
     things: [
       flat(mural, 140, 48), flat(fence, 24, 50), flat(fence, 256, 50), flat(label(family ? "かしきり" : "おんなゆ", 8, "#FFF3DC"), 140, 56),
       thing(station, 30, 92, [20, 14]), thing(station, 30, 134, [20, 14]), thing(station, 30, 176, [20, 14]),
-      flat(pool, 172, 170), thing(surface, 185, 140),
+      flat(pool, 172, 170), thing(surface, 185, 143),
       thing(vaseArt(), 258, 190, [14, 8]),
     ],
     spots: [
       spot(54, 130, "Use", "あらいば", wash),
       spot(185, 134, "Use", "おふろ", soak),
     ],
+    update() {
+      // Rooms are not told where Tama is, but moving or tapping closes the speech box: that is her getting out.
+      if (!soaking || !document.getElementById("talk")?.hidden) return;
+      soaking = false;
+      surface.getContext("2d")!.clearRect(0, 0, 52, 16);
+    },
     draw: steam,
     leave() { game.enter("onsen"); return false; },
   };

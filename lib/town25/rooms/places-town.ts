@@ -88,6 +88,16 @@ const police: RoomMaker = (game) => {
 };
 
 /* ── としょかん ── */
+/** One question after each story; the first answer is the right one. */
+type Check = [ask: Line, right: Line, ...wrong: Line[]];
+const CHECKS: Check[] = [
+  [["ねこは いつ おきますか。", "Neko wa itsu okimasu ka.", "When does the cat get up?"], ["あさ", "asa", "in the morning"], ["ひる", "hiru", "at noon"], ["よる", "yoru", "at night"]],
+  [["あめの あと、そらに なにが でましたか。", "Ame no ato, sora ni nani ga demashita ka.", "What came out in the sky after the rain?"], ["にじ", "niji", "a rainbow"], ["つき", "tsuki", "the moon"], ["ほし", "hoshi", "a star"]],
+  [["なんで うみへ いきましたか。", "Nan de umi e ikimashita ka.", "How did they get to the sea?"], ["でんしゃ", "densha", "by train"], ["バス", "basu", "by bus"], ["じてんしゃ", "jitensha", "by bicycle"]],
+  [["おばあさんは おにぎりを いくつ つくりましたか。", "Obaasan wa onigiri o ikutsu tsukurimashita ka.", "How many rice balls did she make?"], ["みっつ", "mittsu", "three"], ["ふたつ", "futatsu", "two"], ["いつつ", "itsutsu", "five"]],
+  [["ジャンプしたのは だれですか。", "Janpu shita no wa dare desu ka.", "Who jumped?"], ["うさぎ", "usagi", "the rabbit"], ["ねこ", "neko", "the cat"], ["いぬ", "inu", "the dog"]],
+  [["タマは どこで ことりに あいましたか。", "Tama wa doko de kotori ni aimashita ka.", "Where did Tama meet the bird?"], ["こうえん", "kouen", "in the park"], ["がっこう", "gakkou", "at school"], ["えき", "eki", "at the station"]],
+];
 const BOOKS: { title: Line; pages: Line[] }[] = [
   { title: ["ねこの あさ", "neko no asa", "The cat's morning"], pages: [
     ["ねこは あさ はやく おきます。", "Neko wa asa hayaku okimasu.", "The cat gets up early in the morning."],
@@ -130,6 +140,7 @@ const bookshelf = (seed: number) => make(50, 46, (_, r) => {
   }
 });
 
+const bookmark = () => make(7, 16, (_, r) => { box(r, 0, 0, 7, 14, CORAL); r(2, 2, 3, 3, CREAM); r(3, 14, 1, 2, INK); });
 const library: RoomMaker = (game) => {
   const ogawa = actor("ogawa", 232, 122);
   BOOKS.forEach((b, i) => game.item(bookItem(i), { ja: b.title[0], romaji: b.title[1], en: `library book: ${b.title[2]}`, icon: bookArt(COVERS[i]) }));
@@ -169,17 +180,36 @@ const library: RoomMaker = (game) => {
     ask(game, "ほんだな", me.card ? ["どの ほんを かりますか。", "Dono hon o karimasu ka.", `Which book will you borrow? (${me.out.length} of 3 out)`]
       : ["まず、カウンターで カードを つくりましょう。", "Mazu, kauntaa de kaado o tsukurimashou.", "First, make a library card at the counter."],
       BOOKS.map((b, i) => ({
-        label: b.title[0], sub: `${b.title[1]} / ${b.title[2]}`, icon: bookArt(COVERS[i]), end: me.out.includes(i) ? "かりています" : undefined,
+        label: b.title[0], sub: `${b.title[1]} / ${b.title[2]}`, icon: bookArt(COVERS[i]), end: me.out.includes(i) ? "かりています" : stamps().includes(i) ? "よみました" : undefined,
         disabled: !me.card || me.out.includes(i) || me.out.length >= 3,
         pick: () => { remember(game, "library", { ...mine(), out: [...mine().out, i] }); game.give(bookItem(i)); game.chime("pickup"); game.toast(`Borrowed: ${b.title[0]}`); shelf(); },
       })));
+  }
+  const stamps = () => flag<number[]>(game, "read", []);
+  /** A question about the story just read. A right answer stamps the reading card. */
+  function check(i: number, wrong = false) {
+    const [question, right, ...others] = CHECKS[i];
+    ask(game, "しつもん", wrong ? ["もういちど かんがえて ください。", "Mou ichido kangaete kudasai.", `Think again. ${question[2]}`] : question, shuffle([right, ...others]).map((answer) => reply(answer, () => {
+      if (answer !== right) { game.chime("bad"); return check(i, true); }
+      game.chime("good");
+      const first = !stamps().includes(i);
+      if (first) remember(game, "read", [...stamps(), i]);
+      const n = stamps().length;
+      if (first && n === BOOKS.length) {
+        game.item("しおり", { ja: "しおり", romaji: "shiori", en: "bookmark", icon: bookmark() });
+        game.give("しおり");
+        return hush(["ぜんぶ よみましたね。しおりを どうぞ。", "Zenbu yomimashita ne. Shiori o douzo.", "You have read them all. Here is a bookmark."]);
+      }
+      tell(game, "タマ", ["おもしろかったです。", "Omoshirokatta desu.", "That was interesting."]);
+      if (first) game.toast(`どくしょスタンプ ${n}/${BOOKS.length}`);
+    })));
   }
   function read() {
     const me = mine();
     if (!me.out.length) return hush(["ほんを かりてから、ここで よんで ください。", "Hon o karite kara, koko de yonde kudasai.", "Borrow a book first, then read it here."]);
     ask(game, "よむ", ["どの ほんを よみますか。", "Dono hon o yomimasu ka.", "Which book will you read?"], me.out.map((i) => ({
       label: BOOKS[i].title[0], sub: `${BOOKS[i].title[1]} / ${BOOKS[i].title[2]}`, icon: bookArt(COVERS[i]),
-      pick: () => pages(game, BOOKS[i].title[0], BOOKS[i].pages, () => { game.chime("good"); tell(game, "タマ", ["おもしろかったです。", "Omoshirokatta desu.", "That was interesting."]); }),
+      pick: () => pages(game, BOOKS[i].title[0], BOOKS[i].pages, () => check(i)),
     })));
   }
 
@@ -211,11 +241,23 @@ const library: RoomMaker = (game) => {
 /* ── びょういん ── */
 const FEE = 1200;
 const MEDICINE = "くすり";
-const SYMPTOMS: { says: Line; advice: Line }[] = [
-  { says: ["あたまが いたいです", "atama ga itai desu", "I have a headache"], advice: ["よく ねて、みずを のんで ください。", "Yoku nete, mizu o nonde kudasai.", "Sleep well and drink water."] },
-  { says: ["おなかが いたいです", "onaka ga itai desu", "my stomach hurts"], advice: ["きょうは やわらかい ものを たべて ください。", "Kyou wa yawarakai mono o tabete kudasai.", "Eat soft food today."] },
-  { says: ["のどが いたいです", "nodo ga itai desu", "my throat hurts"], advice: ["あたたかい ものを のんで ください。", "Atatakai mono o nonde kudasai.", "Drink something warm."] },
-  { says: ["ねつが あります", "netsu ga arimasu", "I have a fever"], advice: ["きょうは うちで ゆっくり やすんで ください。", "Kyou wa uchi de yukkuri yasunde kudasai.", "Rest quietly at home today."] },
+const SYMPTOMS: { says: Line; look: Line; found: Line; advice: Line }[] = [
+  { says: ["あたまが いたいです", "atama ga itai desu", "I have a headache"],
+    look: ["ねつを はかりましょう。ねつは ありませんね。", "Netsu o hakarimashou. Netsu wa arimasen ne.", "Let's take your temperature. No fever."],
+    found: ["つかれですね。しんぱい ありません。", "Tsukare desu ne. Shinpai arimasen.", "You are tired. Nothing to worry about."],
+    advice: ["よく ねて、みずを のんで ください。", "Yoku nete, mizu o nonde kudasai.", "Sleep well and drink water."] },
+  { says: ["おなかが いたいです", "onaka ga itai desu", "my stomach hurts"],
+    look: ["おなかを みせて ください。ここは いたいですか。", "Onaka o misete kudasai. Koko wa itai desu ka.", "Let me see your tummy. Does it hurt here?"],
+    found: ["たべすぎかも しれませんね。", "Tabesugi kamo shiremasen ne.", "Perhaps you ate too much."],
+    advice: ["きょうは やわらかい ものを たべて ください。", "Kyou wa yawarakai mono o tabete kudasai.", "Eat soft food today."] },
+  { says: ["のどが いたいです", "nodo ga itai desu", "my throat hurts"],
+    look: ["ちょっと みせて ください。くちを あけて、「あー」。", "Chotto misete kudasai. Kuchi o akete, \"aa\".", "Let me have a look. Open your mouth and say \"ah\"."],
+    found: ["かぜですね。しんぱい ありません。", "Kaze desu ne. Shinpai arimasen.", "It's a cold. Nothing to worry about."],
+    advice: ["あたたかい ものを のんで ください。", "Atatakai mono o nonde kudasai.", "Drink something warm."] },
+  { says: ["ねつが あります", "netsu ga arimasu", "I have a fever"],
+    look: ["ねつを はかりましょう。さんじゅうはちど ですね。", "Netsu o hakarimashou. Sanjuu hachi do desu ne.", "Let's take your temperature. It is 38 degrees."],
+    found: ["かぜですね。しんぱい ありません。", "Kaze desu ne. Shinpai arimasen.", "It's a cold. Nothing to worry about."],
+    advice: ["きょうは うちで ゆっくり やすんで ください。", "Kyou wa uchi de yukkuri yasunde kudasai.", "Rest quietly at home today."] },
 ];
 /** How far Tama has got: nothing yet, waiting with a number, called, to pay, medicine waiting. */
 type Stage = "new" | "wait" | "called" | "pay" | "medicine";
@@ -266,10 +308,10 @@ const hospital: RoomMaker = (game) => {
     if (v.stage !== "called") return staff("いとうせんせい", v.stage === "new" ? ["まず、うけつけへ どうぞ。", "Mazu, uketsuke e douzo.", "Please go to reception first."]
       : v.stage === "wait" ? ["もうすこし おまちください。", "Mou sukoshi omachi kudasai.", "Please wait a little longer."]
       : ["おだいじに。", "Odaiji ni.", "Take care of yourself."], doctor.img);
-    ask(game, "いとうせんせい", ["どうしましたか。", "Dou shimashita ka.", "What seems to be the matter?"], SYMPTOMS.map(({ says, advice }) => reply(says, () =>
+    ask(game, "いとうせんせい", ["どうしましたか。", "Dou shimashita ka.", "What seems to be the matter?"], SYMPTOMS.map(({ says, look, found, advice }) => reply(says, () =>
       ask(game, "いとうせんせい", ["いつからですか。", "Itsu kara desu ka.", "Since when?"], ([["きのうからです", "kinou kara desu", "since yesterday"], ["けさからです", "kesa kara desu", "since this morning"]] as Line[]).map((when) => reply(when, () => pages(game, "いとうせんせい", [
-        ["ちょっと みせて ください。くちを あけて、「あー」。", "Chotto misete kudasai. Kuchi o akete, \"aa\".", "Let me have a look. Open your mouth and say \"ah\"."],
-        ["かぜですね。しんぱい ありません。", "Kaze desu ne. Shinpai arimasen.", "It's a cold. Nothing to worry about."],
+        look,
+        found,
         advice,
         ["くすりを だします。おだいじに。うけつけで はらって ください。", "Kusuri o dashimasu. Odaiji ni. Uketsuke de haratte kudasai.", "I will give you medicine. Take care. Please pay at reception."],
       ], () => { go("pay"); showNumber(); game.closeMenu(); game.toast("Pay at reception (かいけい)"); })))))));
@@ -302,7 +344,7 @@ const hospital: RoomMaker = (game) => {
       spot(62, 124, "Talk", "うけつけ", reception),
       spot(58, 176, "Sit", "いす", () => {
         const v = visit();
-        if (v.stage !== "wait") return staff("タマ", ["いすに すわりました。", "Isu ni suwarimashita.", "I sat down on the seat."], undefined);
+        if (v.stage !== "wait") return tell(game, "タマ", ["いすに すわりました。", "Isu ni suwarimashita.", "I sat down on the seat."]);
         serving = v.no - 1; wait = 2; showNumber();
         game.toast("Waiting for your number…");
       }),
