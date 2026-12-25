@@ -180,7 +180,7 @@ const cartRide: RoomMaker = ride({
     ["うたを うたいましょうか。", "Uta o utaimashou ka.", "Shall I sing a song?"],
   ],
   looks: [
-    ["すいぎゅうの あしが みずの なかです。", "Suigyuu no ashi ga mizu no naka desu.", "The buffalo's feet are in the water."],
+    ["すいぎゅうの あしは みずの なかです。", "Suigyuu no ashi wa mizu no naka desu.", "The buffalo's feet are in the water."],
     ["ちいさい さかなが います！", "Chiisai sakana ga imasu!", "There are little fish!"],
   ],
 });
@@ -212,7 +212,7 @@ const oldHouse: RoomMaker = (game) => {
       spot(204, 172, "Take", "くつ", shoes),
       spot(140, 90, "Look", "シーサー", barefoot(() => say(game, "おばあさん", ["シーサーは いえを まもります。", "Shiisaa wa ie o mamorimasu.", "The shisa lions protect the house."], host))),
       spot(76, 144, "Sit", "おちゃ", barefoot(() => say(game, "おばあさん", ["おちゃと くろざとうを どうぞ。", "Ocha to kurozatou o douzo.", "Please have some tea and brown sugar."], host))),
-      spot(244, 144, "Look", "かめ", barefoot(() => say(game, "おばあさん", ["この かめに みずを いれました。", "Kono kame ni mizu o iremashita.", "We used to keep water in these jars."], host))),
+      spot(244, 144, "Look", "かめ", barefoot(() => say(game, "おばあさん", ["むかしは、この かめに みずを いれて いました。", "Mukashi wa, kono kame ni mizu o irete imashita.", "We used to keep water in these jars."], host))),
       spot(52, 166, "Sit", "えんがわ", barefoot(() => say(game, "タマ", ["かぜが きもちいいです。", "Kaze ga kimochi ii desu.", "The breeze feels nice."]))),
     ],
     leave() {

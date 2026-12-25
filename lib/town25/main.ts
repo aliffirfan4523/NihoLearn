@@ -12,6 +12,9 @@ import * as words_ from "./words";
 import { createMap, type TownMap } from "./mapview";
 import { EXITS, HIGH, REGIONS, WIDE, ZONES, regionAt, zoneAt } from "./zones";
 import { airport } from "./airport";
+import { padOpen } from "./pad";
+import { createCats, type Cats } from "./cats";
+import { createLetters, type Hidden, type Letters, LETTERS } from "./letters";
 import { EXTRA } from "./areas";
 import { WALL, sizeOf, type Game, type Item, type Room, type Row, type Save, type Spot, type StopId, type Thing as RoomThing } from "./rooms/api";
 
@@ -132,7 +135,7 @@ function building(look: Look) {
 }
 
 /* ── Where things stand. A thing is drawn with its foot on `base`, and nearer things cover farther ones. ── */
-interface Thing { img: HTMLCanvasElement; x: number; base: number; fade?: boolean; grey?: HTMLCanvasElement; area?: number; sign?: { text: string; dy: number; size: number }; flat?: boolean }
+interface Thing { img: HTMLCanvasElement; x: number; base: number; fade?: boolean; grey?: HTMLCanvasElement; area?: number; sign?: { text: string; dy: number; size: number }; flat?: boolean; room?: string; city?: boolean }
 const things: Thing[] = [];
 const blocks: [number, number, number, number][] = [];
 function add(img: HTMLCanvasElement, x: number, base: number, block?: { w: number; h: number }, fade?: boolean) {
@@ -143,16 +146,16 @@ function add(img: HTMLCanvasElement, x: number, base: number, block?: { w: numbe
 }
 
 const AREAS = [
-  { name: "Station Square", ja: "えきまえ", x: 985, y: 700, box: [800, 486, 1215, 880], letter: "え" },
-  { name: "Hiragana Street", ja: "ひらがな どおり", x: 420, y: 655, box: [0, 486, 800, 880], letter: "か" },
-  { name: "Katakana City", ja: "カタカナ シティ", x: 1600, y: 655, box: [1215, 486, 2000, 880], letter: "ア" },
-  { name: "Old Town", ja: "かんじ の まち", x: 420, y: 215, box: [0, 0, 930, 486], letter: "山" },
-  { name: "Blossom Park", ja: "さくら こうえん", x: 1080, y: 250, box: [930, 0, 2000, 486], letter: "さ" },
-  { name: "Shop Town", ja: "まち", x: 420, y: 1012, box: [0, 880, 2000, 1060], letter: "パ" },
-  { name: "Seaside", ja: "うみ", x: 1080, y: 1176, box: [0, 1060, 2000, 1320], letter: "う" },
+  { name: "Station Square", ja: "えきまえ", x: 985, y: 700, box: [800, 486, 1215, 880] },
+  { name: "Hiragana Street", ja: "ひらがな どおり", x: 420, y: 655, box: [0, 486, 800, 880] },
+  { name: "Katakana City", ja: "カタカナ シティ", x: 1600, y: 655, box: [1215, 486, 2000, 880] },
+  { name: "Old Town", ja: "かんじ の まち", x: 420, y: 215, box: [0, 0, 930, 486] },
+  { name: "Blossom Park", ja: "さくら こうえん", x: 1080, y: 250, box: [930, 0, 2000, 486] },
+  { name: "Shop Town", ja: "まち", x: 420, y: 1012, box: [0, 880, 2000, 1060] },
+  { name: "Seaside", ja: "うみ", x: 1080, y: 1176, box: [0, 1060, 2000, 1320] },
 ] as const;
-type Spot_ = { name: string; ja: string; x: number; y: number; box: readonly [number, number, number, number]; letter: string };
-const PLACES_ON_MAP: Spot_[] = [...AREAS, ...EXTRA.map((a) => ({ name: a.name, ja: a.ja, x: a.go.x, y: a.go.y, box: a.box, letter: a.letter.kana }))];
+type Spot_ = { name: string; ja: string; x: number; y: number; box: readonly [number, number, number, number] };
+const PLACES_ON_MAP: Spot_[] = [...AREAS, ...EXTRA.map((a) => ({ name: a.name, ja: a.ja, x: a.go.x, y: a.go.y, box: a.box }))];
 const areaAt = (x: number, y: number) => PLACES_ON_MAP.findIndex(({ box: [x0, y0, x1, y1] }) => x >= x0 && x < x1 && y >= y0 && y < y1);
 
 interface Door { x: number; y: number; title: string; ja: string; romaji: string; note: string; /** The room behind it. */ room?: string }
@@ -163,6 +166,8 @@ function place(look: Look, x: number, base: number, door: { title: string; romaj
   const img = building(look);
   const t = add(img, x, base, { w: look.wide - 10, h: 28 }, true);
   t.sign = { text: look.sign, dy: img.height - (look.style === "city" ? 28 + (look.floors ?? 1) * 14 : 28) - 10, size: Math.min(11, (boardWidth(look) - 4) / look.sign.length) };
+  t.room = door.room;
+  t.city = look.style === "city";
   if (greyArea !== undefined) { t.area = greyArea; t.grey = faded(img); }
   const dx = x + look.wide / 2 - 23;
   doors.push({ x: dx, y: base, ja: look.sign, ...door });
@@ -319,7 +324,7 @@ const inPond = (x: number, y: number, by = 0) => ((x - POND.x) / (POND.rx + by))
 const RIVER = { top: 450, bottom: 484 };
 const PIER = { x: 1548, w: 40, end: 1290 };
 
-const grounds: { x: number; img: HTMLCanvasElement }[] = [];
+const grounds: { x: number; wide: number; img: HTMLCanvasElement }[] = [];
 const stonesOn = (r: (x: number, y: number, w: number, h: number, c: string) => void, n: () => number) => (x0: number, y0: number, w: number, h: number, base: string, a: string, b: string) => {
   r(x0, y0, w, h, base);
   for (let y = y0, row = 0; y < y0 + h; y += 9, row++) {
@@ -333,7 +338,7 @@ const stonesOn = (r: (x: number, y: number, w: number, h: number, c: string) => 
 function paint() {
   // The first region, painted as one picture.
   const W = REGIONS[0].wide;
-  grounds.push({ x: 0, img: make(W, H, (g, r) => {
+  grounds.push({ x: 0, wide: W, img: make(W, H, (g, r) => {
     const n = rand(7);
     r(0, 0, W, H, "#C6B0F8");
     for (let i = 0; i < 9000; i++) { const x = n() * W | 0, y = n() * H | 0, c = n(); r(x, y, 2, 1, c > 0.5 ? "#B79CF2" : "#D6C6FB"); if (c > 0.93) { r(x, y - 2, 1, 3, "#8D70D6"); r(x + 2, y - 1, 1, 2, "#8D70D6"); } }
@@ -389,7 +394,9 @@ function paint() {
   }) });
   // Every other region is painted by its own areas, with the same roads.
   for (const region of REGIONS.slice(1)) {
-    grounds.push({ x: region.x, img: make(region.wide, H, (g, r) => {
+    // Painted when Tama first flies there: a phone need not hold four countries to start in one.
+    let done: HTMLCanvasElement | undefined;
+    const paintIt = () => make(region.wide, H, (g, r) => {
       const n = rand(region.x);
       g.translate(-region.x, 0);
       r(region.x, 0, region.wide, H, "#C6B0F8");
@@ -398,7 +405,8 @@ function paint() {
       for (const [x, y, w, h] of roads) r(x - 2, y - 2, w + 4, h + 4, "#8D70D6");
       for (const [x, y, w, h] of roads) stonesOn(r, n)(x, y, w, h, "#C9B2A4", "#E4D5CA", "#D8C5B8");
       for (const d of doors) if (d.title !== "Signpost" && d.x >= region.x && d.x < region.x + region.wide) stonesOn(r, n)(d.x - 9, d.y, 18, 22, "#C9B2A4", "#E4D5CA", "#D8C5B8");
-    }) });
+    });
+    grounds.push({ x: region.x, wide: region.wide, get img() { return (done ??= paintIt()); } });
     // No walking from one region into the next.
     blocks.push([region.x - 6, 0, region.x + 6, H]);
   }
@@ -409,7 +417,7 @@ function paint() {
   blocks.push([0, SEA + 6, PIER.x + 2, H], [PIER.x + PIER.w - 2, SEA + 6, OLD, PIER.end - 26], [PIER.x + PIER.w + 20, PIER.end - 26, OLD, H], [0, PIER.end - 4, OLD, H]);
 }
 
-/* ── People and letters ── */
+/* ── People ── */
 type Line = [string, string, string];
 interface Person { look: LookId; name: string; x: number; y: number; lines: Line[]; said: number; walk?: [number, number]; way: 1 | -1; img: HTMLCanvasElement }
 const person = (look: LookId, name: string, x: number, y: number, lines: Line[], walk?: [number, number]): Person => ({ look, name, x, y, lines, said: 0, walk, way: 1, img: art(personArt(look)) });
@@ -434,11 +442,14 @@ const people: Person[] = [
   person("ryou", "Ryou", 620, 1168, [["きょうは あついですね。", "Kyou wa atsui desu ne.", "It's hot today."]], [200, 1300]),
 ];
 
-interface Letter { kana: string; x: number; y: number; area: number; got: boolean }
-// Each is tucked behind something, one in every area.
-const letters: Letter[] = ([[985, 544], [346, 560], [1900, 540], [640, 110], [1700, 126], [1850, 940], [130, 1074]] as [number, number][])
-  .map(([x, y], area) => ({ kana: AREAS[area].letter as string, x, y, area, got: false }))
-  .concat(EXTRA.map((a, i) => ({ kana: a.letter.kana, x: a.letter.x, y: a.letter.y, area: AREAS.length + i, got: false })));
+/** The other cats and the hidden letters, set up once the map stands. */
+let cats: Cats;
+let hidden: Letters;
+/** A grey building gets its colours once a letter from its part of town is written. The station and the beach take any. */
+let coloured: boolean[] = [];
+
+/** Corners of the first streets that something can tuck into. */
+const letterCorners = ([[985, 544], [346, 560], [1900, 540], [640, 110], [1700, 126], [1850, 940], [130, 1074]] as [number, number][]).map(([x, y]) => ({ x, y }));
 
 /* ── Tama ── */
 const me = { x: 1050, y: 720, face: "down" as "down" | "up" | "side", flip: 1, moved: 0, moving: false, target: null as null | { x: number; y: number }, air: 0, safe: { x: 1050, y: 720 } };
@@ -552,7 +563,7 @@ let time = 0;
 const settingsOpen = () => !$("settings").hidden;
 const menuOpen = () => !$("menu").hidden;
 /** The map, Settings or a list is in front, so the town waits. */
-const covered = () => mapOpen() || settingsOpen() || menuOpen();
+const covered = () => mapOpen() || settingsOpen() || menuOpen() || padOpen();
 let talking = false;
 let scale = 3, camX = 0, camY = 0;
 
@@ -563,6 +574,8 @@ const enter = (d: Door): Near => ({ label: d.title === "Signpost" ? "Read" : "Go
   if (d.room && show(d.room)) return;
   say(d.title, d.ja, d.romaji, d.note);
 } });
+const meet = (c: Cats["strays"][number]): Near => ({ label: "Talk", x: c.wx, y: c.wy - 22, name: c.name, act: () => { shut(); cats.hello(c.id); } });
+const writeIt = (l: Hidden): Near => ({ label: "Write", x: l.x, y: l.roof ? l.roof.top - 2 : l.y - 22, act: () => { shut(); hidden.write(l); } });
 const actSpot = (s: Spot): Near => ({ label: s.label, x: s.x, y: s.mark ?? s.y - 26, name: s.name, act: () => { shut(); s.act(); } });
 function lookAround(): Near {
   if (room) {
@@ -576,6 +589,10 @@ function lookAround(): Near {
   }
   const p = people.find((p) => Math.hypot(p.x - me.x, (p.y - me.y) * 1.3) < 24);
   if (p) return talkTo(p);
+  const c = cats.about().find((c) => Math.hypot(c.wx - me.x, (c.wy - me.y) * 1.3) < 22);
+  if (c) return meet(c);
+  const l = hidden.near(me);
+  if (l) return writeIt(l);
   const d = doors.find((d) => Math.abs(d.x - me.x) < 12 && me.y > d.y - 3 && me.y < d.y + 16);
   return d ? enter(d) : null;
 }
@@ -589,6 +606,10 @@ function under(x: number, y: number): (Near & { stand: { x: number; y: number } 
   }
   const p = people.find((p) => Math.abs(p.x - x) < 9 && y > p.y - 27 && y < p.y + 3);
   if (p) return { ...talkTo(p)!, stand: { x: p.x, y: p.y + 12 } };
+  const c = cats.about().find((c) => Math.abs(c.wx - x) < 10 && y > c.wy - 18 && y < c.wy + 3);
+  if (c) return { ...meet(c)!, stand: { x: c.wx, y: c.wy + 10 } };
+  const l = hidden.under(x, y);
+  if (l) return { ...writeIt(l)!, stand: { x: l.x, y: l.roof ? l.y : l.y + 8 } };
   const d = doors.find((d) => Math.abs(d.x - x) < 11 && y > d.y - 24 && y < d.y + 2);
   return d ? { ...enter(d)!, stand: { x: d.x, y: d.y + 7 } } : null;
 }
@@ -734,7 +755,11 @@ function openBag() {
     const it = items[id] ?? { ja: id, romaji: "", en: "" };
     return { label: it.ja, sub: [it.romaji, it.en].filter(Boolean).join(", "), icon: it.icon, end: `×${n}`, pick: () => speak(it.ja) };
   });
-  menu("Your bag", rows, rows.length ? "Tap a thing to hear its name." : "Your bag is empty. The shops in Shop Town sell things.");
+  const books: Row[] = [
+    { label: "Cats", sub: "Meet them, and walk as one.", end: `${cats.met().length}/${cats.strays.length}`, pick: cats.list },
+    { label: "Hidden letters", sub: "Behind roofs and in quiet corners.", end: String(hidden.found().length), pick: hidden.album },
+  ];
+  menu("Your bag", [...books, ...rows], rows.length ? "Tap a thing to hear its name." : "No things yet. The shops in Shop Town sell them.");
 }
 
 /* ── The map ── */
@@ -746,16 +771,40 @@ const big = () => $<HTMLCanvasElement>("big");
 function drawBig() {
   const c = big(), w = Math.round(c.clientWidth * devicePixelRatio), h = Math.round(c.clientHeight * devicePixelRatio);
   if (c.width !== w || c.height !== h) Object.assign(c, { width: w, height: h });
-  town.paint(c.getContext("2d")!, w, h, view.x, view.y, view.zoom * devicePixelRatio, me, heading, 5 * devicePixelRatio, true);
-  $("unmark").hidden = !town.mark;
+  if (japan) town.country(c.getContext("2d")!, w, h, { x: far_.x, y: far_.y, k: far_.k * devicePixelRatio }, regionAt(me.x), 5 * devicePixelRatio);
+  else town.paint(c.getContext("2d")!, w, h, view.x, view.y, view.zoom * devicePixelRatio, me, heading, 5 * devicePixelRatio, true);
+  $("unmark").hidden = japan || !town.mark;
 }
 function openBig() {
   // Only the places of this region can be hurried to; the others are a flight away.
   for (const b of document.querySelectorAll<HTMLElement>("#places button")) b.hidden = b.dataset.region !== String(regionAt(me.x));
-  $("region").textContent = REGIONS[regionAt(me.x)].name;
+  showJapan(false);
   Object.assign(view, { x: me.x, y: me.y, zoom: Math.max(0.45, Math.min(innerWidth / 900, innerHeight / 600)) });
 }
-function zoomBy(by: number) { view.zoom = Math.min(2.5, Math.max(0.2, view.zoom * by)); }
+/** Whether the full map shows the whole country, and where it is looking then. */
+let japan = false;
+const far_ = { x: 0, y: 0, k: 20 };
+function showJapan(on: boolean) {
+  japan = on;
+  // All of the country, from the northern tip to the southern islands.
+  if (on) Object.assign(far_, { x: -0.6, y: -0.2, k: Math.min(innerWidth / 21, innerHeight / 25) });
+  $("to-japan").textContent = on ? "Town" : "Japan";
+  $("region").textContent = on ? "Japan" : REGIONS[regionAt(me.x)].name;
+  $("map-hint").textContent = on ? "Fly from the airport bus" : "Tap to mark a route";
+  $("places").hidden = on;
+  if (!on) view.zoom = Math.max(view.zoom, 0.3);
+}
+function zoomBy(by: number) {
+  if (japan) {
+    // Zooming far in goes back down to the town.
+    far_.k = Math.max(8, far_.k * by);
+    if (far_.k > 90) showJapan(false);
+    return;
+  }
+  // Zooming out past the town shows the country it is in.
+  if (by < 1 && view.zoom <= 0.21) return showJapan(true);
+  view.zoom = Math.min(2.5, Math.max(0.2, view.zoom * by));
+}
 function buildMapControls() {
   const c = big(), fingers = new Map<number, { x: number; y: number }>();
   let travelled = 0;
@@ -774,8 +823,14 @@ function buildMapControls() {
       if (before > 10) zoomBy(after / before);
       travelled = 99;
     } else {
-      view.x = Math.min(W, Math.max(0, view.x - (e.clientX - was.x) / view.zoom));
-      view.y = Math.min(H, Math.max(0, view.y - (e.clientY - was.y) / view.zoom));
+      if (japan) {
+        far_.x = Math.min(10, Math.max(-10, far_.x - (e.clientX - was.x) / far_.k));
+        far_.y = Math.min(11, Math.max(-11, far_.y - (e.clientY - was.y) / far_.k));
+      } else {
+        const region = REGIONS[regionAt(me.x)];
+        view.x = Math.min(region.x + region.wide, Math.max(region.x, view.x - (e.clientX - was.x) / view.zoom));
+        view.y = Math.min(H, Math.max(0, view.y - (e.clientY - was.y) / view.zoom));
+      }
       travelled += Math.abs(e.clientX - was.x) + Math.abs(e.clientY - was.y);
     }
     fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -784,6 +839,12 @@ function buildMapControls() {
     if (!fingers.delete(e.pointerId) || e.type !== "pointerup" || fingers.size || travelled > 8) return;
     // A tap marks a place, or takes the mark away again.
     const at = c.getBoundingClientRect();
+    if (japan) {
+      const pin = town.pinAt(e.clientX - at.left, e.clientY - at.top, at.width, at.height, far_);
+      if (pin === regionAt(me.x)) showJapan(false);
+      else if (pin >= 0) toast(`${REGIONS[pin].ja}: fly there from the airport bus.`);
+      return;
+    }
     const to = { x: view.x + (e.clientX - at.left - at.width / 2) / view.zoom, y: view.y + (e.clientY - at.top - at.height / 2) / view.zoom };
     const mark = town.mark;
     town.setMark(mark && Math.hypot(mark.x - to.x, mark.y - to.y) * view.zoom < 22 ? null : to, me);
@@ -793,6 +854,7 @@ function buildMapControls() {
   c.addEventListener("wheel", (e) => { e.preventDefault(); zoomBy(e.deltaY < 0 ? 1.15 : 1 / 1.15); }, { passive: false });
   $("zoom-in").addEventListener("click", () => zoomBy(1.3));
   $("zoom-out").addEventListener("click", () => zoomBy(1 / 1.3));
+  $("to-japan").addEventListener("click", () => showJapan(!japan));
   $("unmark").addEventListener("click", () => town.setMark(null, me));
 }
 
@@ -807,7 +869,12 @@ const busArt = () => make(30, 40, (_, r) => { r(13, 16, 4, 24, INK); r(14, 17, 2
 /** Puts the airport bus stop on open ground as near the wanted spot as there is. */
 function busStops() {
   for (const at of arrival) {
-    const free = (x: number, y: number) => [-12, 0, 12].every((dx) => [-4, 4, 14].every((dy) => !solid(x + dx, y + dy))) && !ROADS.some(([rx, ry, w, h]) => x > rx - 14 && x < rx + w + 14 && y > ry - 4 && y < ry + h + 4) && !things.some((t) => Math.abs(t.x - x) < t.img.width / 2 + 14 && y > t.base - t.img.height - 4 && y - 40 < t.base);
+    // Only what is near is worth asking about, and the cheap questions come first.
+    const near = things.filter((t) => Math.abs(t.x - at.x) < 420 + t.img.width);
+    const free = (x: number, y: number) =>
+      !near.some((t) => Math.abs(t.x - x) < t.img.width / 2 + 14 && y > t.base - t.img.height - 4 && y - 40 < t.base) &&
+      !ROADS.some(([rx, ry, w, h]) => x > rx - 14 && x < rx + w + 14 && y > ry - 4 && y < ry + h + 4) &&
+      [-12, 0, 12].every((dx) => [-4, 4, 14].every((dy) => !solid(x + dx, y + dy)));
     let best: { x: number; y: number } | null = null;
     for (let d = 20; !best && d < 400; d += 8) for (let a = 0; a < 40; a++) {
       const x = Math.round(at.x + Math.cos((a / 40) * 7) * d), y = Math.round(at.y + Math.sin((a / 40) * 7) * d);
@@ -959,18 +1026,22 @@ function buildPlaces() {
     $("places").append(b);
   });
 }
+/** The sign counts the letters, and grey buildings are coloured as they come. */
 function tally() {
-  const got = letters.filter((l) => l.got).length;
-  // The sign shows the letters of the region Tama is in.
-  const here = letters.filter((l) => regionAt(l.x) === regionAt(me.x));
-  $("found").replaceChildren(...here.map((l) => Object.assign(document.createElement("i"), { textContent: l.got ? l.kana : "", className: l.got ? "got" : "" })));
-  $("found").setAttribute("aria-label", `${got} of ${letters.length} letters found`);
-  $("goal").textContent = got === letters.length ? "You found every letter" : `Hidden letters: ${got} of ${letters.length}`;
+  if (!hidden) return;
+  const have = hidden.found();
+  // By part of town: hiragana on its street, katakana in the city, their marked forms in the old town and the shops.
+  const hira = (c: string) => c >= "ぁ" && c <= "ゖ", marked = (c: string) => c.normalize("NFD").length > 1;
+  const any = () => true;
+  coloured = [any, (c: string) => hira(c) && !marked(c), (c: string) => !hira(c) && !marked(c), (c: string) => !hira(c) && marked(c), any, (c: string) => hira(c) && marked(c), any].map((fits) => have.some(fits));
+  $("found").replaceChildren(Object.assign(document.createElement("i"), { textContent: have.at(-1) ?? "", className: have.length ? "got" : "" }), ` ${have.length} / ${LETTERS}`);
+  $("found").setAttribute("aria-label", `${have.length} of ${LETTERS} letters found`);
+  $("goal").textContent = "Hidden letters";
 }
-
 addEventListener("keydown", (e) => {
   if ((e.code === "Enter" || e.code === "Space") && (e.target as Element).closest("button")) return;
   if (e.code === "KeyM") { if (!e.repeat && !settingsOpen() && !menuOpen() && !room) mapOpen() ? closeMap() : openMap(); return; }
+  if (padOpen()) return;
   if (e.code === "Escape") { closeMap(); closeSettings(); closeMenu(); return shut(); }
   if (covered()) return;
   if (e.code === "Space") { e.preventDefault(); if (!e.repeat) jump(); return; }
@@ -1079,14 +1150,6 @@ function update(dt: number) {
     if (p.x < p.walk[0]) p.way = 1;
     if (p.x > p.walk[1]) p.way = -1;
   }
-  for (const l of room ? [] : letters) {
-    if (l.got || Math.hypot(l.x - me.x, l.y - me.y) > 10) continue;
-    l.got = true;
-    chime([660, 880, 1320], 0.11);
-    speak(l.kana);
-    tally();
-    say(PLACES_ON_MAP[l.area].name, l.kana, "", "You found this area's letter, and a grey building here has its colours.");
-  }
   // Walking onto the mat at the bottom goes out.
   if (room && !room.shut && settled <= 0 && me.y > room.h - 5) leave();
   $("out").hidden = !room || !!room.shut;
@@ -1119,7 +1182,7 @@ function update(dt: number) {
 }
 
 const petals = Array.from({ length: 36 }, (_, i) => ({ x: i * 197, y: i * 131, s: 8 + (i % 5) * 3 }));
-const letterArt = make(16, 16, (_, r) => { r(1, 1, 14, 14, INK); r(2, 2, 12, 12, GOLD); r(3, 3, 10, 10, CREAM); });
+const letterArt = make(12, 12, (_, r) => { r(0, 0, 12, 12, INK); r(1, 1, 10, 10, GOLD); r(2, 2, 8, 8, CREAM); });
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const FONT = "'Zen Kaku Gothic New','Noto Sans JP',sans-serif";
 
@@ -1128,7 +1191,7 @@ function cat3(g: CanvasRenderingContext2D, t: number) {
   g.fillStyle = "rgba(58,42,120,.3)";
   g.beginPath(); g.ellipse(me.x, me.y - 1, 8 - up / 5, 3 - up / 12, 0, 0, Math.PI * 2); g.fill();
   const step = me.air ? 2 : me.moving ? 1 + (Math.floor(me.moved / 5) % 2) : 0;
-  const img = cat[me.face][step];
+  const img = (cats.sprites() ?? cat)[me.face][step];
   g.save();
   g.translate(Math.round(me.x), Math.round(me.y - up));
   if (me.face === "side") g.scale(me.flip, 1);
@@ -1202,7 +1265,7 @@ function draw(t: number) {
   g.fillRect(0, 0, canvas.width, canvas.height);
   g.setTransform(scale, 0, 0, scale, -camX * scale, -camY * scale);
   g.imageSmoothingEnabled = false;
-  for (const gr of grounds) if (gr.x < camX + vw && gr.x + gr.img.width > camX) g.drawImage(gr.img, gr.x, 0);
+  for (const gr of grounds) if (gr.x < camX + vw && gr.x + gr.wide > camX) g.drawImage(gr.img, gr.x, 0);
   const seen = (x: number, y: number, w: number, h: number) => x + w > camX && x - w < camX + vw && y > camY && y - h < camY + vh;
   // Water that moves.
   g.fillStyle = "#9DB9F2";
@@ -1224,7 +1287,7 @@ function draw(t: number) {
       // Whatever Tama walks behind turns thin, so she is never lost.
       const hides = thing.fade && me.y < base - 3 && me.y > top + 6 && Math.abs(me.x - x) < img.width / 2 - 2;
       g.globalAlpha = hides ? 0.45 : 1;
-      const open = thing.area === undefined || letters[thing.area].got;
+      const open = thing.area === undefined || coloured[thing.area];
       g.drawImage(open ? img : thing.grey!, left, top);
       if (thing.sign) {
         g.fillStyle = open ? INK : "#5B4A8C"; g.font = `900 ${thing.sign.size}px ${FONT}`; g.textAlign = "center"; g.textBaseline = "middle";
@@ -1241,14 +1304,28 @@ function draw(t: number) {
       g.drawImage(p.img, Math.round(p.x - 7), Math.round(p.y - 24 - bob));
     } });
   }
-  for (const l of letters) {
-    if (l.got) continue;
-    scene.push({ base: l.y, draw: () => {
-      const up = reduce ? 0 : Math.round(Math.sin(t * 3 + l.x) * 2);
-      shadow(l.x, l.y - 1, 6, 2);
-      g.drawImage(letterArt, l.x - 8, l.y - 19 + up);
-      g.fillStyle = INK; g.font = `700 9px ${FONT}`; g.textAlign = "center"; g.textBaseline = "middle";
-      g.fillText(l.kana, l.x, l.y - 10.5 + up);
+  for (const c of cats.about()) {
+    if (!seen(c.wx, c.wy + 4, 12, 24)) continue;
+    scene.push({ base: c.wy, draw: () => {
+      const close = Math.hypot(c.wx - me.x, c.wy - me.y) < 30, img = cats.picture(c, close);
+      shadow(c.wx, c.wy - 1, 8, 2.5);
+      g.save();
+      g.translate(Math.round(c.wx), Math.round(c.wy - (!reduce && Math.floor(t * 1.2 + c.wx) % 5 === 0 ? 1 : 0)));
+      if (!close) g.scale(c.facing, 1);
+      g.drawImage(img, -img.width / 2, -img.height + 1);
+      g.restore();
+    } });
+  }
+  for (const l of hidden.list()) {
+    if (!seen(l.x, l.y + 4, 8, 110)) continue;
+    // One behind a house is drawn just before it, so the roof covers all but its top.
+    scene.push({ base: l.roof ? l.roof.base - 0.5 : l.y, draw: () => {
+      const bob = reduce ? 0 : Math.round(Math.sin(t * 3 + l.x) * (l.roof ? 1.5 : 2));
+      const top = (l.roof ? l.roof.top : l.y - 17) + bob;
+      if (!l.roof) shadow(l.x, l.y - 1, 6, 2);
+      g.drawImage(letterArt, l.x - 6, top);
+      g.fillStyle = INK; g.font = `700 8px ${FONT}`; g.textAlign = "center"; g.textBaseline = "middle";
+      g.fillText(l.character, l.x, top + 6.5);
     } });
   }
   scene.push({ base: me.y, draw: () => cat3(g, t) });
@@ -1294,9 +1371,12 @@ function draw(t: number) {
     g.fillStyle = `rgba(30,20,64,${fade})`;
     g.fillRect(camX - 1, camY - 1, vw + 2, vh + 2);
   }
-  radar();
+  // Ten times a second is plenty for the radar.
+  if (t - radarAt > 0.1) radar();
 }
+let radarAt = -1;
 function radar() {
+  radarAt = performance.now() / 1000;
   const little = $<HTMLCanvasElement>("little"), c = little.getContext("2d")!;
   town.paint(c, little.width, little.height, me.x, me.y, 0.75, me, heading, 5, false);
   c.font = `900 17px ${FONT}`; c.textBaseline = "top"; c.lineWidth = 4; c.strokeStyle = "#1B1230"; c.fillStyle = "#fff"; c.lineJoin = "round";
@@ -1319,6 +1399,12 @@ async function start() {
   buildMap();
   busStops();
   paint();
+  cats = createCats(game, save, solid, () => volume.effects);
+  hidden = createLetters(game, save, {
+    building: (room) => { const t = things.find((t) => t.room === room); return t && { x: t.x, base: t.base, wide: t.img.width, high: t.img.height, city: !!t.city }; },
+    corners: [...letterCorners, ...EXTRA.map((a) => a.letter)],
+    solid, changed: tally,
+  });
   town = createMap({
     wide: W, high: H, grounds, roads: ROADS, doors, solid,
     buildings: things.filter((t) => t.img.width > 40 && !t.flat).map((t) => ({ x: t.x - t.img.width / 2 + 2, y: t.base - t.img.height * 0.55, w: t.img.width - 4, h: t.img.height * 0.55 })),
@@ -1342,12 +1428,13 @@ async function start() {
     requestAnimationFrame(frame);
   };
   requestAnimationFrame(frame);
+  $("loading").remove();
   // For checking the sample from a script.
   Object.assign(window, { sample: { picture: (g: CanvasRenderingContext2D, x: number, y: number) => {
     g.translate(-x, -y);
     for (const gr of grounds) g.drawImage(gr.img, gr.x, 0);
     for (const t of [...things].sort((a, b) => a.base - b.base)) g.drawImage(t.img, t.x - t.img.width / 2, t.base - t.img.height);
-  }, folk: EXTRA.flatMap((a) => a.folkList ?? []), fly, me, letters, solid, doors, people, W, H, game, rooms: [...Object.keys(ROOMS), ...EXTRA.flatMap((a) => Object.keys(a.rooms))], areas: PLACES_ON_MAP, get zone() { return zone; }, get mark() { return town.mark; }, enter: show, out: comeOut,
+  }, folk: EXTRA.flatMap((a) => a.folkList ?? []), fly, me, get letters() { return hidden.list().map((l) => ({ kana: l.character, x: l.x, y: l.y })); }, cats, hidden, solid, doors, people, W, H, game, rooms: [...Object.keys(ROOMS), ...EXTRA.flatMap((a) => Object.keys(a.rooms))], areas: PLACES_ON_MAP, get zone() { return zone; }, get mark() { return town.mark; }, get japan() { return japan; }, enter: show, out: comeOut,
     get room() { return room; }, get roomId() { return roomId; } } });
   restoreItems();
   purse();

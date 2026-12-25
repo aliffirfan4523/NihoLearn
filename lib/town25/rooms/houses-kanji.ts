@@ -189,7 +189,7 @@ const photo: RoomMaker = (game) => {
   h.room.draw = (g) => { if (flash > 0) { g.fillStyle = `rgba(255,255,255,${Math.min(1, flash * 2)})`; g.fillRect(0, 0, 268, 196); } };
   const print = h.ware("shashin", "しゃしん", "shashin", "a photo of Tama", 500, frame(16, 14, CREAM, (r, g) => { dot(g, 8, 7, 4, 4, WHITE); r(5, 2, 2, 2, CORAL); r(9, 2, 2, 2, COCOA); r(6, 6, 1, 2, INK); r(9, 6, 1, 2, INK); }));
   const shoot = () => h.run([
-    h.quiz(kq("これは「男」の人の しゃしんですか、「女」の人の しゃしんですか。「子」は？", "kore wa \"otoko\"... \"onna\"... \"ko\" wa?", "Man, woman... and which kanji means child?"), "子|ko, child", ["男|otoko, man", "女|onna, woman"]),
+    h.quiz(kq("こどもの しゃしんですね。「こ」の かんじは どれですか。", "kodomo no shashin desu ne. \"ko\" no kanji wa dore desu ka", "A photo of a child. Which kanji means child?"), "子|ko, child", ["男|otoko, man", "女|onna, woman"]),
     h.choose(L("うしろ_の いろ_は？", "Which colour behind you?"), ["そらいろ|sorairo, sky blue", "ピンク|pinku, pink", "きいろ|kiiro, yellow"], (t) => { drop.img = set = backdrop(t === "ピンク" ? PINK : t === "きいろ" ? "#FFD98A" : LIGHT_BLUE); }),
     h.choose(L("ポーズ_は？", "What pose?"), ["ピース|piisu, peace sign", "にっこり|nikkori, a big smile", "ジャンプ|janpu, a jump"]),
     h.quiz(L("とります_よ。はい、…？", "Here we go. Say...?"), "チーズ！|chiizu, cheese!", ["バター！|bataa, butter!", "ミルク！|miruku, milk!"]),
@@ -475,7 +475,7 @@ const sizes: RoomMaker = (game) => {
   const compare = () => h.run(shuffled(pairs).map(([ch, kana, ro, en]): Step => ({
     q: kq(`${ch}のは どれですか。`, `${ro} no wa dore desu ka`, `Which one is ${kana}?`), hint: `${ch} is read ${kana}: ${en}.`,
     c: pairs.map((p, i) => ({ t: ["一", "二", "三"][i], s: undefined, icon: sizeIcon(p[3]), ok: p[0] === ch })),
-  })), () => h.reward(L("めがいい_ですね！", "Sharp eyes!")));
+  })), () => h.reward(L("めがいい_です_ね！", "Sharp eyes!")));
   h.spot(216, 108, "Climb", "はしご", () => h.say(kq("高い！まちが 小さく みえます。", "takai! machi ga chiisaku miemasu", "How high! The town looks tiny.")), { mark: 36 });
   h.spot(178, 160, "Look", "とおめがね", compare, { mark: 102 });
   h.host(["くらべる", "kuraberu, compare sizes", compare], yomi(h, "sizes"));
@@ -501,7 +501,7 @@ const middle: RoomMaker = (game) => {
   h.solid(pic(36, 22, (r) => { box(r, 0, 0, 36, 22, WOOD); r(1, 10, 34, 2, DARK_WOOD); for (const x of [4, 20]) { r(x, 5, 5, 4, COCOA); r(x + 7, 5, 5, 4, COCOA); r(x, 16, 5, 4, RED); } }), 250, 204, 10);
   const stay = () => h.run([
     h.quiz(L("げんかん_です。くつ_は？", "At the entrance. Your shoes?"), "ぬぎます|nugimasu, take them off", ["はきます|hakimasu, keep them on", "なげます|nagemasu, throw them"]),
-    h.quiz(L("ゆかた_は どちら_が うえ_ですか。", "Which side of a yukata goes on top?"), "ひだり|hidari, the left side over the right", ["みぎ|migi, the right side over the left"]),
+    h.quiz(L("ゆかた_は どちら_が うえ_です_か。", "Which side of a yukata goes on top?"), "ひだり|hidari, the left side over the right", ["みぎ|migi, the right side over the left"]),
     h.quiz(kq("おへやは「中」です。「上」「下」「中」の どれ？", "oheya wa \"naka\" desu", "Your room is 中. Which floor is that?"), "なか|naka, the middle", ["うえ|ue, up", "した|shita, down"]),
     h.quiz(L("おゆうしょく_です。", "Supper is served."), "いただきます|itadakimasu", ["おはようございます|ohayou gozaimasu", "いってきます|ittekimasu"]),
     h.quiz(L("ふとん_で ねます。", "Time to sleep on the futon."), "おやすみなさい|oyasuminasai", ["こんにちは|konnichiwa", "ただいま|tadaima"]),
@@ -539,7 +539,7 @@ const sides: RoomMaker = (game) => {
 };
 
 const words: RoomMaker = (game) => {
-  const h = house(game, "words", { w: 272, h: 200, floor: ["#B97F5C", "#AF7553"], wall: "#DCCEFC", host: { name: "ことばの せんせい (language teacher)", x: 136, y: 100, at: [136, 122], hello: L("こんにちは。にほんご_の べんきょう_ですか。", "Hello. Here to study Japanese?"), talk: [
+  const h = house(game, "words", { w: 272, h: 200, floor: ["#B97F5C", "#AF7553"], wall: "#DCCEFC", host: { name: "ことばの せんせい (language teacher)", x: 136, y: 100, at: [136, 122], hello: L("こんにちは。にほんご_の べんきょう_です_か。", "Hello. Here to study Japanese?"), talk: [
     open(["どうして にほんご_を べんきょう しますか。", "Why are you learning Japanese?"], ["にほん_へ いきたい_です。", "I want to go to Japan."], ["すてき_ですね！", "How lovely!"], ["ともだち_と はなしたい_です。", "I want to talk with friends."], ["いい りゆう_ですね。", "That's a good reason."]),
     chatter(["わかりましたか。", "Did you understand?"], ["はい、わかりました。", "Yes, I did."], [["はい、たべました。", "Yes, I ate."], ["はい、ねました。", "Yes, I slept."]]),
   ] } });
