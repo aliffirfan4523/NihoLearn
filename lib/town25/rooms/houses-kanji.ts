@@ -672,4 +672,4 @@ const words: RoomMaker = (game) => {
   return h.room;
 };
 
-export const kanji: Record<string, RoomMaker> = { dumplings, mountain, pottery, moon, photo, school, trains, bank, castle, sevens, tens, family, hours, sizes, middle, sides, words };
+export const kanji: Record<string, RoomMaker> = { dumplings, mountain, pottery, moon, photo, "old-school": school, trains, bank, castle, sevens, tens, family, hours, sizes, middle, sides, words };

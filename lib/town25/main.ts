@@ -12,6 +12,7 @@ import * as words_ from "./words";
 import { createMap, type TownMap } from "./mapview";
 import { EXITS, HIGH, REGIONS, WIDE, ZONES, regionAt, zoneAt } from "./zones";
 import { airport } from "./airport";
+import { BENCHES, POSTBOXES, VENDING, outdoorSpots, type Outdoor } from "./outdoor";
 import { EXTRA } from "./areas";
 import { WALL, sizeOf, type Game, type Item, type Room, type Row, type Save, type Spot, type StopId, type Thing as RoomThing } from "./rooms/api";
 
@@ -192,7 +193,7 @@ function buildMap() {
   STREETS.katakana.forEach((shop, i) => place(look(i + 3, "city", shop.sign, 72, 1 + ((i * 5) % 3)), i < 8 ? 1256 + i * 92 : 1302 + (i - 8) * 92, i < 8 ? 610 : 800,
     { room: shop.id, title: shop.place, romaji: shop.romaji, note: `It means ${shop.meaning}.` }, shop.sign === "アイス" ? 2 : undefined));
   STREETS.kanji.forEach((shop, i) => place(look(i + 1, "old", shop.sign, 80), i < 9 ? 56 + i * 98 : 105 + (i - 9) * 98, i < 9 ? 170 : 350,
-    { room: shop.id, title: shop.place, romaji: shop.romaji, note: `${shop.reading} means ${shop.meaning}.` }, shop.sign === "山" ? 3 : undefined));
+    { room: shop.id === "school" ? "old-school" : shop.id, title: shop.place, romaji: shop.romaji, note: `${shop.reading} means ${shop.meaning}.` }, shop.sign === "山" ? 3 : undefined));
   // Shop Town and the seaside places.
   PLACES.filter((p) => p.area === "town").forEach((p, i) => {
     const [wall, roof] = p.walls;
@@ -228,15 +229,15 @@ function buildMap() {
   const lamp = art(streetLamp()), lantern = art(stoneLantern());
   for (const x of [140, 326, 510, 694, 880]) for (const y of [186, 366]) { add(lantern, x, y, { w: 8, h: 4 }); low.add(blocks[blocks.length - 1]); lights.push([x, y - 9, 30]); }
   for (let x = 162; x < 2000; x += 184) for (const y of [626, 806, 986]) if (!onPath(x, y, 24)) { add(lamp, x, y, { w: 6, h: 4 }); lights.push([x, y - 26, 46]); }
-  for (const [x, y] of [[250, 626], [618, 806], [1348, 626], [1716, 806], [868, 700], [1100, 700]]) { add(art(vending()), x, y, { w: 16, h: 9 }); lights.push([x, y - 14, 24]); }
-  for (const [x, y] of [[430, 626], [1532, 806], [870, 650], [700, 986]]) add(art(postbox()), x, y, { w: 10, h: 6 });
+  for (const [x, y] of VENDING) { add(art(vending()), x, y, { w: 16, h: 9 }); lights.push([x, y - 14, 24]); }
+  for (const [x, y] of POSTBOXES) add(art(postbox()), x, y, { w: 10, h: 6 });
 
   // The park: a gate, a pagoda, benches.
   add(art(torii()), 1080, 140, undefined, true);
   blocks.push([1061, 135, 1069, 140], [1091, 135, 1099, 140]);
   add(art(pagoda()), 1700, 150, { w: 22, h: 10 }, true);
   const bench = make(28, 14, (_, r) => { r(1, 2, 26, 5, INK); r(2, 3, 24, 3, WOOD); r(1, 7, 26, 3, INK); r(2, 7, 24, 2, DARK_WOOD); r(3, 9, 3, 5, INK); r(22, 9, 3, 5, INK); });
-  for (const [x, y] of [[1180, 236], [1400, 262], [1640, 236], [940, 760], [1030, 760]]) { add(bench, x, y, { w: 28, h: 7 }); low.add(blocks[blocks.length - 1]); }
+  for (const [x, y] of BENCHES) { add(bench, x, y, { w: 28, h: 7 }); low.add(blocks[blocks.length - 1]); }
 
   // The fountain in the square.
   const fountain = make(72, 56, (g, r) => {
@@ -565,6 +566,8 @@ const enter = (d: Door): Near => ({ label: d.title === "Signpost" ? "Read" : "Go
   if (d.room && show(d.room)) return;
   say(d.title, d.ja, d.romaji, d.note);
 } });
+let outdoor: Outdoor[] = [];
+const atSpot = (o: Outdoor): Near => ({ label: "Use", x: o.x, y: o.y - 24, name: o.name, act: o.act });
 const actSpot = (s: Spot): Near => ({ label: s.label, x: s.x, y: s.mark ?? s.y - 26, name: s.name, act: () => { shut(); s.act(); } });
 function lookAround(): Near {
   if (room) {
@@ -579,7 +582,9 @@ function lookAround(): Near {
   const p = people.find((p) => Math.hypot(p.x - me.x, (p.y - me.y) * 1.3) < 24);
   if (p) return talkTo(p);
   const d = doors.find((d) => Math.abs(d.x - me.x) < 12 && me.y > d.y - 3 && me.y < d.y + 16);
-  return d ? enter(d) : null;
+  if (d) return enter(d);
+  const o = outdoor.find((o) => Math.hypot(o.x - me.x, o.y - me.y) < 14);
+  return o ? atSpot(o) : null;
 }
 /** What the mouse is over: a person, a door or a signpost. */
 let mouse: { x: number; y: number } | null = null;
@@ -592,7 +597,9 @@ function under(x: number, y: number): (Near & { stand: { x: number; y: number } 
   const p = people.find((p) => Math.abs(p.x - x) < 9 && y > p.y - 27 && y < p.y + 3);
   if (p) return { ...talkTo(p)!, stand: { x: p.x, y: p.y + 12 } };
   const d = doors.find((d) => Math.abs(d.x - x) < 11 && y > d.y - 24 && y < d.y + 2);
-  return d ? { ...enter(d)!, stand: { x: d.x, y: d.y + 7 } } : null;
+  if (d) return { ...enter(d)!, stand: { x: d.x, y: d.y + 7 } };
+  const o = outdoor.find((o) => Math.abs(o.x - x) < 11 && y > o.y - 26 && y < o.y + 4);
+  return o ? { ...atSpot(o)!, stand: { x: o.x, y: o.y } } : null;
 }
 function say(who: string, ja: string, romaji: string, en: string, who_is?: HTMLCanvasElement) {
   const help = [romaji && settings.romaji === "On" ? romaji : "", !romaji || settings.english === "On" ? en : ""];
@@ -750,9 +757,23 @@ function restoreItems() {
 function openBag() {
   const rows = Object.entries(save.bag).map(([id, n]) => {
     const it = items[id] ?? { ja: id, romaji: "", en: "" };
-    return { label: it.ja, sub: [it.romaji, it.en].filter(Boolean).join(", "), icon: it.icon, end: `×${n}`, pick: () => speak(it.ja) };
+    const eats = isGood(id) ? GOODS[id].use === "meal" || EATEN.includes(id) : id.startsWith("out_");
+    return { label: it.ja, sub: [it.romaji, it.en].filter(Boolean).join(", "), icon: it.icon, end: `×${n}`, pick: () => (eats && id !== "out_nagagutsu" ? eatIt(id, it) : speak(it.ja)) };
   });
-  menu("Your bag", rows, rows.length ? "Tap a thing to hear its name." : "Your bag is empty. The shops in Shop Town sell things.");
+  menu("Your bag", rows, rows.length ? "Tap a thing to hear its name. Food and drink can be had." : "Your bag is empty. The shops in Shop Town sell things.");
+}
+/** Goods that are eaten or drunk when she likes. */
+const EATEN = ["onigiri", "tea", "ice", "apple", "sweets", "melonBread", "sandwich", "cake", "cracker", "watermelon"];
+function eatIt(id: string, it: Item) {
+  menu(it.ja, [
+    { label: "いただきます", sub: "itadakimasu, said before eating or drinking", pick: () => {
+      if (!game.take(id)) return;
+      chime([523, 659, 784], 0.09);
+      closeMenu();
+      say("タマ", "ごちそうさまでした。", "Gochisousama deshita.", `That was good. (${it.ja}, ${it.en})`);
+    } },
+    { label: "Back", pick: openBag },
+  ]);
 }
 
 /* ── The map ── */
@@ -1340,6 +1361,7 @@ async function start() {
   await Promise.race([document.fonts.load("900 11px 'Zen Kaku Gothic New'", all), new Promise((r) => setTimeout(r, 1500))]);
   buildMap();
   busStops();
+  outdoor = outdoorSpots(game, menuOpen);
   paint();
   town = createMap({
     wide: W, high: H, grounds, roads: ROADS, doors, solid,
