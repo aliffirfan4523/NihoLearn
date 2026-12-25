@@ -13,6 +13,7 @@ export const releases: Release[] = [
   {
     date: "2026-12-25",
     changes: [
+      { title: "See which stories you've finished", text: "Stories you have answered the questions for are marked with your best score, and the next one is offered at the end. A stricter stroke check also catches a line that is missing its first part." },
       { title: "Clearer filters", text: "JLPT levels are now stops on a train line, Read and Watch have pictures, and other choices sit together in one box." },
       { title: "Watch with words you can tap", text: "121 Japanese videos from N5 to N1, played inside NihoLearn. Tap a word in the subtitles to see what it means. Find them in Stories, under Watch. Some levels are our guess, and the word meanings have not been checked." },
     ],

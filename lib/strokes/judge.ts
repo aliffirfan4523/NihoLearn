@@ -17,6 +17,8 @@ export type Verdict =
 const MAX_FORM_GAP = 6;
 const FORM_GAP_PER_LENGTH = 0.09;
 const MAX_PLACE_GAP = 20;
+/** A line starting further off than this has lost a part of itself, however well the rest matches. */
+const MAX_START_GAP = 30;
 const MIN_LENGTH_RATIO = 0.5;
 const MAX_LENGTH_RATIO = 1.9;
 /** Shrinks the shape and place limits. "relaxed" is the level the handwriting test measures. */
@@ -122,5 +124,7 @@ export function judgeStroke({ ink, references, index, mode, accepted, strictness
   const tolerance = TOLERANCE[strictness];
   if (forward.form > formLimit(reference) * tolerance) return { kind: "shape", detail: "form" };
   if (forward.place > placeLimit * tolerance) return { kind: "shape", detail: "place" };
+  // A stroke missing its first part can still match in shape and middle: お without its way down.
+  if (!loop && distance(drawn[0], reference[0]) > MAX_START_GAP) return { kind: "shape", detail: "form" };
   return { kind: "ok" };
 }

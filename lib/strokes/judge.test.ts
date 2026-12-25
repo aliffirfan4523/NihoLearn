@@ -41,6 +41,11 @@ describe("one stroke", () => {
     const [x, y] = first[12];
     expect(judge("ネ", 0, [[x + 7, y - 5], [x, y], [x - 7, y + 5]]).kind).not.toBe("ok");
   });
+  test("rejects お drawn without its way down", () => {
+    // あ's loop is near enough to the rest of お's second line, but starts a third of the square lower.
+    const [first, , loop] = referenceStrokes("あ");
+    expect(judge("お", 1, loop, "memory", [first])).toEqual({ kind: "shape", detail: "form" });
+  });
   test("lets the small circle start anywhere, either way round", () => {
     const circle = pathToPoints(kanaPaths["ぱ"][3]);
     const half = Math.floor(circle.length / 2);

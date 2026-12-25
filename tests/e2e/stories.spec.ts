@@ -134,6 +134,13 @@ test("answers are checked against the story", async ({ page }) => {
   await page.getByRole("button", { name: "Check answers" }).click();
   await expect(page.getByText("1 of 2 correct")).toBeVisible();
   await expect(page.getByText(/Line 4 says/)).toBeVisible();
+
+  await expect(page.getByRole("link", { name: "Next story: My House" })).toBeVisible();
+  // The list remembers it.
+  await page.goto("/stories");
+  const book = page.getByRole("link", { name: /Tama and Me/ });
+  await expect(book).toContainText("Finished, 1 of 2 right");
+  await expect(page.getByText(/^1 of \d+ finished$/)).toBeVisible();
 });
 
 test("the old reading page leads to stories, and unknown stories are not found", async ({ page }) => {

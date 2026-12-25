@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/Button";
 import { tokensText, type Story } from "@/lib/stories/model";
 import { useStudyTimer } from "@/lib/use-study-timer";
 
-export function StoryQuiz({ story }: { story: Story }) {
+export function StoryQuiz({ story, next }: { story: Story; next: { id: string; title: string } | null }) {
   const [answers, setAnswers] = useState<Record<number, number>>({});
   const [checked, setChecked] = useState(false);
   const studyMinutes = useStudyTimer();
@@ -19,6 +19,8 @@ export function StoryQuiz({ story }: { story: Story }) {
     fetch("/api/sessions", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
+      // Still sent if the learner leaves the story at once.
+      keepalive: true,
       body: JSON.stringify({
         durationMinutes: studyMinutes(),
         level: story.level,
@@ -89,6 +91,11 @@ export function StoryQuiz({ story }: { story: Story }) {
           {checked && `${score} of ${total} correct`}
         </p>
       </div>
+      {checked && next && (
+        <Button href={`/stories/${next.id}`} variant="start" className="self-start">
+          Next story: {next.title}
+        </Button>
+      )}
     </section>
   );
 }
