@@ -1,5 +1,5 @@
 /** Shared bits for the public places: talking through menus, saved flags, and small pieces of furniture. */
-import { COCOA, CREAM, DARK_WOOD, INK, LIGHT_BLUE, WHITE, WOOD, make, type Draw, type Game, type Row, type Spot, type Thing } from "./api";
+import { COCOA, CREAM, DARK_WOOD, INK, LIGHT_BLUE, WHITE, WOOD, make, type Draw, type Game, type RoomMaker, type Row, type Spot, type Thing } from "./api";
 
 /** A line to learn: Japanese, romaji, English. */
 export type Line = [ja: string, romaji: string, en: string];
@@ -48,6 +48,18 @@ export function remember(game: Game, key: string, value: unknown) {
   game.save.flags[`places.${key}`] = value;
   game.keep();
 }
+
+/** Says what to do on coming in, unless the room has said something of its own. */
+export const withHints = (rooms: Record<string, RoomMaker>, hints: Record<string, string>): Record<string, RoomMaker> => Object.fromEntries(
+  Object.entries(rooms).map(([id, maker]): [string, RoomMaker] => [id, (game) => {
+    let spoke = false;
+    const heard: Game = Object.create(game);
+    heard.toast = (text) => { spoke = true; game.toast(text); };
+    const room = maker(heard);
+    if (hints[id] && !spoke) game.toast(hints[id]);
+    return room;
+  }]),
+);
 
 /* ── Furniture ── */
 export const thing = (img: HTMLCanvasElement, x: number, base: number, block?: [number, number]): Thing => ({ img, x, base, block });

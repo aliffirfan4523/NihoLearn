@@ -6,6 +6,7 @@ import { actor, COCOA, CORAL, CREAM, DARK_CORAL, DARK_WISTERIA, DARK_WOOD, GOLD,
   type Game, type Room, type RoomMaker, type Row, type Spot, type Thing } from "./api";
 import { bentoIcon, bound, fare, goodIcon, held, icIcon, LED, LED_ON, LINE, platformNo, register, sharp, ticketIcon, timers, waysFrom, wayTo, word } from "./station-core";
 import { lineRooms, platform } from "./station-line";
+import { withHints } from "./places-kit";
 
 const W = 320, H = 220, GATE = 134;
 
@@ -216,6 +217,7 @@ function hall(here: number): RoomMaker {
       later.after(0.3, () => game.toast("まえの のりものは とりけしです (your last ride was cancelled; nothing was taken)"));
     }
     const inside = held.inside(game), ways = waysFrom(here);
+    if (inside) game.toast(inside.from === here ? "かいだんで ホームへ (up the stairs to your platform)" : "かいさつから でましょう (go out through the gate)");
     const reopen = () => game.enter(id);
     const gates: Thing[] = [{ img: flaps(true), x: 161, base: GATE, block: [32, 12] }, { img: flaps(true), x: 204, base: GATE, block: [32, 12] }];
     let passing = false;
@@ -355,7 +357,10 @@ function hall(here: number): RoomMaker {
   };
 }
 
-export const rooms: Record<string, RoomMaker> = {
+export const rooms = withHints({
   ...Object.fromEntries(STOPS.map((s, i) => [`station-${s.id}`, hall(i)])),
   ...lineRooms,
-};
+}, {
+  ...Object.fromEntries(STOPS.map((s) => [`station-${s.id}`, "きっぷを かって、かいさつへ (buy a ticket, then the gate)"])),
+  ...Object.fromEntries(STOPS.map((s) => [`platform-${s.id}`, "でんしゃを まちましょう。きたら「のる」(wait, then board)"])),
+});

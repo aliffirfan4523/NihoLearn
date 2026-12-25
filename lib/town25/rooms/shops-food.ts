@@ -64,7 +64,7 @@ const ramen: RoomMaker = (game) => {
       }));
     const money = moneyRows(game, credit, (v) => machine(credit + v));
     const rows: Row[] = [
-      ...(credit < Math.min(...MENU.map((w) => w.price)) ? [...money, ...buttons] : [...buttons, ...money]),
+      ...(!credit ? [...money, ...buttons] : [...buttons, ...money]),
       reply(L("おつり", "otsuri", "take your change"), () => {
         game.closeMenu(); game.chime("coin");
         if (credit) game.toast(`おつり: ${coins(credit)}`);

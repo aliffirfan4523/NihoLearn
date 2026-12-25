@@ -241,6 +241,25 @@ const library: RoomMaker = (game) => {
 /* ── びょういん ── */
 const FEE = 1200;
 const MEDICINE = "くすり";
+/** Ticket numbers, with how they are read. */
+const TICKETS: Record<number, [string, string]> = {
+  12: ["じゅうに", "juu ni"], 27: ["にじゅうなな", "nijuu nana"], 35: ["さんじゅうご", "sanjuu go"], 42: ["よんじゅうに", "yonjuu ni"], 58: ["ごじゅうはち", "gojuu hachi"],
+};
+const AFTER: Line = ["いちにち さんかい、ごはんの あとに のんで ください。", "Ichinichi sankai, gohan no ato ni nonde kudasai.", "Take it three times a day, after meals."];
+const HOW_TO_TAKE: Line[] = [
+  ["いたい ときに のんで ください。いちにち にかいまでです。", "Itai toki ni nonde kudasai. Ichinichi ni-kai made desu.", "Take it when it hurts, no more than twice a day."],
+  ["いちにち さんかい、ごはんの まえに のんで ください。", "Ichinichi sankai, gohan no mae ni nonde kudasai.", "Take it three times a day, before meals."],
+  AFTER,
+  AFTER,
+  ["あさと よる、いちにち にかい のんで ください。", "Asa to yoru, ichinichi ni-kai nonde kudasai.", "Take it twice a day, morning and night."],
+];
+/** One more thing the doctor may ask. */
+const EXTRA_ASK: { ask: Line; answers: Line[] }[] = [
+  { ask: ["アレルギーは ありますか。", "Arerugii wa arimasu ka.", "Do you have any allergies?"], answers: [["いいえ、ありません", "iie, arimasen", "no, none"], ["たまごの アレルギーが あります", "tamago no arerugii ga arimasu", "I am allergic to eggs"]] },
+  { ask: ["しょくよくは ありますか。", "Shokuyoku wa arimasu ka.", "Do you have an appetite?"], answers: [["はい、あります", "hai, arimasu", "yes, I do"], ["あまり ありません", "amari arimasen", "not much"]] },
+  { ask: ["よく ねむれますか。", "Yoku nemuremasu ka.", "Are you sleeping well?"], answers: [["はい、ねむれます", "hai, nemuremasu", "yes, I am"], ["いいえ、ねむれません", "iie, nemuremasen", "no, I am not"]] },
+  { ask: ["いま、ほかに くすりを のんで いますか。", "Ima, hoka ni kusuri o nonde imasu ka.", "Are you taking any other medicine?"], answers: [["いいえ、のんで いません", "iie, nonde imasen", "no, I am not"], ["はい、のんで います", "hai, nonde imasu", "yes, I am"]] },
+];
 const SYMPTOMS: { says: Line; look: Line; found: Line; advice: Line }[] = [
   { says: ["あたまが いたいです", "atama ga itai desu", "I have a headache"],
     look: ["ねつを はかりましょう。ねつは ありませんね。", "Netsu o hakarimashou. Netsu wa arimasen ne.", "Let's take your temperature. No fever."],
@@ -258,16 +277,21 @@ const SYMPTOMS: { says: Line; look: Line; found: Line; advice: Line }[] = [
     look: ["ねつを はかりましょう。さんじゅうはちど ですね。", "Netsu o hakarimashou. Sanjuu hachi do desu ne.", "Let's take your temperature. It is 38 degrees."],
     found: ["かぜですね。しんぱい ありません。", "Kaze desu ne. Shinpai arimasen.", "It's a cold. Nothing to worry about."],
     advice: ["きょうは うちで ゆっくり やすんで ください。", "Kyou wa uchi de yukkuri yasunde kudasai.", "Rest quietly at home today."] },
+  { says: ["せきが でます", "seki ga demasu", "I have a cough"],
+    look: ["むねの おとを ききます。おおきく いきを すって ください。", "Mune no oto o kikimasu. Ookiku iki o sutte kudasai.", "I will listen to your chest. Take a big breath."],
+    found: ["かるい かぜですね。", "Karui kaze desu ne.", "A slight cold."],
+    advice: ["そとでは マスクを して ください。", "Soto de wa masuku o shite kudasai.", "Please wear a mask when you go out."] },
 ];
 /** How far Tama has got: nothing yet, waiting with a number, called, to pay, medicine waiting. */
 type Stage = "new" | "wait" | "called" | "pay" | "medicine";
-type Visit = { stage: Stage; no: number };
+type Visit = { stage: Stage; no: number; ill?: number };
 
 const hospital: RoomMaker = (game) => {
   const desk = actor("clerk", 62, 92), doctor = actor("itou", 250, 100), pharmacist = actor("host-bank", 246, 174);
   game.item(MEDICINE, { ja: MEDICINE, romaji: "kusuri", en: "medicine", icon: art(fixtureArt("medicine")) });
   const visit = () => flag<Visit>(game, "hospital", { stage: "new", no: 0 });
-  const go = (stage: Stage, no = visit().no) => remember(game, "hospital", { stage, no });
+  const go = (stage: Stage, no = visit().no, ill = visit().ill) => remember(game, "hospital", { stage, no, ill });
+  const reading = () => TICKETS[visit().no] ?? TICKETS[42];
   let serving = visit().no - 3, wait = 0;
 
   const numbers = make(46, 22, () => {});
@@ -295,11 +319,11 @@ const hospital: RoomMaker = (game) => {
     if (v.stage === "medicine") return staff("うけつけ", ["くすりの まどぐちへ どうぞ。", "Kusuri no madoguchi e douzo.", "Please go to the medicine window."]);
     ask(game, "うけつけ", ["こんにちは。どうされましたか。", "Konnichiwa. Dou saremashita ka.", "Hello. What brings you in?"], [
       reply(["しんさつを おねがいします", "shinsatsu o onegai shimasu", "I would like to see a doctor"], () => ask(game, "うけつけ", ["ほけんしょうか マイナンバーカードを おねがいします。", "Hokenshou ka mai nanbaa kaado o onegai shimasu.", "Your health insurance card or My Number card, please."], [
-        reply(["はい、どうぞ", "hai, douzo", "here you are"], () => pages(game, "うけつけ", [
+        reply(["はい、どうぞ", "hai, douzo", "here you are"], () => { const no = shuffle(Object.keys(TICKETS).map(Number))[0]; pages(game, "うけつけ", [
           ["この もんしんひょうに かいて ください。", "Kono monshinhyou ni kaite kudasai.", "Please fill in this question sheet."],
-          ["ありがとうございます。ばんごうふだは よんじゅうにばんです。", "Arigatou gozaimasu. Bangoufuda wa yonjuu ni ban desu.", "Thank you. Your number is 42."],
+          [`ありがとうございます。ばんごうふだは ${TICKETS[no][0]}ばんです。`, `Arigatou gozaimasu. Bangoufuda wa ${TICKETS[no][1]} ban desu.`, `Thank you. Your number is ${no}.`],
           ["いすで おまちください。", "Isu de omachi kudasai.", "Please wait on the seats."],
-        ], () => { go("wait", 42); serving = 39; wait = 0; showNumber(); game.chime("pickup"); game.closeMenu(); game.toast("Your number: 42"); })),
+        ], () => { go("wait", no); serving = no - 3; wait = 0; showNumber(); game.chime("pickup"); game.closeMenu(); game.toast(`Your number: ${no}`); }); }),
       ])),
     ]);
   }
@@ -308,19 +332,19 @@ const hospital: RoomMaker = (game) => {
     if (v.stage !== "called") return staff("いとうせんせい", v.stage === "new" ? ["まず、うけつけへ どうぞ。", "Mazu, uketsuke e douzo.", "Please go to reception first."]
       : v.stage === "wait" ? ["もうすこし おまちください。", "Mou sukoshi omachi kudasai.", "Please wait a little longer."]
       : ["おだいじに。", "Odaiji ni.", "Take care of yourself."], doctor.img);
-    ask(game, "いとうせんせい", ["どうしましたか。", "Dou shimashita ka.", "What seems to be the matter?"], SYMPTOMS.map(({ says, look, found, advice }) => reply(says, () =>
-      ask(game, "いとうせんせい", ["いつからですか。", "Itsu kara desu ka.", "Since when?"], ([["きのうからです", "kinou kara desu", "since yesterday"], ["けさからです", "kesa kara desu", "since this morning"]] as Line[]).map((when) => reply(when, () => pages(game, "いとうせんせい", [
+    ask(game, "いとうせんせい", ["どうしましたか。", "Dou shimashita ka.", "What seems to be the matter?"], SYMPTOMS.map(({ says, look, found, advice }, ill) => reply(says, () =>
+      ask(game, "いとうせんせい", ["いつからですか。", "Itsu kara desu ka.", "Since when?"], ([["きのうからです", "kinou kara desu", "since yesterday"], ["けさからです", "kesa kara desu", "since this morning"]] as Line[]).map((when) => reply(when, () => { const more = shuffle(EXTRA_ASK)[0]; ask(game, "いとうせんせい", more.ask, more.answers.map((answer) => reply(answer, () => pages(game, "いとうせんせい", [
         look,
         found,
         advice,
         ["くすりを だします。うけつけで はらって ください。おだいじに。", "Kusuri o dashimasu. Uketsuke de haratte kudasai. Odaiji ni.", "I will give you medicine. Please pay at reception. Take care."],
-      ], () => { go("pay"); showNumber(); game.closeMenu(); game.toast("Pay at reception (かいけい)"); })))))));
+      ], () => { go("pay", visit().no, ill); showNumber(); game.closeMenu(); game.toast("Pay at reception (かいけい)"); })))); }))))));
   }
   function pharmacy() {
     if (visit().stage !== "medicine") return staff("くすりの まどぐち", ["しんさつと おかいけいの あとで どうぞ。", "Shinsatsu to okaikei no ato de douzo.", "Come after seeing the doctor and paying."], pharmacist.img);
     pages(game, "くすりの まどぐち", [
-      ["よんじゅうにばんの かた、おくすりです。", "Yonjuu ni ban no kata, okusuri desu.", "Number 42, here is your medicine."],
-      ["いちにち さんかい、ごはんの あとに のんで ください。", "Ichinichi sankai, gohan no ato ni nonde kudasai.", "Take it three times a day, after meals."],
+      [`${reading()[0]}ばんの かた、おくすりです。`, `${reading()[1]} ban no kata, okusuri desu.`, `Number ${visit().no}, here is your medicine.`],
+      HOW_TO_TAKE[visit().ill ?? 2] ?? AFTER,
     ], () => { go("new", 0); game.give(MEDICINE); game.chime("good"); staff("くすりの まどぐち", ["おだいじに。", "Odaiji ni.", "Take care of yourself."], pharmacist.img); });
   }
 
@@ -356,7 +380,7 @@ const hospital: RoomMaker = (game) => {
       wait += dt;
       if (wait < 2.6) return;
       wait = 0; serving++; showNumber(); game.chime("bell");
-      if (serving >= visit().no) { serving = visit().no; go("called"); showNumber(); game.say("かんごし", "よんじゅうにばんの かた、しんさつしつへ どうぞ。", "Yonjuu ni ban no kata, shinsatsushitsu e douzo.", "Number 42, please go to the examination room.", doctor.img); }
+      if (serving >= visit().no) { serving = visit().no; go("called"); showNumber(); game.say("かんごし", `${reading()[0]}ばんの かた、しんさつしつへ どうぞ。`, `${reading()[1]} ban no kata, shinsatsushitsu e douzo.`, `Number ${visit().no}, please go to the examination room.`, doctor.img); }
     },
     leave() {
       const v = visit();

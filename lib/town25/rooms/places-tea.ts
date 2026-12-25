@@ -3,6 +3,37 @@ import { COCOA, CREAM, DARK_WOOD, GOLD, INK, PINK, STONE, WHITE, WOOD, actor, la
 import { ask, box, flat, inOrder, on, oval, pages, remember, flag, reply, spot, tell, thing, vaseArt, windowArt, type Line } from "./places-kit";
 
 type Order = { name: Line; yen: number; matcha?: boolean };
+/** The sweet follows the season, as in a real tea house. */
+function seasonal(): Line {
+  const m = new Date().getMonth() + 1;
+  return m >= 3 && m <= 5 ? ["さくらもち", "sakuramochi", "a cherry leaf rice cake"] : m >= 6 && m <= 8 ? ["みずようかん", "mizu youkan", "a cool bean jelly"]
+    : m >= 9 && m <= 11 ? ["くりきんとん", "kuri kinton", "a chestnut sweet"] : ["ゆずまんじゅう", "yuzu manjuu", "a yuzu bun"];
+}
+/** The hanging scroll is changed between visits. */
+const SCROLLS: { ji: string; yomi: Line }[] = [
+  { ji: "和敬", yomi: ["かけじくの じは 「わけい」と よみます。", "Kakejiku no ji wa \"wakei\" to yomimasu.", "和敬 (wakei): harmony and respect."] },
+  { ji: "一期一会", yomi: ["かけじくの じは 「いちごいちえ」と よみます。", "Kakejiku no ji wa \"ichigo ichie\" to yomimasu.", "一期一会: this meeting happens only once, so treasure it."] },
+  { ji: "喫茶去", yomi: ["かけじくの じは 「きっさこ」と よみます。", "Kakejiku no ji wa \"kissako\" to yomimasu.", "喫茶去: come, have a cup of tea."] },
+];
+/** What the host asks over tea: a question, two answers, and what she says to each. */
+const TALK: { ask: Line; answers: [Line, Line][] }[] = [
+  { ask: ["きょうは さむいですか、あついですか。", "Kyou wa samui desu ka, atsui desu ka.", "Is it cold or hot today?"], answers: [
+    [["さむいです", "samui desu", "it is cold"], ["あついおちゃが いいですね。", "Atsui ocha ga ii desu ne.", "Hot tea is just the thing."]],
+    [["あついです", "atsui desu", "it is hot"], ["すいぶんを とって くださいね。", "Suibun o totte kudasai ne.", "Do keep drinking plenty."]],
+  ] },
+  { ask: ["あまい ものは すきですか。", "Amai mono wa suki desu ka.", "Do you like sweet things?"], answers: [
+    [["はい、だいすきです", "hai, daisuki desu", "yes, I love them"], ["よかった。わがしは てづくりですよ。", "Yokatta. Wagashi wa tezukuri desu yo.", "Good. The sweets are handmade."]],
+    [["すこしだけ", "sukoshi dake", "just a little"], ["おちゃと いっしょなら おいしいですよ。", "Ocha to issho nara oishii desu yo.", "With tea they are very good."]],
+  ] },
+  { ask: ["どちらから いらっしゃいましたか。", "Dochira kara irasshaimashita ka.", "Where have you come from?"], answers: [
+    [["えきまえから きました", "ekimae kara kimashita", "from Station Square"], ["ちかいですね。また きてね。", "Chikai desu ne. Mata kite ne.", "That is close. Come again."]],
+    [["とおくから きました", "tooku kara kimashita", "from far away"], ["まあ、ようこそ。", "Maa, youkoso.", "My, welcome indeed."]],
+  ] },
+  { ask: ["にわの はなを みましたか。", "Niwa no hana o mimashita ka.", "Did you see the flowers in the garden?"], answers: [
+    [["はい、きれいでした", "hai, kirei deshita", "yes, they were pretty"], ["ありがとう。まいあさ みずを あげています。", "Arigatou. Maiasa mizu o agete imasu.", "Thank you. I water them every morning."]],
+    [["いいえ、まだです", "iie, mada desu", "no, not yet"], ["かえりに ぜひ みてね。", "Kaeri ni zehi mite ne.", "Do look on your way home."]],
+  ] },
+];
 const MENU: Order[] = [
   { name: ["まっちゃと わがし", "matcha to wagashi", "matcha with a sweet"], yen: 700, matcha: true },
   { name: ["おだんご", "odango", "rice dumplings on a stick"], yen: 350 },
@@ -20,6 +51,14 @@ const ETIQUETTE: Line[] = [
 const teahouse: RoomMaker = (game) => {
   const host = actor("granny", 218, 96);
   let shoesOff = false, order: Order | null = null, served = false, eaten = false;
+  const visits = flag(game, "teaVisits", 0);
+  remember(game, "teaVisits", visits + 1);
+  const scroll = SCROLLS[visits % SCROLLS.length], sweet = seasonal();
+  let talks = visits;
+  const chat = () => {
+    const t = TALK[talks++ % TALK.length];
+    ask(game, "おばあさん", t.ask, t.answers.map(([mine, hers]) => reply(mine, () => say(hers))));
+  };
   const say = (line: Line) => tell(game, "おばあさん", line, host.img);
 
   let tray = make(26, 14, () => {});
@@ -44,10 +83,12 @@ const teahouse: RoomMaker = (game) => {
     if (served) return taste();
     if (order) return say(["すこし おまちください。", "Sukoshi omachi kudasai.", "One moment, please."]);
     ask(game, "おしながき", ["いらっしゃいませ。ごちゅうもんは？", "Irasshaimase. Gochuumon wa?", "Welcome. What would you like?"], MENU.map((o) => ({
-      ...reply([`${o.name[0]}を ください`, `${o.name[1]} o kudasai`, `${o.name[2]}, please`], () => {
+      ...reply([`${o.name[0]}を ください`, `${o.name[1]} o kudasai`, o.matcha ? `${o.name[2]} (today: ${sweet[2]}), please` : `${o.name[2]}, please`], () => {
         if (game.save.yen < o.yen) return say(["おかねが たりないようです。また いらしてね。", "Okane ga tarinai you desu. Mata irashite ne.", "You seem short of money. The school quiz pays pocket money. Come again."]);
         order = o; served = true; set(o); game.chime("good");
-        say([`はい、${o.name[0]}です。どうぞ。`, `Hai, ${o.name[1]} desu. Douzo.`, `Here is your ${o.name[2]}. Sit down again to enjoy it.`]);
+        say(o.matcha
+          ? [`きょうの おかしは ${sweet[0]}です。どうぞ。`, `Kyou no okashi wa ${sweet[1]} desu. Douzo.`, `Today's sweet is ${sweet[2]}. Sit down again to enjoy it.`]
+          : [`はい、${o.name[0]}です。どうぞ。`, `Hai, ${o.name[1]} desu. Douzo.`, `Here is your ${o.name[2]}. Sit down again to enjoy it.`]);
       }), end: `¥${o.yen}`,
     })));
   }
@@ -59,9 +100,9 @@ const teahouse: RoomMaker = (game) => {
       ["いただきます。", "Itadakimasu.", "(Said before eating or drinking.)"],
       ["おいしいです。", "Oishii desu.", "It is delicious."],
       ["ごちそうさまでした。", "Gochisousama deshita.", "(Said after eating or drinking.)"],
-    ], () => { done(); say(["ありがとうね。", "Arigatou ne.", "Thank you, dear."]); });
+    ], () => { done(); chat(); });
     pages(game, "おさほう", [["おちゃの いただきかたを やって みましょう。", "Ocha no itadakikata o yatte mimashou.", "Let's try the manners of tea. (Schools differ a little.)"]], () =>
-      inOrder(game, "おさほう", ETIQUETTE, () => { done(); remember(game, "tea", flag(game, "tea", 0) + 1); say(["とても じょうずですね。", "Totemo jouzu desu ne.", "Beautifully done. (You can say: けっこうな おてまえでした.)"]); }));
+      inOrder(game, "おさほう", ETIQUETTE, () => { done(); remember(game, "tea", flag(game, "tea", 0) + 1); pages(game, "おばあさん", [["とても じょうずですね。", "Totemo jouzu desu ne.", "Beautifully done. (You can say: けっこうな おてまえでした.)"]], chat); }));
   }
   function counter() {
     if (!order) return say(shoesOff ? ["どうぞ、ざぶとんに すわって ください。", "Douzo, zabuton ni suwatte kudasai.", "Please sit on a cushion, and I will take your order."] : ["いらっしゃい。くつを ぬいで どうぞ。", "Irasshai. Kutsu o nuide douzo.", "Welcome. Shoes off, and come on up."]);
@@ -82,7 +123,9 @@ const teahouse: RoomMaker = (game) => {
   const alcove = make(56, 50, (g, r) => {
     box(r, 0, 0, 56, 50, DARK_WOOD); r(3, 3, 50, 44, "#E8D3A0");
     box(r, 19, 5, 18, 34, CREAM); r(19, 5, 18, 4, "#7657B8"); r(19, 35, 18, 4, "#7657B8");
-    g.fillStyle = INK; g.font = "600 9px 'Klee One','Zen Kaku Gothic New',serif"; g.textAlign = "center"; g.fillText("和", 28, 19); g.fillText("敬", 28, 30);
+    g.fillStyle = INK; g.font = "600 9px 'Klee One','Zen Kaku Gothic New',serif"; g.textAlign = "center"; const chars = [...scroll.ji], step = Math.min(11, 24 / chars.length);
+    g.font = `600 ${Math.min(9, step)}px 'Klee One','Zen Kaku Gothic New',serif`; g.textBaseline = "middle";
+    chars.forEach((c, i) => g.fillText(c, 28, 22 + (i - (chars.length - 1) / 2) * step));
   });
   const step = make(272, 34, (_, r) => { r(0, 0, 272, 34, "#B8ADB0"); r(0, 0, 272, 2, INK); r(0, 2, 272, 6, WOOD); r(0, 8, 272, 1, INK); box(r, 120, 22, 32, 10, DARK_WOOD); });
   const mats = make(272, 100, (_, r) => { for (let x = 0; x <= 272; x += 68) r(Math.min(x, 270), 0, 2, 100, "#8A6A3C"); r(0, 48, 272, 2, "#8A6A3C"); });
@@ -105,7 +148,7 @@ const teahouse: RoomMaker = (game) => {
       spot(48, 182, "Use", "くつ", shoes),
       spot(76, 138, "Sit", "ざぶとん", sit),
       spot(218, 132, "Talk", "おばあさん", counter),
-      spot(140, 68, "Read", "かけじく", () => tell(game, "かけじく", ["かけじくの じは 「わけい」と よみます。", "Kakejiku no ji wa \"wakei\" to yomimasu.", "和敬 (wakei): harmony and respect, two words of the tea ceremony."])),
+      spot(140, 68, "Read", "かけじく", () => tell(game, "かけじく", scroll.yomi)),
     ],
     leave() {
       if (order) { game.say("おばあさん", "おかいけいを おねがいします。", "Okaikei o onegai shimasu.", "Please pay before you go.", host.img); return false; }
