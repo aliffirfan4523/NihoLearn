@@ -91,12 +91,12 @@ function buildHill(w: World) {
 
   w.folk({ id: "snow2-gen", name: "Gen", x: X0 + 356, y: 226, draw: genArt, voice: "70代の酪農家のおじいさん。とても低くて太い、しゃがれた声。ゆっくり、ぶっきらぼうだけど温かい話し方", lines: [
     ["おはよう。うしは もう おきて いるよ。", "Ohayou. Ushi wa mou okite iru yo.", "Morning. The cows are already up."],
-    ["さむい ひの ぎゅうにゅうは うまいぞ。", "Samui hi no gyuunyuu wa umai zo.", "Milk is good on a cold day."],
+    ["さむい ひの ぎゅうにゅうは なまら うまいぞ。", "Samui hi no gyuunyuu wa namara umai zo.", "Milk is good on a cold day."],
     ["うしごやで てつだって くれないか。", "Ushigoya de tetsudatte kurenai ka.", "Won't you help me in the barn?"],
   ] });
   w.folk({ id: "snow2-sumire", name: "Sumire", x: X0 + 126, y: 370, walk: [X0 + 30, X0 + 260], draw: sumireArt, voice: "60代の花畑の女性。高めで細く、上品でとてもゆったりした声。語尾をやわらかくのばす", lines: [
     ["なつは ここが むらさきに なるんですよ。", "Natsu wa koko ga murasaki ni narun desu yo.", "In summer this turns all purple."],
-    ["ラベンダーの においは いかがですか。", "Rabendaa no nioi wa ikaga desu ka.", "How about the scent of lavender?"],
+    ["ラベンダー、いい においっしょ。", "Rabendaa, ii nioi ssho.", "Lavender smells nice, doesn't it?"],
   ] });
   w.person("nami", "Visitor", X0 + 150, 362, [["ふゆの アイスも おいしいよね。", "Fuyu no aisu mo oishii yo ne.", "Ice cream's good in winter too, right?"]]);
   w.person("linh", "Linh", X0 + 450, 366, [["この チーズ、おいしいね！", "Kono chiizu, oishii ne!", "This cheese is good!"]], [X0 + 340, X0 + 560]);
@@ -180,15 +180,15 @@ function buildVillage(w: World) {
     ["リフトから おりる とき、きを つけて。", "Rifuto kara oriru toki, ki o tsukete.", "Be careful when you get off the lift."],
   ] });
   w.folk({ id: "snow2-koharu", name: "Koharu", x: X0 + 90, y: 926, walk: [X0 + 30, X0 + 260], draw: koharuArt, voice: "7歳の元気な女の子。とても高くて弾んだ子どもの声。早口で楽しそう", lines: [
-    ["ねえねえ、いっしょに すべろうよ！", "Nee nee, issho ni suberou yo!", "Hey, hey, let's ski together!"],
+    ["ねえねえ、いっしょに すべるべ！", "Nee nee, issho ni suberu be!", "Hey, hey, let's ski together!"],
     ["この ゆきだるま、わたしが つくったんだよ！", "Kono yukidaruma, watashi ga tsukuttan da yo!", "I made this snowman!"],
   ] });
   w.folk({ id: "snow2-tetsu", name: "Tetsu", x: X0 + 196, y: 1134, draw: tetsuArt, voice: "30代の体格のいいラーメン屋の男性。大きくて威勢のいい、少し鼻にかかった声。勢いよく話す", lines: [
-    ["へい、いらっしゃい！ みそラーメン、あついよ！", "Hei, irasshai! Miso raamen, atsui yo!", "Hey, welcome! Hot miso ramen!"],
+    ["へい、いらっしゃい！ みそラーメン、なまら あついよ！", "Hei, irasshai! Miso raamen, namara atsui yo!", "Hey, welcome! Hot miso ramen!"],
     ["スープは あさから つくって いるんだ。", "Suupu wa asa kara tsukutte irun da.", "I have been making the soup since morning."],
     ["さむい ひは ラーメンに かぎるね！", "Samui hi wa raamen ni kagiru ne!", "On a cold day nothing beats ramen!"],
   ] });
-  w.person("matsuda", "Old man", X0 + 486, 924, [["ふろあがりは やっぱり ぎゅうにゅうだな。", "Furoagari wa yappari gyuunyuu da na.", "Nothing like milk after a bath."]]);
+  w.person("matsuda", "Old man", X0 + 486, 924, [["ふろあがりは やっぱり ぎゅうにゅうだべ。", "Furoagari wa yappari gyuunyuu da be.", "Nothing like milk after a bath."]]);
   w.person("monk", "Bather", X0 + 348, 934, [["あー、あし あったかい。", "Aa, ashi attakai.", "Ahh, my feet are so warm."]]);
   w.person("yui", "Yui", X0 + 344, 1138, [["どの みせに する？", "Dono mise ni suru?", "Which place shall we pick?"]], [X0 + 30, X0 + 570]);
   w.person("fujita", "Skier", X0 + 420, 814, [["ロッジの だんろ、いいですよ。", "Rojji no danro, ii desu yo.", "The fireplace at the lodge is lovely."]], [X0 + 340, X0 + 560]);
