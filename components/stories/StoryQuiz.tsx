@@ -19,6 +19,8 @@ export function StoryQuiz({ story }: { story: Story }) {
     fetch("/api/sessions", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
+      // Still sent if the learner leaves the story at once.
+      keepalive: true,
       body: JSON.stringify({
         durationMinutes: studyMinutes(),
         level: story.level,
