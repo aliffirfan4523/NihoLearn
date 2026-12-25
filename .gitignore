@@ -49,3 +49,6 @@ __pycache__/
 
 # Subtitles belong to the video makers.
 video-data/
+
+# the 2.5D town, built from lib/town25
+/public/town25/
