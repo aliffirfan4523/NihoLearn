@@ -71,7 +71,7 @@ export const CHAPTERS: Quest[] = [
   },
   {
     id: "story4", kind: "story", title: "4. The eastern towns", ja: "ひがしの まち", yen: 1200, needs: ["story3"],
-    opens: ["snow"],
+    opens: ["snow", "lake"],
     end: "The airport will now sell you a ticket to Snow Country.",
     steps: [
       { at: { person: "Neko granny" }, goal: "Meet the cat granny in Kitten Street, to the east.",
