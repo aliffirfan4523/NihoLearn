@@ -203,7 +203,7 @@ function buildHill(w: World) {
     ["しかは かわいいですが、かむことも あります。", "Shika wa kawaii desu ga, kamu koto mo arimasu.", "The deer are cute, but sometimes they bite."]]);
   w.person("tourist", "Walker", 3380, 602, [["とりいの みちは ながいですね。", "Torii no michi wa nagai desu ne.", "The path of gates is long, isn't it?"]], [3300, 3465]);
   w.person("miko", "Shrine helper", 3384, 118, [
-    ["ようこそ おまいりに きて くださいました。", "Youkoso omairi ni kite kudasaimashita.", "Welcome, and thank you for visiting the shrine."],
+    ["ようこそ おまいり くださいました。", "Youkoso omairi kudasaimashita.", "Welcome, and thank you for visiting the shrine."],
     ["おまもりは なかに あります。", "Omamori wa naka ni arimasu.", "The charms are inside."]]);
 
   // The thatched farmhouse and its yard.
