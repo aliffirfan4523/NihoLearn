@@ -12,6 +12,9 @@ import * as words_ from "./words";
 import { createMap, type TownMap } from "./mapview";
 import { EXITS, HIGH, REGIONS, WIDE, ZONES, regionAt, zoneAt } from "./zones";
 import { airport } from "./airport";
+import { createStory } from "./story/play";
+import { closeWriter, writing } from "./story/write";
+import { questPeople, questVoices } from "./side/quests";
 import { EXTRA } from "./areas";
 import { WALL, sizeOf, type Game, type Item, type Room, type Row, type Save, type Spot, type StopId, type Thing as RoomThing } from "./rooms/api";
 
@@ -288,6 +291,9 @@ function buildMap() {
       sign(x, y, ja, note) { add(post(), x, y, { w: 6, h: 4 }); doors.push({ x, y, title: "Signpost", ja, romaji: "", note }); },
     });
   }
+  // Those the side quests send her to, with their voices from the street.
+  for (const q of questPeople) people.push(person(...q));
+  for (const [key, file] of questVoices) recorded.set(key, file);
   // Signposts that name each place.
   AREAS.forEach((a, i) => {
     const [x, y] = [[1030, 660], [350, 660], [1540, 660], [380, 218], [1050, 250], [380, 1016], [1040, 1178]][i];
@@ -466,7 +472,7 @@ function paintRoom(r: Room) {
   });
 }
 function show(id: string) {
-  const make_ = id === "airport" ? airport(() => regionAt(outside.x), fly) : ROOMS[id] ?? EXTRA.find((a) => a.rooms[id])?.rooms[id];
+  const make_ = id === "airport" ? airport(() => regionAt(outside.x), fly, (i) => !!story.blocked(REGIONS[i].id)) : ROOMS[id] ?? EXTRA.find((a) => a.rooms[id])?.rooms[id];
   if (!make_) return false;
   shut();
   closeMenu();
@@ -485,6 +491,7 @@ function show(id: string) {
   $("banner").hidden = true;
   $("where").textContent = room.name;
   $("where-ja").textContent = room.ja;
+  story.entered(id);
   return true;
 }
 /** Back to the street, by the door or at another station. */
@@ -552,13 +559,19 @@ let time = 0;
 const settingsOpen = () => !$("settings").hidden;
 const menuOpen = () => !$("menu").hidden;
 /** The map, Settings or a list is in front, so the town waits. */
-const covered = () => mapOpen() || settingsOpen() || menuOpen();
+const covered = () => mapOpen() || settingsOpen() || menuOpen() || writing();
 let talking = false;
 let scale = 3, camX = 0, camY = 0;
 
 type Near = { label: string; act: () => void; /** Where the marker hangs. */ x: number; y: number; name?: string } | null;
 let near: Near = null;
-const talkTo = (p: Person): Near => ({ label: "Talk", x: p.x, y: p.y - 30, act: () => { const [ja, romaji, en] = p.lines[p.said++ % p.lines.length]; say(p.name, ja, romaji, en, p.img); } });
+/** A quest means the first of that name on the map, not a namesake in another town. */
+const firstOfName = (p: Person) => people.find((other) => other.name === p.name) === p;
+const talkTo = (p: Person): Near => ({ label: "Talk", x: p.x, y: p.y - 30, act: () => {
+  if (firstOfName(p) && story.talk(p.name)) return;
+  const [ja, romaji, en] = p.lines[p.said++ % p.lines.length];
+  say(p.name, ja, romaji, en, p.img);
+} });
 const enter = (d: Door): Near => ({ label: d.title === "Signpost" ? "Read" : "Go in", x: d.x, y: d.y - (d.title === "Signpost" ? 26 : 24), act: () => {
   if (d.room && show(d.room)) return;
   say(d.title, d.ja, d.romaji, d.note);
@@ -737,6 +750,33 @@ function openBag() {
   menu("Your bag", rows, rows.length ? "Tap a thing to hear its name." : "Your bag is empty. The shops in Shop Town sell things.");
 }
 
+/* ── The story and the side quests ── */
+const story = createStory({
+  flags: save.flags, keep: purse, menu, closeMenu, speak, toast,
+  chime: (kind) => game.chime(kind),
+  earn: (yen) => game.earn(yen),
+  help: (romaji, english) => [settings.romaji === "On" ? romaji : "", settings.english === "On" ? english : ""].filter(Boolean).join(" / "),
+  shut(at) {
+    const to = "person" in at ? people.find((p) => p.name === at.person) : doors.find((d) => d.room === at.room);
+    return !!to && !!shutAt(to.x, to.y + 8);
+  },
+  mark(at) {
+    const from = room ? outside : me;
+    let to: { x: number; y: number } | undefined = "person" in at ? people.find((p) => p.name === at.person) : doors.find((d) => d.room === at.room);
+    if (!to) return false;
+    // In another region: the way there starts at the airport bus.
+    if (regionAt(to.x) !== regionAt(from.x)) to = doors.find((d) => d.room === "airport" && regionAt(d.x) === regionAt(from.x));
+    if (to) town.setMark({ x: to.x, y: to.y + 8 }, from);
+    return !!to;
+  },
+});
+function questButton() {
+  const b = Object.assign(document.createElement("button"), { type: "button", id: "quests", className: "px", textContent: "Quests" });
+  b.style.pointerEvents = "auto";
+  b.addEventListener("click", () => { closeWriter(); story.openLog(); });
+  $("side").append(b);
+}
+
 /* ── The map ── */
 let town: TownMap;
 /** Which way Tama last walked, for the arrow on the radar. */
@@ -821,12 +861,24 @@ function busStops() {
 
 /* ── Zones: walking off one goes to the next ── */
 let zone = -1, fade = 0;
+/** The last place outdoors that she was free to be. */
+const free = { x: 1050, y: 720 };
+let told = 0;
+const shutAt = (x: number, y: number) => story.blocked(ZONES[zoneAt(x, y)].name) || (regionAt(x) ? story.blocked(REGIONS[regionAt(x)].id) : "");
 const last = { x: 0, y: 0 };
 function watchZone(dt: number) {
   fade = Math.max(0, fade - dt * 2.5);
   if (room) return;
   const dx = me.x - last.x, dy = me.y - last.y, far = Math.hypot(dx, dy);
   if (far > 0.05 && far < 20) heading = Math.atan2(dy, dx);
+  // Walked, hurried or carried into a place that is still shut: back she goes.
+  const why = shutAt(me.x, me.y);
+  if (why) {
+    Object.assign(me, { ...free, target: null, safe: { ...free } });
+    if (performance.now() - told > 2500) { told = performance.now(); toast(why); }
+    return;
+  }
+  free.x = me.x; free.y = me.y;
   const now = zoneAt(me.x, me.y);
   if (now !== zone) {
     if (zone >= 0) {
@@ -851,13 +903,15 @@ function exits(g: CanvasRenderingContext2D, t: number) {
   g.font = `900 7px ${FONT}`; g.textAlign = "center"; g.textBaseline = "middle";
   for (const e of EXITS) {
     if (zoneAt(e.x, e.y) !== zone) continue;
-    const name = ZONES[e.to].name;
+    const region = regionAt(ZONES[e.to].box[0]);
+    const closed = story.blocked(ZONES[e.to].name) || (region ? story.blocked(REGIONS[region].id) : "");
+    const name = closed ? `${ZONES[e.to].name} (shut)` : ZONES[e.to].name;
     const text = e.dir === "right" ? `${name} ▶` : e.dir === "left" ? `◀ ${name}` : `${arrows[e.dir]} ${name}`;
     const w = Math.ceil(g.measureText(text).width) + 8;
     const x = Math.round(e.dir === "right" ? e.x - w / 2 + 18 + nudge : e.dir === "left" ? e.x + w / 2 - 18 - nudge : e.x);
     const y = e.y - 24 + (e.dir === "up" ? -nudge : e.dir === "down" ? nudge : 0);
     g.fillStyle = INK; g.fillRect(x - w / 2, y - 6, w, 12);
-    g.fillStyle = "#FFD98A"; g.fillText(text, x, y + 0.5);
+    g.fillStyle = closed ? "#B8ADB0" : "#FFD98A"; g.fillText(text, x, y + 0.5);
   }
 }
 
@@ -971,7 +1025,7 @@ function tally() {
 addEventListener("keydown", (e) => {
   if ((e.code === "Enter" || e.code === "Space") && (e.target as Element).closest("button")) return;
   if (e.code === "KeyM") { if (!e.repeat && !settingsOpen() && !menuOpen() && !room) mapOpen() ? closeMap() : openMap(); return; }
-  if (e.code === "Escape") { closeMap(); closeSettings(); closeMenu(); return shut(); }
+  if (e.code === "Escape") { closeWriter(); closeMap(); closeSettings(); closeMenu(); return shut(); }
   if (covered()) return;
   if (e.code === "Space") { e.preventDefault(); if (!e.repeat) jump(); return; }
   if (["KeyE", "Enter"].includes(e.code)) { e.preventDefault(); if (!e.repeat) press(); return; }
@@ -1161,6 +1215,17 @@ function markers(g: CanvasRenderingContext2D, t: number) {
   if (near && !talking && !(over && over.x === near.x && over.y === near.y)) marker(g, t, Math.round(near.x), near.y, near.label, near.name);
   if (over) marker(g, t, Math.round(over.x), over.y, over.label, over.name ?? (room ? undefined : people.find((p) => p.x === over.x)?.name ?? doors.find((d) => d.x === over.x && over.y > d.y - 30 && over.y < d.y)?.ja));
 }
+/** A gold "!" over whoever a quest is waiting for. */
+function quests(g: CanvasRenderingContext2D, t: number) {
+  const bob = reduce ? 0 : Math.round(Math.sin(t * 4) * 1.5);
+  const flag = (x: number, y: number) => {
+    g.fillStyle = INK; g.fillRect(x - 4, y - 11 + bob, 8, 13);
+    g.fillStyle = "#FFB938"; g.fillRect(x - 3, y - 10 + bob, 6, 11);
+    g.fillStyle = INK; g.fillRect(x - 1, y - 8 + bob, 2, 5); g.fillRect(x - 1, y - 2 + bob, 2, 2);
+  };
+  for (const p of people) if (firstOfName(p) && story.waitsFor({ person: p.name }) && near?.x !== p.x) flag(Math.round(p.x), Math.round(p.y - 30));
+  for (const d of doors) if (d.room && story.waitsFor({ room: d.room }) && near?.x !== d.x) flag(Math.round(d.x), d.y - 34);
+}
 function drawRoom(r: Room, t: number) {
   const vw = canvas.width / scale, vh = canvas.height / scale;
   const clamp = (v: number, size: number, view: number) => (view >= size ? (size - view) / 2 : Math.min(size - view, Math.max(0, v)));
@@ -1261,6 +1326,7 @@ function draw(t: number) {
     for (const [dx, dy] of [[-5, -4], [-2, -6], [1, -6], [4, -4]]) g.fillRect(x + dx, y + dy, 2, 3);
   }
   exits(g, t);
+  quests(g, t);
   markers(g, t);
   // Falling petals.
   if (!reduce && settings.petals === "On") for (const p of petals) {
@@ -1326,6 +1392,7 @@ async function start() {
   buildMapControls();
   Object.assign($<HTMLCanvasElement>("little"), { width: 240, height: 160 });
   buildPlaces();
+  questButton();
   tally();
   addEventListener("resize", fit);
   buildSettings();
@@ -1343,7 +1410,7 @@ async function start() {
   };
   requestAnimationFrame(frame);
   // For checking the sample from a script.
-  Object.assign(window, { sample: { picture: (g: CanvasRenderingContext2D, x: number, y: number) => {
+  Object.assign(window, { sample: { story, picture: (g: CanvasRenderingContext2D, x: number, y: number) => {
     g.translate(-x, -y);
     for (const gr of grounds) g.drawImage(gr.img, gr.x, 0);
     for (const t of [...things].sort((a, b) => a.base - b.base)) g.drawImage(t.img, t.x - t.img.width / 2, t.base - t.img.height);

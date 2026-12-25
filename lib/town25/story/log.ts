@@ -14,7 +14,7 @@ export type Task =
   /** Write each letter with the app's stroke checker: once over the pale guide, then from memory. */
   | { kind: "write"; chars: string; why: string }
   /** Pick the right answer. `listen` hides the words until it is answered. Answers are [Japanese, reading and meaning]. */
-  | { kind: "choose"; q: Line; right: [string, string]; wrong: [string, string][]; listen?: boolean };
+  | { kind: "choose"; q: Line; right: [string, string]; wrong: [string, string][]; listen?: boolean; then?: Line; also?: { reply: [string, string]; then: Line }[] };
 
 export interface Step {
   at: { person: string } | { room: string };
