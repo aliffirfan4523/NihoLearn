@@ -360,12 +360,13 @@ const shateki: RoomMaker = (game) => {
       }, { end: "¥300" }),
     ]);
   }
+  const left = (n: number) => `${n} ${n === 1 ? "shot" : "shots"} left.`;
   function shoot() {
     if (!corks) return say(L("さきに おかねを おねがいします。", "Saki ni okane o onegai shimasu.", "Pay me first, please."));
     const rows: Row[] = TARGETS.map((t, i) => reply(L(t.ja, t.romaji, t.en), () => {
       corks--; aimed = i; flash = 0.4; game.closeMenu();
-      if (Math.random() < t.chance) { down[i] = true; give(game, { ja: t.ja, romaji: t.romaji, en: t.en }); game.chime("good"); say(L(`あたり！ ${t.ja}を どうぞ。`, `Atari! ${t.romaji} o douzo.`, `A hit! Here is ${t.en}. ${corks} shot(s) left.`)); }
-      else { game.chime("bad"); say(L("おしい！", "Oshii!", `So close! ${corks} shot(s) left.`)); }
+      if (Math.random() < t.chance) { down[i] = true; give(game, { ja: t.ja, romaji: t.romaji, en: t.en }); game.chime("good"); say(L(`あたり！ ${t.ja}を どうぞ。`, `Atari! ${t.romaji} o douzo.`, `A hit! Here is ${t.en}. ${left(corks)}`)); }
+      else { game.chime("bad"); say(L("おしい！", "Oshii!", `So close! ${left(corks)}`)); }
     }, { disabled: down[i], end: t.chance > 0.7 ? "★" : t.chance > 0.4 ? "★★" : "★★★" }));
     ask(game, "ねらう", L("どれを ねらいますか。", "Dore o neraimasu ka.", "Which will you aim at?"), rows, `あと ${PATSU[corks - 1]}`);
   }

@@ -149,7 +149,7 @@ const slope: RoomMaker = (game) => {
       if (i === gates) {
         const prize = falls ? 200 : 600;
         game.earn(prize); game.chime("coin"); remember(game, "runs", flag(game, "runs", 0) + 1);
-        return say(falls ? L("よく できました！", "Yoku dekimashita!", `Well done! You fell ${falls} time(s). Prize: ${yen(prize)}.`) : L("すごい！ いちども ころびませんでした。", "Sugoi! Ichido mo korobimasen deshita.", `Amazing! Not one fall. Prize: ${yen(prize)}.`));
+        return say(falls ? L("よく できました！", "Yoku dekimashita!", `Well done! You fell ${falls} ${falls === 1 ? "time" : "times"}. Prize: ${yen(prize)}.`) : L("すごい！ いちども ころびませんでした。", "Sugoi! Ichido mo korobimasen deshita.", `Amazing! Not one fall. Prize: ${yen(prize)}.`));
       }
       const [line, want] = TURNS[(i * 3 + flag(game, "runs", 0) + Math.floor(Math.random() * 5)) % 5];
       const move = (ok: boolean) => () => { if (ok) game.chime("pickup"); else { falls++; game.chime("bad"); game.toast("ころびました！ (You fell. Up you get.)"); } gate(i + 1); };

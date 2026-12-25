@@ -330,7 +330,7 @@ const yakitori: RoomMaker = (game) => {
       reply(L("いただきます", "itadakimasu", "(said before eating)"), () => { ready = 0; game.chime("good"); tell(game, "タマ", L("あつくて、おいしいです！", "Atsukute, oishii desu!", "Hot and delicious! I can order more, or ask for the bill.")); }),
     ]);
     const rows: Row[] = SKEWERS.map((s) => reply(L(`${s.ja}を ください`, `${s.romaji} o kudasai`, `${s.en}, please`), () => flavour(s), { end: yen(s.yen), disabled: plate.length >= 6 }));
-    if (plate.length) rows.push(reply(L("いじょうです", "ijou desu", "that's all"), () => { grilling = 5; game.chime("good"); say(L(`はい、${COUNT_HON[plate.length - 1]}ですね。`, `Hai, ${["ippon", "nihon", "sanbon", "yonhon", "gohon", "roppon"][plate.length - 1]} desu ne.`, `Right, ${plate.length} skewer(s). (Long things are counted with ほん.)`)); }));
+    if (plate.length) rows.push(reply(L("いじょうです", "ijou desu", "that's all"), () => { grilling = 5; game.chime("good"); say(L(`はい、${COUNT_HON[plate.length - 1]}ですね。`, `Hai, ${["ippon", "nihon", "sanbon", "yonhon", "gohon", "roppon"][plate.length - 1]} desu ne.`, `Right, ${plate.length} ${plate.length === 1 ? "skewer" : "skewers"}. (Long things are counted with ほん.)`)); }));
     ask(game, "たいしょう", L("なにに しますか。", "Nani ni shimasu ka.", "What will you have?"), rows, plate.length ? `${plate.length} ordered: ${plate.map((p) => p.s.ja).join("、")}` : "");
   }
   function flavour(s: (typeof SKEWERS)[number]) {
