@@ -1,4 +1,5 @@
 // The town seen from above and a little in front (2.5D). A trial behind a switch: see components/street/NewTown.tsx.
+import { dialectNote } from "./dialect";
 import { personArt, type LookId } from "@/lib/street/people-art";
 import { tamaStep, type TamaStep } from "@/lib/street/room-art";
 import { tree, torii, vending, postbox, picture, type Picture, type TreeKind } from "@/lib/street/scenery";
@@ -621,6 +622,9 @@ function say(who: string, ja: string, romaji: string, en: string, who_is?: HTMLC
   $("ja").textContent = ja;
   $("romaji").textContent = romaji;
   $("en").textContent = en;
+  const local = dialectNote(ja, settings.english === "On");
+  $("dialect").textContent = local;
+  $("dialect").hidden = !local;
   // What the learner may switch off is the help under a Japanese line, never a message from the game.
   $("talk").classList.toggle("line", romaji !== "");
   $("talk").hidden = false;
@@ -682,7 +686,9 @@ function menu(title: string, rows: Row[], note?: string) {
   keys.clear();
   me.target = null;
   $("menu-title").textContent = title;
-  $("menu-note").textContent = note ?? "";
+  // A list opened under someone's words: the first line is what they said.
+  const local = note ? dialectNote(note.split("\n")[0], settings.english === "On") : "";
+  $("menu-note").textContent = local ? `${note}\n${local}` : (note ?? "");
   $("menu-note").hidden = !note;
   const list = $("menu-rows");
   // Choosing from a list that changes itself must not throw the keyboard back to the top.
