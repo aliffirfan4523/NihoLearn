@@ -5,6 +5,8 @@ import { tree, torii, vending, postbox, picture, type Picture, type TreeKind } f
 import { stoneLantern, streetLamp, pagoda, pine, parasol, sail } from "@/lib/street/town-art";
 import { STREETS } from "@/lib/street/shops";
 import { PLACES } from "@/lib/street/town";
+import { skyOf, type Weather } from "@/lib/street/sky";
+import { TOWNSFOLK } from "@/lib/street/townsfolk";
 import { GOODS, isGood, type GoodId } from "@/lib/street/goods";
 import { goodArt, wornArt } from "@/lib/street/town-art";
 import { ROOMS } from "./rooms";
@@ -20,6 +22,9 @@ import { closeWriter, writing } from "./story/write";
 import { questPeople, questVoices } from "./side/quests";
 import { festival } from "./festivals";
 import { EXTRA } from "./areas";
+import { padOpen } from "./pad";
+import { hasTalks, openTalk } from "./friends";
+import { openFishing } from "./fishing";
 import { WALL, sizeOf, type Game, type Item, type Room, type Row, type Save, type Spot, type StopId, type Thing as RoomThing } from "./rooms/api";
 
 const INK = "#2A1C18", COCOA = "#4B2A20", WOOD = "#C08A5A", DARK_WOOD = "#7A4B3A", WHITE = "#FFFFFF", CREAM = "#FFF3DC";
@@ -215,6 +220,7 @@ function buildMap() {
   // The station, and the park's tea house.
   place({ ...look(4, "tiled", "えき", 150), wall: CREAM }, 985, 610, { room: "station-square", title: "The station", romaji: "eki", note: "Trains leave from here." }, 0);
   place({ ...look(0, "old", "ちゃや", 90), wall: "#FFF6E6" }, 1840, 190, { room: "teahouse", title: "The tea house", romaji: "chaya", note: "Tea under the blossoms." });
+  place({ ...look(3, "tiled", "たま"), wall: CREAM }, 752, 790, { room: "tama-home", title: "Tama's house", romaji: "Tama no ie", note: "Your own house." });
   // A small station for each other stop of the train.
   for (const [stop, x, base] of STATIONS) place({ ...look(5, "hut", "えき", 80), wall: CREAM }, x, base, { room: `station-${stop}`, title: "The station", romaji: "eki", note: "Trains leave from here." });
 
@@ -426,7 +432,7 @@ function paint() {
 
 /* ── People ── */
 type Line = [string, string, string];
-interface Person { look: LookId; name: string; x: number; y: number; lines: Line[]; said: number; walk?: [number, number]; way: 1 | -1; img: HTMLCanvasElement; act?: () => void }
+interface Person { look: LookId; name: string; x: number; y: number; lines: Line[]; said: number; walk?: [number, number]; way: 1 | -1; img: HTMLCanvasElement; act?: () => void; /** Has the street's longer talks too. */ chats?: boolean }
 const person = (look: LookId, name: string, x: number, y: number, lines: Line[], walk?: [number, number]): Person => ({ look, name, x, y, lines, said: 0, walk, way: 1, img: art(personArt(look)) });
 const people: Person[] = [
   person("granny", "Granny", 122, 624, [["こんにちは。", "Konnichiwa.", "Hello."], ["いい てんきですね。", "Ii tenki desu ne.", "Nice weather, isn't it?"]]),
@@ -448,6 +454,8 @@ const people: Person[] = [
   person("linh", "Linh", 930, 1166, [["うみは ひろいですね。", "Umi wa hiroi desu ne.", "The sea is wide, isn't it?"]]),
   person("ryou", "Ryou", 620, 1168, [["きょうは あついですね。", "Kyou wa atsui desu ne.", "It's hot today."]], [200, 1300]),
 ];
+// Only these, the first townspeople: later ones share their looks but are other people.
+for (const p of people) p.chats = hasTalks(p.look) || p.look === "fisher";
 
 /** The other cats and the hidden letters, set up once the map stands. */
 let cats: Cats;
@@ -492,6 +500,7 @@ function show(id: string) {
   if (!room) outside = { x: me.x, y: me.y };
   roomId = id;
   room = make_(game);
+  addChats(room, id);
   floor = paintRoom(room);
   const at = room.start ?? { x: room.w / 2, y: room.h - 18 };
   Object.assign(me, { x: at.x, y: at.y, face: "up", target: null, air: 0, safe: { ...at } });
@@ -505,6 +514,23 @@ function show(id: string) {
   $("where-ja").textContent = room.ja;
   story.entered(id);
   return true;
+}
+/** The person who runs a place can be talked with, from the nearest clear bit of floor. */
+function addChats(r: Room, id: string) {
+  const place_ = PLACES.find((p) => p.id === id);
+  if (!place_) return;
+  for (const who of [place_.host, place_.visitor]) {
+    const p = r.people.find((p) => p.look === who);
+    if (!who || !p || !hasTalks(who)) continue;
+    const clear = (x: number, y: number) => !solidIndoors(r, x, y) && r.spots.every((s) => Math.hypot(s.x - x, s.y - y) > 18);
+    let at: { x: number; y: number } | null = null;
+    for (let d = 14; !at && d < 80; d += 4) for (const a of [90, 45, 135, 0, 180]) {
+      const x = Math.round(p.x + Math.cos((a * Math.PI) / 180) * d), y = Math.round(p.y + Math.sin((a * Math.PI) / 180) * d);
+      if (clear(x, y)) { at = { x, y }; break; }
+    }
+    const spot = at;
+    if (spot) r.spots.push({ ...spot, label: "Chat", name: "おしゃべり", mark: p.y - 26, act: () => openTalk(game, who, TOWNSFOLK[who].name.replace(/^the /, "The ")) });
+  }
 }
 /** Back to the street, by the door or at another station. */
 function comeOut(to = outside) {
@@ -546,11 +572,11 @@ const screen = canvas.getContext("2d")!;
 const keys = new Set<string>();
 const stick = { x: 0, y: 0 };
 /** What the player chooses in Settings, kept in this browser. */
-const CHOICES = { camera: ["Close", "Normal", "Far"], time: ["Day", "Evening", "Night"], romaji: ["On", "Off"], english: ["On", "Off"], petals: ["On", "Off"], buttons: ["Normal", "Large"], stick: ["Left", "Right"] } as const;
+const CHOICES = { camera: ["Close", "Normal", "Far"], time: ["Auto", "Day", "Evening", "Night"], weather: ["Auto", "Clear"], romaji: ["On", "Off"], english: ["On", "Off"], petals: ["On", "Off"], buttons: ["Normal", "Large"], stick: ["Left", "Right"] } as const;
 const VOLUMES = ["music", "effects", "voice"] as const;
 type Setting = keyof typeof CHOICES;
 type Volume = (typeof VOLUMES)[number];
-const USUAL: Record<Setting, string> = { camera: "Normal", time: "Day", romaji: "On", english: "On", petals: "On", buttons: "Normal", stick: "Left" };
+const USUAL: Record<Setting, string> = { camera: "Normal", time: "Auto", weather: "Auto", romaji: "On", english: "On", petals: "On", buttons: "Normal", stick: "Left" };
 const LOUD: Record<Volume, number> = { music: 30, effects: 60, voice: 100 };
 const settings = { ...USUAL };
 const volume = { ...LOUD };
@@ -567,7 +593,15 @@ try {
   for (const k of VOLUMES) if (typeof kept[k] === "number" && kept[k] >= 0 && kept[k] <= 100) volume[k] = kept[k];
 } catch { /* A browser that keeps nothing starts as above. */ }
 const SPEED = 46, RUN = 100;
+/** 0 day, 1 evening, 2 night. */
 let time = 0;
+/** Follows the clock and the made-up weather of the street (lib/street/sky.ts). */
+let sky: Weather = "sunny";
+function lookUp() {
+  const now = skyOf(new Date());
+  time = settings.time === "Auto" ? (now.time === "evening" ? 1 : now.time === "night" ? 2 : 0) : CHOICES.time.indexOf(settings.time as "Day") - 1;
+  sky = settings.weather === "Auto" ? now.weather : "sunny";
+}
 const settingsOpen = () => !$("settings").hidden;
 const menuOpen = () => !$("menu").hidden;
 /** The map, Settings or a list is in front, so the town waits. */
@@ -583,6 +617,7 @@ const talkTo = (p: Person): Near => ({ label: "Talk", x: p.x, y: p.y - 30, act: 
   if (firstOfName(p) && story.talk(p.name)) return;
   const [ja, romaji, en] = p.lines[p.said++ % p.lines.length];
   say(p.name, ja, romaji, en, p.img);
+  if (p.chats) { chat = p; $("more").textContent = p.look === "fisher" ? "Go fishing" : "Chat"; $("more").hidden = false; }
 }) });
 const enter = (d: Door): Near => ({ label: d.title === "Signpost" ? "Read" : "Go in", x: d.x, y: d.y - (d.title === "Signpost" ? 26 : 24), act: () => {
   if (d.act) return d.act();
@@ -640,7 +675,18 @@ function say(who: string, ja: string, romaji: string, en: string, who_is?: HTMLC
   $("talk").classList.toggle("line", romaji !== "");
   $("talk").hidden = false;
   talking = true;
+  chat = null;
+  $("more").hidden = true;
   speak(ja, who);
+}
+/** Who the Chat button in the speech box goes to. */
+let chat: Person | null = null;
+function talkMore() {
+  const p = chat;
+  if (!p || !talking) return;
+  shut();
+  if (p.look === "fisher") openFishing(game, p.name);
+  else openTalk(game, p.look, p.name, true);
 }
 /** Recordings of the new characters, by who and what. Anything else is read by the device. */
 const recorded = new Map<string, string>();
@@ -748,6 +794,7 @@ const game: Game = {
   give(id, n = 1) { save.bag[id] = (save.bag[id] ?? 0) + n; purse(); },
   take(id, n = 1) { if ((save.bag[id] ?? 0) < n) return false; save.bag[id] -= n; if (!save.bag[id]) delete save.bag[id]; purse(); return true; },
   speak,
+  me: () => ({ x: me.x, y: me.y }),
   chime: (kind) => chime(SOUNDS[kind], kind === "bell" ? 0.16 : 0.08),
   toast,
   enter: (id) => void show(id),
@@ -1004,7 +1051,7 @@ function openSettings() {
 }
 function closeSettings() { $("settings").hidden = true; }
 function apply() {
-  time = CHOICES.time.indexOf(settings.time as "Day");
+  lookUp();
   if (!volume.voice && "speechSynthesis" in window) speechSynthesis.cancel();
   document.body.classList.toggle("no-romaji", settings.romaji === "Off");
   document.body.classList.toggle("no-english", settings.english === "Off");
@@ -1095,12 +1142,14 @@ function tally() {
   $("goal").textContent = "Hidden letters";
 }
 addEventListener("keydown", (e) => {
+  if (padOpen()) return;
   if ((e.code === "Enter" || e.code === "Space") && (e.target as Element).closest("button")) return;
   if (e.code === "KeyM") { if (!e.repeat && !settingsOpen() && !menuOpen() && !room) mapOpen() ? closeMap() : openMap(); return; }
   if (padOpen()) return;
   if (e.code === "Escape") { closeWriter(); closeMap(); closeSettings(); closeMenu(); return shut(); }
   if (covered()) return;
   if (e.code === "Space") { e.preventDefault(); if (!e.repeat) jump(); return; }
+  if (e.code === "KeyT") return talkMore();
   if (["KeyE", "Enter"].includes(e.code)) { e.preventDefault(); if (!e.repeat) press(); return; }
   if (e.key === "Shift") keys.add("Run");
   if (/^(Arrow|Key[WASD])/.test(e.code)) { e.preventDefault(); keys.add(e.code); me.target = null; if (talking) shut(); }
@@ -1127,6 +1176,7 @@ $("sprint").addEventListener("keydown", (e) => { if (e.code === "Space" || e.cod
 $("sprint").addEventListener("keyup", () => hold(false));
 $("sprint").addEventListener("blur", () => hold(false));
 $("shut").addEventListener("click", shut);
+$("more").addEventListener("click", talkMore);
 $("hear").addEventListener("click", () => speak($("ja").textContent!, $("who").textContent!));
 $("gear").addEventListener("click", openSettings);
 // Inside the app, a way back to the street everyone else has.
@@ -1429,6 +1479,21 @@ function draw(t: number) {
     }
     g.globalCompositeOperation = "source-over";
   }
+  // Cloud, rain or snow. The snow country only has snow, and it never snows on the islands.
+  const here = REGIONS[regionAt(me.x)].name;
+  const weather = sky === "rain" && here === "Snow Country" ? "snow" : sky === "snow" && here === "Coral Isles" ? "cloudy" : sky;
+  if (weather !== "sunny") {
+    g.fillStyle = "rgba(58,56,110,.16)";
+    g.fillRect(camX - 1, camY - 1, vw + 2, vh + 2);
+  }
+  if (weather === "rain" || weather === "snow") {
+    const rain = weather === "rain", fall = reduce ? 0 : t;
+    g.fillStyle = rain ? "rgba(220,235,255,.75)" : WHITE;
+    for (let i = 0; i < 110; i++) {
+      const x = (i * 97 + fall * (rain ? -30 : 0) + (rain ? 0 : Math.sin(fall + i) * 6)) % vw, y = (i * 61 + fall * (rain ? 190 + (i % 5) * 12 : 14 + (i % 4) * 4)) % vh;
+      g.fillRect(Math.round(camX + (x + vw) % vw), Math.round(camY + y), rain ? 1 : 2, rain ? 6 : 2);
+    }
+  }
   // Beyond the zone is dark.
   g.fillStyle = "#1E1440";
   if (camX < zx0) g.fillRect(camX - 1, camY - 1, zx0 - camX + 1, vh + 2);
@@ -1493,6 +1558,7 @@ async function start() {
   addEventListener("resize", fit);
   buildSettings();
   apply();
+  setInterval(lookUp, 30_000);
   let before = 0;
   const frame = (ms: number) => {
     const t = ms / 1000;
