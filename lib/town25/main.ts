@@ -1060,12 +1060,20 @@ let town: TownMap;
 let heading = Math.PI / 2;
 const view = { x: 0, y: 0, zoom: 1 };
 const big = () => $<HTMLCanvasElement>("big");
+let drawn = "";
 function drawBig() {
-  const c = big(), w = Math.round(c.clientWidth * devicePixelRatio), h = Math.round(c.clientHeight * devicePixelRatio);
+  // A whole screen of map is heavy to paint: two dots to a point is sharp enough for it,
+  // and it is painted only when something on it has changed (and once a second, for late-loading letters).
+  const fine = Math.min(2, devicePixelRatio);
+  const c = big(), w = Math.round(c.clientWidth * fine), h = Math.round(c.clientHeight * fine);
+  const now = [japan, w, h, view.x, view.y, view.zoom, far_.x, far_.y, far_.k, me.x, me.y, heading, town.mark?.x, town.mark?.y, Math.floor(performance.now() / 1000)].join();
+  if (now === drawn) return;
+  drawn = now;
   if (c.width !== w || c.height !== h) Object.assign(c, { width: w, height: h });
-  if (japan) town.country(c.getContext("2d")!, w, h, { x: far_.x, y: far_.y, k: far_.k * devicePixelRatio }, regionAt(me.x), 5 * devicePixelRatio);
-  else town.paint(c.getContext("2d")!, w, h, view.x, view.y, view.zoom * devicePixelRatio, me, heading, 5 * devicePixelRatio, true);
-  $("unmark").hidden = japan || !town.mark;
+  const g = c.getContext("2d", { alpha: false })!;
+  if (japan) town.country(g, w, h, { x: far_.x, y: far_.y, k: far_.k * fine }, regionAt(me.x), 5 * fine);
+  else town.paint(g, w, h, view.x, view.y, view.zoom * fine, me, heading, 5 * fine, true);
+  hide($("unmark"), japan || !town.mark);
 }
 function openBig() {
   // Only the places of this region can be hurried to; the others are a flight away.
@@ -1242,6 +1250,7 @@ function openMap() {
   me.target = null;
   $("map").hidden = false;
   $("close-map").focus();
+  drawn = "";
   openBig();
 }
 function closeMap() { $("map").hidden = true; }
