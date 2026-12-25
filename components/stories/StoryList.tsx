@@ -4,6 +4,7 @@ import { StoryShelves } from "@/components/stories/StoryShelves";
 import { PageHeading } from "@/components/ui/PageHeading";
 import { StoriesTabs } from "@/components/videos/StoriesTabs";
 import { newWords, tokensText, type Story } from "@/lib/stories/model";
+import type { FinishedStories } from "@/lib/stories/finished";
 import type { StoryProgress } from "@/lib/stories/progress";
 
 const SPINES = ["bg-start", "bg-[#A98BEB]", "bg-gold", "bg-[#D63A4F]"];
@@ -17,7 +18,7 @@ const SHELVES = [
   { level: "N1", title: "Advanced reading", about: "Formal notices, proverbs and literary turns, as in a novel or a newspaper." },
 ] as const;
 
-export function StoryList({ stories, progress }: { stories: Story[]; progress: StoryProgress }) {
+export function StoryList({ stories, progress, finished }: { stories: Story[]; progress: StoryProgress; finished: FinishedStories }) {
   const met = new Set([...progress.inReviews, ...progress.learned]);
   return (
     <div className="flex flex-col gap-10">
@@ -32,10 +33,16 @@ export function StoryList({ stories, progress }: { stories: Story[]; progress: S
               <div className="flex flex-col gap-1">
                 <h2 id={`shelf-${level}`} className="font-sign text-[24px] leading-tight">{title}</h2>
                 <p className="text-[17px] text-muted">{about}</p>
+                {stories.some((story) => story.level === level && finished[story.id]) && (
+                  <p className="text-[15px] font-bold">
+                    {stories.filter((story) => story.level === level && finished[story.id]).length} of {stories.filter((story) => story.level === level).length} finished
+                  </p>
+                )}
               </div>
               <ul className="grid gap-x-7 gap-y-4 sm:gap-y-9 sm:grid-cols-2 lg:grid-cols-3">
                 {stories.filter((story) => story.level === level).map((story, at) => {
                   const fresh = newWords(story, met).length;
+                  const done = finished[story.id];
                   return (
                     <li key={story.id}>
                       <Link href={`/stories/${story.id}`} className="px-key hop relative flex h-full bg-sheet pb-1 sm:flex-col sm:pb-4">
@@ -53,6 +60,11 @@ export function StoryList({ stories, progress }: { stories: Story[]; progress: S
                         <span className="text-[15px] text-muted">
                           {story.level}, {story.lines.length} lines, {fresh === 0 ? "no new words" : `${fresh} new ${fresh === 1 ? "word" : "words"}`}
                         </span>
+                        {done && (
+                          <span className="mt-1 self-start border-[3px] border-edge bg-gold px-2 text-[15px] font-black text-cocoa">
+                            Finished, {done.score} of {done.total} right
+                          </span>
+                        )}
                         </span>
                       </Link>
                     </li>
