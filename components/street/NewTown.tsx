@@ -53,5 +53,5 @@ export function NewTown({ children, known }: { children: ReactNode; /** Letters 
 
   // The usual street is not drawn underneath, so only one of the two plays music.
   if (!on) return children;
-  return <iframe title="The new town (trial)" src={`/town25/index.html#known=${encodeURIComponent(known)}`} allow="autoplay; fullscreen" className="fixed inset-0 z-[100] h-dvh w-full border-0" />;
+  return <iframe title="The new town (trial)" src={`/town25/index.html?app#known=${encodeURIComponent(known)}`} allow="autoplay; fullscreen" className="fixed inset-0 z-[100] h-dvh w-full border-0" />;
 }

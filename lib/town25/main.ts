@@ -1234,7 +1234,7 @@ $("more").addEventListener("click", talkMore);
 $("hear").addEventListener("click", () => speak($("ja").textContent!, $("who").textContent!));
 $("gear").addEventListener("click", openSettings);
 // Inside the app, a way back to the street everyone else has.
-if (window.parent !== window) {
+if (window.parent !== window && new URLSearchParams(location.search).has("app")) {
   const leave = Object.assign(document.createElement("button"), { type: "button", id: "leave", className: "px", textContent: "Old street" });
   leave.addEventListener("click", () => window.parent.postMessage("town25:leave", location.origin));
   $("side").append(leave);
