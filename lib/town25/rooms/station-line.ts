@@ -8,9 +8,9 @@ import { bound, goodIcon, held, LED, LED_ON, LINE, melody, nameboard, platformNo
 /** The platform Tama is on, or last climbed to. `open` means a train is already standing there. */
 export const platform = { way: 1 as Way, open: false };
 type Phase = "stop" | "closing" | "run";
-const ride = { at: 1, way: 1 as Way, phase: "stop" as Phase, t: 0, far: 0, said: false, seat: null as number | null, granny: null as number | null, asked: false };
+const ride = { at: 1, way: 1 as Way, phase: "stop" as Phase, t: 0, far: 0, said: false, seat: null as number | null, granny: null as number | null, asked: false, fast: false };
 function board(at: number, way: Way) {
-  Object.assign(ride, { at, way, phase: "stop", t: 2, said: false, seat: null, granny: null, asked: false });
+  Object.assign(ride, { at, way, phase: "stop", t: 2, said: false, seat: null, granny: null, asked: false, fast: false });
 }
 
 /* ── Platform ── */
@@ -40,7 +40,10 @@ function platformRoom(i: number): RoomMaker {
     const way = platform.way, next = STOPS[i + way];
     const later = timers();
     const PERIOD = 17, IN = 3.5, DOORS = 5.2, SHUT = 13, GO = 14;
-    let t = platform.open ? 6 : 0.5, door = -1;
+    let t = platform.open ? 6 : 0.5, door = -1, heard = false;
+    // Getting off here is what brings her to this station.
+    const inside = held.inside(game);
+    if (inside) held.setInside(game, { ...inside, at: i });
     platform.open = false;
 
     const train = sharp(300, 46, () => {});
@@ -90,7 +93,7 @@ function platformRoom(i: number): RoomMaker {
     const spots: Spot[] = [
       { x: 160, y: 154, reach: 18, label: "Go", name: "かいだん", act: () => game.enter(`station-${stop.id}`) },
       { x: 88, y: 148, label: "Read", name: "えきめい", act: () => game.say("Station sign", `ここは ${stop.ja} です。`, `Koko wa ${stop.romaji} desu.`, `This is ${stop.name}. The next stop on this side is ${next.name} (${next.ja}).`) },
-      { x: 236, y: 148, label: "Read", name: "はっしゃ", act: () => game.say("Departure board", `${platformNo(way)}ばんせん、ふつう、${bound(way).ja} いき。`, `${platformNo(way)}-bansen, futsuu, ${bound(way).romaji} iki.`, `Platform ${platformNo(way)}: local train for ${bound(way).name}. (ふつう = local, stops everywhere; いき = bound for)`) },
+      { x: 236, y: 148, label: "Read", name: "じこくひょう", act: () => timetable(game, way) },
       { x: 250, y: 76, label: "Read", name: "きいろい せん", act: () => game.say("Painted line", "きいろい せんの うちがわで おまちください。", "Kiiroi sen no uchigawa de omachi kudasai.", "Please wait behind the yellow line.") },
       { x: 296, y: 110, label: "Buy", name: "じはんき", act: () => vending(game) },
     ];
@@ -118,9 +121,14 @@ function platformRoom(i: number): RoomMaker {
         const passed = (at: number) => was < at && t >= at;
         if (passed(1)) {
           melody(game, later.after);
-          later.after(1.4, () => game.say("Announcement", `まもなく ${platformNo(way)}ばんせんに でんしゃが まいります。`, `Mamonaku ${platformNo(way)}-bansen ni densha ga mairimasu.`, `A train will soon arrive at platform ${platformNo(way)}.`));
+          // Said in full once; after that a short line, so the box does not keep covering the Board button.
+          later.after(1.4, () => {
+            if (heard) return game.toast("まもなく でんしゃが まいります (a train is coming)");
+            heard = true;
+            game.say("Announcement", `まもなく ${platformNo(way)}ばんせんに でんしゃが まいります。`, `Mamonaku ${platformNo(way)}-bansen ni densha ga mairimasu.`, `A train will soon arrive at platform ${platformNo(way)}.`);
+          });
         }
-        if (passed(SHUT)) game.say("Announcement", "ドアが しまります。ごちゅうい ください。", "Doa ga shimarimasu. Gochuui kudasai.", "The doors are closing. Please be careful.");
+        if (passed(SHUT)) game.toast("ドアが しまります (the doors are closing)");
         if (t >= PERIOD) { t = 0; showTimes("つぎ の でんしゃ"); }
         // In from one end, out at the other: toward the sea is to the right.
         const x = t < IN ? 1000 : t < DOORS ? 160 - way * 320 * ((DOORS - t) / (DOORS - IN)) ** 2 : t < GO ? 160 : t < GO + 2 ? 160 + way * 330 * ((t - GO) / 2) ** 2 : 1000;
@@ -138,6 +146,14 @@ function platformRoom(i: number): RoomMaker {
     room.update!(0);
     return room;
   };
+}
+
+/** Departures by the hour, as on a real platform. The hour is on the left, the minutes beside it. */
+function timetable(game: Game, way: Way) {
+  const hours = [["7じ", "しちじ", "shichi-ji", "05  20  35  50"], ["8じ", "はちじ", "hachi-ji", "00  10  20  30  40  50"], ["9じ", "くじ", "ku-ji", "05  20  35  50"], ["10じ", "じゅうじ", "juu-ji", "10  30  50"]];
+  game.menu(`じこくひょう ${platformNo(way)}ばんせん`, hours.map(([ja, kana, romaji, minutes]) => ({
+    label: `${ja}   ${minutes}`, sub: `${kana} (${romaji})`, pick: () => game.speak(kana),
+  })), `ふつう ${bound(way).ja} いき: local train for ${bound(way).name}. じこくひょう (jikokuhyou) means timetable.`);
 }
 
 function vending(game: Game) {
@@ -277,13 +293,16 @@ const trainRoom: RoomMaker = (game) => {
     ],
     people: [actor("yui", 132, 128)],
     spots: [],
-    update(dt) {
+    update(real) {
+      // Dozing, the way to the next station goes by quickly.
+      const dt = ride.fast ? real * 6 : real;
       later.run(dt);
       ride.t += dt;
       ride.far += dt * 70 * speed();
       if (ride.phase === "stop" && ride.t > STOPPED) {
         ride.phase = "closing"; ride.t = 0;
         game.say("Announcement", "ドアが しまります。ごちゅうい ください。", "Doa ga shimarimasu. Gochuui kudasai.", "The doors are closing. Please be careful.");
+        setSpots();
       } else if (ride.phase === "closing" && ride.t > 1.4) {
         // At the end of the line the train turns back.
         if (!STOPS[ride.at + ride.way]) ride.way = ride.way === 1 ? -1 : 1;
@@ -300,7 +319,7 @@ const trainRoom: RoomMaker = (game) => {
           game.say("Announcement", `まもなく ${to.ja} です。おでぐちは ${side()} です。`, `Mamonaku ${to.romaji} desu. Odeguchi wa ${ride.way === 1 ? "hidarigawa" : "migigawa"} desu.`, `We will soon arrive at ${to.name}. The doors on the ${ride.way === 1 ? "left" : "right"} will open.`);
         }
         if (ride.t >= RUN) {
-          ride.at += ride.way; ride.phase = "stop"; ride.t = 0;
+          ride.at += ride.way; ride.phase = "stop"; ride.t = 0; ride.fast = false;
           game.chime("door");
           const s = STOPS[ride.at];
           if (!STOPS[ride.at + ride.way]) game.say("Announcement", `しゅうてん、${s.ja} です。`, `Shuuten, ${s.romaji} desu.`, `This is ${s.name}, the last stop.`);
@@ -315,6 +334,12 @@ const trainRoom: RoomMaker = (game) => {
       paintAll();
     },
   };
+
+  function doze() {
+    game.closeMenu();
+    ride.fast = true;
+    game.toast("うとうと… (dozing to the next station)");
+  }
 
   function askSeat() {
     if (ride.seat === null || ride.seat > 2) return;
@@ -335,7 +360,10 @@ const trainRoom: RoomMaker = (game) => {
   function setSpots() {
     room.spots.length = 0;
     if (ride.seat !== null) {
-      room.spots.push({ x: SEATS[ride.seat], y: 73, reach: 30, mark: 50, label: "Stand", name: "たつ", act: () => { stood = stand(); game.enter("train"); } });
+      room.spots.push({ x: SEATS[ride.seat], y: 73, reach: 30, mark: 50, label: "Rest", name: "せき", act: () => game.menu("せき (your seat)", [
+        { label: "つぎの えきまで ねる", sub: "tsugi no eki made neru, doze to the next station", pick: doze },
+        { label: "たつ", sub: "tatsu, stand up", pick: () => { game.closeMenu(); stood = stand(); game.enter("train"); } },
+      ]) });
       return;
     }
     SEATS.forEach((x, k) => {
@@ -348,7 +376,7 @@ const trainRoom: RoomMaker = (game) => {
       } });
     });
     PASSENGERS.forEach((p, k) => room.spots.push({ x: SEATS[p.seat], y: 82, reach: 10, label: "Talk", name: p.who === "Student" ? "がくせい" : undefined, act: talk(k) }));
-    room.spots.push({ x: 160, y: 84, reach: 12, mark: 30, label: "Read", name: "ろせんず", act: () => routeMap(game) });
+    room.spots.push({ x: 160, y: 84, reach: 12, mark: 30, label: "Read", name: "ろせんず", act: () => routeMap(game, doze) });
     if (ride.phase === "stop") for (const x of DOORS_X) room.spots.push({ x, y: 68, reach: 14, label: "Get off", name: "おりる", act: () => {
       platform.way = ride.way; platform.open = true;
       // Inside the gates of the station she got off at.
@@ -366,18 +394,26 @@ const trainRoom: RoomMaker = (game) => {
       g.fillStyle = INK; g.fillRect(x - 2 + sway, 16, 5, 1); g.fillRect(x - 2 + sway, 20, 5, 1); g.fillRect(x - 3 + sway, 17, 1, 3); g.fillRect(x + 3 + sway, 17, 1, 3);
     }
     if (ride.seat !== null) g.drawImage(catSit, SEATS[ride.seat] - 7, 58);
+    // On a low screen the line display is off the top, so it is shown again at the top of the view.
+    const m = g.getTransform(), top = -m.f / m.d, mid = (g.canvas.width / 2 - m.e) / m.a;
+    if (top > 8) g.drawImage(led, Math.round(mid - 46), Math.round(top) + 2, 92, 11);
+    if (ride.fast) {
+      g.fillStyle = "rgba(42,28,24,.35)";
+      g.fillRect(0, 0, W, 176);
+      word(g, "ぐう ぐう…", ride.seat === null ? 160 : SEATS[ride.seat] + 14, 50, 9, WHITE);
+    }
   };
   return room;
 };
 /** Where Tama is put when the carriage is drawn again after sitting down or standing up. */
 let stood: { x: number; y: number } | null = null;
 
-function routeMap(game: Game) {
+function routeMap(game: Game, wait?: () => void) {
   game.menu("ろせんず (line map)", STOPS.map((s, i) => ({
     label: `T${i + 1}  ${s.ja}`, sub: `${s.romaji}, ${s.name}`,
     end: i === ride.at ? (ride.phase === "run" ? "left" : "here") : i === ride.at + ride.way && ride.phase === "run" ? "next" : "",
     pick: () => game.speak(s.ja),
-  })), `This train is going toward ${bound(ride.way).name}.`);
+  })).concat(wait ? [{ label: "つぎの えきまで まつ", sub: "tsugi no eki made matsu, wait for the next station", end: "", pick: wait }] : []), `This train is going toward ${bound(ride.way).name}.`);
 }
 
 export const lineRooms: Record<string, RoomMaker> = {

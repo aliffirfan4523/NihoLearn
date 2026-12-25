@@ -18,7 +18,8 @@ export const wayTo = (from: number, to: number): Way => (to > from ? 1 : -1);
 /** A paper ticket bought but not yet used. */
 export interface Ticket { from: number; fare: number }
 /** Set while Tama is inside the gates. */
-export interface Inside { from: number; by: "ticket" | "ic"; fare: number }
+/** `at` is the station she is at now, so that a reload on the way cannot leave her inside another station. */
+export interface Inside { from: number; by: "ticket" | "ic"; fare: number; at?: number }
 const read = <T>(game: Game, key: string) => game.save.flags[`station_${key}`] as T | undefined;
 const write = (game: Game, key: string, value: unknown) => {
   if (value === undefined) delete game.save.flags[`station_${key}`];

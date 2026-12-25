@@ -208,6 +208,13 @@ function hall(here: number): RoomMaker {
   return (game) => {
     register(game);
     const stop = STOPS[here], id = `station-${stop.id}`, later = timers();
+    // A reload on the way puts Tama back in the street, with the journey half done. It is undone here, free.
+    const last = held.inside(game);
+    if (last && (last.at ?? last.from) !== here) {
+      if (last.by === "ticket") held.setTicket(game, { from: last.from, fare: last.fare });
+      held.setInside(game);
+      later.after(0.3, () => game.toast("まえの のりものは とりけしです (your last ride was cancelled; nothing was taken)"));
+    }
     const inside = held.inside(game), ways = waysFrom(here);
     const reopen = () => game.enter(id);
     const gates: Thing[] = [{ img: flaps(true), x: 161, base: GATE, block: [32, 12] }, { img: flaps(true), x: 204, base: GATE, block: [32, 12] }];
@@ -227,11 +234,10 @@ function hall(here: number): RoomMaker {
         game.closeMenu();
         game.chime("good");
         game.say("Ticket gate", ja, romaji, en);
-        open(() => {
-          if (by === "ticket") held.setTicket(game);
-          held.setInside(game, { from: here, by, fare: paid });
-          reopen();
-        });
+        // Kept at once, so that a reload while the flaps open loses nothing.
+        if (by === "ticket") held.setTicket(game);
+        held.setInside(game, { from: here, by, fare: paid, at: here });
+        open(reopen);
       };
       const paper = ticket && ticket.from === here
         ? () => enterWith("ticket", ticket.fare, "きっぷを おとり ください。", "Kippu o otori kudasai.", "Please take your ticket. Keep it until you get off.")
@@ -251,7 +257,6 @@ function hall(here: number): RoomMaker {
     };
 
     const out = () => {
-      held.setInside(game);
       game.chime("good");
       game.alight(stop.id);
     };
@@ -261,12 +266,14 @@ function hall(here: number): RoomMaker {
       if (!need) return refuse("えきいんに おしらせ ください。", "Ekiin ni oshirase kudasai.", "You got in at this station. Please tell the station worker at the window.");
       if (inside.by === "ticket") {
         if (inside.fare < need) return refuse("りょうきんが たりません。", "Ryoukin ga tarimasen.", `Your ticket is ¥${inside.fare}, but the ride is ¥${need}. Use the fare adjustment machine (せいさん).`);
+        held.setInside(game);
         game.say("Ticket gate", "ありがとうございました。", "Arigatou gozaimashita.", "Thank you. The gate keeps your ticket.");
         return open(out);
       }
       const left = (held.ic(game) ?? 0) - need;
       if (left < 0) return refuse("ざんがくが たりません。", "Zangaku ga tarimasen.", `The ride is ¥${need}, and your card has ¥${held.ic(game)}. Add money at the adjustment machine (せいさん).`);
       held.setIc(game, left);
+      held.setInside(game);
       game.say("Ticket gate", `ピッ。のこりは ${left}えん です。`, `Pi! Nokori wa ${left}-en desu.`, `Beep. The fare was ¥${need}. ¥${left} left.`);
       open(out);
     };
