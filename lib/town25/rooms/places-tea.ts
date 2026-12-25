@@ -19,7 +19,7 @@ const ETIQUETTE: Line[] = [
 
 const teahouse: RoomMaker = (game) => {
   const host = actor("granny", 218, 96);
-  let shoesOff = false, seated = false, order: Order | null = null, served = false, eaten = false;
+  let shoesOff = false, order: Order | null = null, served = false, eaten = false;
   const say = (line: Line) => tell(game, "おばあさん", line, host.img);
 
   let tray = make(26, 14, () => {});
@@ -36,13 +36,12 @@ const teahouse: RoomMaker = (game) => {
 
   function shoes() {
     if (shoesOff && order && !eaten) return say(["どうぞ、ごゆっくり。", "Douzo, goyukkuri.", "Please, take your time."]);
-    shoesOff = !shoesOff; seated = false; game.chime("pickup");
+    shoesOff = !shoesOff; game.chime("pickup");
     tell(game, "タマ", shoesOff ? ["くつを ぬいで、たたみに あがります。", "Kutsu o nuide, tatami ni agarimasu.", "I take my shoes off and step up onto the mats."] : ["くつを はきます。", "Kutsu o hakimasu.", "I put my shoes on."]);
   }
   function sit() {
     if (!shoesOff) return say(["くつを ぬいで おあがり ください。", "Kutsu o nuide oagari kudasai.", "Please take your shoes off before stepping up."]);
     if (served) return taste();
-    seated = true;
     if (order) return say(["すこし おまちください。", "Sukoshi omachi kudasai.", "One moment, please."]);
     ask(game, "おしながき", ["いらっしゃいませ。ごちゅうもんは？", "Irasshaimase. Gochuumon wa?", "Welcome. What would you like?"], MENU.map((o) => ({
       ...reply([`${o.name[0]}を ください`, `${o.name[1]} o kudasai`, `${o.name[2]}, please`], () => {

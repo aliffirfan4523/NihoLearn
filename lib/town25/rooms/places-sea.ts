@@ -1,7 +1,7 @@
 /** By the sea: the aquarium, the shrine and the hot spring. */
 import { BLUE, COCOA, CORAL, CREAM, DARK_CORAL, DARK_GOLD, DARK_WISTERIA, DARK_WOOD, DEEP_PINK, GOLD, INK, LIGHT_BLUE, LILAC, PINK, RED, STONE, WHITE, WISTERIA, WOOD, actor, art, label, make, type Draw, type Room, type RoomMaker } from "./api";
 import { fixtureArt } from "@/lib/street/town-art";
-import { ask, benchArt, box, counterArt, flag, flat, inOrder, on, oval, pages, paperArt, remember, reply, shuffle, spot, tell, thing, today, vaseArt, type Line } from "./places-kit";
+import { ask, benchArt, box, counterArt, flag, flat, inOrder, on, oval, paperArt, remember, reply, shuffle, spot, tell, thing, today, vaseArt, type Line } from "./places-kit";
 import { dropLost } from "./places-lost";
 
 /* ── すいぞくかん ── */
