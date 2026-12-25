@@ -5,6 +5,7 @@ import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react
 import { useOutbox } from "@/components/lesson/useOutbox";
 import { isWrote, type LessonWord, type StartedLetter } from "@/lib/town25-learning";
 import { keepSpot } from "@/lib/street/back";
+import { useStore } from "@/lib/store";
 import { adopt, saveKey, syncTown } from "./town25-sync";
 
 /*
@@ -114,6 +115,11 @@ function Town({ owner, known, kanji, started, words, level, next }: Learned) {
     const leave = (event: MessageEvent) => {
       if (event.origin !== window.location.origin) return;
       if (event.data === "town25:leave") choose(false);
+      else if (event.data?.type === "town25:pref") {
+        const { listening, speaking } = (event.data.change ?? {}) as { listening?: unknown; speaking?: unknown };
+        if (typeof listening === "boolean") useStore.getState().setPreference({ listening });
+        if (speaking === "on") useStore.getState().setPreference({ speaking });
+      }
       else if (event.data?.type === "town25:open" && ownPage(event.data.path)) {
         // The page it goes to then offers the way back, to the same house if it was one.
         keepSpot({ address: event.data.from ? `/street?house=${encodeURIComponent(event.data.from)}` : "/street", x: 0, play: false });
@@ -148,5 +154,5 @@ function Town({ owner, known, kanji, started, words, level, next }: Learned) {
 
   const frame = "fixed inset-0 z-[100] h-dvh w-full border-0";
   if (!opening) return <div className={`${frame} grid place-items-center bg-paper text-ink`}>よみこみ ちゅう… Loading</div>;
-  return <iframe key={opening} title="The new town (trial)" src={`/town25/index.html?app#known=${encodeURIComponent(known)}&owner=${encodeURIComponent(owner)}&kanji=${encodeURIComponent(kanji)}&words=${encodeURIComponent(JSON.stringify(words.map((w) => [w.word, w.meaning])))}&level=${level}&next=${encodeURIComponent(JSON.stringify(next))}${go ? `&go=${encodeURIComponent(go)}` : ""}`} allow="autoplay; fullscreen" className={frame} />;
+  return <iframe key={opening} title="The new town (trial)" src={`/town25/index.html?app#known=${encodeURIComponent(known)}&owner=${encodeURIComponent(owner)}&kanji=${encodeURIComponent(kanji)}&words=${encodeURIComponent(JSON.stringify(words.map((w) => [w.word, w.meaning])))}&level=${level}&next=${encodeURIComponent(JSON.stringify(next))}${go ? `&go=${encodeURIComponent(go)}` : ""}`} allow="autoplay; fullscreen; microphone" className={frame} />;
 }

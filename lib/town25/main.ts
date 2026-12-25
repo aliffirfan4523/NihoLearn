@@ -28,6 +28,10 @@ import { createAlive, type Alive } from "./alive";
 import { nameOfLine, spokenLine } from "@/lib/voices/recording";
 import { storyVoices } from "./story/voices";
 import roomVoices from "./room-voices.json";
+import { appPref, setAppPref } from "./apppref";
+import { speaker } from "./speaking";
+import { jobTalk } from "./jobs";
+import { meetBoss } from "./boss";
 import { EXTRA } from "./areas";
 import { hasTalks, openTalk } from "./friends";
 import { openFishing } from "./fishing";
@@ -605,11 +609,11 @@ const screen = canvas.getContext("2d", { alpha: false })!;
 const keys = new Set<string>();
 const stick = { x: 0, y: 0 };
 /** What the player chooses in Settings, kept in this browser. */
-const CHOICES = { camera: ["Close", "Normal", "Far"], time: ["Auto", "Day", "Evening", "Night"], weather: ["Auto", "Clear"], romaji: ["On", "Off"], english: ["On", "Off"], petals: ["On", "Off"], story: ["My level", "Full help"], buttons: ["Normal", "Large"], stick: ["Left", "Right"] } as const;
+const CHOICES = { listening: ["Off", "On"], camera: ["Close", "Normal", "Far"], time: ["Auto", "Day", "Evening", "Night"], weather: ["Auto", "Clear"], romaji: ["On", "Off"], english: ["On", "Off"], petals: ["On", "Off"], story: ["My level", "Full help"], buttons: ["Normal", "Large"], stick: ["Left", "Right"] } as const;
 const VOLUMES = ["music", "effects", "voice"] as const;
 type Setting = keyof typeof CHOICES;
 type Volume = (typeof VOLUMES)[number];
-const USUAL: Record<Setting, string> = { camera: "Normal", time: "Auto", weather: "Auto", romaji: "On", english: "On", petals: "On", story: "My level", buttons: "Normal", stick: "Left" };
+const USUAL: Record<Setting, string> = { listening: "Off", camera: "Normal", time: "Auto", weather: "Auto", romaji: "On", english: "On", petals: "On", story: "My level", buttons: "Normal", stick: "Left" };
 const LOUD: Record<Volume, number> = { music: 30, effects: 60, voice: 100 };
 const settings = { ...USUAL };
 const volume = { ...LOUD };
@@ -625,6 +629,8 @@ try {
   for (const k of Object.keys(CHOICES) as Setting[]) if ((CHOICES[k] as readonly string[]).includes(kept[k])) settings[k] = kept[k];
   for (const k of VOLUMES) if (typeof kept[k] === "number" && kept[k] >= 0 && kept[k] <= 100) volume[k] = kept[k];
 } catch { /* A browser that keeps nothing starts as above. */ }
+// Listening mode is one setting for the whole app.
+if (appPref().listening !== undefined) settings.listening = appPref().listening ? "On" : "Off";
 /** How much help the story holds back for this learner, as the app says after the # of the address. */
 const LEVEL = Number(new URLSearchParams(location.hash.slice(1)).get("level")) || 0;
 const SPEED = 46, RUN = 100;
@@ -651,10 +657,17 @@ let near: Near = null;
 /** A quest means the first of that name on the map, not a namesake in another town. */
 const firstOfName = (p: Person) => people.find((other) => other.name === p.name) === p;
 const talkTo = (p: Person): Near => ({ label: "Talk", x: p.x, y: p.y - 30, act: p.act ?? (() => {
+  // The boss can be greeted or argued with. What he has for a quest is one more thing to choose.
+  if (p.look === "kuroda") return meetBoss(game, firstOfName(p) && story.waitsFor({ person: p.name }) ? () => void story.talk(p.name) : undefined);
   if (firstOfName(p) && story.talk(p.name)) return;
-  const [ja, romaji, en] = p.lines[p.said++ % p.lines.length];
-  say(p.name, ja, romaji, en, p.img);
-  if (p.chats) { chat = p; $("more").textContent = p.look === "fisher" ? "Go fishing" : "Chat"; $("more").hidden = false; }
+  const chatter = () => {
+    const [ja, romaji, en] = p.lines[p.said++ % p.lines.length];
+    say(p.name, ja, romaji, en, p.img);
+    if (p.chats) { chat = p; $("more").textContent = p.look === "fisher" ? "Go fishing" : "Chat"; $("more").hidden = false; }
+  };
+  // Only the first of a look has a job: later ones are other people.
+  if (people.find((other) => other.look === p.look) === p && jobTalk(game, p.look, p.name, chatter)) return;
+  chatter();
 }) });
 const enter = (d: Door): Near => ({ label: d.title === "Signpost" ? "Read" : "Go in", x: d.x, y: d.y - (d.title === "Signpost" ? 26 : 24), act: () => {
   if (d.act) return d.act();
@@ -712,6 +725,7 @@ function say(who: string, ja: string, romaji: string, en: string, who_is?: HTMLC
   // A list in front would cover the speech box, so the line goes to the head of the list.
   if (menuOpen()) {
     speech(who, [ja, ...help].filter(Boolean).join("\n"));
+    filled("menu");
     $("menu").querySelector(".sheet")!.scrollTop = 0;
     return speak(ja, who);
   }
@@ -729,6 +743,7 @@ function say(who: string, ja: string, romaji: string, en: string, who_is?: HTMLC
   $("talk").classList.toggle("line", romaji !== "");
   $("talk").classList.remove("welcome");
   $("talk").hidden = false;
+  filled("talk");
   talking = true;
   chat = null;
   $("more").hidden = true;
@@ -777,33 +792,55 @@ async function fromPack(line: string) {
     throw error;
   }
 }
-function play(file: string, text: string) {
+function play(file: string, text: string, rate: number) {
   if (voice.src.startsWith("blob:")) URL.revokeObjectURL(voice.src);
   voice.src = file;
   voice.volume = volume.voice / 100;
-  voice.play().catch(() => deviceSpeak(text));
+  voice.playbackRate = voice.defaultPlaybackRate = rate;
+  voice.play().catch(() => deviceSpeak(text, rate));
 }
-function speak(text: string, who = "") {
+/* ── Listening mode: what someone has just said is heard first and read afterwards ── */
+let fresh = { box: "", at: 0 };
+let unheard = { text: "", who: "" };
+const reveal = () => document.querySelectorAll(".unseen").forEach((box) => box.classList.remove("unseen"));
+/** A box has just been filled: its words show until they turn out to be said aloud. */
+function filled(box: "talk" | "menu") {
+  $(box).classList.remove("unseen");
+  fresh = { box, at: performance.now() };
+}
+function keepBack(text: string, who: string) {
+  const { box, at } = fresh;
+  // Only a line said as it is written. A kanji read out in kana is a reading to learn, and stays.
+  if (settings.listening !== "On" || !volume.voice || performance.now() - at > 100) return;
+  if ($(box).hidden || $(box === "talk" ? "ja" : "menu-ja").textContent !== text) return;
+  unheard = { text, who };
+  $(box).classList.add("unseen");
+}
+function speak(text: string, who = "", slow = false) {
   const turn = ++said;
+  keepBack(text, who);
   if (!volume.voice) return;
   voice.pause();
   if ("speechSynthesis" in window) speechSynthesis.cancel();
   const room = inRooms.get(nameOfLine(spokenLine(`${who}|${text}`)));
   const own = recorded.get(`${who}|${text}`);
-  if (own) play(own, text);
-  else if (!room) deviceSpeak(text);
-  else if (!__PACKS__) play(`${__VOICES__}/r/${room}`, text);
+  const rate = slow ? 0.7 : 1;
+  if (own) play(own, text, rate);
+  else if (!room) deviceSpeak(text, rate);
+  else if (!__PACKS__) play(`${__VOICES__}/r/${room}`, text, rate);
   // A line said after this one was asked for takes its place.
   else fromPack(room).then(
-    (url) => (turn === said ? play(url, text) : URL.revokeObjectURL(url)),
-    () => turn === said && deviceSpeak(text),
+    (url) => (turn === said ? play(url, text, rate) : URL.revokeObjectURL(url)),
+    () => turn === said && deviceSpeak(text, rate),
   );
 }
-function deviceSpeak(text: string) {
-  if (!("speechSynthesis" in window)) return;
+function deviceSpeak(text: string, rate = 1) {
+  // Words that cannot be heard are shown.
+  if (!("speechSynthesis" in window)) return reveal();
   const u = new SpeechSynthesisUtterance(text);
   u.lang = "ja-JP";
-  u.rate = 0.85;
+  u.rate = 0.85 * rate;
+  u.onerror = (event) => event.error !== "interrupted" && event.error !== "canceled" && reveal();
   u.volume = volume.voice / 100;
   speechSynthesis.speak(u);
 }
@@ -840,7 +877,20 @@ function purse() {
   $("yen").textContent = `¥${save.yen.toLocaleString("en")}`;
   try { localStorage.setItem(SAVE, JSON.stringify(save)); } catch { /* It still holds until the page is closed. */ }
 }
-function closeMenu() { $("menu").hidden = true; }
+function closeMenu() {
+  offerMic([], () => {});
+  $("menu").hidden = true;
+}
+/** The microphone beside a list of replies (speaking.ts). The music is hushed while it listens. */
+const offerMic = speaker($<HTMLButtonElement>("mic"), (note) => {
+  $("menu-status").textContent = note;
+  $("menu-status").hidden = !note;
+}, (on) => {
+  if (on) {
+    voice.pause();
+    $<HTMLAudioElement>("theme").pause();
+  } else music();
+});
 /** What was just said, kept in case a list opens on top of it at once. */
 let justSaid = { text: "", at: -1000 };
 /** Faces of those who have spoken, by name, and the people standing about in the room. */
@@ -957,6 +1007,9 @@ function menu(title: string, rows: Row[], said?: string, look?: Look25) {
   }));
   const wasShut = $("menu").hidden;
   $("menu").hidden = false;
+  filled("menu");
+  const replies = rows.filter((row) => row.reply !== undefined && !row.disabled);
+  offerMic(replies.map((row) => ({ japanese: row.label, fits: row.reply! })), (i) => replies[i].pick());
   const target = (list.children[at] ?? list.querySelector("button:not(:disabled)")) as HTMLButtonElement | null;
   if (wasShut || at >= 0) (target && !target.disabled ? target : $("close-menu")).focus({ preventScroll: true });
   // A new list is read from the top, with its title and total.
@@ -1332,6 +1385,10 @@ function buildSettings() {
   for (const b of document.querySelectorAll<HTMLButtonElement>("#settings [data-set]")) {
     b.addEventListener("click", () => {
       settings[b.dataset.set as Setting] = b.textContent!;
+      if (b.dataset.set === "listening") {
+        setAppPref({ listening: b.textContent === "On" });
+        if (b.textContent === "Off") reveal();
+      }
       chime([440], 0.05);
       keep();
       apply();
@@ -1433,6 +1490,8 @@ if (window.parent !== window && new URLSearchParams(location.search).has("app"))
   $("side").append(pages, leave);
 }
 $("close-menu").addEventListener("click", closeMenu);
+for (const button of document.querySelectorAll("[data-show]")) button.addEventListener("click", reveal);
+for (const button of document.querySelectorAll("[data-slow]")) button.addEventListener("click", () => speak(unheard.text, unheard.who, true));
 $("menu-again").addEventListener("click", () => (replay ? replay() : speak($("menu-ja").textContent!, $("menu-title").textContent!)));
 $("bag").addEventListener("click", openBag);
 $("out").addEventListener("click", leave);

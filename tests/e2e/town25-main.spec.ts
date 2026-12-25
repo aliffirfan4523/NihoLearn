@@ -49,8 +49,51 @@ test("the town opens again with no connection", async ({ page, context }) => {
   // Once more, so that the worker sees the page and the town.
   await page.reload();
   await expect(frame(page).locator("#yen")).toBeVisible();
-  await page.waitForTimeout(1500);
   await context.setOffline(true);
   await page.reload();
   await expect(frame(page).locator("#yen")).toBeVisible({ timeout: 20_000 });
+});
+
+test("a reply can be said out loud, and listening mode is the app's own", async ({ page }) => {
+  // The browser's recogniser, hearing whatever the test puts in its ear.
+  await page.addInitScript(() => {
+    const Fake = class {
+      onresult: ((e: unknown) => void) | null = null;
+      onend: (() => void) | null = null;
+      start() {
+        const heard = document.querySelector("#menu-rows button b")!.textContent!;
+        setTimeout(() => { this.onresult?.({ results: [[{ transcript: heard }]] }); this.onend?.(); }, 100);
+      }
+      stop() {}
+      abort() {}
+    };
+    // The browser may know either name; both have to be the test's own.
+    Object.assign(window, { SpeechRecognition: Fake, webkitSpeechRecognition: Fake });
+    window.speechSynthesis.speak = () => {};
+    HTMLMediaElement.prototype.play = () => Promise.resolve();
+  });
+  await page.goto("/street?town=new");
+  await closeWelcome(page);
+  const town = frame(page);
+  const inside = () => page.frames().find((f) => f.url().includes("/town25/"))!;
+  await inside().evaluate(() => {
+    const s = (window as unknown as { sample: { people: { name: string; x: number; y: number }[]; me: { x: number; y: number } } }).sample;
+    const boss = s.people.find((p) => p.name === "Mr Kuroda")!;
+    Object.assign(s.me, { x: boss.x, y: boss.y + 14 });
+  });
+  await expect(town.locator("#act")).toBeEnabled();
+  await page.waitForTimeout(500);
+  await page.keyboard.press("KeyE");
+  await town.getByRole("button", { name: "Argue with him" }).click();
+  const mic = town.getByRole("button", { name: "Speak your reply" });
+  await mic.click();
+  await expect(town.locator("#menu-status")).toContainText("Press the microphone again");
+  await mic.click();
+  await expect(town.getByRole("button", { name: /つぎ/ })).toBeVisible();
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("niholearn-storage") ?? "{}").state?.speaking)).toBe("on");
+
+  await town.getByRole("button", { name: "Close" }).first().click();
+  await town.getByRole("button", { name: "Settings" }).click();
+  await town.getByRole("group", { name: "Listening" }).getByRole("button", { name: "On" }).click();
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("niholearn-storage") ?? "{}").state?.listening)).toBe(true);
 });
