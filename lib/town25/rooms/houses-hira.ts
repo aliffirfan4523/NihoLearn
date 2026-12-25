@@ -99,12 +99,19 @@ const home: RoomMaker = (game) => {
       q("いえ_を でます。なん_と いいますか。", "You are leaving the house. What do you say?", "いってきます|ittekimasu, I'm off", "ただいま|tadaima, I'm home", "おやすみ|oyasumi, good night"),
       q("ともだち_が でかけます。なん_と いいますか。", "Your friend is heading out. What do you say?", "いってらっしゃい|itterasshai, see you later", "いただきます|itadakimasu, said before eating", "おかえり|okaeri, welcome back"),
     ])[0],
-    q("いえ_に かえりました。なん_と いいますか。", "You have come home. What do you say?", "ただいま|tadaima, I'm home", "いってきます|ittekimasu, I'm off", "おやすみ|oyasumi, good night"),
+    h.one(
+      q("いえ_に かえりました。なん_と いいますか。", "You have come home. What do you say?", "ただいま|tadaima, I'm home", "いってきます|ittekimasu, I'm off", "おやすみ|oyasumi, good night"),
+      q("ともだち_が かえって きました。なん_と いいますか。", "Your friend has come home. What do you say?", "おかえりなさい|okaerinasai, welcome back", "いってらっしゃい|itterasshai, see you later", "いただきます|itadakimasu, said before eating"),
+      q("て_が きたない_です。どう します_か。", "Your paws are dirty. What do you do?", "あらいます|araimasu, wash them", "ねます|nemasu, go to sleep", "たべます|tabemasu, eat"),
+    ),
     shuffled([
       q("ごはん_を たべます。なん_と いいますか。", "You are going to eat. What do you say?", "いただきます|itadakimasu", "ごちそうさま|gochisousama, said after", "ただいま|tadaima"),
       q("たべました。なん_と いいますか。", "You have eaten. What do you say?", "ごちそうさま|gochisousama", "いただきます|itadakimasu, said before", "おはよう|ohayou, good morning"),
     ])[0],
-    q("ねます。なん_と いいますか。", "You are going to bed. What do you say?", "おやすみなさい|oyasuminasai", "おはよう|ohayou", "いってきます|ittekimasu"),
+    h.one(
+      q("ねます。なん_と いいますか。", "You are going to bed. What do you say?", "おやすみなさい|oyasuminasai", "おはよう|ohayou", "いってきます|ittekimasu"),
+      q("ねむい_です。どこ_で ねます_か。", "You are sleepy. Where do you sleep?", "ふとん|futon, a futon", "つくえ|tsukue, a desk", "いす|isu, a chair"),
+    ),
   ], () => h.reward(L("おやすみ、たま。また あした。", "Good night, Tama. See you tomorrow.")));
   h.spot(36, 152, "Sleep", "ふとん", day, { mark: 144 });
   h.host(["いちにち", "ichinichi, a day at home", day]);
@@ -126,11 +133,18 @@ const persimmon: RoomMaker = (game) => {
   const fruit = h.ware("kaki", "かき", "kaki", "a persimmon", 100, pic(14, 12, (r, g) => { dot(g, 7, 7, 6, 5, CORAL); r(5, 1, 4, 2, DARK_WOOD); }));
   const choose = () => {
     let big = true;
+    const [count, sound] = h.one(["ふたつ", "futatsu, two"], ["みっつ", "mittsu, three"], ["よっつ", "yottsu, four"], ["いつつ", "itsutsu, five"]);
+    const counts = ["ひとつ|hitotsu, one", "ふたつ|futatsu, two", "みっつ|mittsu, three", "よっつ|yottsu, four", "いつつ|itsutsu, five"].filter((c) => !c.startsWith(count));
     h.run([
-      h.quiz(L("あまい かき_は どれ_です_か。いろ_は？", "Which persimmon is sweet? What colour?"), "あかい|akai, red and ripe", ["あおい|aoi, not ripe yet", "くろい|kuroi, black and bad"]),
+      h.one(
+        h.ask("あまい かき_は どれ_です_か。いろ_は？", "Which persimmon is sweet? What colour?", "あかい|akai, red and ripe", "あおい|aoi, not ripe yet", "くろい|kuroi, black and bad"),
+        h.ask("かき_は いつ おいしい_です_か。", "In which season are persimmons tasty?", "あき|aki, autumn", "はる|haru, spring", "なつ|natsu, summer"),
+        h.ask("この かき_は かたい_です。どう します_か。", "This persimmon is hard. What do you do?", "まちます|machimasu, wait", "なげます|nagemasu, throw it", "あらいます|araimasu, wash it"),
+        h.ask("かき_を たべます。まず、かわ_を どう します_か。", "Before eating, what do you do with the skin?", "むきます|mukimasu, peel it", "やきます|yakimasu, grill it", "よみます|yomimasu, read it"),
+      ),
       h.choose(L("おおきい の_と ちいさい の、どちら_に します_か。", "A big one or a small one?"), ["おおきい|ookii, big", "ちいさい|chiisai, small"], (t) => (big = t === "おおきい")),
-      h.quiz(L("かき_を みっつ とって ください。", "Please pick three persimmons."), "みっつ|mittsu, three", ["ふたつ|futatsu, two", "よっつ|yottsu, four"]),
-    ], () => h.reward(big ? L("おおきい かき_を みっつ！じょうず_です。", "Three big persimmons! Well done.") : L("ちいさい かき_も あまい_です_よ。じょうず！", "Small ones are sweet too. Well done!")));
+      { q: L(`かき_を ${count} とって ください。`, "How many persimmons? Listen."), listen: true, ask: "How many did the seller say?", hint: `It is ${sound.split(", ")[1]}.`, c: [count, ...h.some(2, ...counts).map((c) => c.split("|")[0])].map((t) => ({ t: `${["ひとつ", "ふたつ", "みっつ", "よっつ", "いつつ"].indexOf(t) + 1}こ`, ok: t === count })) },
+    ], () => h.reward(big ? L("おおきい かき_を えらびました_ね！じょうず_です。", "Big ones! Well done.") : L("ちいさい かき_も あまい_です_よ。じょうず！", "Small ones are sweet too. Well done!")));
   };
   h.spot(30, 134, "Pick", "かき", choose, { mark: 82 });
   h.host(["かう", "kau, buy persimmons", () => h.sell(L("なに_に します_か。", "What will you have?"), [fruit])], ["えらぶ", "erabu, pick good ones", choose]);
@@ -160,7 +174,7 @@ const sushi: RoomMaker = (game) => {
   const bill = () => {
     if (!eaten.length) return h.say(L("まだ なに_も たべて いません_よ。", "You haven't eaten anything yet."));
     const total = eaten.reduce((a, b) => a + b, 0), plates_ = eaten.length;
-    h.run([h.quiz(L("おさら_は なんまい_です_か。かぞえて ください。", `How many plates? (you ate ${plates_})`), `${plates_}まい|${read(plates_)} mai`, [`${plates_ + 1}まい|${read(plates_ + 1)} mai`, `${plates_ + 2}まい|${read(plates_ + 2)} mai`])], () =>
+    h.run([h.quiz(L("おさら_は なんまい_です_か。かぞえて ください。", "How many plates did you eat? Count them."), `${plates_}まい|${read(plates_)} mai`, [plates_ - 1, plates_ + 1, plates_ + 2].filter((n) => n > 0).map((n) => `${n}まい|${read(n)} mai`))], () =>
       h.till(total, () => { eaten = []; h.reward(L("まいど ありがとう ございます！", "Thank you, as always!")); }));
   };
   const canEat = (more: number) => {
@@ -183,7 +197,13 @@ const sushi: RoomMaker = (game) => {
     h.run([
       () => ({ q: L("ごちゅうもん_は？", "Your order?"), c: neta.filter((n) => eaten.reduce((a, b) => a + b, 0) + n[2] <= game.save.yen).map((n) => ({ t: n[0], s: n[1], end: `¥${n[2]}`, set: () => (what = n) })) }),
       h.choose(L("わさび_は いれます_か。", "Shall I put in wasabi?"), ["おねがいします|onegai shimasu, yes please", "わさび ぬきで|wasabi nuki de, without"]),
-      () => h.quiz(L("おちゃ_は あつい_です_よ。どうしますか。", "The tea is hot. What do you do?"), "きを つけて のむ|ki o tsukete nomu, drink carefully", ["いっきに のむ|ikki ni nomu, gulp it down", "てを いれる|te o ireru, put a paw in"]),
+      h.one(
+        h.ask("おちゃ_は あつい_です_よ。どうしますか。", "The tea is hot. What do you do?", "きを つけて のむ|ki o tsukete nomu, drink carefully", "いっきに のむ|ikki ni nomu, gulp it down", "てを いれる|te o ireru, put a paw in"),
+        h.ask("すし_は なに_に つけます_か。", "What do you dip sushi in?", "しょうゆ|shouyu, soy sauce", "ぎゅうにゅう|gyuunyuu, milk", "おゆ|oyu, hot water"),
+        h.ask("すし_の ごはん_は どんな あじ？", "What does sushi rice have in it?", "す|su, vinegar", "みそ|miso, bean paste", "はちみつ|hachimitsu, honey"),
+        h.ask("たべおわりました。なん_と いいますか。", "You have finished. What do you say?", "ごちそうさま|gochisousama, said after eating", "いただきます|itadakimasu, said before", "おやすみ|oyasumi, good night"),
+        h.ask("「さかな」_は どれ_です_か。", "Which of these is a fish?", "まぐろ|maguro, tuna", "たまご|tamago, egg", "きゅうり|kyuuri, cucumber"),
+      ),
     ], () => { eaten.push(what[2]); h.say(L(`はい、${what[0]}、おまち！`, "Here's your order, sorry to keep you waiting!")); game.chime("good"); game.toast(`いただきます！ Plates: ${eaten.length}`); });
   };
   for (const [x, verb, name, act] of [[104, "Take", "かいてん", belt], [202, "Pay", "おかいけい", bill]] as const) h.spot(x, 131, verb, name, act, { mark: 96 });
@@ -217,10 +237,18 @@ const clock: RoomMaker = (game) => {
       show: clockFace(26, hh, mm),
     })), () => h.reward(L("ぜんぶ あって います！すごい_です_ね。", "All correct! Amazing.")));
   };
-  const wind = () => h.run([
-    h.quiz(L("とけい_が とまりました。どう します_か。", "The clock has stopped. What do you do?"), "ねじを まく|neji o maku, wind it", ["みずを かける|mizu o kakeru, pour water on it", "ねる|neru, go to sleep"]),
-    h.quiz(L("なんかい まわします_か。さんかい！", "How many turns? Three!"), "さんかい|sankai, three times", ["にかい|nikai, twice", "ごかい|gokai, five times"]),
-  ], () => { game.chime("bell"); h.say(L("うごきました！ありがとう。", "It's going again! Thank you.")); });
+  const wind = () => {
+    const [turns, sub] = h.one(["にかい", "nikai, twice"], ["さんかい", "sankai, three times"], ["よんかい", "yonkai, four times"], ["ごかい", "gokai, five times"]);
+    h.run([
+      h.one(
+        h.ask("とけい_が とまりました。どう します_か。", "The clock has stopped. What do you do?", "ねじを まく|neji o maku, wind it", "みずを かける|mizu o kakeru, pour water on it", "ねる|neru, go to sleep"),
+        h.ask("みじかい はり_は なに_を おしえます_か。", "What does the short hand tell you?", "じかん|jikan, the hour", "てんき|tenki, the weather", "ねだん|nedan, the price"),
+        h.ask("ながい はり_は なに_を おしえます_か。", "What does the long hand tell you?", "ふん|fun, the minutes", "ようび|youbi, the day of the week", "つき|tsuki, the month"),
+        h.ask("あさ、とけい_が なります。どう します_か。", "The clock rings in the morning. What do you do?", "おきます|okimasu, get up", "ねます|nemasu, sleep", "かえります|kaerimasu, go home"),
+      ),
+      { q: L(`${turns} まわして ください。`, "How many turns? Listen."), listen: true, ask: "How many turns?", hint: `It is ${sub.split(", ")[1]}.`, c: ["にかい", "さんかい", "よんかい", "ごかい"].map((t, i) => ({ t: `${i + 2}`, ok: t === turns })) },
+    ], () => { game.chime("bell"); h.say(L("うごきました！ありがとう。", "It's going again! Thank you.")); });
+  };
   h.spot(100, 70, "Wind", "ねじ", wind, { mark: 30 });
   h.host(["なんじ", "nanji, read the clocks", reading], ["なおす", "naosu, mend a clock", wind]);
   return h.room;
@@ -245,6 +273,13 @@ const butcher: RoomMaker = (game) => {
     h.run([
       { q: L("どの にく_に します_か。", "Which meat would you like?"), c: ([["とりにく", "tori-niku, chicken", 120], ["ぶたにく", "buta-niku, pork", 180], ["ぎゅうにく", "gyuu-niku, beef", 320]] as [string, string, number][]).map((m) => ({ t: m[0], s: m[1], end: `¥${m[2]} / 100g`, icon, set: () => (kind = m) })) },
       h.choose(L("なんグラム_です_か。", "How many grams?"), ["ひゃくグラム|hyaku guramu, 100 g", "にひゃくグラム|nihyaku guramu, 200 g", "さんびゃくグラム|sanbyaku guramu, 300 g"], (t) => (grams = t.startsWith("に") ? 200 : t.startsWith("さん") ? 300 : 100)),
+      h.one(
+        h.ask("「ぶた」_は どんな こえ_で なきます_か。", "What does a pig say?", "ぶうぶう|buubuu, oink", "もうもう|moumou, moo", "こけこっこう|kokekokkou, cock-a-doodle-doo"),
+        h.ask("「うし」_は どんな こえ_で なきます_か。", "What does a cow say?", "もうもう|moumou, moo", "ぶうぶう|buubuu, oink", "にゃあにゃあ|nyaanyaa, meow"),
+        h.ask("にく_は どこ_に いれます_か。", "Where do you keep the meat?", "れいぞうこ|reizouko, the fridge", "ほんだな|hondana, the bookshelf", "げんかん|genkan, the entrance"),
+        h.ask("にく_を たべる まえ_に、どう します_か。", "What do you do to meat before eating it?", "やきます|yakimasu, grill it", "よみます|yomimasu, read it", "うえます|uemasu, plant it"),
+        h.ask("「とりにく」_は なん_の にく_です_か。", "Toriniku comes from which animal?", "にわとり|niwatori, chicken", "うし|ushi, cow", "ぶた|buta, pig"),
+      ),
     ], () => h.till((kind[2] * grams) / 100, () => {
       game.give(h.ware(`meat-${kind[1].split(",")[0]}`, kind[0], kind[1].split(",")[0], kind[1].split(", ")[1], kind[2], icon).id!);
       h.reward(L("はい、どうぞ。おいしい_です_よ。", "Here you are. It's tasty."));
@@ -270,11 +305,17 @@ const flower: RoomMaker = (game) => {
   h.flat(rug(56, 26, PINK, DEEP_PINK), 120, 148);
   const bouquet = () => {
     let bloom = "ばら", colour = "あかい";
+    const [stems, sub] = h.one(["さんぼん", "sanbon, three"], ["ごほん", "gohon, five"], ["ななほん", "nanahon, seven"], ["じゅっぽん", "juppon, ten"]);
     h.run([
       h.choose(L("なん_の はな_に します_か。", "Which flower?"), ["ばら|bara, rose", "きく|kiku, chrysanthemum", "ゆり|yuri, lily"], (t) => (bloom = t)),
       h.choose(L("いろ_は？", "And the colour?"), ["あかい|akai, red", "しろい|shiroi, white", "きいろい|kiiroi, yellow"], (t) => (colour = t)),
-      h.choose(L("だれ_に あげます_か。", "Who is it for?"), ["おかあさん|okaasan, mother", "ともだち|tomodachi, a friend", "せんせい|sensei, a teacher"]),
-      h.quiz(L("なんぼん に します_か。「ごほん」_で いい_です_か。", "How many stems? Five is ごほん."), "ごほん|gohon, five stems", ["ごまい|gomai, five flat things", "ごにん|gonin, five people"]),
+      { q: L(`${stems} ください。`, "How many stems does the customer want? Listen."), listen: true, ask: "How many stems?", hint: `It is ${sub.split(", ")[1]}.`, c: ["さんぼん", "ごほん", "ななほん", "じゅっぽん"].map((t, i) => ({ t: `${[3, 5, 7, 10][i]}`, ok: t === stems })) },
+      h.one(
+        h.ask("はな_に なに_を あげます_か。", "What do you give flowers?", "みず|mizu, water", "しお|shio, salt", "すな|suna, sand"),
+        h.ask("はる_の はな_は どれ_です_か。", "Which is a spring flower?", "さくら|sakura, cherry blossom", "もみじ|momiji, maple leaves", "ゆき|yuki, snow"),
+        h.ask("はなたば_を もらいました。なん_と いいますか。", "You receive a bouquet. What do you say?", "ありがとう|arigatou, thank you", "ごめんなさい|gomen nasai, sorry", "さようなら|sayounara, goodbye"),
+        h.ask("はな_を かざります。どれ_に いれます_か。", "You put the flowers on show. In what?", "かびん|kabin, a vase", "なべ|nabe, a pot for cooking", "くつ|kutsu, a shoe"),
+      ),
     ], () => h.till(450, () => {
       const item = h.ware("bouquet", "はなたば", "hanataba", "a bunch of flowers", 450, pic(14, 16, (r, g) => { for (const [x, y] of [[4, 4], [10, 4], [7, 2]]) dot(g, x, y, 3, 3, DEEP_PINK); r(4, 7, 6, 8, CREAM); r(5, 11, 4, 2, RED); }));
       game.give(item.id!);
@@ -302,10 +343,23 @@ const riceCake: RoomMaker = (game) => {
   h.word(2, 206, 168);
   const mochi = h.ware("mochi", "もち", "mochi", "a rice cake", 150, pic(14, 10, (r, g) => { dot(g, 7, 6, 7, 4, WHITE); r(5, 3, 4, 1, LILAC); }));
   const pound = () => h.run([
-    h.quiz(L("まず、もちごめ_を どう します_か。", "First, what do we do with the sticky rice?"), "むします|mushimasu, steam it", ["やきます|yakimasu, grill it", "こおらせます|koorasemasu, freeze it"]),
-    h.quiz(L("つぎ_は きね_で…？", "Next, with the mallet we...?"), "つきます|tsukimasu, pound it", ["きります|kirimasu, cut it", "あらいます|araimasu, wash it"]),
-    h.quiz(L("いくよ！「よいしょ」！", "Here we go! Heave-ho!"), "ぺったん！|pettan, thump!", ["ぐうぐう|guuguu, snoring", "ざあざあ|zaazaa, pouring rain"]),
-    h.quiz(L("もう いっかい！「よいしょ」！", "Once more! Heave-ho!"), "ぺったん！|pettan, thump!", ["わんわん|wanwan, woof", "きらきら|kirakira, sparkle"]),
+    h.one(
+      h.ask("まず、もちごめ_を どう します_か。", "First, what do we do with the sticky rice?", "むします|mushimasu, steam it", "やきます|yakimasu, grill it", "こおらせます|koorasemasu, freeze it"),
+      h.ask("もちごめ_は まえ_の ばん、どこ_に いれます_か。", "The night before, what does the rice soak in?", "みず|mizu, water", "あぶら|abura, oil", "すな|suna, sand"),
+    ),
+    h.one(
+      h.ask("つぎ_は きね_で…？", "Next, with the mallet we...?", "つきます|tsukimasu, pound it", "きります|kirimasu, cut it", "あらいます|araimasu, wash it"),
+      h.ask("もち_を つく どうぐ_は どれ_です_か。", "Which tool pounds mochi?", "きね|kine, a mallet", "はし|hashi, chopsticks", "かさ|kasa, an umbrella"),
+    ),
+    h.one(
+      h.ask("いくよ！「よいしょ」！", "Here we go! Heave-ho!", "ぺったん！|pettan, thump!", "ぐうぐう|guuguu, snoring", "ざあざあ|zaazaa, pouring rain"),
+      h.ask("もち_は のびます。どんな おと？", "Mochi stretches. What is the word for it?", "びよーん|biyoon, stre-e-etch", "ごろごろ|gorogoro, rumble", "ぱりぱり|paripari, crisp"),
+    ),
+    h.one(
+      h.ask("もち_は いつ よく たべます_か。", "When is mochi often eaten?", "おしょうがつ|oshougatsu, New Year", "なつやすみ|natsuyasumi, summer holidays", "まいばん|maiban, every night"),
+      h.ask("つきたて_の もち_は どう_です_か。", "How does fresh mochi feel?", "やわらかい|yawarakai, soft", "かたい|katai, hard", "つめたい|tsumetai, cold"),
+      h.ask("もち_を たべる とき、なに_に き_を つけます_か。", "Eating mochi, how should you bite?", "すこしずつ|sukoshi zutsu, little by little", "いっきに|ikki ni, all at once", "ねながら|nenagara, lying down"),
+    ),
     h.choose(L("あじ_は どれ_に します_か。", "Which flavour?"), ["きなこ|kinako, soybean flour", "あんこ|anko, sweet bean paste", "しょうゆ|shouyu, soy sauce"]),
   ], () => { game.give(mochi.id!); h.reward(L("できました！ひとつ どうぞ。", "Done! Have one.")); });
   h.spot(110, 134, "Pound", "きね", pound, { mark: 90 });
@@ -332,10 +386,23 @@ const bath: RoomMaker = (game) => {
   const ticket = "houses.bath.ticket";
   const bathe = () => (game.save.flags[ticket] ? soak() : h.till(500, () => { game.save.flags[ticket] = true; game.keep(); soak(); }));
   const soak = () => h.run([
-    h.quiz(L("くつ_は どこ_で ぬぎます_か。", "Where do you take your shoes off?"), "げんかん|genkan, at the entrance", ["おゆの なか|oyu no naka, in the water", "ばんだいの うえ|bandai no ue, on the desk"]),
-    h.quiz(L("おふろ_の まえ_に なに_を します_か。", "What do you do before getting in the bath?"), "からだを あらう|karada o arau, wash your body", ["すぐ はいる|sugu hairu, get straight in", "ごはんを たべる|gohan o taberu, eat"]),
-    h.quiz(L("タオル_は どこ_に おきます_か。", "Where does the towel go?"), "おゆの そと|oyu no soto, out of the water", ["おゆの なか|oyu no naka, in the water"]),
-    h.quiz(L("おゆ_は どう_です_か。あつい！", "How is the water? It's hot!"), "いい きもち|ii kimochi, it feels good", ["おいしい|oishii, tasty", "たかい|takai, expensive"]),
+    h.one(
+      h.ask("くつ_は どこ_で ぬぎます_か。", "Where do you take your shoes off?", "げんかん|genkan, at the entrance", "おゆの なか|oyu no naka, in the water", "ばんだいの うえ|bandai no ue, on the desk"),
+      h.ask("ふく_は どこ_で ぬぎます_か。", "Where do you undress?", "だついじょ|datsuijo, the changing room", "げんかん|genkan, the entrance", "みち|michi, the street"),
+      h.ask("おとこゆ_は だれ_の おふろ？", "Who is the otokoyu bath for?", "おとこの ひと|otoko no hito, men", "おんなの ひと|onna no hito, women", "いぬ|inu, dogs"),
+    ),
+    h.one(
+      h.ask("おふろ_の まえ_に なに_を します_か。", "What do you do before getting in the bath?", "からだを あらう|karada o arau, wash your body", "すぐ はいる|sugu hairu, get straight in", "ごはんを たべる|gohan o taberu, eat"),
+      h.ask("からだ_を あらいます。なに_を つかいます_か。", "What do you wash your body with?", "せっけん|sekken, soap", "さとう|satou, sugar", "えんぴつ|enpitsu, a pencil"),
+    ),
+    h.one(
+      h.ask("タオル_は どこ_に おきます_か。", "Where does the towel go?", "おゆの そと|oyu no soto, out of the water", "おゆの なか|oyu no naka, in the water"),
+      h.ask("おふろ_で およいで いい_です_か。", "May you swim in the bath?", "いいえ、だめです|iie, dame desu, no", "はい、どうぞ|hai, douzo, yes go ahead"),
+    ),
+    h.one(
+      h.ask("おゆ_は どう_です_か。あつい！", "How is the water? It's hot!", "いい きもち|ii kimochi, it feels good", "おいしい|oishii, tasty", "たかい|takai, expensive"),
+      h.ask("おゆ_が あつい_です。なに_を いれます_か。", "The water is too hot. What do you add?", "みず|mizu, cold water", "おちゃ|ocha, tea", "こおりがし|koorigashi, ice sweets"),
+    ),
     h.choose(L("おふろ_の あと、なに_を のみます_か。", "After the bath, what will you drink?"), ["ぎゅうにゅう|gyuunyuu, milk", "コーヒーぎゅうにゅう|koohii gyuunyuu, coffee milk", "おみず|omizu, water"]),
   ], () => { delete game.save.flags[ticket]; game.keep(); h.reward(L("ゆっくり できました_ね。また どうぞ。", "You had a nice rest. Come again."), 650); });
   h.spot(118, 108, "Bathe", "おふろ", bathe, { mark: 70 });
@@ -353,12 +420,12 @@ const bird: RoomMaker = (game) => {
   h.word(0, 40, 144);
   h.word(2, 208, 174);
   h.solid(sack(GOLD), 26, 174, 8); h.solid(sack(DEEP_PINK), 48, 178, 8);
-  const calls: [string, string][] = [["おはよう", "Good morning."], ["ただいま", "I'm home."], ["ありがとう", "Thank you."], ["こんばんは", "Good evening."], ["いただきます", "Said before eating."], ["またね", "See you."], ["おやすみ", "Good night."]];
+  const calls: [string, string][] = [["おはよう", "Good morning."], ["ただいま", "I'm home."], ["ありがとう", "Thank you."], ["こんばんは", "Good evening."], ["いただきます", "Said before eating."], ["またね", "See you."], ["おやすみ", "Good night."], ["こんにちは", "Hello."], ["ごめんなさい", "I'm sorry."], ["いってきます", "I'm off."], ["おかえり", "Welcome back."], ["さようなら", "Goodbye."], ["ごちそうさま", "Said after eating."]];
   const talk = () => h.run(shuffled(calls).slice(0, 3).map(([ja, en]): Step => ({
     q: L(ja, en), listen: true, ask: "What did Sora say?", hint: `It means "${en}"`,
     c: [{ t: ja, ok: true }, ...shuffled(calls.filter((c) => c[0] !== ja)).slice(0, 2).map((c) => ({ t: c[0], ok: false }))],
   })), () => h.reward(L("そら_と ともだち_に なりました_ね。", "You and Sora are friends now.")));
-  const feed = () => h.run([h.choose(L("なに_を あげます_か。", "What will you give?"), ["たね|tane, seeds", "りんご|ringo, apple", "みず|mizu, water"])], () => { game.chime("pickup"); h.say(L("ピピッ！よろこんで います。", "Cheep! Sora is pleased.")); });
+  const feed = () => h.run([h.choose(L("なに_を あげます_か。", "What will you give?"), ["たね|tane, seeds", "りんご|ringo, apple", "みず|mizu, water"])], () => { game.chime("pickup"); h.say(h.one(L("ピピッ！よろこんで います。", "Cheep! Sora is pleased."), L("ありがとう！ピピッ！", "Thank you! Cheep!"), L("おいしい！おいしい！", "Tasty! Tasty!"))); });
   h.spot(120, 114, "Listen", "そら", talk, { mark: 66 });
   h.spot(58, 102, "Feed", "えさ", feed, { mark: 50 });
   h.host(["きく", "kiku, hear what Sora says", talk]);
@@ -381,13 +448,36 @@ const book: RoomMaker = (game) => {
   h.word(2, 126, 140);
   const story = () => {
     const page = (ja: string, en: string): Step => ({ q: L(ja, en), c: [{ t: "つぎ", s: "tsugi, next page" }] });
-    h.run([
-      page("あさ、ねこ_の タマ_は にわ_へ いきました。", "In the morning, Tama the cat went to the garden."),
-      page("にわ_に ちいさい わに_が いました。", "There was a little crocodile in the garden."),
-      page("わに_は ほん_を よんで いました。", "The crocodile was reading a book."),
-      h.quiz(L("にわ_に なに_が いました_か。", "What was in the garden?"), "わに|wani, a crocodile", ["とり|tori, a bird", "いぬ|inu, a dog"]),
-      h.quiz(L("わに_は なに_を して いました_か。", "What was the crocodile doing?"), "ほんを よんで いた|hon o yonde ita, reading", ["ねて いた|nete ita, sleeping", "たべて いた|tabete ita, eating"]),
-    ], () => h.reward(L("よく よめました_ね！", "You read that well!")));
+    const tales: Step[][] = [
+      [
+        page("あさ、ねこ_の タマ_は にわ_へ いきました。", "In the morning, Tama the cat went to the garden."),
+        page("にわ_に ちいさい わに_が いました。", "There was a little crocodile in the garden."),
+        page("わに_は ほん_を よんで いました。", "The crocodile was reading a book."),
+        h.ask("にわ_に なに_が いました_か。", "What was in the garden?", "わに|wani, a crocodile", "とり|tori, a bird", "いぬ|inu, a dog"),
+        h.ask("わに_は なに_を して いました_か。", "What was the crocodile doing?", "ほんを よんで いた|hon o yonde ita, reading", "ねて いた|nete ita, sleeping", "たべて いた|tabete ita, eating"),
+      ],
+      [
+        page("あめ_の ひ、タマ_は いえ_に いました。", "On a rainy day, Tama was at home."),
+        page("まど_から かえる_が みえました。", "A frog could be seen from the window."),
+        page("かえる_は あおい かさ_を もって いました。", "The frog had a blue umbrella."),
+        h.ask("てんき_は どう でした_か。", "What was the weather?", "あめ|ame, rain", "ゆき|yuki, snow", "はれ|hare, sunny"),
+        h.ask("かえる_は なに_を もって いました_か。", "What did the frog have?", "かさ|kasa, an umbrella", "かばん|kaban, a bag", "さかな|sakana, a fish"),
+        h.ask("かさ_は なにいろ_でした_か。", "What colour was the umbrella?", "あお|ao, blue", "あか|aka, red", "しろ|shiro, white"),
+      ],
+      [
+        page("よる、タマ_は やま_へ いきました。", "At night, Tama went to the mountain."),
+        page("やま_で きつね_に あいました。", "On the mountain Tama met a fox."),
+        page("ふたり_は いっしょ_に つき_を みました。", "The two of them looked at the moon together."),
+        h.ask("タマ_は いつ でかけました_か。", "When did Tama go out?", "よる|yoru, at night", "あさ|asa, in the morning", "ひる|hiru, at noon"),
+        h.ask("だれ_に あいました_か。", "Who did Tama meet?", "きつね|kitsune, a fox", "たぬき|tanuki, a raccoon dog", "くま|kuma, a bear"),
+        h.ask("なに_を みました_か。", "What did they look at?", "つき|tsuki, the moon", "うみ|umi, the sea", "はな|hana, flowers"),
+      ],
+    ];
+    // The stories take turns, so a second visit reads another one.
+    const n = Number(game.save.flags["houses.book.story"] ?? Math.floor(Math.random() * 3));
+    game.save.flags["houses.book.story"] = n + 1;
+    game.keep();
+    h.run(tales[n % 3], () => h.reward(L("よく よめました_ね！", "You read that well!")));
   };
   const novel = h.ware("hon", "ほん", "hon", "a book", 600, pic(12, 14, (r) => { box(r, 0, 0, 12, 14, DARK_WISTERIA); r(3, 3, 6, 3, CREAM); r(2, 12, 9, 1, WHITE); }));
   h.spot(62, 176, "Read", "えほん", story, { mark: 138 });
@@ -422,8 +512,15 @@ const locksmith: RoomMaker = (game) => {
     const item = h.ware("kagi", "かぎ", "kagi", "a key", 300, icon("long"));
     h.run([
       { q: L(`${ja}を ください。`, `"A ... key, please." Which one did the customer ask for?`), listen: true, hint: "ながい long, みじかい short, まるい round.", c: keys.map((k) => ({ t: k[0], s: k[1], ok: k[0] === ja, icon: icon(k[2]) })) },
-      h.quiz(L("きかい_で けずります。おと_は？", "We grind it on the machine. What sound does it make?"), "ぎーぎー|gii gii, grinding", ["にゃーにゃー|nyaa nyaa, meowing", "ぽつぽつ|potsu potsu, drips"]),
-      h.quiz(L("できた かぎ_で ドア_を…", "With the finished key, the door..."), "あけます|akemasu, I open it", ["たべます|tabemasu, I eat it", "のみます|nomimasu, I drink it"]),
+      h.one(
+        h.ask("きかい_で けずります。おと_は？", "We grind it on the machine. What sound does it make?", "ぎーぎー|gii gii, grinding", "にゃーにゃー|nyaa nyaa, meowing", "ぽつぽつ|potsu potsu, drips"),
+        h.ask("かぎ_は なに_で できて います_か。", "What is a key made of?", "きんぞく|kinzoku, metal", "かみ|kami, paper", "みず|mizu, water"),
+        h.ask("かぎ_を なくしました。どこ_へ いいます_か。", "You lost a key in town. Where do you report it?", "こうばん|kouban, the police box", "はなや|hanaya, the flower shop", "おふろや|ofuroya, the bath house"),
+      ),
+      h.one(
+        h.ask("できた かぎ_で ドア_を…", "With the finished key, the door...", "あけます|akemasu, I open it", "たべます|tabemasu, I eat it", "のみます|nomimasu, I drink it"),
+        h.ask("でかける まえ_に、ドア_の かぎ_を…", "Before going out, the door lock...", "かけます|kakemasu, I lock it", "あらいます|araimasu, I wash it", "よみます|yomimasu, I read it"),
+      ),
     ], () => { game.give(item.id!); game.toast(`${ja} (${ro.split(",")[0]}) done. かぎ is in your bag.`); h.reward(L("はい、あたらしい かぎ_です。", "Here is your new key.")); });
   };
   h.spot(50, 114, "Make", "かぎ", cut, { mark: 70 });
@@ -494,7 +591,11 @@ const windows: RoomMaker = (game) => {
     h.run([
       h.choose(L("どんな かたち_です_か。", "What shape?"), ["まる|maru, round", "しかく|shikaku, square", "さんかく|sankaku, triangle"], (t) => (shape = t)),
       h.choose(L("おおきさ_は？", "What size?"), ["おおきい|ookii, big", "ちいさい|chiisai, small"]),
-      h.quiz(L("まど_を つけました。あけて みましょう。「あける」_は？", "The window is in. Which word means to open?"), "あける|akeru, open", ["しめる|shimeru, close", "ねる|neru, sleep"]),
+      h.one(
+        h.ask("さむい_です。まど_を どう します_か。", "It's cold. What do you do with the window?", "しめます|shimemasu, close it", "あけます|akemasu, open it", "たべます|tabemasu, eat it"),
+        h.ask("へや_が あつい_です。まど_を どう します_か。", "The room is hot. What do you do with the window?", "あけます|akemasu, open it", "しめます|shimemasu, close it", "ぬぎます|nugimasu, take it off"),
+        h.ask("まど_が よごれました。どう します_か。", "The window is dirty. What do you do?", "ふきます|fukimasu, wipe it", "ねます|nemasu, sleep", "うたいます|utaimasu, sing"),
+      ),
       { q: L(see, `Listen: what can be seen through the window?`), listen: true, hint: `It is ${en}.`, c: sees.map((s) => ({ t: s[0], s: s[1], ok: s[0] === see })) },
     ], () => h.reward(L(`${shape === "さんかく" ? "さんかくの" : `${shape}い`} まど、いい_です_ね！`, `A lovely window. Out there: ${en} (${ro}).`)));
   };
@@ -524,7 +625,12 @@ const bags: RoomMaker = (game) => {
     const wanted = shuffled(things).slice(0, 3);
     h.run([
       ...wanted.map(([ja, en], i): Step => ({ q: L(`${ja}を いれて ください。`, `Put it in the bag, please (${i + 1} of 3).`), listen: true, hint: `${ja} is ${en}.`, c: [{ t: ja, s: en, ok: true }, ...shuffled(things.filter((t) => !wanted.some((w) => w[0] === t[0]))).slice(0, 2).map((t) => ({ t: t[0], s: t[1], ok: false }))] })),
-      h.quiz(L("かばん_が いっぱい_に なりました。どう します_か。", "The bag is full. What do you do?"), "しめる|shimeru, close it", ["たべる|taberu, eat it", "あらう|arau, wash it"]),
+      h.one(
+        h.ask("かばん_が いっぱい_に なりました。どう します_か。", "The bag is full. What do you do?", "しめる|shimeru, close it", "たべる|taberu, eat it", "あらう|arau, wash it"),
+        h.ask("あめ_です。なに_が いります_か。", "It's raining. What do you need?", "かさ|kasa, an umbrella", "ぼうし|boushi, a hat", "てがみ|tegami, a letter"),
+        h.ask("のど_が かわきました。なに_を だします_か。", "You are thirsty. What do you take out?", "すいとう|suitou, a water bottle", "えんぴつ|enpitsu, a pencil", "ほん|hon, a book"),
+        h.ask("じ_を かきます。なに_が いります_か。", "You want to write. What do you need?", "えんぴつ|enpitsu, a pencil", "かさ|kasa, an umbrella", "くつ|kutsu, shoes"),
+      ),
     ], () => h.reward(L("じょうず_に はいりました_ね！", "You packed it nicely!")));
   };
   h.spot(216, 172, "Pack", "かばん", pack, { mark: 126 });
@@ -549,10 +655,22 @@ const pudding: RoomMaker = (game) => {
   h.solid(vase(), 236, 188, 6);
   const p = h.ware("purin", "ぷりん", "purin", "a pudding", 250, pic(14, 12, (r, g) => { dot(g, 7, 8, 6, 4, "#FFD98A"); r(3, 2, 8, 3, DARK_WOOD); r(6, 0, 2, 2, RED); r(1, 11, 12, 1, STONE); }));
   const make_ = () => h.run([
-    h.quiz(L("まず、なに_を わります_か。", "First, what do we crack?"), "たまご|tamago, eggs", ["いし|ishi, a stone", "まど|mado, a window"]),
-    h.quiz(L("しろい のみもの_を いれます。", "We add the white drink."), "ぎゅうにゅう|gyuunyuu, milk", ["おちゃ|ocha, tea", "しょうゆ|shouyu, soy sauce"]),
-    h.quiz(L("あまく します。なに_を いれます_か。", "To make it sweet, what goes in?"), "さとう|satou, sugar", ["しお|shio, salt", "す|su, vinegar"]),
-    h.quiz(L("むして、それから…", "Steam it, and then...?"), "ひやします|hiyashimasu, chill it", ["ほします|hoshimasu, hang it to dry", "なげます|nagemasu, throw it"]),
+    h.one(
+      h.ask("まず、なに_を わります_か。", "First, what do we crack?", "たまご|tamago, eggs", "いし|ishi, a stone", "まど|mado, a window"),
+      h.ask("たまご_を どう します_か。", "What do you do with the eggs?", "まぜます|mazemasu, mix them", "ほします|hoshimasu, dry them", "よみます|yomimasu, read them"),
+    ),
+    h.one(
+      h.ask("しろい のみもの_を いれます。", "We add the white drink.", "ぎゅうにゅう|gyuunyuu, milk", "おちゃ|ocha, tea", "しょうゆ|shouyu, soy sauce"),
+      h.ask("くろい ソース_は なん_です_か。", "What is the dark sauce on top?", "カラメル|karameru, caramel", "ケチャップ|kechappu, ketchup", "マヨネーズ|mayoneezu, mayonnaise"),
+    ),
+    h.one(
+      h.ask("あまく します。なに_を いれます_か。", "To make it sweet, what goes in?", "さとう|satou, sugar", "しお|shio, salt", "す|su, vinegar"),
+      h.ask("ぷりん_は どんな あじ？", "How does pudding taste?", "あまい|amai, sweet", "からい|karai, spicy", "すっぱい|suppai, sour"),
+    ),
+    h.one(
+      h.ask("むして、それから…", "Steam it, and then...?", "ひやします|hiyashimasu, chill it", "ほします|hoshimasu, hang it to dry", "なげます|nagemasu, throw it"),
+      h.ask("ぷりん_は なに_で たべます_か。", "What do you eat pudding with?", "スプーン|supuun, a spoon", "はし|hashi, chopsticks", "ストロー|sutoroo, a straw"),
+    ),
   ], () => { game.give(p.id!); h.reward(L("おいしそう！ひとつ どうぞ。", "It looks delicious! Have one.")); });
   h.spot(52, 164, "Sit", "ぷりん", () => h.eat(p), { mark: 130 });
   h.host(["かう", "kau, buy puddings", () => h.sell(L("いくつ いります_か。", "What would you like?"), [p])], ["つくる", "tsukuru, make pudding", make_]);
