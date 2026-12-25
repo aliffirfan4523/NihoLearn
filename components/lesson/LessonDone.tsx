@@ -8,7 +8,7 @@ import { FlowerMark, RedCircle } from "@/components/ui/Marks";
 import { missReason, plural } from "@/lib/reviews/copy";
 import { placeName, useStreetSpot } from "@/lib/street/back";
 import type { Unsaved } from "@/components/lesson/useOutbox";
-import type { LessonItem, Letter } from "@/lib/reviews/lesson";
+import { MAX_REVIEWS, type LessonItem, type Letter } from "@/lib/reviews/lesson";
 
 export interface Outcome {
   item: LessonItem;
@@ -32,7 +32,7 @@ function heading(outcomes: Outcome[]): string {
   return `You remembered ${right} of ${plural(group.length, `${what}${group.every((o) => o.item.kind === "word") ? "word" : "item"}`)}`;
 }
 
-export function LessonDone({ outcomes, tomorrow, waiting, unsaved, onPractise, stage }: {
+export function LessonDone({ outcomes, tomorrow, waiting, unsaved, onPractise, onReviewMore, stage }: {
   outcomes: Outcome[];
   /** Items due tomorrow, including the ones from this lesson. */
   tomorrow: number;
@@ -40,6 +40,8 @@ export function LessonDone({ outcomes, tomorrow, waiting, unsaved, onPractise, s
   waiting: number;
   unsaved: Unsaved;
   onPractise: (letter: Letter) => void;
+  /** Starts a lesson with the items still due. */
+  onReviewMore: () => void;
   stage?: { number: number; title: string };
 }) {
   const spot = useStreetSpot();
@@ -86,10 +88,13 @@ export function LessonDone({ outcomes, tomorrow, waiting, unsaved, onPractise, s
 
       <ActionBar className="gap-3 max-md:gap-2 sm:flex-row">
         <Button href={spot?.address ?? "/"}>{spot ? `Back to ${placeName(spot.address)}` : "Finish"}</Button>
+        {waiting > 0 && !unsaved && (
+          <Button variant="second" onClick={onReviewMore}>Review {Math.min(waiting, MAX_REVIEWS)} more</Button>
+        )}
         {missedLetter && (
           <Button variant="second" onClick={() => onPractise(missedLetter)}><span>Practise <span lang="ja">{missedLetter.character}</span> now</span></Button>
         )}
-        {stage && <Button variant={missedLetter ? "quiet" : "second"} href={`/path/${stage.number}`}>Stage {stage.number}: {stage.title}</Button>}
+        {stage && waiting === 0 && <Button variant={missedLetter ? "quiet" : "second"} href={`/path/${stage.number}`}>Stage {stage.number}: {stage.title}</Button>}
       </ActionBar>
     </div>
   );
