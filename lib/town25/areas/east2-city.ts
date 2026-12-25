@@ -249,16 +249,16 @@ function build(w: World) {
   w.add(crates(), X0 + 152, 590, [22, 10]); w.add(barrel(), X0 + 262, 590, [12, 8]); w.add(barrel(), X0 + 411, 580, [12, 8]);
   w.sign(X0 + 330, 590, "かわ の ふね", "Boats go up and down the canal and show people the signs.");
 
-  w.person("chef", "Takoyaki cook", X0 + 250, 204, [["たこやきは あついですよ。", "Takoyaki wa atsui desu yo.", "Takoyaki is hot, you know."], ["じぶんで つくって みませんか。", "Jibun de tsukutte mimasen ka.", "Won't you try making some yourself?"]]);
-  w.person("tourist", "Tourist", X0 + 404, 214, [["おおきい かにですね！", "Ookii kani desu ne!", "What a big crab!"], ["しゃしんを とっても いいですか。", "Shashin o totte mo ii desu ka.", "May I take a photo?"]]);
-  w.person("cook", "Alley cook", X0 + 96, 346, [["いらっしゃい！ あいてますよ。", "Irasshai! Aitemasu yo.", "Welcome! There are seats."], ["どの みせも ちいさいです。", "Dono mise mo chiisai desu.", "Every shop here is small."]]);
-  w.person("student", "Student", X0 + 312, 540, [["かわの ふねに のりたいです。", "Kawa no fune ni noritai desu.", "I want to ride the canal boat."]]);
-  w.person("clerk", "Office worker", X0 + 346, 280, [["ひとが おおいですね。", "Hito ga ooi desu ne.", "There are a lot of people."]], [X0 + 324, X0 + 486]);
+  w.person("chef", "Takoyaki cook", X0 + 250, 204, [["たこやきは あついですよ。", "Takoyaki wa atsui desu yo.", "Takoyaki is hot, you know."], ["じぶんで やって みます？", "Jibun de yatte mimasu?", "Want to try making it yourself?"]]);
+  w.person("tourist", "Tourist", X0 + 404, 214, [["うわ、かに でかい！", "Uwa, kani dekai!", "Whoa, that crab's huge!"], ["しゃしんを とっても いいですか。", "Shashin o totte mo ii desu ka.", "May I take a photo?"]]);
+  w.person("cook", "Alley cook", X0 + 96, 346, [["いらっしゃい！ あいてますよ。", "Irasshai! Aitemasu yo.", "Welcome! There are seats."], ["ここ、みんな ちいさい みせなんだよ。", "Koko, minna chiisai mise nan da yo.", "All the places here are tiny."]]);
+  w.person("student", "Student", X0 + 312, 540, [["かわの ふね、のりたいなあ。", "Kawa no fune, noritai naa.", "I wanna ride the canal boat."]]);
+  w.person("clerk", "Office worker", X0 + 346, 280, [["ひと、おおいですねえ。", "Hito, ooi desu nee.", "So many people, huh."]], [X0 + 324, X0 + 486]);
   w.person("dancer", "Passer-by", X0 + 470, 308, [["あおに なりました。", "Ao ni narimashita.", "The light has turned blue. (In Japanese the go light is called ao.)"]], [X0 + 324, X0 + 486]);
-  w.person("ken", "Ken", X0 + 392, 342, [["でんきやへ いきます。", "Denkiya e ikimasu.", "I am going to the electric shop."]], [X0 + 324, X0 + 486]);
-  w.person("yui", "Yui", X0 + 436, 376, [["かにを たべたいです。", "Kani o tabetai desu.", "I want to eat crab."]], [X0 + 324, X0 + 486]);
-  w.person("sam", "Sam", X0 + 362, 412, [["みぎと ひだりを みます。", "Migi to hidari o mimasu.", "I look right and left."]], [X0 + 324, X0 + 486]);
-  w.person("runner", "Runner", X0 + 120, 512, [["かわの そばは きもちいいです。", "Kawa no soba wa kimochi ii desu.", "It feels nice beside the canal."]], [X0 + 30, X0 + 560]);
+  w.person("ken", "Ken", X0 + 392, 342, [["ちょっと でんきやさんに。", "Chotto denkiya-san ni.", "Just off to the electric shop."]], [X0 + 324, X0 + 486]);
+  w.person("yui", "Yui", X0 + 436, 376, [["かに、たべたいなあ。", "Kani, tabetai naa.", "I feel like eating crab."]], [X0 + 324, X0 + 486]);
+  w.person("sam", "Sam", X0 + 362, 412, [["みぎ、ひだり、もういちど みぎ！", "Migi, hidari, mou ichido migi!", "Look right, left, and right again!"]], [X0 + 324, X0 + 486]);
+  w.person("runner", "Runner", X0 + 120, 512, [["かわの そばは きもちいいねえ。", "Kawa no soba wa kimochi ii nee.", "It feels so nice by the canal."]], [X0 + 30, X0 + 560]);
 }
 
 export const city = {

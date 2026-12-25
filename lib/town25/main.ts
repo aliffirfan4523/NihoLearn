@@ -422,24 +422,24 @@ type Line = [string, string, string];
 interface Person { look: LookId; name: string; x: number; y: number; lines: Line[]; said: number; walk?: [number, number]; way: 1 | -1; img: HTMLCanvasElement }
 const person = (look: LookId, name: string, x: number, y: number, lines: Line[], walk?: [number, number]): Person => ({ look, name, x, y, lines, said: 0, walk, way: 1, img: art(personArt(look)) });
 const people: Person[] = [
-  person("granny", "Granny", 122, 624, [["こんにちは。", "Konnichiwa.", "Hello."], ["いい てんきですね。", "Ii tenki desu ne.", "Nice weather, isn't it?"]]),
+  person("granny", "Granny", 122, 624, [["あら、こんにちは。", "Ara, konnichiwa.", "Oh, hello."], ["きょうは いい おてんきねえ。", "Kyou wa ii otenki nee.", "Lovely weather today, isn't it."]]),
   person("florist", "Flower seller", 530, 624, [["はなは いかがですか。", "Hana wa ikaga desu ka.", "Would you like some flowers?"]]),
-  person("yui", "Yui", 300, 652, [["あ、ねこ！ かわいい。", "A, neko! Kawaii.", "Oh, a cat! So cute."]], [80, 760]),
+  person("yui", "Yui", 300, 652, [["あ、ねこだ！ かわいい！", "A, neko da! Kawaii!", "Oh, a cat! So cute!"]], [80, 760]),
   person("stationWorker", "Station worker", 1075, 626, [["でんしゃが きます。", "Densha ga kimasu.", "A train is coming."]]),
-  person("tanaka", "Mr Tanaka", 920, 690, [["えきは ここです。", "Eki wa koko desu.", "The station is here."]]),
-  person("sam", "Sam", 1100, 790, [["ふんすいは きれいですね。", "Funsui wa kirei desu ne.", "The fountain is pretty, isn't it?"]], [850, 1120]),
-  person("tourist", "Tourist", 1290, 626, [["ここは にぎやかですね。", "Koko wa nigiyaka desu ne.", "It's lively here, isn't it?"]]),
+  person("tanaka", "Mr Tanaka", 920, 690, [["えきですか？ すぐ そこですよ。", "Eki desu ka? Sugu soko desu yo.", "The station? It's right there."]]),
+  person("sam", "Sam", 1100, 790, [["この ふんすい、きれいだよね。", "Kono funsui, kirei da yo ne.", "This fountain's pretty, huh?"]], [850, 1120]),
+  person("tourist", "Tourist", 1290, 626, [["いやあ、にぎやかですねえ。", "Iyaa, nigiyaka desu nee.", "Wow, it sure is lively."]]),
   person("singer", "Singer", 1700, 828, [["うたを ききますか。", "Uta o kikimasu ka.", "Will you listen to a song?"]]),
-  person("runner", "Runner", 1500, 652, [["おはようございます。", "Ohayou gozaimasu.", "Good morning."]], [1240, 1960]),
-  person("monk", "Monk", 250, 212, [["ここは しずかです。", "Koko wa shizuka desu.", "It is quiet here."]]),
-  person("samurai", "Samurai", 700, 388, [["ふるい まちです。", "Furui machi desu.", "This is an old town."]]),
-  person("painter", "Painter", 1250, 232, [["さくらが きれいですね。", "Sakura ga kirei desu ne.", "The cherry blossoms are pretty."]]),
-  person("ken", "Ken", 1420, 248, [["いっしょに あるきましょう。", "Issho ni arukimashou.", "Let's walk together."]], [1180, 1760]),
-  person("postman", "Postman", 560, 1012, [["てがみが あります。", "Tegami ga arimasu.", "There is a letter."]], [100, 1100]),
+  person("runner", "Runner", 1500, 652, [["おはようございまーす！", "Ohayou gozaimaasu!", "Good morning!"]], [1240, 1960]),
+  person("monk", "Monk", 250, 212, [["ここは しずかで いいですよ。", "Koko wa shizuka de ii desu yo.", "It's nice and quiet here."]]),
+  person("samurai", "Samurai", 700, 388, [["この まちは ふるいんですよ。", "Kono machi wa furuin desu yo.", "This town is old, you know."]]),
+  person("painter", "Painter", 1250, 232, [["さくら、きれいですねえ。", "Sakura, kirei desu nee.", "The cherry blossoms are so pretty."]]),
+  person("ken", "Ken", 1420, 248, [["いっしょに あるかない？", "Issho ni arukanai?", "Want to walk with me?"]], [1180, 1760]),
+  person("postman", "Postman", 560, 1012, [["あ、てがみ きてますよ。", "A, tegami kitemasu yo.", "Oh, you've got a letter."]], [100, 1100]),
   person("chef", "Chef", 1400, 1014, [["いらっしゃいませ。", "Irasshaimase.", "Welcome."]]),
-  person("fisher", "Fisher", 1568, 1262, [["さかなは いません。", "Sakana wa imasen.", "There are no fish."]]),
-  person("linh", "Linh", 930, 1166, [["うみは ひろいですね。", "Umi wa hiroi desu ne.", "The sea is wide, isn't it?"]]),
-  person("ryou", "Ryou", 620, 1168, [["きょうは あついですね。", "Kyou wa atsui desu ne.", "It's hot today."]], [200, 1300]),
+  person("fisher", "Fisher", 1568, 1262, [["きょうは ぜんぜん つれないなあ。", "Kyou wa zenzen tsurenai naa.", "Not catching a thing today."]]),
+  person("linh", "Linh", 930, 1166, [["うみ、ひろいですねえ。", "Umi, hiroi desu nee.", "The sea's so wide, isn't it."]]),
+  person("ryou", "Ryou", 620, 1168, [["いやー、きょうは あついね。", "Iyaa, kyou wa atsui ne.", "Phew, hot today, huh."]], [200, 1300]),
 ];
 
 /** The other cats and the hidden letters, set up once the map stands. */
