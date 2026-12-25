@@ -151,14 +151,25 @@ const sushi: RoomMaker = (game) => {
     h.run([h.quiz(L("おさら_は なんまい_です_か。かぞえて ください。", `How many plates? (you ate ${plates_})`), `${plates_}まい|${read(plates_)} mai`, [`${plates_ + 1}まい|${read(plates_ + 1)} mai`, `${plates_ + 2}まい|${read(plates_ + 2)} mai`])], () =>
       h.till(total, () => { eaten = []; h.reward(L("まいど ありがとう ございます！", "Thank you, as always!")); }));
   };
+  const canEat = (more: number) => {
+    const ok = eaten.reduce((a, b) => a + b, 0) + more <= game.save.yen;
+    if (!ok) { game.chime("bad"); game.closeMenu(); game.toast("おかねが たりません (not enough money for another plate)"); }
+    return ok;
+  };
+  h.room.leave = () => {
+    if (!eaten.length) return true;
+    h.say(L("おきゃくさん、おかいけい_を おねがいします。", "Excuse me, please pay your bill first."));
+    return false;
+  };
   const belt = () => game.menu("どうぞ、とって ください。", plates.slice(0, 6).map((_, i) => ({
     label: ["まぐろ", "たまご", "えび", "いか", "さけ", "いくら"][i], sub: ["maguro, tuna", "tamago, egg", "ebi, prawn", "ika, squid", "sake, salmon", "ikura, salmon roe"][i], end: `¥${price(i)}`,
-    pick: () => { eaten.push(price(i)); game.chime("pickup"); game.closeMenu(); game.toast(`いただきます！ Plates: ${eaten.length}`); },
+    pick: () => { if (!canEat(price(i))) return; eaten.push(price(i)); game.chime("pickup"); game.closeMenu(); game.toast(`いただきます！ Plates: ${eaten.length}`); },
   })), "douzo, totte kudasai / Take a plate from the belt. Pay at the end.");
   const order = () => {
+    if (!canEat(120)) return;
     let what = neta[0];
     h.run([
-      () => ({ q: L("ごちゅうもん_は？", "Your order?"), c: neta.map((n) => ({ t: n[0], s: n[1], end: `¥${n[2]}`, set: () => (what = n) })) }),
+      () => ({ q: L("ごちゅうもん_は？", "Your order?"), c: neta.filter((n) => eaten.reduce((a, b) => a + b, 0) + n[2] <= game.save.yen).map((n) => ({ t: n[0], s: n[1], end: `¥${n[2]}`, set: () => (what = n) })) }),
       h.choose(L("わさび_は いれます_か。", "Shall I put in wasabi?"), ["おねがいします|onegai shimasu, yes please", "わさび ぬき_で|wasabi nuki de, without"]),
       () => h.quiz(L("おちゃ_は あつい_です_よ。どうしますか。", "The tea is hot. What do you do?"), "きを つけて のむ|ki o tsukete nomu, drink carefully", ["いっきに のむ|ikki ni nomu, gulp it down", "てを いれる|te o ireru, put a paw in"]),
     ], () => { eaten.push(what[2]); h.say(L(`はい、${what[0]}、おまち！`, "Here's your order, sorry to keep you waiting!")); game.chime("good"); game.toast(`いただきます！ Plates: ${eaten.length}`); });
@@ -305,13 +316,16 @@ const bath: RoomMaker = (game) => {
   h.solid(counter(52, WOOD, COCOA, 22), 236, 162, 12);
   h.on(pic(16, 8, (r) => { box(r, 0, 0, 16, 8, WHITE); r(2, 3, 12, 1, BLUE); r(2, 5, 12, 1, BLUE); }), 222, 162, 20);
   h.flat(rug(40, 20, LIGHT_BLUE, BLUE), 148, 188);
-  const bathe = () => h.till(500, () => h.run([
+  // The ticket is kept, so that stepping out halfway does not lose the money.
+  const ticket = "houses.bath.ticket";
+  const bathe = () => (game.save.flags[ticket] ? soak() : h.till(500, () => { game.save.flags[ticket] = true; game.keep(); soak(); }));
+  const soak = () => h.run([
     h.quiz(L("くつ_は どこ_で ぬぎます_か。", "Where do you take your shoes off?"), "げんかん|genkan, at the entrance", ["おゆの なか|oyu no naka, in the water", "ばんだいの うえ|bandai no ue, on the desk"]),
     h.quiz(L("おふろ_の まえ_に なに_を します_か。", "What do you do before getting in the bath?"), "からだを あらう|karada o arau, wash your body", ["すぐ はいる|sugu hairu, get straight in", "ごはんを たべる|gohan o taberu, eat"]),
     h.quiz(L("タオル_は どこ_に おきます_か。", "Where does the towel go?"), "おゆの そと|oyu no soto, out of the water", ["おゆの なか|oyu no naka, in the water"]),
     h.quiz(L("おゆ_は どう_です_か。あつい！", "How is the water? It's hot!"), "いい きもち|ii kimochi, it feels good", ["おいしい|oishii, tasty", "たかい|takai, expensive"]),
     h.choose(L("おふろ_の あと、なに_を のみます_か。", "After the bath, what will you drink?"), ["ぎゅうにゅう|gyuunyuu, milk", "コーヒーぎゅうにゅう|koohii gyuunyuu, coffee milk", "おみず|omizu, water"]),
-  ], () => h.reward(L("ゆっくり できました_ね。また どうぞ。", "You had a nice rest. Come again."), 650)));
+  ], () => { delete game.save.flags[ticket]; game.keep(); h.reward(L("ゆっくり できました_ね。また どうぞ。", "You had a nice rest. Come again."), 650); });
   h.spot(118, 108, "Bathe", "おふろ", bathe, { mark: 70 });
   h.host(["はいる", "hairu, take a bath (¥500)", bathe]);
   return h.room;
@@ -329,7 +343,7 @@ const bird: RoomMaker = (game) => {
   h.solid(sack(GOLD), 26, 174, 8); h.solid(sack(DEEP_PINK), 48, 178, 8);
   const calls: [string, string][] = [["おはよう", "Good morning."], ["ただいま", "I'm home."], ["ありがとう", "Thank you."], ["こんばんは", "Good evening."], ["いただきます", "Said before eating."], ["またね", "See you."], ["おやすみ", "Good night."]];
   const talk = () => h.run(shuffled(calls).slice(0, 3).map(([ja, en]): Step => ({
-    q: L(ja, en), listen: true, hint: `It means "${en}"`,
+    q: L(ja, en), listen: true, ask: "What did Sora say?", hint: `It means "${en}"`,
     c: [{ t: ja, ok: true }, ...shuffled(calls.filter((c) => c[0] !== ja)).slice(0, 2).map((c) => ({ t: c[0], ok: false }))],
   })), () => h.reward(L("そら_と ともだち_に なりました_ね。", "You and Sora are friends now.")));
   const feed = () => h.run([h.choose(L("なに_を あげます_か。", "What will you give?"), ["たね|tane, seeds", "りんご|ringo, apple", "みず|mizu, water"])], () => { game.chime("pickup"); h.say(L("ピピッ！よろこんで います。", "Cheep! Sora is pleased.")); });
@@ -398,7 +412,7 @@ const locksmith: RoomMaker = (game) => {
       { q: L(`${ja}を ください。`, `"A ... key, please." Which one did the customer ask for?`), listen: true, hint: "ながい long, みじかい short, まるい round.", c: keys.map((k) => ({ t: k[0], s: k[1], ok: k[0] === ja, icon: icon(k[2]) })) },
       h.quiz(L("きかい_で けずります。おと_は？", "We grind it on the machine. What sound does it make?"), "ぎーぎー|gii gii, grinding", ["にゃーにゃー|nyaa nyaa, meowing", "ぽつぽつ|potsu potsu, drips"]),
       h.quiz(L("できた かぎ_で ドア_を…", "With the finished key, the door..."), "あけます|akemasu, I open it", ["たべます|tabemasu, I eat it", "のみます|nomimasu, I drink it"]),
-    ], () => { game.give(item.id!); h.reward(L("はい、あたらしい かぎ_です。", "Here is your new key.")); game.toast(`${ja} (${ro.split(",")[0]}) done. かぎ is in your bag.`); });
+    ], () => { game.give(item.id!); game.toast(`${ja} (${ro.split(",")[0]}) done. かぎ is in your bag.`); h.reward(L("はい、あたらしい かぎ_です。", "Here is your new key.")); });
   };
   h.spot(50, 114, "Make", "かぎ", cut, { mark: 70 });
   h.host(["つくる", "tsukuru, cut a new key", cut]);

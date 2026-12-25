@@ -161,7 +161,7 @@ const moon: RoomMaker = (game) => {
   h.solid(vase(WHITE, DARK_WOOD), 28, 176, 6);
   const gaze = () => {
     const sky: [string, string, string][] = [["日", "ひ", "sun"], ["月", "つき", "moon"], ["雨", "あめ", "rain"]];
-    h.run(shuffled(sky).map(([ch, yomiKana, en]): Step => ({ q: kq(yomiKana, yomiKana === "ひ" ? "hi" : yomiKana === "つき" ? "tsuki" : "ame", en), listen: true, hint: `It means "${en}".`, c: sky.map((s) => ({ t: s[0], s: s[2], ok: s[0] === ch })) })),
+    h.run(shuffled(sky).map(([ch, yomiKana, en]): Step => ({ q: kq(yomiKana, yomiKana === "ひ" ? "hi" : yomiKana === "つき" ? "tsuki" : "ame", en), listen: true, ask: "Which one did you hear?", hint: `It means "${en}".`, c: sky.map((s) => ({ t: s[0], s: s[2], ok: s[0] === ch })) })),
       () => h.reward(L("そら_が よく わかります_ね。", "You know the sky well."), 160));
   };
   const wish = () => h.run([h.choose(L("ながれぼし！なに_を おねがいします_か。", "A shooting star! What do you wish for?"), ["さかな|sakana, fish", "ともだち|tomodachi, friends", "にほんご|nihongo, Japanese"])], () => { game.chime("bell"); h.say(L("きっと かないます_よ。", "I'm sure it will come true.")); });
@@ -346,16 +346,18 @@ const sevens: RoomMaker = (game) => {
   h.solid(barrel(), 30, 188, 10);
   h.room.draw = (g, t) => { g.fillStyle = "rgba(255,255,255,.75)"; for (let i = 0; i < 3; i++) { const up = (t * 8 + i * 6) % 18; g.fillRect(236 + i * 6 + Math.round(Math.sin(t * 2 + i) * 2), 70 - up, 3, 3); } };
   const dishes: [string, string, number][] = [["かけそば", "kake soba, plain soba in soup", 400], ["てんぷらそば", "tenpura soba, with tempura", 700], ["ざるそば", "zaru soba, cold soba", 500]];
-  let ticket: [string, string, number] | null = null;
-  const vend = () => game.menu("しょっけん", dishes.map((d) => ({ label: d[0], sub: d[1], end: `¥${d[2]}`, pick: () => { if (!game.pay(d[2])) return game.toast("おかねが たりません (not enough money)"); ticket = d; game.closeMenu(); game.chime("coin"); game.toast(`${d[0]} ticket. Give it to the cook.`); } })), "shokken / Buy your meal ticket first.");
+  // Kept, so that a ticket paid for is not lost by stepping out. -1: none.
+  const held = () => dishes[Number(game.save.flags["houses.sevens.ticket"] ?? -1)] ?? null;
+  const hold = (n: number) => { game.save.flags["houses.sevens.ticket"] = n; game.keep(); };
+  const vend = () => game.menu("しょっけん", dishes.map((d) => ({ label: d[0], sub: d[1], end: `¥${d[2]}`, pick: () => { game.closeMenu(); if (held()) return game.toast("You have a ticket already. Give it to the cook."); if (!game.pay(d[2])) return game.toast("おかねが たりません (not enough money)"); hold(dishes.indexOf(d)); game.chime("coin"); game.toast(`${d[0]} ticket. Give it to the cook.`); } })), "shokken / Buy your meal ticket first.");
   const serve = () => {
-    const paid = ticket;
+    const paid = held();
     if (!paid) return h.say(L("まず、けんばいき_で しょっけん_を かって ください。", "Please buy a ticket at the machine first."));
     h.run([
       h.choose(L("めん_の かたさ_は？", "How firm the noodles?"), ["かため|katame, firm", "ふつう|futsuu, normal", "やわらかめ|yawarakame, soft"]),
       h.quiz(kq("「七」みとうがらしは いりますか。「七」は？", "\"shichi\"mi tougarashi wa irimasu ka", "Seven-spice? Which number is 七?"), "なな|nana, seven", ["ろく|roku, six", "よん|yon, four"]),
       h.quiz(L("おいしい そば_です。どう たべます_か。", "Good soba. How do you eat it?"), "ずるずる！|zuruzuru, slurp", ["かちかち|kachikachi, clack", "しくしく|shikushiku, sobbing"]),
-    ], () => { ticket = null; h.reward(L("いい たべっぷり_だ_ね！まいど！", "You really enjoyed that! Thanks!"), paid[2] + 120); });
+    ], () => { hold(-1); h.reward(L("いい たべっぷり_だ_ね！まいど！", "You really enjoyed that! Thanks!"), paid[2] + 120); });
   };
   h.spot(30, 144, "Buy", "しょっけん", vend, { mark: 82 });
   h.host(["しょっけん", "shokken, hand over your ticket", serve], yomi(h, "sevens"));
@@ -474,7 +476,7 @@ const sizes: RoomMaker = (game) => {
   const sizeIcon = (kind: string) => pic(20, 24, (r, g) => { if (kind === "big") dot(g, 10, 13, 10, 10, CORAL); else if (kind === "small") dot(g, 10, 20, 4, 4, CORAL); else box(r, 7, 1, 6, 23, CORAL); });
   const compare = () => h.run(shuffled(pairs).map(([ch, kana, ro, en]): Step => ({
     q: kq(`${ch}のは どれですか。`, `${ro} no wa dore desu ka`, `Which one is ${kana}?`), hint: `${ch} is read ${kana}: ${en}.`,
-    c: pairs.map((p, i) => ({ t: ["一", "二", "三"][i], s: undefined, icon: sizeIcon(p[3]), ok: p[0] === ch })),
+    c: pairs.map((p) => ({ t: "これ", icon: sizeIcon(p[3]), ok: p[0] === ch })),
   })), () => h.reward(L("めがいい_ですね！", "Sharp eyes!")));
   h.spot(216, 108, "Climb", "はしご", () => h.say(kq("高い！まちが 小さく みえます。", "takai! machi ga chiisaku miemasu", "How high! The town looks tiny.")), { mark: 36 });
   h.spot(178, 160, "Look", "とおめがね", compare, { mark: 102 });

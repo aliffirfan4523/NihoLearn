@@ -139,6 +139,8 @@ export interface Step {
   show?: Img;
   /** A listening step: the words are not shown until it is answered. */
   listen?: boolean;
+  /** What a listening step asks, in English, where the line's own English would give the answer away. */
+  ask?: string;
 }
 
 export interface Opts { w: number; h: number; floor: [string, string]; wall: string; host: { name: string; x: number; y: number; at?: [number, number]; hello: Said; talk?: TalkLine[] } }
@@ -175,7 +177,8 @@ export function house(game: Game, id: ShopArtId, o: Opts) {
 
   /** A run of questions or choices. A wrong one is asked again. */
   function run(steps: (Step | (() => Step))[], done: () => void, at = 0) {
-    if (at >= steps.length) return done();
+    // The list closes before done(), which may only speak. Without this it stays up over the answer.
+    if (at >= steps.length) { game.closeMenu(); return done(); }
     const step = typeof steps[at] === "function" ? (steps[at] as () => Step)() : (steps[at] as Step);
     // Choices are mixed only where there is something to get wrong.
     const rows = step.c.some((c) => c.ok === false) ? shuffled(step.c) : step.c;
@@ -192,7 +195,7 @@ export function house(game: Game, id: ShopArtId, o: Opts) {
       if (step.show) list.unshift({ label: "これ", sub: "kore, this one", icon: step.show, disabled: true, pick: () => {} });
       if (step.listen) list.push({ label: "もういちど", sub: "mou ichido, hear it again", pick: () => game.speak(step.q.japanese) });
       const q = step.q;
-      const help = step.listen ? "きいて ください (kiite kudasai): listen, then choose." : `${q.romaji} / ${q.english}`;
+      const help = step.listen ? `kiite kudasai: ${step.ask ?? q.english}` : `${q.romaji} / ${q.english}`;
       game.menu(step.listen ? "きいて ください" : q.japanese, list, wrong ? `ちがいます (chigaimasu), try again. ${step.hint ?? help}` : help);
       game.speak(q.japanese);
     };
@@ -214,7 +217,7 @@ export function house(game: Game, id: ShopArtId, o: Opts) {
     game.menu(price.japanese, [
       { label: "はらう", sub: "harau, pay", end: `¥${total}`, pick: () => {
         game.closeMenu();
-        if (!game.pay(total)) return say(L("あれ、おかね_が たりません_ね。また どうぞ。", "Oh, you don't have enough money. Come again."));
+        if (!game.pay(total)) { game.toast("Help out in another house to earn pocket money."); return say(L("あれ、おかね_が たりません_ね。また どうぞ。", "Oh, you don't have enough money. Come again.")); }
         game.chime("coin");
         paid();
       } },
@@ -338,12 +341,12 @@ export function house(game: Game, id: ShopArtId, o: Opts) {
       if (!kanji) {
         const others = shuffled(all.filter((x) => x !== c)).slice(0, 3);
         const l = L(c, "Which letter did you hear?");
-        return { q: l, listen: true, hint: "Listen once more.", c: [{ t: c, ok: true }, ...others.map((t) => ({ t, ok: false }))] };
+        return { q: l, listen: true, hint: `It sounds like "${l.romaji}".`, c: [{ t: c, ok: true }, ...others.map((t) => ({ t, ok: false }))] };
       }
       const [yomi, romaji, mean] = KANJI[c];
       const others = shuffled(Object.keys(KANJI).filter((x) => KANJI[x][0] !== yomi && all.includes(x))).slice(0, 3);
       while (others.length < 3) { const x = shuffled(Object.keys(KANJI))[0]; if (x !== c && KANJI[x][0] !== yomi && !others.includes(x)) others.push(x); }
-      return { q: K(yomi, romaji, mean), listen: true, hint: `It means "${mean}".`, c: [{ t: c, ok: true }, ...others.map((t) => ({ t, ok: false }))] };
+      return { q: K(yomi, romaji, mean), listen: true, ask: "Which kanji did you hear?", hint: `It means "${mean}".`, c: [{ t: c, ok: true }, ...others.map((t) => ({ t, ok: false }))] };
     }), () => reward(kanji ? L("よく できました！", "Very well done!") : L("みみ_が いい_です_ね！よく できました。", "You have good ears! Well done.")));
   }
   /** The board where the house's letters are practised. */

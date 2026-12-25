@@ -187,7 +187,14 @@ const steak: RoomMaker = (game) => {
   // Steam over the grill.
   h.room.draw = (g, t) => { g.fillStyle = "rgba(255,255,255,.7)"; for (let i = 0; i < 3; i++) { const up = (t * 9 + i * 7) % 16; g.fillRect(46 + i * 13 + Math.round(Math.sin(t * 2 + i) * 2), 68 - up, 3, 3); } };
   let ordered = 0;
+  h.room.leave = () => {
+    if (!ordered) return true;
+    h.say(L("ステーキ_が さめます_よ。たべて ください。", "Your steak is getting cold. Please eat it."));
+    return false;
+  };
   const order = () => {
+    if (ordered) return h.say(L("ステーキ_は テーブル_に あります。", "Your steak is on the table."));
+    if (game.save.yen < 1200) return h.say(L("ステーキ_は せんにひゃくえん_です。", "A steak is 1200 yen. (Help in another house to earn pocket money.)"));
     let done = "ミディアム", side = "ライス";
     h.run([
       h.quiz(L("なんめいさま_ですか。", "How many people? (only you)"), "ひとりです|hitori desu, one", ["ひとつです|hitotsu desu, one thing", "いっぽんです|ippon desu, one stick"]),
@@ -330,15 +337,16 @@ const hotel: RoomMaker = (game) => {
   h.solid(cart(), 262, 164, 10);
   h.solid(vase(RED, GOLD), 196, 74, 6);
   const room_ = 201 + Math.floor(Math.random() * 3);
-  let checked = false;
-  const checkIn = () => h.run([
+  const checked = () => !!game.save.flags["houses.hotel.in"];
+  const check = (on: boolean) => { game.save.flags["houses.hotel.in"] = on; game.keep(); };
+  const checkIn = () => checked() ? h.say(L("おへや_は にかい_です。", "You are checked in. Your room is on the second floor.")) : h.run([
     h.quiz(L("おなまえ_は？", "Your name, please?"), "たまです|tama desu, I'm Tama", ["ねこです|neko desu, I'm a cat", "たまごです|tamago desu, I'm an egg"]),
     h.choose(L("なんぱく_ですか。", "How many nights?"), ["いっぱく|ippaku, one night", "にはく|nihaku, two nights", "さんぱく|sanpaku, three nights"]),
-    { q: L("ちょうしょく_は しちじ_から_です。", "Breakfast is from... when? Listen."), listen: true, hint: "しちじ is seven o'clock.", c: [{ t: "7:00", s: "seven", ok: true }, { t: "1:00", s: "one", ok: false }, { t: "8:00", s: "eight", ok: false }] },
-  ], () => { checked = true; game.chime("bell"); h.say(L("かぎ_を どうぞ。おへや_は にかい_です。", "Here is your key. Your room is on the second floor.")); game.toast(`Room ${room_}. The bed is on the left.`); });
+    { q: L("ちょうしょく_は しちじ_から_です。", "Breakfast is from... when? Listen."), listen: true, ask: "What time is breakfast from?", hint: "しちじ is seven o'clock.", c: [{ t: "7:00", s: "seven", ok: true }, { t: "1:00", s: "one", ok: false }, { t: "8:00", s: "eight", ok: false }] },
+  ], () => { check(true); game.chime("bell"); h.say(L("かぎ_を どうぞ。おへや_は にかい_です。", "Here is your key. Your room is on the second floor.")); game.toast(`Room ${room_}. The bed is on the left.`); });
   const sleep = () => {
-    if (!checked) return h.say(L("さきに チェックイン_を おねがいします。", "Please check in first."));
-    h.run([h.quiz(L("ねる まえ_に、なん_と いいます_か。", "What do you say before bed?"), "おやすみなさい|oyasuminasai", ["おはようございます|ohayou gozaimasu", "いただきます|itadakimasu"])], () => { checked = false; h.reward(L("おはよう ございます！よく ねました_か。", "Good morning! Did you sleep well?")); });
+    if (!checked()) return h.say(L("さきに チェックイン_を おねがいします。", "Please check in first."));
+    h.run([h.quiz(L("ねる まえ_に、なん_と いいます_か。", "What do you say before bed?"), "おやすみなさい|oyasuminasai", ["おはようございます|ohayou gozaimasu", "いただきます|itadakimasu"])], () => { check(false); h.reward(L("おはよう ございます！よく ねました_か。", "Good morning! Did you sleep well?")); });
   };
   h.spot(40, 112, "Sleep", "ベッド", sleep, { mark: 66 });
   h.spot(250, 70, "Ride", "エレベーター", () => h.say(L("うえ_へ まいります。", "Going up.")), { mark: 30 });
@@ -359,10 +367,11 @@ const tower: RoomMaker = (game) => {
   h.flat(rug(72, 40, DEEP_PINK, RED), 134, 152);
   h.lettersBoard(134, 58);
   h.solid(pic(30, 44, (r) => { box(r, 0, 0, 30, 44, STONE); box(r, 3, 6, 11, 38, DARK_WISTERIA); box(r, 16, 6, 11, 38, DARK_WISTERIA); r(12, 2, 6, 3, CORAL); }), 244, 180, 10);
-  let ticket = false;
-  const buy = () => h.run([
+  const today = new Date().toDateString();
+  let ticket = game.save.flags["houses.tower.ticket"] === today;
+  const buy = () => ticket ? h.say(L("チケット_は もう あります_よ。", "You already have today's ticket. Try a telescope.")) : h.run([
     h.quiz(L("おとな_ですか、こども_ですか。たま_は こねこ_です。", "Adult or child? Tama is a little cat."), "こども いちまい|kodomo ichimai, one child", ["おとな さんまい|otona sanmai, three adults", "こども いっぽん|kodomo ippon, one stick of child"]),
-  ], () => h.till(200, () => { ticket = true; game.toast("きっぷ (ticket) ready. Look through a telescope!"); h.say(L("はい、チケット_です。ぼうえんきょう_を どうぞ。", "Your ticket. Please try the telescope.")); }));
+  ], () => h.till(200, () => { ticket = true; game.save.flags["houses.tower.ticket"] = today; game.keep(); game.toast("きっぷ (ticket) ready. Look through a telescope!"); h.say(L("はい、チケット_です。ぼうえんきょう_を どうぞ。", "Your ticket. Please try the telescope.")); }));
   const views: [string, string][] = [["うみ", "umi, the sea"], ["やま", "yama, a mountain"], ["ビル", "biru, buildings"], ["ふね", "fune, a boat"], ["こうえん", "kouen, a park"], ["でんしゃ", "densha, a train"]];
   const look = () => {
     if (!ticket) return h.say(L("さきに チケット_を かって ください。", "Please buy a ticket first."));
@@ -512,18 +521,25 @@ const bakery2: RoomMaker = (game) => {
   const breads: [string, string, number][] = [["メロンパン", "meronpan, melon bread", 180], ["あんパン", "anpan, bean-paste bun", 150], ["カレーパン", "karee pan, curry bread", 200], ["しょくパン", "shokupan, a loaf", 280]];
   const loaf = h.ware("pan", "パン", "pan", "bread", 200, pic(16, 12, (r, g) => { dot(g, 8, 6, 8, 6, GOLD); r(4, 3, 2, 1, CREAM); r(9, 4, 3, 1, DARK_GOLD); }));
   let tray: [string, number][] = [];
+  const sum = () => tray.reduce((a, b) => a + b[1], 0);
+  h.room.leave = () => {
+    if (!tray.length) return true;
+    h.say(L("おかいけい_を おねがいします。", "Please pay first, or put the bread back at the tray table."));
+    return false;
+  };
   const take = () => h.run([
     () => h.quiz(L("まず、なに_を とります_か。", "What do you pick up first in a Japanese bakery?"), "トレーと トング|toree to tongu, tray and tongs", ["おはし|ohashi, chopsticks", "スプーン|supuun, a spoon"]),
   ], () => {
     const pickOne = () => game.menu("どの パン？", [
-      ...breads.map(([ja, sub, price]) => ({ label: ja, sub, end: `¥${price}`, pick: () => { tray.push([ja, price]); game.chime("pickup"); pickOne(); } })),
+      ...breads.map(([ja, sub, price]) => ({ label: ja, sub, end: `¥${price}`, disabled: sum() + price > game.save.yen, pick: () => { tray.push([ja, price]); game.chime("pickup"); pickOne(); } })),
       { label: "レジへ", sub: "reji e, to the till", end: `${tray.length}こ`, disabled: !tray.length, pick: () => { game.closeMenu(); game.toast("Take your tray to the baker."); } },
-    ], "dono pan? / Put bread on your tray with the tongs.");
+      { label: "もどす", sub: "modosu, put it all back", disabled: !tray.length, pick: () => { tray = []; game.chime("pickup"); pickOne(); } },
+    ], `dono pan? / Put bread on your tray with the tongs. On the tray: ¥${sum()}, you have ¥${game.save.yen}.`);
     pickOne();
   });
   const pay = () => {
     if (!tray.length) return h.say(L("トレー_に パン_を のせて きて ください。", "Please bring your bread on a tray."));
-    const total = tray.reduce((a, b) => a + b[1], 0);
+    const total = sum();
     h.run([h.choose(L("ふくろ_は いります_か。", "Do you need a bag?"), ["おねがいします|onegai shimasu, yes please", "だいじょうぶです|daijoubu desu, no thanks"])], () => h.till(total, () => {
       game.give(loaf.id!, tray.length);
       tray = [];
