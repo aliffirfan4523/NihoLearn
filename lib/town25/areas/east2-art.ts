@@ -24,22 +24,32 @@ let started = false;
 export function start() {
   if (started) return;
   started = true;
-  document.fonts.load(`900 10px ${FONT}`, words_.join("")).then(() => painted.forEach((p) => redraw(p, 0)));
+  document.fonts.load(`900 10px ${FONT}`, words_.join("")).then(() => { shapes.clear(); painted.forEach((p) => redraw(p, 0)); });
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  setInterval(() => { const t = performance.now() / 1000; for (const p of painted) if (p.moves) redraw(p, t); }, 160);
+  setInterval(() => { const t = performance.now() / 1000; for (const p of painted) if (p.moves && performance.now() - ((p.c as { shownAt?: number }).shownAt ?? -1e9) < 500) redraw(p, t); }, 160);
 }
 
 /** Words drawn with hard edges, so they stay readable when the town is enlarged. */
 export function words(g: CanvasRenderingContext2D, text: string, cx: number, cy: number, size: number, colour: string) {
   words_.push(text);
+  // Letter shapes are worked out once: moving pictures ask for the same words many times a second.
+  const key = `${size}|${text}`;
+  let found = shapes.get(key);
+  if (!found) shapes.set(key, (found = shape(text, size)));
+  g.fillStyle = colour;
+  const left = Math.round(cx - found.w / 2), top = Math.round(cy - found.h / 2);
+  for (const [x, y] of found.dots) g.fillRect(left + x, top + y, 1, 1);
+}
+const shapes = new Map<string, ReturnType<typeof shape>>();
+function shape(text: string, size: number) {
   const probe = document.createElement("canvas").getContext("2d")!;
   probe.font = `900 ${size}px ${FONT}`;
   const w = Math.ceil(probe.measureText(text).width) + 4, h = size + 6;
   const c = make(w, h, (t) => { t.font = `900 ${size}px ${FONT}`; t.textAlign = "center"; t.textBaseline = "middle"; t.fillText(text, w / 2, h / 2); });
   const data = c.getContext("2d")!.getImageData(0, 0, w, h).data;
-  g.fillStyle = colour;
-  const left = Math.round(cx - w / 2), top = Math.round(cy - h / 2);
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (data[(y * w + x) * 4 + 3] > 105) g.fillRect(left + x, top + y, 1, 1);
+  const dots: [number, number][] = [];
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (data[(y * w + x) * 4 + 3] > 105) dots.push([x, y]);
+  return { w, h, dots };
 }
 /** A board with words on it. */
 export function board(g: CanvasRenderingContext2D, r: Draw, x: number, y: number, w: number, h: number, text: string, back = CREAM, ink = INK, size = 10) {
