@@ -252,7 +252,7 @@ const hospital: RoomMaker = (game) => {
     if (v.stage === "called") return staff("うけつけ", ["しんさつしつへ どうぞ。", "Shinsatsushitsu e douzo.", "Please go to the examination room on the right."]);
     if (v.stage === "medicine") return staff("うけつけ", ["くすりの まどぐちへ どうぞ。", "Kusuri no madoguchi e douzo.", "Please go to the medicine window."]);
     ask(game, "うけつけ", ["こんにちは。どうされましたか。", "Konnichiwa. Dou saremashita ka.", "Hello. What brings you in?"], [
-      reply(["しんさつを おねがいします", "shinsatsu o onegai shimasu", "I would like to see a doctor"], () => ask(game, "うけつけ", ["ほけんしょうか マイナンバーカードを おねがいします。", "Hokenshou ka mai nanbaa kaado o onegai shimasu.", "Your health insurance card or My Number card, please."], [
+      reply(["しんさつを おねがいします", "shinsatsu o onegai shimasu", "I would like to see a doctor"], () => ask(game, "うけつけ", ["マイナンバーカードを おねがいします。", "Mai nanbaa kaado o onegai shimasu.", "Your My Number card, please. (In Japan it is also the health insurance card now.)"], [
         reply(["はい、どうぞ", "hai, douzo", "here you are"], () => pages(game, "うけつけ", [
           ["この もんしんひょうに かいて ください。", "Kono monshinhyou ni kaite kudasai.", "Please fill in this question sheet."],
           ["ありがとうございます。ばんごうふだは よんじゅうにばんです。", "Arigatou gozaimasu. Bangoufuda wa yonjuu ni ban desu.", "Thank you. Your number is 42."],

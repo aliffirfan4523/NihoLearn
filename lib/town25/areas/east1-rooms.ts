@@ -267,7 +267,7 @@ const taiyaki: RoomMaker = (game) => {
     ], () => {
       game.give(`east1_taiyaki${i}`, n); game.chime("good");
       ask(game, "できた！", [`はい、たいやき ${many}。あついから きを つけてね。`, "Hai, taiyaki. Atsui kara ki o tsukete ne.", "Here you are. Careful, it's hot."], [
-        reply(["いま ひとつ たべる", "ima hitotsu taberu", "eat one now"], () => { if (game.take(`east1_taiyaki${i}`)) say(["あつあつで おいしいにゃ！", "Atsuatsu de oishii nya!", "Piping hot and delicious! (Head or tail first? Your choice.)"]); }),
+        reply(["いま たべる", "ima taberu", "eat one now"], () => { if (game.take(`east1_taiyaki${i}`)) say(["あつあつで おいしいにゃ！", "Atsuatsu de oishii nya!", "Piping hot and delicious! (Head or tail first? Your choice.)"]); }),
         reply(["もって かえります。", "motte kaerimasu", "I'll take it home."], () => say(["まいど ありがとう！", "Maido arigatou!", "Thanks, as always!"])),
       ]);
     }));
