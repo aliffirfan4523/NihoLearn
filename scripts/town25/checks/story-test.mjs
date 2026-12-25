@@ -86,6 +86,8 @@ for (let turn = 0; turn < 200; turn++) {
   await shot(`${goal.id}-${goal.step}`);
   let tried = 0, noted = false, wrote = false, question = "";
   for (let i = 0; i < 80; i++) {
+    // A button lifts when pointed at, so a pointer left on its edge makes it flicker and never hold still.
+    await page.mouse.move(1, 1);
     if (await page.locator("#write").count()) {
       if (!wrote) { wrote = true; await shot(`${goal.id}-${goal.step}-write`); }
       if (!(await write())) break;

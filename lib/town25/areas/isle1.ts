@@ -130,14 +130,14 @@ function buildVillage(w: World) {
     id: "isle1-genzou", name: "げんぞう せんせい", voice: "70代の男性。三線の先生。低くてかすれた声で、とてもゆっくり、穏やかに話す", draw: genzou, x: X + 122, y: 210,
     lines: [
       ["さんしんの おとは、こころが しずかに なりますよ。", "Sanshin no oto wa, kokoro ga shizuka ni narimasu yo.", "The sound of the sanshin calms your heart."],
-      ["よかったら、うちで おけいこを しませんか。", "Yokattara, uchi de okeiko o shimasen ka.", "If you like, why not take a lesson at my house?"],
+      ["よかったら、うちで おけいこ しましょうねー。", "Yokattara, uchi de okeiko shimashou nee.", "If you like, I'll give you a lesson at my house."],
     ],
   });
   w.folk({
     id: "isle1-umeko", name: "うめこ", voice: "60代の女性。ジュース屋のおかみ。張りのある高めの声で、早口で明るくてきぱき話す", draw: umeko, x: X + 440, y: 206,
     lines: [
-      ["いらっしゃい！ つめたい ジュースは いかが？", "Irasshai! Tsumetai juusu wa ikaga?", "Welcome! How about a cold juice?"],
-      ["きょうは あついから、たくさん のんでね。", "Kyou wa atsui kara, takusan nonde ne.", "It's hot today, so drink plenty."],
+      ["めんそーれ！ つめたい ジュースは いかが？", "Mensoore! Tsumetai juusu wa ikaga?", "Welcome! How about a cold juice?"],
+      ["きょうは あついさー。たくさん のんでね。", "Kyou wa atsui saa. Takusan nonde ne.", "It's hot today, so drink plenty."],
     ],
   });
   w.folk({
@@ -199,7 +199,7 @@ function buildBeach(w: World) {
   w.folk({
     id: "isle1-shiori", name: "しおり", voice: "30代の女性。ダイビングの先生。少し低めのハスキーな声で、はきはきと力強く話す", draw: shiori, x: X + 172, y: 906,
     lines: [
-      ["うみの なかは すごく きれいですよ。", "Umi no naka wa sugoku kirei desu yo.", "It's really beautiful under the sea."],
+      ["うみの なかは すごく きれいさー。", "Umi no naka wa sugoku kirei saa.", "It's really beautiful under the sea."],
       ["およぐ まえに、ちゃんと たいそうを しましょう。", "Oyogu mae ni, chanto taisou o shimashou.", "Let's warm up properly before swimming."],
     ],
   });
@@ -207,10 +207,10 @@ function buildBeach(w: World) {
     id: "isle1-riku", name: "りく", voice: "7歳の男の子。高くて元気いっぱいの子どもの声。はしゃいで大きな声で話す", draw: riku, x: X + 130, y: 1100, walk: [X + 100, X + 240],
     lines: [
       ["ねえ みてみて！ かい ひろった！", "Nee mite mite! Kai hirotta!", "Hey, look, look! I found a shell!"],
-      ["ぼくね、さかな だーいすき！", "Boku ne, sakana daaisuki!", "I looove fish!"],
+      ["ぼくね、さかな だーいすきさー！", "Boku ne, sakana daaisuki saa!", "I looove fish!"],
     ],
   });
-  w.person("fisher", "Island fisher", X + 300, 1240, [["きょうは いい てんきだねえ。", "Kyou wa ii tenki da nee.", "Nice day today, huh."]]);
+  w.person("fisher", "Island fisher", X + 300, 1240, [["きょうは いい てんきさー。", "Kyou wa ii tenki saa.", "Nice day today, huh."]]);
   w.person("student", "Student", X + 380, 940, [["グラスボート、のって みたいな。", "Gurasu bouto, notte mitai na.", "I'd love to try the glass boat."]], [X + 340, X + 560]);
 }
 

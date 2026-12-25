@@ -1,4 +1,5 @@
 // The town seen from above and a little in front (2.5D). A trial behind a switch: see components/street/NewTown.tsx.
+import { dialectNote } from "./dialect";
 import { personArt, type LookId } from "@/lib/street/people-art";
 import { tamaStep, type TamaStep } from "@/lib/street/room-art";
 import { tree, torii, vending, postbox, picture, type Picture, type TreeKind } from "@/lib/street/scenery";
@@ -693,6 +694,9 @@ function say(who: string, ja: string, romaji: string, en: string, who_is?: HTMLC
   $("ja").textContent = ja;
   $("romaji").textContent = romaji;
   $("en").textContent = en;
+  const local = dialectNote(ja, settings.english === "On");
+  $("dialect").textContent = local;
+  $("dialect").hidden = !local;
   // What the learner may switch off is the help under a Japanese line, never a message from the game.
   $("talk").classList.toggle("line", romaji !== "");
   $("talk").hidden = false;
@@ -763,7 +767,9 @@ function closeMenu() { $("menu").hidden = true; }
 /** What was just said, kept in case a list opens on top of it at once. */
 let justSaid = { text: "", at: -1000 };
 function note(text?: string) {
-  $("menu-note").textContent = text ?? "";
+  // A list opened under someone's words: the first line is what they said, with or without their name before it.
+  const local = text ? dialectNote(text.split("\n")[0].replace(/^[^:]+: /, ""), settings.english === "On") : "";
+  $("menu-note").textContent = local ? `${text}\n${local}` : (text ?? "");
   $("menu-note").hidden = !text;
 }
 function menu(title: string, rows: Row[], said?: string) {

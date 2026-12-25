@@ -134,7 +134,7 @@ const kouyou: Area = {
       id: "old1_monk", name: "Monk Jouen", x: X + 92, y: 424,
       voice: "70代の老僧の男性。とても低くゆっくりした、腹に響く穏やかな声。一語ずつ間をおいて話す",
       draw: monk,
-      lines: [["ようこそ、おまいりです。", "Youkoso, omairi desu.", "Welcome, you have come to pray."], ["もみじが きれいに なりましたね。", "Momiji ga kirei ni narimashita ne.", "The maples have turned beautiful."], ["ゆっくり あるいて くださいね。", "Yukkuri aruite kudasai ne.", "Please walk slowly."]],
+      lines: [["ようこそ、おいでやす。", "Youkoso, oideyasu.", "Welcome, we are glad you came."], ["もみじが きれいに なりましたなあ。", "Momiji ga kirei ni narimashita naa.", "The maples have turned beautiful."], ["ゆっくり あるいて おくれやす。", "Yukkuri aruite okureyasu.", "Please take your time walking."]],
     });
     w.folk({
       id: "old1_sora", name: "Schoolgirl Sora", x: X + 350, y: 602, walk: [X + 326, X + 420],
@@ -144,7 +144,7 @@ const kouyou: Area = {
     });
     w.person("tourist", "Visitor", X + 172, 428, [["うわあ、たかいですねえ。", "Uwaa, takai desu nee.", "Wow, it's so high up."]]);
     w.person("painter", "Painter", X + 566, 606, [["いけの え、かいてるんです。", "Ike no e, kaiterun desu.", "I'm painting the pond."]]);
-    w.person("granny", "Old woman", X + 160, 562, [["かいだん、きを つけて のぼってね。", "Kaidan, ki o tsukete nobotte ne.", "Careful going up the steps, dear."]], [X + 40, X + 250]);
+    w.person("granny", "Old woman", X + 160, 562, [["かいだん、きを つけて おのぼりやす。", "Kaidan, ki o tsukete onoboriyasu.", "Careful going up the steps, dear."]], [X + 40, X + 250]);
   },
   rooms: templeRooms,
 };
@@ -220,17 +220,17 @@ const hanaakari: Area = {
       id: "old1_maiko", name: "Maiko Chiyoka", x: X + 138, y: 776, walk: [X + 40, X + 260],
       voice: "18歳の舞妓の女性。鈴のように澄んだ細い声で、とてもゆっくり、やわらかく上品に語尾をのばす",
       draw: maiko,
-      lines: [["おおきに。いい おてんきですね。", "Ookini. Ii otenki desu ne.", "Thank you. Lovely weather, isn't it?"], ["きょうは おどりの けいこです。", "Kyou wa odori no keiko desu.", "Today I have dance practice."], ["また あいましょうね。", "Mata aimashou ne.", "Let's meet again."]],
+      lines: [["おおきに。ええ おてんきどすなあ。", "Ookini. Ee otenki dosu naa.", "Thank you. Lovely weather, isn't it?"], ["きょうは おどりの おけいこどす。", "Kyou wa odori no okeiko dosu.", "Today I have dance practice."], ["また おいでやす。", "Mata oideyasu.", "Please come again."]],
     });
     w.folk({
       id: "old1_riki", name: "Riki the puller", x: X + 98, y: 972,
       voice: "25歳の人力車を引く男性。日に焼けた体育会系で、大きくて張りのある威勢のいい声、早口で明るい",
       draw: puller,
-      lines: [["おきゃくさん、のって いきませんか！", "Okyakusan, notte ikimasen ka!", "Care for a ride?"], ["この まちの みちは ぜんぶ しって いますよ。", "Kono machi no michi wa zenbu shitte imasu yo.", "I know every street in this town."], ["とうは あっちです！", "Tou wa acchi desu!", "The tower is that way!"]],
+      lines: [["おきゃくさん、のって いかはりませんか！", "Okyakusan, notte ikaharimasen ka!", "Care for a ride?"], ["この まちの みちは ぜんぶ しってますえ。", "Kono machi no michi wa zenbu shittemasu e.", "I know every street in this town."], ["とうは あっちです！", "Tou wa acchi desu!", "The tower is that way!"]],
     });
     w.person("miko", "Passer-by", X + 420, 916, [["おどり、きれいですよ。", "Odori, kirei desu yo.", "The dancing's lovely."]], [X + 340, X + 480]);
     w.person("tourist", "Visitor", X + 420, 778, [["きものの ひと、おおいですね。", "Kimono no hito, ooi desu ne.", "Lots of people in kimono, huh."]], [X + 350, X + 560]);
-    w.person("granny", "Neighbour", X + 160, 1146, [["よるは ちょうちんが ついて、きれいよ。", "Yoru wa chouchin ga tsuite, kirei yo.", "At night the lanterns come on. So pretty."]], [X + 90, X + 250]);
+    w.person("granny", "Neighbour", X + 160, 1146, [["よるは ちょうちんが ついて、ほんまに きれいどすえ。", "Yoru wa chouchin ga tsuite, honma ni kirei dosu e.", "At night the lanterns come on. So pretty."]], [X + 90, X + 250]);
     w.person("samurai", "Guide", X + 470, 1148, [["この かわ、あさいんですよ。", "Kono kawa, asain desu yo.", "This river's shallow, you know."]], [X + 360, X + 570]);
   },
   rooms: laneRooms,

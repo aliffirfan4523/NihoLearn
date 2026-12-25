@@ -112,7 +112,7 @@ const festival: Area = {
       ["すべりやすいですから、きを つけて くださいね。", "Suberiyasui desu kara, ki o tsukete kudasai ne.", "It's slippery, so please be careful."],
     ]);
     who(w, "kota", "boy", "こうた", "7歳の興奮した男の子。とても高い声で、息をはずませて大きな声で話す", 420, 458, [
-      ["みて！ ねこ、でっかい！", "Mite! Neko, dekkai!", "Look! That cat's huge!"],
+      ["みて！ ねこ、なまら でっかい！", "Mite! Neko, namara dekkai!", "Look! That cat's huge!"],
       ["ぼく、そり だーいすき！", "Boku, sori daaisuki!", "I looove sledding!"],
     ], [360, 540]);
     who(w, "carver", "carver", "こおりしの れん", "30代の無口でまじめな男性の氷彫刻家。低めで静かな声、ゆっくり短く区切って話す", 252, 540, [
@@ -196,17 +196,17 @@ const port: Area = {
     w.sign(X + 334, 1052, "ともしび みなと", "Lamp Harbour: boats once brought goods up this canal to the brick warehouses.");
     w.sign(X + 180, 1204, "うんが", "The canal. The gas lamps along it are lit in the evening.");
     who(w, "gen", "fisher", "りょうしの げんさん", "70代の無骨な漁師のおじいさん。低くしわがれた太い声で、ぶっきらぼうにゆっくり話す", 100, 1046, [
-      ["うう、きょうは さむいなあ。", "Uu, kyou wa samui naa.", "Brr, it's cold today."],
-      ["あさの さかなは うまいぞ。", "Asa no sakana wa umai zo.", "Morning fish is good, I tell you."],
+      ["うう、きょうは しばれるなあ。", "Uu, kyou wa shibareru naa.", "Brr, it's freezing today."],
+      ["あさの さかなは なまら うまいぞ。", "Asa no sakana wa namara umai zo.", "Morning fish is good, I tell you."],
       ["いちばに いって みな。", "Ichiba ni itte mina.", "Go and see the market."],
     ], [60, 180]);
     who(w, "lamp", "lamp", "ランプがかりの ふみ", "50代の穏やかな女性の点灯係。落ち着いた低めの声で、ささやくように丁寧に話す", 372, 1040, [
       ["もうすぐ あかりを つけますよ。", "Mousugu akari o tsukemasu yo.", "I'll be lighting the lamps soon."],
-      ["ゆきの よるは しずかですねえ。", "Yuki no yoru wa shizuka desu nee.", "Snowy nights are so quiet."],
+      ["しばれる よるは しずかですねえ。", "Shibareru yoru wa shizuka desu nee.", "Freezing nights are so quiet."],
     ], [340, 520]);
     w.person("painter", "Painter", X + 250, 828, [["この れんがの いろ、すきだなあ。", "Kono renga no iro, suki da naa.", "I love the colour of these bricks."]]);
     w.person("tourist", "Traveller", X + 420, 830, [["オルゴール、かっちゃった。", "Orugooru, kacchatta.", "I went and bought a music box."]], [X + 330, X + 560]);
-    w.person("fisher", "Boatman", X + 250, 1262, [["ふね、のる？", "Fune, noru?", "Going on the boat?"]], [X + 200, X + 420]);
+    w.person("fisher", "Boatman", X + 250, 1262, [["ふね、のるべ？", "Fune, noru be?", "Going on the boat?"]], [X + 200, X + 420]);
   },
   rooms: portRooms,
 };
