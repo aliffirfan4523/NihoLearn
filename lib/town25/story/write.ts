@@ -4,6 +4,8 @@
  * It draws its own panel, so nothing in the page needs to know about it.
  */
 import { addStroke, showStroke, startSession, toResult, type Session } from "@/lib/strokes/session";
+import type { Strictness } from "@/lib/strokes/judge";
+import { kanaToRomaji } from "@/lib/japanese-utils";
 import { kanaPaths } from "@/lib/strokes/kana-paths";
 import { inkToPath } from "@/lib/strokes/ink";
 import type { Point } from "@/lib/strokes/geometry";
@@ -13,12 +15,23 @@ import kanji from "@/lib/data/kanji-strokes/n5.json";
 const EXTRA_PATHS: Record<string, string[]> = { "ー": ["M18,56C40,54,70,53,91,52"] };
 export const pathsOf = (char: string): string[] => kanaPaths[char] ?? (kanji as Record<string, string[]>)[char] ?? EXTRA_PATHS[char] ?? [];
 
+/** How the story's kanji are read, so that "from memory" can name the one wanted. */
+const READINGS: Record<string, string> = { "山": "yama", "川": "kawa", "木": "ki", "水": "mizu", "火": "hi", "友": "tomo", "月": "tsuki", "人": "hito", "ー": "the long line" };
+
+/** The stroke checking chosen in the app's settings, as the town's other writing pad uses it. */
+function strictness(): Strictness | undefined {
+  try { return JSON.parse(localStorage.getItem("niholearn-storage") ?? "{}").state?.strokeChecking; } catch { return undefined; }
+}
+
 const BOX = 109, NS = "http://www.w3.org/2000/svg";
 const CSS = `#write{position:fixed;inset:0;background:#2a1c1899;display:flex;align-items:center;justify-content:center;z-index:7}
 #write .sheet{text-align:center;width:min(360px,calc(100% - 20px))}
 #write svg{display:block;margin:6px auto;width:min(288px,82vw,48vh);aspect-ratio:1;background:#fff;border:3px solid #2A1C18;border-radius:10px;touch-action:none;cursor:crosshair}
 #write-chars{font:700 15px 'Zen Kaku Gothic New',system-ui,sans-serif;margin:4px 0 0}
 #write-said{font-size:13px;min-height:2.7em;margin:4px 0 8px}
+#write small{display:block;margin:0 0 12px}
+#write .show{stroke-dasharray:1;animation:write-show 1s ease-in-out both}
+@keyframes write-show{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
 #write .keys{display:flex;gap:8px}#write .keys button{flex:1;padding:4px}
 @media (max-height:420px){#write .sheet{width:min(620px,calc(100% - 20px));display:grid;grid-template-columns:auto 1fr;column-gap:14px;align-items:center;text-align:left}#write svg{grid-row:1/5;width:min(300px,calc(100vh - 56px));margin:0}}`;
 
@@ -52,15 +65,19 @@ export function openWriter(chars: string, why: string, done: () => void, sound?:
   const next = el("button", { type: "button", className: "px", textContent: "Next" });
   const stop = el("button", { type: "button", className: "px", textContent: "Later" });
   keys.append(stop, help, next);
-  sheet.append(title, svg, said, el("small", { textContent: why }), keys);
+  const note = el("small");
+  sheet.append(title, svg, said, note, keys);
   panel.append(sheet);
   document.body.append(panel);
 
-  let at = 0, memory = false, live: Point[] = [], pen: number | null = null;
+  let at = 0, memory = false, showing = false, live: Point[] = [], pen: number | null = null;
   let session: Session;
   const begin = () => {
-    session = startSession(letters[at], memory ? "memory" : "trace", undefined, pathsOf(letters[at]));
-    live = [];
+    const c = letters[at];
+    session = startSession(c, memory ? "memory" : "trace", READINGS[c] ?? (kanaToRomaji(c) || undefined), pathsOf(c), strictness());
+    live = []; showing = false;
+    // From memory, the line under the square must not show the letters being asked for.
+    note.textContent = memory ? letters.reduce((text, letter) => text.replaceAll(letter, "？"), why) : why;
     paint();
   };
   const paint = () => {
@@ -78,9 +95,15 @@ export function openWriter(chars: string, why: string, done: () => void, sound?:
       svg.append(draw("circle", { cx: x, cy: y, r: 4.5, fill: "#FF7F5C" }));
     }
     for (const ink of session.ink) stroke(inkToPath(ink), "#4B2A20");
+    if (showing && !finished) {
+      // "Show me": the stroke draws itself once, from its start to its end.
+      stroke(session.paths[session.index], "#7657B8", 7);
+      svg.lastElementChild!.setAttribute("pathLength", "1");
+      svg.lastElementChild!.classList.add("show");
+    }
     if (live.length > 1) stroke(inkToPath(live), "#7657B8");
     const m = session.message;
-    said.textContent = finished && memory && !result.passed ? "Nearly. Try it once more from memory." : [m.title, m.text].filter(Boolean).join(". ");
+    said.textContent = finished && memory && !result.passed ? (result.helpUsed ? "Good. Now once more, without help." : "Nearly. Try it once more from memory.") : [m.title, m.text].filter(Boolean).join(". ");
     help.hidden = finished;
     next.hidden = !finished;
     next.textContent = !memory ? "Now from memory" : !result.passed ? "Try again" : at + 1 < letters.length ? "Next letter" : "Done";
@@ -105,14 +128,14 @@ export function openWriter(chars: string, why: string, done: () => void, sound?:
     pen = null;
     const before = session.index, mistakes = session.mistakes.length;
     session = addStroke(session, live);
-    live = [];
+    live = []; showing = false;
     if (session.index > before) sound?.(true);
     else if (session.mistakes.length > mistakes) sound?.(false);
     paint();
   };
   svg.addEventListener("pointerup", lift);
   svg.addEventListener("pointercancel", () => { pen = null; live = []; paint(); });
-  help.addEventListener("click", () => { session = showStroke(session); paint(); });
+  help.addEventListener("click", () => { session = showStroke(session); showing = true; paint(); });
   stop.addEventListener("click", closeWriter);
   next.addEventListener("click", () => {
     if (!memory) memory = true;
