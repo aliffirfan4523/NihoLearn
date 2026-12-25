@@ -170,9 +170,12 @@ export function house(game: Game, id: ShopArtId, o: Opts) {
     const key = `houses.paid.${id}`;
     if (flags[key] === today()) return;
     flags[key] = today();
-    game.earn(yen);
+    // A stamp for each house helped today, with something extra for every fifth.
+    const stamps = Object.entries(flags).filter(([k, v]) => k.startsWith("houses.paid.") && v === today()).length;
+    const bonus = stamps % 5 === 0 ? 500 : 0;
+    game.earn(yen + bonus);
     game.keep();
-    game.toast(`おこづかい ¥${yen} (pocket money, once a day here)`);
+    game.toast(bonus ? `スタンプ ${stamps}こ！ ¥${yen} + bonus ¥${bonus} (${stamps} houses helped today)` : `おこづかい ¥${yen}. スタンプ ${stamps}こ (houses helped today; ${5 - (stamps % 5)} more for a ¥500 bonus)`);
   }
 
   /** A run of questions or choices. A wrong one is asked again. */
@@ -325,7 +328,8 @@ export function house(game: Game, id: ShopArtId, o: Opts) {
     const [x, y] = o.host.at ?? [o.host.x, o.host.y + 24];
     spot(x, y, "Talk", who, () => {
       game.menu(o.host.hello.japanese, [
-        ...offers.map(([t, sub, act]) => ({ label: t, sub, pick: act })),
+        // The list closes first: an offer may only speak, and speech is hidden under an open list.
+        ...offers.map(([t, sub, act]) => ({ label: t, sub, pick: () => { game.closeMenu(); act(); } })),
         { label: "はなす", sub: "hanasu, have a chat", pick: chat },
       ], `${o.host.hello.romaji} / ${o.host.hello.english}`);
       game.speak(o.host.hello.japanese);

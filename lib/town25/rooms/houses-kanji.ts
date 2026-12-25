@@ -3,7 +3,7 @@ import { readingTalk, type TalkLine } from "@/lib/street/neighbours";
 import type { ShopArtId } from "@/lib/street/pixels";
 import type { RoomMaker } from "./api";
 import {
-  barrel, books, box, COCOA, CORAL, counter, crate, CREAM, cushion, DARK_CORAL, DARK_GOLD, DARK_WISTERIA, DARK_WOOD, DEEP_PINK,
+  barrel, books, box, COCOA, CORAL, counter, crate, CREAM, cushion, DARK_CORAL, DARK_GOLD, DARK_WISTERIA, DARK_WOOD, 
   dot, frame, GOLD, house, INK, jars, K, L, LIGHT_BLUE, LILAC, noren, noticeBoard, oval, paperLamp, pic, PINK, read, RED, register, rug, sack, shuffled, sign,
   STONE, stool, table, tatami, vase, WHITE, window_, WISTERIA, WOOD, BLUE, type H, type Step,
 } from "./houses-kit";

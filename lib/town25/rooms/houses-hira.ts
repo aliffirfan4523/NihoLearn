@@ -88,11 +88,23 @@ const home: RoomMaker = (game) => {
   h.solid(table(40, DARK_WOOD), 62, 148, 9);
   h.flat(cushion(CORAL), 34, 148); h.flat(cushion(WISTERIA), 90, 148);
   h.solid(vase(), 214, 176, 8);
+  // A day runs in order: up, out, home, supper, bed. One moment of each part is picked, so no two days are the same.
+  const q = (ja: string, en: string, right: string, ...wrong: string[]) => () => h.quiz(L(ja, en), right, wrong);
   const day = () => h.run([
-    h.quiz(L("いえ_に かえりました。なん_と いいますか。", "You have come home. What do you say?"), "ただいま|tadaima, I'm home", ["いってきます|ittekimasu, I'm off", "おやすみ|oyasumi, good night"]),
-    h.quiz(L("ごはん_を たべます。なん_と いいますか。", "You are going to eat. What do you say?"), "いただきます|itadakimasu", ["ごちそうさま|gochisousama, said after", "ただいま|tadaima"]),
-    h.quiz(L("たべました。なん_と いいますか。", "You have eaten. What do you say?"), "ごちそうさま|gochisousama", ["いただきます|itadakimasu, said before", "おはよう|ohayou, good morning"]),
-    h.quiz(L("ねます。なん_と いいますか。", "You are going to bed. What do you say?"), "おやすみなさい|oyasuminasai", ["おはよう|ohayou", "いってきます|ittekimasu"]),
+    shuffled([
+      q("あさです。なん_と いいますか。", "It's morning. What do you say?", "おはよう|ohayou, good morning", "おやすみ|oyasumi, good night", "こんばんは|konbanwa, good evening"),
+      q("あさ、かお_を どう します_か。", "In the morning, what do you do with your face?", "あらいます|araimasu, wash it", "たべます|tabemasu, eat it", "よみます|yomimasu, read it"),
+    ])[0],
+    shuffled([
+      q("いえ_を でます。なん_と いいますか。", "You are leaving the house. What do you say?", "いってきます|ittekimasu, I'm off", "ただいま|tadaima, I'm home", "おやすみ|oyasumi, good night"),
+      q("ともだち_が でかけます。なん_と いいますか。", "Your friend is heading out. What do you say?", "いってらっしゃい|itterasshai, see you later", "いただきます|itadakimasu, said before eating", "おかえり|okaeri, welcome back"),
+    ])[0],
+    q("いえ_に かえりました。なん_と いいますか。", "You have come home. What do you say?", "ただいま|tadaima, I'm home", "いってきます|ittekimasu, I'm off", "おやすみ|oyasumi, good night"),
+    shuffled([
+      q("ごはん_を たべます。なん_と いいますか。", "You are going to eat. What do you say?", "いただきます|itadakimasu", "ごちそうさま|gochisousama, said after", "ただいま|tadaima"),
+      q("たべました。なん_と いいますか。", "You have eaten. What do you say?", "ごちそうさま|gochisousama", "いただきます|itadakimasu, said before", "おはよう|ohayou, good morning"),
+    ])[0],
+    q("ねます。なん_と いいますか。", "You are going to bed. What do you say?", "おやすみなさい|oyasuminasai", "おはよう|ohayou", "いってきます|ittekimasu"),
   ], () => h.reward(L("おやすみ、たま。また あした。", "Good night, Tama. See you tomorrow.")));
   h.spot(36, 152, "Sleep", "ふとん", day, { mark: 144 });
   h.host(["いちにち", "ichinichi, a day at home", day]);
