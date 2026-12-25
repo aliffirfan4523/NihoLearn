@@ -250,7 +250,7 @@ function build(w: World) {
   w.sign(X0 + 330, 590, "かわ の ふね", "Boats go up and down the canal and show people the signs.");
 
   w.person("chef", "Takoyaki cook", X0 + 250, 204, [["たこやきは あついで。", "Takoyaki wa atsui de.", "Takoyaki is hot, you know."], ["じぶんで やってみる？ おもろいで。", "Jibun de yatte miru? Omoroi de.", "Want to try making it yourself? It's fun."]]);
-  w.person("tourist", "Tourist", X0 + 404, 214, [["うわ、かに でかい！", "Uwa, kani dekai!", "Whoa, that crab's huge!"], ["しゃしんを とっても いいですか。", "Shashin o totte mo ii desu ka.", "May I take a photo?"]]);
+  w.person("tourist", "Tourist", X0 + 404, 214, [["うわ、かに めっちゃ でかい！", "Uwa, kani meccha dekai!", "Whoa, that crab's super huge!"], ["しゃしんを とっても いいですか。", "Shashin o totte mo ii desu ka.", "May I take a photo?"]]);
   w.person("cook", "Alley cook", X0 + 96, 346, [["いらっしゃい！ あいてるで。", "Irasshai! Aiteru de.", "Welcome! There are seats."], ["ここ、みんな ちいさい みせやねん。", "Koko, minna chiisai mise ya nen.", "All the places here are tiny."]]);
   w.person("student", "Student", X0 + 312, 540, [["かわの ふね、のりたいわあ。", "Kawa no fune, noritai waa.", "I wanna ride the canal boat."]]);
   w.person("clerk", "Office worker", X0 + 346, 280, [["ひと、おおいですねえ。", "Hito, ooi desu nee.", "So many people, huh."]], [X0 + 324, X0 + 486]);
