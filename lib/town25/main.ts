@@ -575,10 +575,22 @@ function solidIndoors(r: Room, x: number, y: number) {
     || r.people.some((p) => Math.abs(p.x - x) < 9 && Math.abs(p.y - y) < 5);
 }
 
+/** The walls near a point. They are sorted into squares, since a walk or a route asks tens of thousands of times. */
+const SQUARE = 64, ACROSS = Math.ceil(W / SQUARE) + 1, none: typeof blocks = [];
+let squares: (typeof blocks)[] = [], sorted = 0;
+function wallsAt(x: number, y: number) {
+  // Walls are only ever added.
+  for (; sorted < blocks.length; sorted++) {
+    const block = blocks[sorted], [x0, y0, x1, y1] = block;
+    for (let j = Math.floor(Math.max(0, y0) / SQUARE); j <= Math.floor((Math.min(H, y1) + 4) / SQUARE); j++)
+      for (let i = Math.floor(Math.max(0, x0 - 4) / SQUARE); i <= Math.floor((Math.min(W, x1) + 4) / SQUARE); i++) (squares[j * ACROSS + i] ??= []).push(block);
+  }
+  return squares[Math.floor(y / SQUARE) * ACROSS + Math.floor(x / SQUARE)] ?? none;
+}
 /** Walls, water and the edges of the world, out of doors. */
-const walled = (x: number, y: number) => x < 6 || x > W - 6 || y < 46 || y > H - 4 || blocks.some(([x0, y0, x1, y1]) => x + 4 > x0 && x - 4 < x1 && y > y0 && y - 4 < y1);
+const walled = (x: number, y: number) => x < 6 || x > W - 6 || y < 46 || y > H - 4 || wallsAt(x, y).some(([x0, y0, x1, y1]) => x + 4 > x0 && x - 4 < x1 && y > y0 && y - 4 < y1);
 const solid = (x: number, y: number) => room ? solidIndoors(room, x, y) : x < 6 || x > W - 6 || y < 46 || y > H - 4
-  || blocks.some((b) => !(me.air && low.has(b)) && ((x0, y0, x1, y1) => x + 4 > x0 && x - 4 < x1 && y > y0 && y - 4 < y1)(...b))
+  || wallsAt(x, y).some((b) => !(me.air && low.has(b)) && ((x0, y0, x1, y1) => x + 4 > x0 && x - 4 < x1 && y > y0 && y - 4 < y1)(...b))
   || people.some((p) => !p.walk && Math.abs(p.x - x) < 9 && Math.abs(p.y - y) < 5);
 
 /* ── Controls ── */
