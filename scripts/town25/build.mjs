@@ -314,10 +314,11 @@ body:has(#menu:not([hidden])) #toast{top:auto;bottom:8px}
 #map{position:fixed;inset:0;background:#231A3C;z-index:5}
 #big{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
 #bar{position:absolute;top:10px;left:10px;right:10px;display:flex;align-items:center;gap:8px;color:#fff;pointer-events:none}
-#bar button{pointer-events:auto;min-width:44px;padding:4px 10px}
-#bar .title{font-size:20px;color:#fff;text-shadow:0 2px 0 #1B1230}
+#bar button{flex:none;pointer-events:auto;min-width:44px;padding:4px 10px}
+#bar .title{min-width:0;font-size:20px;color:#fff;text-shadow:0 2px 0 #1B1230}
 #map-hint{flex:1;font-size:12px;text-shadow:0 1px 0 #1B1230}
-@media (max-width:520px){#map-hint{visibility:hidden}#bar{gap:6px}#bar .title{font-size:15px}#bar button{font-size:13px;min-width:40px}}
+@media (max-width:520px){#map-hint{visibility:hidden;min-width:0;overflow:hidden;white-space:nowrap}#bar{gap:6px}#bar .title{font-size:15px}#bar button{font-size:13px;min-width:40px}}
+@media (max-width:340px){#bar{gap:4px;left:6px;right:6px}#bar button{min-width:36px;padding:4px 7px}}
 #places{position:absolute;right:10px;top:68px;bottom:10px;width:170px;overflow:auto;display:flex;flex-direction:column;gap:8px;padding:2px 2px 6px}
 #places button{flex:none;font-size:13px}
 @media (orientation:portrait){#places{left:0;right:0;top:auto;bottom:0;width:auto;flex-direction:row;padding:6px 10px 14px;background:#1b1230cc}#places button{white-space:nowrap}}
