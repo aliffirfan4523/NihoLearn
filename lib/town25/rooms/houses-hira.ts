@@ -170,7 +170,7 @@ const sushi: RoomMaker = (game) => {
     let what = neta[0];
     h.run([
       () => ({ q: L("ごちゅうもん_は？", "Your order?"), c: neta.filter((n) => eaten.reduce((a, b) => a + b, 0) + n[2] <= game.save.yen).map((n) => ({ t: n[0], s: n[1], end: `¥${n[2]}`, set: () => (what = n) })) }),
-      h.choose(L("わさび_は いれます_か。", "Shall I put in wasabi?"), ["おねがいします|onegai shimasu, yes please", "わさび ぬき_で|wasabi nuki de, without"]),
+      h.choose(L("わさび_は いれます_か。", "Shall I put in wasabi?"), ["おねがいします|onegai shimasu, yes please", "わさび ぬきで|wasabi nuki de, without"]),
       () => h.quiz(L("おちゃ_は あつい_です_よ。どうしますか。", "The tea is hot. What do you do?"), "きを つけて のむ|ki o tsukete nomu, drink carefully", ["いっきに のむ|ikki ni nomu, gulp it down", "てを いれる|te o ireru, put a paw in"]),
     ], () => { eaten.push(what[2]); h.say(L(`はい、${what[0]}、おまち！`, "Here's your order, sorry to keep you waiting!")); game.chime("good"); game.toast(`いただきます！ Plates: ${eaten.length}`); });
   };
@@ -441,7 +441,7 @@ const toys: RoomMaker = (game) => {
     const hands: [string, string][] = [["ぐー", "guu, rock"], ["ちょき", "choki, scissors"], ["ぱー", "paa, paper"]];
     const play = (wins: number) => {
       if (wins >= 2) return h.reward(L("まいりました！たま_の かち_です。", "I give up! You win, Tama."));
-      game.menu("さいしょ_は ぐー、じゃんけん…", hands.map(([ja, sub], i) => ({
+      game.menu("さいしょは ぐー、じゃんけん…", hands.map(([ja, sub], i) => ({
         label: ja, sub, pick: () => {
           const other = Math.floor(Math.random() * 3), result = (i - other + 3) % 3; // 2 means Tama wins
           const text = `${hands[other][0]}！ ${result === 0 ? "あいこ (aiko, a draw)" : result === 2 ? "かち (kachi, you win)" : "まけ (make, you lose)"}`;

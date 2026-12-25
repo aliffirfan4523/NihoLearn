@@ -290,7 +290,7 @@ const bank: RoomMaker = (game) => {
     if (!ticket) return h.say(L("さきに ばんごうふだ_を おとり ください。", "Please take a number ticket first."));
     if (called) return window1();
     const wrong = shuffled(Object.keys(counts).map(Number).filter((n) => n !== ticket)).slice(0, 2);
-    h.run([{ q: L(`${counts[ticket]}_の おきゃくさま、どうぞ。`, "A number is called. Which one was it?"), listen: true, hint: `Your ticket says ${ticket}: ${counts[ticket]}.`, c: [ticket, ...wrong].map((n) => ({ t: `${n}`, s: n === ticket ? "your number" : undefined, ok: n === ticket })) }], () => { called = true; window1(); });
+    h.run([{ q: L(`${counts[ticket]}_の おきゃくさま、どうぞ。`, "A number is called. Which one was it?"), listen: true, hint: `Your ticket says ${ticket}: ${counts[ticket]}.`, c: [ticket, ...wrong].map((n) => ({ t: `${n}`, ok: n === ticket })) }], () => { called = true; window1(); });
   };
   h.spot(222, 176, "Take", "ばんごうふだ", take, { mark: 126 });
   h.host(["まどぐち", "madoguchi, go to the window", windowCall], yomi(h, "bank"));

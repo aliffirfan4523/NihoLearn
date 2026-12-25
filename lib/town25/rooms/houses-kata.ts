@@ -494,7 +494,7 @@ const bananas: RoomMaker = (game) => {
   const counts: [number, string, string][] = [[1, "いっぽん", "ippon"], [2, "にほん", "nihon"], [3, "さんぼん", "sanbon"], [4, "よんほん", "yonhon"], [6, "ろっぽん", "roppon"], [8, "はっぽん", "happon"], [10, "じゅっぽん", "juppon"]];
   const count = () => h.run(shuffled(counts).slice(0, 4).map(([n, ja, ro]): Step => ({
     q: L(`バナナ_を ${ja} ください。`, "The customer asks for how many?"), listen: true, hint: `${ja} (${ro}) is ${n}.`,
-    c: [{ t: `${n}`, s: read(n), ok: true }, ...shuffled(counts.filter((c) => c[0] !== n)).slice(0, 3).map((c) => ({ t: `${c[0]}`, ok: false }))],
+    c: [{ t: `${n}`, s: read(n), ok: true }, ...shuffled(counts.filter((c) => c[0] !== n)).slice(0, 3).map((c) => ({ t: `${c[0]}`, s: read(c[0]), ok: false }))],
   })), () => h.reward(L("うる の_が じょうず_だ_ね！", "You're good at selling!"), 180));
   h.spot(124, 148, "Count", "かぞえる", count, { mark: 122 });
   h.host(["かう", "kau, buy bananas", () => h.sell(L("なんぼん いる？", "How many do you want?"), [banana])], ["てつだう", "tetsudau, help count", count]);
@@ -527,7 +527,7 @@ const bakery2: RoomMaker = (game) => {
     h.say(L("おかいけい_を おねがいします。", "Please pay first, or put the bread back at the tray table."));
     return false;
   };
-  const take = () => h.run([
+  const take = () => (game.save.yen < 150 && !tray.length ? h.say(L("パン_は ひゃくごじゅうえん_から_です。", "Bread starts at 150 yen. (Help in another house to earn pocket money.)")) : h.run([
     () => h.quiz(L("まず、なに_を とります_か。", "What do you pick up first in a Japanese bakery?"), "トレーと トング|toree to tongu, tray and tongs", ["おはし|ohashi, chopsticks", "スプーン|supuun, a spoon"]),
   ], () => {
     const pickOne = () => game.menu("どの パン？", [
@@ -536,7 +536,7 @@ const bakery2: RoomMaker = (game) => {
       { label: "もどす", sub: "modosu, put it all back", disabled: !tray.length, pick: () => { tray = []; game.chime("pickup"); pickOne(); } },
     ], `dono pan? / Put bread on your tray with the tongs. On the tray: ¥${sum()}, you have ¥${game.save.yen}.`);
     pickOne();
-  });
+  }));
   const pay = () => {
     if (!tray.length) return h.say(L("トレー_に パン_を のせて きて ください。", "Please bring your bread on a tray."));
     const total = sum();
