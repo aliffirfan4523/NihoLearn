@@ -6,10 +6,11 @@ import { fileURLToPath } from "node:url";
 
 // Builds the 2.5D town into one page. The app serves it from public/town25/ (behind a switch).
 // OUT=dir writes elsewhere, THEME=url says where the music is, ROOMS=a,b builds only those room modules.
+// PACKS=1 (with a relative VOICES) joins the room voices into one file for each person, for the sample.
 const R = fileURLToPath(new URL("../..", import.meta.url));
 const OUT = process.env.OUT ?? path.join(R, "public/town25");
 const result = await esbuild.build({
-  entryPoints: [path.join(R, "lib/town25/main.ts")], bundle: true, write: false, define: { __VOICES__: JSON.stringify(process.env.VOICES ?? "/voices/town"), __MEOWS__: JSON.stringify(process.env.MEOWS ?? "/meows") }, format: "iife", minify: !process.env.PLAIN, charset: "utf8", tsconfig: path.join(R, "tsconfig.json"),
+  entryPoints: [path.join(R, "lib/town25/main.ts")], bundle: true, write: false, define: { __VOICES__: JSON.stringify(process.env.VOICES ?? "/voices/town"), __MEOWS__: JSON.stringify(process.env.MEOWS ?? "/meows"), __PACKS__: String(!!process.env.PACKS) }, format: "iife", minify: !process.env.PLAIN, charset: "utf8", tsconfig: path.join(R, "tsconfig.json"),
   plugins: [{ name: "some", setup(b) {
     if (!process.env.ROOMS) return;
     b.onResolve({ filter: /^\.\/(houses|places|shops|station|east1|east2|east3|snow1|snow2|old1|old2|isle1|isle2|lake1)$/ }, (a) => (process.env.ROOMS.split(",").includes(a.path.slice(2)) ? undefined : { path: a.path, namespace: "none" }));
@@ -340,3 +341,22 @@ body:has(#menu:not([hidden])) #toast{top:auto;bottom:8px}
 fs.mkdirSync(OUT, { recursive: true });
 fs.writeFileSync(path.join(OUT, "index.html"), html);
 console.log(html.length);
+
+if (process.env.PACKS) {
+  const from = path.join(R, "public/voices/town/r");
+  const to = path.join(OUT, process.env.VOICES, "packs");
+  fs.mkdirSync(to, { recursive: true });
+  const index = {};
+  for (const who of fs.readdirSync(from)) {
+    let at = 0;
+    index[who] = {};
+    const parts = fs.readdirSync(path.join(from, who)).map((name) => {
+      const bytes = fs.readFileSync(path.join(from, who, name));
+      index[who][name] = [at, bytes.length];
+      at += bytes.length;
+      return bytes;
+    });
+    fs.writeFileSync(path.join(to, `${who}.mp3`), Buffer.concat(parts));
+  }
+  fs.writeFileSync(path.join(to, "index.json"), JSON.stringify(index));
+}

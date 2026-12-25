@@ -748,19 +748,52 @@ const voice = new Audio();
 /** Lines of rooms, shops and streets (scripts/town25/room-voices.py): who and what → the recording. */
 const inRooms = new Map(Object.entries(roomVoices as Record<string, string>).flatMap(([who, keys]) =>
   keys.split(" ").map((pair): [string, string] => { const [key, name] = pair.split(":"); return [key, `${who}/${name}.mp3`]; })));
+/** A copy kept outside the app has one file for each person's room lines, too many to hold one by one (PACKS in build.mjs). */
+declare const __PACKS__: boolean;
+const packs = new Map<string, Promise<ArrayBuffer>>();
+let packIndex: Promise<Record<string, Record<string, [number, number]>>> | undefined;
+let said = 0;
+const fetched = async (url: string) => {
+  const got = await fetch(url);
+  if (!got.ok) throw new Error(url);
+  return got;
+};
+async function fromPack(line: string) {
+  const [who, name] = line.split("/");
+  packIndex ??= fetched(`${__VOICES__}/packs/index.json`).then((got) => got.json());
+  const pack = packs.get(who) ?? fetched(`${__VOICES__}/packs/${who}.mp3`).then((got) => got.arrayBuffer());
+  packs.set(who, pack);
+  try {
+    const [[from, length], bytes] = [(await packIndex)[who][name], await pack];
+    return URL.createObjectURL(new Blob([bytes.slice(from, from + length)], { type: "audio/mpeg" }));
+  } catch (error) {
+    // Asked for again next time.
+    packs.delete(who);
+    packIndex = undefined;
+    throw error;
+  }
+}
+function play(file: string, text: string) {
+  if (voice.src.startsWith("blob:")) URL.revokeObjectURL(voice.src);
+  voice.src = file;
+  voice.volume = volume.voice / 100;
+  voice.play().catch(() => deviceSpeak(text));
+}
 function speak(text: string, who = "") {
+  const turn = ++said;
   if (!volume.voice) return;
   voice.pause();
   if ("speechSynthesis" in window) speechSynthesis.cancel();
   const room = inRooms.get(nameOfLine(spokenLine(`${who}|${text}`)));
-  const file = recorded.get(`${who}|${text}`) ?? (room && `${__VOICES__}/r/${room}`);
-  if (file) {
-    voice.src = file;
-    voice.volume = volume.voice / 100;
-    voice.play().catch(() => deviceSpeak(text));
-    return;
-  }
-  deviceSpeak(text);
+  const own = recorded.get(`${who}|${text}`);
+  if (own) play(own, text);
+  else if (!room) deviceSpeak(text);
+  else if (!__PACKS__) play(`${__VOICES__}/r/${room}`, text);
+  // A line said after this one was asked for takes its place.
+  else fromPack(room).then(
+    (url) => (turn === said ? play(url, text) : URL.revokeObjectURL(url)),
+    () => turn === said && deviceSpeak(text),
+  );
 }
 function deviceSpeak(text: string) {
   if (!("speechSynthesis" in window)) return;
