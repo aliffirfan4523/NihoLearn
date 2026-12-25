@@ -45,9 +45,9 @@ export function airport(here: () => number, fly: (to: number) => void, shutTo: (
         { x: 130, y: 108, label: "Use", name: "チェックイン", act: () => {
           if (to < 0) return say("Check-in", "さきに こうくうけんを かって ください。", "Saki ni koukuuken o katte kudasai.", "Please buy a ticket first.");
           game.menu("チェックイン", [
-            { label: "まどがわで おねがいします", sub: "madogawa de onegai shimasu, a window seat please", pick: () => { checked = true; say("Check-in", "かしこまりました。まどがわの おせきです。", "Kashikomarimashita. Madogawa no oseki desu.", "Here you are, a window seat."); } },
-            { label: "つうろがわで おねがいします", sub: "tsuurogawa de onegai shimasu, an aisle seat please", pick: () => { checked = true; say("Check-in", "かしこまりました。つうろがわの おせきです。", "Kashikomarimashita. Tsuurogawa no oseki desu.", "Here you are, an aisle seat."); } },
-          ], "おせきは どちらが よろしいですか。(Which seat would you like?)");
+            { label: "まどがわの せきを おねがいします", sub: "madogawa no seki o onegai shimasu, a window seat please", pick: () => { checked = true; say("Check-in", "かしこまりました。まどがわの おせきです。", "Kashikomarimashita. Madogawa no oseki desu.", "Here you are, a window seat."); } },
+            { label: "つうろがわの せきを おねがいします", sub: "tsuurogawa no seki o onegai shimasu, an aisle seat please", pick: () => { checked = true; say("Check-in", "かしこまりました。つうろがわの おせきです。", "Kashikomarimashita. Tsuurogawa no oseki desu.", "Here you are, an aisle seat."); } },
+          ], "まどがわと つうろがわ、どちらの おせきが よろしいですか。(Window or aisle: which seat would you like?)");
         } },
         { x: 214, y: 112, label: "Use", name: "ほあんけんさ", act: () => {
           if (!checked) return say("Security", "さきに チェックインを おねがいします。", "Saki ni chekku-in o onegai shimasu.", "Please check in first.");

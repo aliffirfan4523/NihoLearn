@@ -20,12 +20,12 @@ const ryokan: RoomMaker = (game) => {
   }
   const bow = (l: Said, next: () => void) => reply(l, () => { game.chime("pickup"); next(); });
   function front() {
-    if (!slippers) return say(L("げんかんで くつを おぬぎ ください。", "Genkan de kutsu o onugi kudasai.", "Please take your shoes off at the entrance."));
+    if (!slippers) return say(L("げんかんで くつを ぬいで ください。", "Genkan de kutsu o nuide kudasai.", "Please take your shoes off at the entrance."));
     const s = stay();
     if (s.in) return ask(game, "おかみさん", s.slept ? L("おはようございます。よく おやすみに なれましたか。", "Ohayou gozaimasu. Yoku oyasumi ni naremashita ka.", "Good morning. Did you sleep well?") : L("おへやは にかいで ございます。ごゆっくり どうぞ。", "Oheya wa nikai de gozaimasu. Goyukkuri douzo.", "Your room is upstairs. Please relax."), [
       reply(L("チェックアウト おねがいします", "chekkuauto onegai shimasu", "check out, please"), () => {
         remember(game, "stay", { in: false }); game.chime("bell");
-        say(L("かぎを おあずかりします。また おこし ください。", "Kagi o oazukari shimasu. Mata okoshi kudasai.", "I will take the key. Please come again."));
+        say(L("かぎ、ありがとうございます。また きて ください。", "Kagi, arigatou gozaimasu. Mata kite kudasai.", "Thank you for the key. Please come again."));
       }),
       reply(L("また あとで", "mata ato de", "later"), () => game.closeMenu()),
     ]);
@@ -39,13 +39,13 @@ const ryokan: RoomMaker = (game) => {
     bow(L("タマ", "tama", "Tama, in katakana"), dinner),
     reply(L("ねこ", "neko", "cat"), () => say(L("それは おなまえですか。", "Sore wa onamae desu ka.", "Is that your name? (Write your name: タマ.)"))),
   ]);
-  const dinner = () => ask(game, "おかみさん", L("おゆうはんは なんじに なさいますか。", "Oyuuhan wa nanji ni nasaimasu ka.", "What time would you like dinner?"), ([["ろくじ", "rokuji", "six o'clock"], ["しちじ", "shichiji", "seven o'clock"]] as const).map(([ja, ro, en]) =>
+  const dinner = () => ask(game, "おかみさん", L("ゆうはんは なんじが いいですか。", "Yuuhan wa nanji ga ii desu ka.", "What time would you like dinner?"), ([["ろくじ", "rokuji", "six o'clock"], ["しちじ", "shichiji", "seven o'clock"]] as const).map(([ja, ro, en]) =>
     bow(L(`${ja}に おねがいします`, `${ro} ni onegai shimasu`, `at ${en}, please`), () => {
       if (!canPay(game, NIGHT, "おかみさん", okami)) return;
       settle(game, "おかみさん", okami, NIGHT, () => { remember(game, "stay", { in: true, meal: ja }); game.toast("かぎを もらいました。さくらの ま (Your key: the Sakura room, upstairs)"); });
     })));
   function stairs() {
-    if (!stay().in) return say(L("にかいは おとまりの おきゃくさまだけと なって おります。", "Nikai wa otomari no okyakusama dake to natte orimasu.", "Upstairs is for guests who are staying."));
+    if (!stay().in) return say(L("にかいは おとまりの おきゃくさまだけです。", "Nikai wa otomari no okyakusama dake desu.", "Upstairs is for guests who are staying."));
     if (!slippers) return say(L("くつを ぬいで おあがり ください。", "Kutsu o nuide oagari kudasai.", "Please take your shoes off before going up."));
     game.enter("east2-ryokan-room");
   }
@@ -118,7 +118,7 @@ const inRoom: RoomMaker = (game) => {
         mealOut = true; paint(); game.chime("bell");
         ask(game, "なかいさん", L("おまたせしました。おゆうはんで ございます。", "Omatase shimashita. Oyuuhan de gozaimasu.", "Sorry to keep you waiting. Here is dinner."), [
           reply(L("いただきます", "itadakimasu", "(said before eating)"), () => ask(game, "ゆうはん", L("どれも おいしいです。", "Dore mo oishii desu.", "Everything is delicious."), [
-            reply(L("ごちそうさまでした", "gochisousama deshita", "(said after eating)"), () => { mealOut = false; s.ate = true; keep(); paint(); game.chime("good"); say(L("おそれいります。おさげしますね。", "Osore irimasu. Osage shimasu ne.", "Thank you very much. I will clear the dishes.")); }),
+            reply(L("ごちそうさまでした", "gochisousama deshita", "(said after eating)"), () => { mealOut = false; s.ate = true; keep(); paint(); game.chime("good"); say(L("ありがとうございます。おさら、さげますね。", "Arigatou gozaimasu. Osara, sagemasu ne.", "Thank you very much. I will clear the dishes.")); }),
           ])),
         ]);
       }),
@@ -195,7 +195,7 @@ const yuya: RoomMaker = (game) => {
   function desk() {
     if (visit.paid) return say(L("おふろは みっつ ありますよ。", "Ofuro wa mittsu arimasu yo.", "There are three tubs, you know."));
     if (!visit.ticket) return say(L("さきに きっぷを かって ください。", "Saki ni kippu o katte kudasai.", "Please buy a ticket first, at the machine."));
-    ask(game, "ばんだいの ひと", L("いらっしゃい。きっぷ、おあずかりします。", "Irasshai. Kippu, oazukari shimasu.", "Welcome. I will take your ticket."), [
+    ask(game, "ばんだいの ひと", L("いらっしゃい。きっぷ、いただきます。", "Irasshai. Kippu, itadakimasu.", "Welcome. I will take your ticket."), [
       reply(L("はい、どうぞ", "hai, douzo", "here you are"), () => { visit.ticket = false; visit.paid = true; game.chime("good"); say(visit.towel ? L("タオルです。おんなゆは あかい のれんですよ。", "Taoru desu. Onnayu wa akai noren desu yo.", "Here is your towel. The women's bath is the red curtain.") : L("おんなゆは あかい のれんですよ。", "Onnayu wa akai noren desu yo.", "The women's bath is the red curtain.")); }),
     ]);
   }
@@ -415,7 +415,7 @@ const manju: RoomMaker = (game) => {
     if (ready) return hand();
     ask(game, "おばさん", L("いらっしゃい。いくつに しますか。", "Irasshai. Ikutsu ni shimasu ka.", "Welcome. How many would you like?"), SETS.map((s) => reply(L(`${s.l.ja} ください`, `${s.l.romaji} kudasai`, `${s.l.en}, please`), () => {
       if (!canPay(game, s.yen, "おばさん", seller)) return;
-      ask(game, "おばさん", L("こちらで おめしあがりですか、おもちかえりですか。", "Kochira de omeshiagari desu ka, omochikaeri desu ka.", "Eating here, or taking them away?"), [
+      ask(game, "おばさん", L("こちらで たべますか、おもちかえりですか。", "Kochira de tabemasu ka, omochikaeri desu ka.", "Eating here, or taking them away?"), [
         reply(L("ここで たべます", "koko de tabemasu", "I'll eat here"), () => pay(s, false)),
         reply(L("もちかえりで", "mochikaeri de", "to take away, please"), () => pay(s, true)),
       ]);
