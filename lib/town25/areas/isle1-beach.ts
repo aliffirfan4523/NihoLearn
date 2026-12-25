@@ -232,7 +232,7 @@ const glassBoat: RoomMaker = ride({
   floor: [SEA, "#3FBCE4"], wall: "#BFE8FA", driver: captain, driverName: "せんちょう", glass: true,
   deck: { x: 48, y: 78, w: 176, h: 88, colour: "#E4ECFA" },
   talk: [
-    ["あしもとの ガラスを ごらん ください。", "Ashimoto no garasu o goran kudasai.", "Please look through the glass at your feet."],
+    ["あしもとの ガラスを みて ください。", "Ashimoto no garasu o mite kudasai.", "Please look through the glass at your feet."],
     ["きょうは うみが とても きれいですよ。", "Kyou wa umi ga totemo kirei desu yo.", "The sea is very clear today."],
   ],
   looks: [

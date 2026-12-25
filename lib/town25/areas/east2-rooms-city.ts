@@ -36,7 +36,7 @@ const crab: RoomMaker = (game) => {
     if (seated) return say(L("ごゆっくり どうぞ。", "Goyukkuri douzo.", "Please take your time."));
     ask(game, "てんいん", L("いらっしゃいませ！ なんめいさまですか。", "Irasshaimase! Nanmei-sama desu ka.", "Welcome! How many people?"), [
       reply(L("ひとりです", "hitori desu", "just me"), () => { seated = true; game.chime("good"); say(L("こちらの せきへ どうぞ。", "Kochira no seki e douzo.", "This way to your seat, please. Sit at the table with the red cushion.")); }),
-      reply(L("ふたりです", "futari desu", "two people"), () => say(L("おきゃくさま、おひとりですよね。", "Okyakusama, ohitori desu yo ne.", "You are on your own, aren't you? (ひとり means one person.)"))),
+      reply(L("ふたりです", "futari desu", "two people"), () => say(L("あれ？ おひとりですよね。", "Are? Ohitori desu yo ne.", "You are on your own, aren't you? (ひとり means one person.)"))),
     ]);
   }
   function eat() {
@@ -68,7 +68,7 @@ const crab: RoomMaker = (game) => {
   }
   function pay() {
     if (!order) return say(L("おかいけいは おしょくじの あとで おねがいします。", "Okaikei wa oshokuji no ato de onegai shimasu.", "You can pay after your meal."));
-    if (!eaten) return say(L("あたたかいうちに おめしあがり ください。", "Atatakai uchi ni omeshiagari kudasai.", "Please eat it while it is warm."));
+    if (!eaten) return say(L("あたたかいうちに どうぞ。", "Atatakai uchi ni douzo.", "Please eat it while it is warm."));
     settle(game, "てんいん", host, order.yen, () => { order = null; eaten = false; seated = false; serve(false); });
   }
   function tank() {
@@ -223,11 +223,11 @@ const denki: RoomMaker = (game) => {
     game.menu("でんきせいひん", rows, `${note}かご: ${cart.length}こ、${yen(total())}`);
   }
   function register() {
-    if (!cart.length) return say(L("いらっしゃいませ。どうぞ ごらん ください。", "Irasshaimase. Douzo goran kudasai.", "Welcome. Please have a look. The goods are on the shelves."));
+    if (!cart.length) return say(L("いらっしゃいませ。ゆっくり みて ください。", "Irasshaimase. Yukkuri mite kudasai.", "Welcome. Please have a look. The goods are on the shelves."));
     if (!canPay(game, total(), "てんいん", clerk)) { cart.length = 0; return; }
     const pay = () => settle(game, "てんいん", clerk, total(), () => { cart.forEach((w) => give(game, { ja: w.ja, romaji: w.romaji, en: w.en, icon: w.icon })); cart.length = 0; });
     const card = () => ask(game, "てんいん", L("ポイントカードは おもちですか。", "Pointo kaado wa omochi desu ka.", "Do you have a points card?"), [reply(L("いえ、ないです", "ie, nai desu", "no, I don't"), pay), reply(L("はい、あります", "hai, arimasu", "yes, I do"), pay)]);
-    if (cart.some((w) => w.ja === "かいちゅうでんとう") && !cart.some((w) => w.ja === "でんち")) return ask(game, "てんいん", L("でんちは べつうりです。ごいっしょに いかがですか。", "Denchi wa betsuuri desu. Goissho ni ikaga desu ka.", "Batteries are sold separately. Would you like some with it?"), [
+    if (cart.some((w) => w.ja === "かいちゅうでんとう") && !cart.some((w) => w.ja === "でんち")) return ask(game, "てんいん", L("でんちは べつです。でんちも いりますか。", "Denchi wa betsu desu. Denchi mo irimasu ka.", "Batteries are sold separately. Do you need batteries too?"), [
       reply(L("でんちも ください", "denchi mo kudasai", "batteries too, please"), () => { cart.push(GOODS_[0]); if (canPay(game, total(), "てんいん", clerk)) card(); else cart.length = 0; }, { end: "¥300" }),
       reply(L("いえ、だいじょうぶです", "ie, daijoubu desu", "no, I'm fine, thanks"), card),
     ]);

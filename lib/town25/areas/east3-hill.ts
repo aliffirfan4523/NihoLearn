@@ -39,11 +39,11 @@ const shrine: RoomMaker = (game) => {
   };
   drawKnots();
 
-  const counter = () => ask(game, "じゅよじょ", ["どちらの おまもりに なさいますか。ひとつ ごひゃくえんです。", "Dochira no omamori ni nasaimasu ka. Hitotsu gohyaku en desu.", "Which charm would you like? They are ¥500 each."],
+  const counter = () => ask(game, "じゅよじょ", ["どの おまもりに しますか。ひとつ ごひゃくえんです。", "Dono omamori ni shimasu ka. Hitotsu gohyaku en desu.", "Which charm would you like? They are ¥500 each."],
     CHARMS.map(([, line]) => ({ ...reply(line, () => {
       if (!paid(game, 500)) return;
       game.give(line[0]);
-      say(game, "みこ", [`${line[0]}ですね。ようこそ おまいりでした。`, `${line[1]} desu ne. Youkoso omairi deshita.`, `${line[2]}. Thank you for visiting the shrine.`], miko);
+      say(game, "みこ", [`${line[0]}ですね。おまいり ありがとうございました。`, `${line[1]} desu ne. Omairi arigatou gozaimashita.`, `${line[2]}. Thank you for visiting the shrine.`], miko);
     }, yen(500)) })));
   function fortune() {
     if (slip) return say(game, "タマ", ["おみくじは もう ひきました。むすぶところへ いきましょう。", "Omikuji wa mou hikimashita. Musubu tokoro e ikimashou.", `You already have a slip (${slip[1]}). The tying rack is over there.`]);
@@ -315,7 +315,7 @@ const flowers: RoomMaker = (game) => {
       order = null; hand = []; game.earn(300); game.chime("coin");
       return say(game, "はなやさん", ["ありがとう。さんびゃくえんです。", "Arigatou. Sanbyaku en desu.", "Thank you. Here is ¥300 for your work."], florist);
     }
-    ask(game, "つつむ", ["はなたばは よんひゃくえんです。リボンは どうなさいますか。", "Hanataba wa yonhyaku en desu. Ribon wa dou nasaimasu ka.", "A bouquet is ¥400. Which ribbon?"], ([["あかい リボン", "akai ribon", "a red ribbon"], ["あおい リボン", "aoi ribon", "a blue ribbon"]] as Line[]).map((w) => reply(w, () => {
+    ask(game, "つつむ", ["はなたばは よんひゃくえんです。リボンは どちらに しますか。", "Hanataba wa yonhyaku en desu. Ribon wa dochira ni shimasu ka.", "A bouquet is ¥400. Which ribbon?"], ([["あかい リボン", "akai ribon", "a red ribbon"], ["あおい リボン", "aoi ribon", "a blue ribbon"]] as Line[]).map((w) => reply(w, () => {
       if (!paid(game, 400)) return;
       const id = "はなたば";
       game.item(id, { ja: id, romaji: "hanataba", en: "a bouquet", icon: bouquetArt(hand.map((b) => b.colour)) });

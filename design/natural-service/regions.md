@@ -46,3 +46,35 @@ Not confirmed on any page I read (written from general knowledge of service Japa
 - おおさめ ください and はいかんりょう are above N5-N4; the English line carries the meaning.
 - "おつり" kept in the other shops; it is as common as おかえし.
 - scripts/voices/spelling.ts still lists some replaced lines (for example コーンと カップ、どちらに しますか。, ごちゅうもんは？). If room lines are voiced from that list, the new lines need spellings and new audio.
+
+## Second pass: checked against pages actually read (2026-12-25)
+
+No YouTube transcripts were read (none could be fetched with these tools).
+
+Keys for the sources:
+- [MIE] https://www.pref.mie.lg.jp/common/content/001173183.pdf (easy-Japanese swaps: ご遠慮ください to しないでください, お召し上がりください to 食べてください, いかがですか to どうですか)
+- [UTS] https://www.city.utsunomiya.lg.jp/_res/projects/default_project/_page_/001/007/505/202403-2.pdf (plain ます forms at counters)
+- [MLIT13] https://www.mlit.go.jp/kankocho/content/810002413.pdf (靴をお脱ぎください, お写真はお控えください)
+- [LJ] https://livejapan.com/ja/in-tokyo/in-pref-tokyo/in-tokyo_suburbs/article-a0002995 (ご自宅用ですか, ラッピングされますか, 〜円になります/です)
+- [TOKYO] https://www.sangyo-rodo.metro.tokyo.lg.jp/tourism/d911a1c1d04d1ab682c5a37ae5206572.pdf (ラッピングしますか, ◯◯円です, お待ちください)
+- [TW] https://townwork.net/magazine/?p=40777 (どちらになさいますか, お預かりします)
+- [JF] https://www.jpf.go.jp/j/urawa/j_rsorcs/textbook/rensyuu_pdf/rensyuu03_4.pdf (ぜんぶで610円です, おまちください)
+- [ERIN] https://www.erin.jpf.go.jp/materials/basic/download/erin_lesson04_basic_script.pdf (189円になります)
+
+| Lines | Now | Source |
+|---|---|---|
+| はいかんりょうは おとな おひとり… | おとな ひとり ごひゃくえんです | [TOKYO] ◯◯円です |
+| ごひゃくえん おおさめ ください | ごひゃくえんです | [TOKYO] |
+| プレゼントようですか | プレゼントですか | close to [LJ], [TOKYO]; exact wording not confirmed |
+| くつを おぬぎ ください | くつを ぬいで ください | plain form of [MLIT13] |
+| しゃしんの さつえいは ごえんりょ ください / でんげんは おきり ください | しゃしんは とらないで ください / けいたいでんわは きって ください | [MIE] swap pattern |
+| ごらん ください (castle, boat, kimono mirror, tokonoma, glass floor) | みて ください | not confirmed |
+| おおり ください | おりて ください | not confirmed |
+| おめしあがり くださいね | たべて くださいね | [MIE] |
+| ごへんきゃく (kimono, sled, ski) | かえしますか / かえして ください | not confirmed; plain form as in [UTS] |
+| なさいますか (stalls, rentals, sweet shop, box shop, ferry) | しますか / おいくつですか | not confirmed for the exact lines |
+| しょっけんを おあずかりします / おあずかりします (stamp book) | しょっけん、いただきます / はい | not confirmed |
+| なんじの びん | なんじの ふね | not confirmed |
+
+Kept: なさいますか at the kimono shop, temple charms and theatre seats ([TW]); さつえいは ごえんりょ ください when the player takes a photo (common notice, not confirmed here).
+ごへんきゃく, おおさめ, はいかんりょう no longer appear in these areas, so the notes above about them are out of date.

@@ -224,8 +224,8 @@ const iceCream: RoomMaker = (game) => {
   let got: Ware | null = null;
   const order = () => {
     if (got) return tell(game, "てんいん", L("とける まえに どうぞ！", "tokeru mae ni douzo!", "Eat it before it melts!"), girl);
-    ask(game, "てんいん", L("コーンと カップ、どちらに なさいますか。", "koon to kappu, dochira ni nasaimasu ka.", "Cone or cup?"), [true, false].map((cone) => reply(cone ? L("コーン", "koon", "a cone") : L("カップ", "kappu", "a cup"), () =>
-      ask(game, "てんいん", L("シングルと ダブル、どちらに なさいますか。", "shinguru to daburu, dochira ni nasaimasu ka.", "One scoop or two?"), [1, 2].map((n) => reply(n === 1 ? L("シングル", "shinguru", "one scoop") : L("ダブル", "daburu", "two scoops"), () => {
+    ask(game, "てんいん", L("コーンと カップ、どちらに しますか。", "koon to kappu, dochira ni shimasu ka.", "Cone or cup?"), [true, false].map((cone) => reply(cone ? L("コーン", "koon", "a cone") : L("カップ", "kappu", "a cup"), () =>
+      ask(game, "てんいん", L("シングルと ダブル、どちらに しますか。", "shinguru to daburu, dochira ni shimasu ka.", "One scoop or two?"), [1, 2].map((n) => reply(n === 1 ? L("シングル", "shinguru", "one scoop") : L("ダブル", "daburu", "two scoops"), () => {
         const price = n === 1 ? 300 : 450, picked: (typeof TASTES)[number][] = [];
         const pick = () => ask(game, "てんいん", L(picked.length ? "もう ひとつは？" : "あじは どれに しますか。", picked.length ? "mou hitotsu wa?" : "aji wa dore ni shimasu ka.", picked.length ? "And the other one?" : "Which flavour?"), TASTES.map((t) => reply(L(t.ja, t.romaji, t.en), () => {
           picked.push(t);
@@ -279,7 +279,7 @@ const gifts: RoomMaker = (game) => {
   const cart = basket("かご", "basket");
   for (const g of GIFTS) game.item(g.id, { ja: g.ja, romaji: g.romaji, en: g.en, icon: g.icon });
   const till = () => checkout(game, { who: "てんいん", face: clerk, basket: cart, questions: [
-    { line: L("プレゼントようですか。", "purezento you desu ka", "Is it for a present?"), answers: [{ ...L("はい、おねがいします。", "hai, onegai shimasu", "Yes, please wrap it."), add: ["ラッピング", 100] }, L("いいえ、じぶんようです。", "iie, jibun you desu", "No, it's for me.")] },
+    { line: L("プレゼントですか。", "purezento desu ka", "Is it for a present?"), answers: [{ ...L("はい、おねがいします。", "hai, onegai shimasu", "Yes, please wrap it."), add: ["ラッピング", 100] }, L("いいえ、じぶんようです。", "iie, jibun you desu", "No, it's for me.")] },
     BAG_QUESTION,
   ] });
   const post = () => {

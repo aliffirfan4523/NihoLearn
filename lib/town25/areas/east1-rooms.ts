@@ -48,9 +48,9 @@ const cafe: RoomMaker = (game) => {
       reply(["もう すこし います。", "mou sukoshi imasu", "I'll stay a bit longer."], () => game.closeMenu()),
     ]);
     if (paid && bill) return say(["ありがとうございました。おきを つけて。", "Arigatou gozaimashita. Oki o tsukete.", "Thank you. Take care."]);
-    if (!shoes) return say(["いらっしゃいませ。こちらで くつを おぬぎ ください。", "Irasshaimase. Kochira de kutsu o onugi kudasai.", "Welcome. First, please take off your shoes."]);
+    if (!shoes) return say(["いらっしゃいませ。こちらで くつを ぬいで ください。", "Irasshaimase. Kochira de kutsu o nuide kudasai.", "Welcome. First, please take off your shoes."]);
     if (!washed) return say(["ねこに さわる まえに、てあらいを おねがいします。", "Neko ni sawaru mae ni, tearai o onegai shimasu.", "Please wash your hands before touching the cats."]);
-    ask(game, "コース", ["おじかんは どうなさいますか。", "Ojikan wa dou nasaimasu ka.", "How long would you like to stay?"], [
+    ask(game, "コース", ["じかんは どうしますか。", "Jikan wa dou shimasu ka.", "How long would you like to stay?"], [
       ["さんじゅっぷん", "sanjuppun", "30 minutes", 600] as const, ["ろくじゅっぷん", "rokujuppun", "60 minutes", 1000] as const,
     ].map(([ja, ro, en, yen]) => reply([`${ja}、おねがいします。`, `${ro}, onegai shimasu`, `${en}, please (a drink is included)`], () => {
       if (game.save.yen < yen) return say(["おかねが たりないようです。", "Okane ga tarinai you desu.", "You seem short of money. The storehouse in Suzune town pays for work."]);
@@ -58,7 +58,7 @@ const cafe: RoomMaker = (game) => {
     }, `¥${yen}`)).concat(close(game)));
   }
   function drinks(yen: number) {
-    ask(game, "のみもの", ["おのみものは どうなさいますか。", "Onomimono wa dou nasaimasu ka.", "What would you like to drink?"], ([
+    ask(game, "のみもの", ["おのみものは なにに しますか。", "Onomimono wa nani ni shimasu ka.", "What would you like to drink?"], ([
       ["おちゃ", "ocha", "tea"], ["ジュース", "juusu", "juice"], ["ぎゅうにゅう", "gyuunyuu", "milk"],
     ] as Line[]).map(([ja, ro, en]) => reply([`${ja}を ください。`, `${ro} o kudasai`, `${en}, please`], () => {
       bill = yen; paid = false; game.chime("good");
@@ -78,8 +78,8 @@ const cafe: RoomMaker = (game) => {
         ask(game, "おやつ", ["おやつは にひゃくえんです。", "Oyatsu wa nihyaku en desu.", "Treats are ¥200 for three."], [
           reply(["ください。", "kudasai", "Please."], () => { if (game.save.yen < 200 + bill || !game.pay(200)) return say(["おかねが たりないようです。", "Okane ga tarinai you desu.", "You seem short of money."]); snack = 3; game.chime("coin"); back(); }, "¥200"), close(game)]);
       }),
-      reply(["しゃしんを とる", "shashin o toru", "take a photo"], () => react(["フラッシュさつえいは ごえんりょ ください。… パシャ！", "Furasshu satsuei wa goenryo kudasai. ... Pasha!", "No flash photos, please. ... Click!"])),
-      reply(["だっこする", "dakko suru", "pick up"], () => { game.chime("bad"); react(["だっこは ごえんりょ ください。ねこが びっくりします。", "Dakko wa goenryo kudasai. Neko ga bikkuri shimasu.", "Please don't pick them up. It startles the cats."]); }),
+      reply(["しゃしんを とる", "shashin o toru", "take a photo"], () => react(["フラッシュは つかわないで ください。… パシャ！", "Furasshu wa tsukawanaide kudasai. ... Pasha!", "No flash photos, please. ... Click!"])),
+      reply(["だっこする", "dakko suru", "pick up"], () => { game.chime("bad"); react(["だっこは しないで ください。ねこが びっくりします。", "Dakko wa shinaide kudasai. Neko ga bikkuri shimasu.", "Please don't pick them up. It startles the cats."]); }),
     ]);
   }
   const tower = make(34, 62, (_, r) => { r(14, 8, 6, 50, "#E8C9A0"); for (let y = 12; y < 56; y += 4) r(14, y, 6, 1, DARK_GOLD); box(r, 0, 6, 26, 7, LILAC); box(r, 8, 30, 26, 7, PINK); box(r, 4, 55, 28, 7, WOOD); });
@@ -106,7 +106,7 @@ const cafe: RoomMaker = (game) => {
       spot(178, 172, "Use", "みかん", () => play(2)),
       spot(122, 82, "Read", "おねがい", () => pages(game, "おねがい", [
         ["ねている ねこは おこさないで ください。", "Nete iru neko wa okosanaide kudasai.", "Please don't wake sleeping cats."],
-        ["たべものの もちこみは ごえんりょ ください。", "Tabemono no mochikomi wa goenryo kudasai.", "Please don't bring in food."],
+        ["たべものは もって はいらないで ください。", "Tabemono wa motte hairanaide kudasai.", "Please don't bring in food."],
         ["ねこを おいかけないで ください。", "Neko o oikakenaide kudasai.", "Please don't chase the cats."],
       ], () => game.closeMenu())),
     ],
@@ -461,7 +461,7 @@ const chaya: RoomMaker = (game) => {
   function talk() {
     ask(game, "おかみさん", ["いらっしゃいませ。なにに なさいますか。", "Irasshaimase. Nani ni nasaimasu ka.", "Welcome. What will it be?"], [
       reply(["のみくらべを おねがいします。", "nomikurabe o onegai shimasu", "I'd like the tea tasting."], () => till(game, "おかみさん", 200, () => { score = 0; game_([0, 1, 2, 3].sort(() => Math.random() - 0.5)); }), "¥200"),
-      reply(["おだんごを ください。", "odango o kudasai", "Dumplings, please."], () => till(game, "おかみさん", 250, () => { dango = true; plate(); say(["どうぞ。あかい いすで おめしあがり ください。", "Douzo. Akai isu de omeshiagari kudasai.", "Here you are. Please enjoy them on the red bench."]); }), "¥250"),
+      reply(["おだんごを ください。", "odango o kudasai", "Dumplings, please."], () => till(game, "おかみさん", 250, () => { dango = true; plate(); say(["どうぞ。あかい いすで たべて ください。", "Douzo. Akai isu de tabete kudasai.", "Here you are. Please eat them on the red bench."]); }), "¥250"),
       close(game),
     ]);
   }
@@ -504,9 +504,9 @@ const shoyu: RoomMaker = (game) => {
   const SIZES = [["ちいさい びん", "chiisai bin", "small bottle", 300], ["おおきい びん", "ookii bin", "large bottle", 600]] as const;
   for (const k of KINDS) game.item(`east1_shoyu_${k.id}`, { ja: `しょうゆ (${k.ja})`, romaji: `shouyu (${k.ro})`, en: k.en, icon: bottle(k.c) });
   function buy() {
-    ask(game, "しょうゆ", ["どちらに なさいますか。", "Dochira ni nasaimasu ka.", "Which one will you have?"], KINDS.map((k) => reply([`${k.ja}を ください。`, `${k.ro} o kudasai`, `the ${k.en}, please`], () => {
-      ask(game, "おおきさ", ["おおきさは どうなさいますか。", "Ookisa wa dou nasaimasu ka.", "What size?"], SIZES.map(([ja, ro, en, price]) => reply([`${ja}で おねがいします。`, `${ro} de onegai shimasu`, `the ${en}, please`], () => {
-        ask(game, "つつみ", ["ごじたくようですか、プレゼントですか。", "Gojitakuyou desu ka, purezento desu ka.", "Is it for yourself, or a present?"], ([["プレゼントです。つつんで ください。", "purezento desu. tsutsunde kudasai", "A present. Please wrap it.", 100], ["じたくようです。", "jitakuyou desu", "It's for me.", 0]] as const).map(([j, r, e, extra]) =>
+    ask(game, "しょうゆ", ["どちらに しますか。", "Dochira ni shimasu ka.", "Which one will you have?"], KINDS.map((k) => reply([`${k.ja}を ください。`, `${k.ro} o kudasai`, `the ${k.en}, please`], () => {
+      ask(game, "おおきさ", ["おおきさは どうしますか。", "Ookisa wa dou shimasu ka.", "What size?"], SIZES.map(([ja, ro, en, price]) => reply([`${ja}で おねがいします。`, `${ro} de onegai shimasu`, `the ${en}, please`], () => {
+        ask(game, "つつみ", ["プレゼントですか。", "Purezento desu ka.", "Is it for a present?"], ([["プレゼントです。つつんで ください。", "purezento desu. tsutsunde kudasai", "A present. Please wrap it.", 100], ["いいえ、じぶんようです。", "iie, jibun you desu", "No, it's for me.", 0]] as const).map(([j, r, e, extra]) =>
           reply([j, r, e], () => till(game, "みせの ひと", price + extra, () => {
             game.give(`east1_shoyu_${k.id}`); game.chime("good");
             say(extra ? ["きれいに つつみました。ありがとうございます。", "Kirei ni tsutsumimashita. Arigatou gozaimasu.", "I wrapped it nicely. Thank you."] : ["われものですので、おきを つけて ください。ありがとうございます。", "Waremono desu node, oki o tsukete kudasai. Arigatou gozaimasu.", "It breaks easily, so take care. Thank you."]);

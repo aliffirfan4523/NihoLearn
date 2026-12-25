@@ -37,7 +37,7 @@ const ramen: RoomMaker = (game) => {
     const d = DISH.find((w) => w.id === flag(game, "ticket", ""));
     if (bowlNow) return say(L("さめない うちに どうぞ。", "Samenai uchi ni douzo.", "Eat it while it's hot."));
     if (!d) return say(L("いらっしゃい！ さきに しょっけんを おねがいします。", "Irasshai! Saki ni shokken o onegai shimasu.", "Welcome! Please get a ticket first, at the machine."));
-    ask(game, "てんしゅ", L("しょっけんを おあずかりします。めんの かたさは？", "Shokken o oazukari shimasu. Men no katasa wa?", "I'll take your ticket. How firm would you like the noodles?"),
+    ask(game, "てんしゅ", L("しょっけん、いただきます。めんの かたさは？", "Shokken, itadakimasu. Men no katasa wa?", "I'll take your ticket. How firm would you like the noodles?"),
       [L("かため", "katame", "firm"), L("ふつう", "futsuu", "normal"), L("やわらかめ", "yawarakame", "soft")].map((l) => reply(l, () => {
         remember(game, "ticket", "");
         bowlNow = d; show(d); game.chime("good");
@@ -183,7 +183,7 @@ const sled: RoomMaker = (game) => {
   const sledArt = (c: string) => make(30, 14, (_, r) => { box(r, 3, 1, 24, 6, c); r(5, 2, 20, 1, WHITE); for (const x of [6, 21]) r(x, 6, 3, 5, DARK_WOOD); r(0, 11, 29, 2, INK); r(27, 8, 3, 4, INK); });
   const mine = () => flag(game, "sled", false);
   function desk() {
-    if (mine()) return ask(game, "へんきゃく", L("そりの ごへんきゃくですか。", "Sori no go-henkyaku desu ka.", "Are you returning the sled?"), [
+    if (mine()) return ask(game, "へんきゃく", L("そりを かえしますか。", "Sori o kaeshimasu ka.", "Are you returning the sled?"), [
       reply(L("はい、かえします。", "hai, kaeshimasu", "Yes, I'm returning it."), () => { remember(game, "sled", false); game.earn(DEPOSIT); game.chime("coin"); say(L("あずかりきんの ごひゃくえん、おかえしします。ありがとうございました。", "Azukarikin no gohyaku en, okaeshi shimasu. Arigatou gozaimashita.", `Here is your ${yen(DEPOSIT)} deposit back. Thank you.`)); }),
       reply(L("もういちど すべります。", "mou ichido suberimasu", "I'll slide once more."), () => say(L("どうぞ。きを つけて。", "Douzo. Ki o tsukete.", "Go ahead. Be careful."))),
     ]);

@@ -17,11 +17,11 @@ const rental: RoomMaker = (game) => {
   lowMoney(game);
   const geared = () => flag(game, "gear", false);
   const order = () => {
-    if (geared()) return ask(game, "てんいん", L("ごへんきゃくですか。", "Go-henkyaku desu ka.", "Are you returning your rental?"), [
+    if (geared()) return ask(game, "てんいん", L("かえしますか。", "Kaeshimasu ka.", "Are you returning your rental?"), [
       reply(L("はい、かえします", "hai, kaeshimasu", "yes, I'll return them"), () => { remember(game, "gear", false); game.chime("pickup"); say(L("ありがとうございました。", "Arigatou gozaimashita.", "Thank you very much.")); }),
       reply(L("いいえ、まだです", "iie, mada desu", "no, not yet"), () => game.closeMenu()),
     ]);
-    ask(game, "てんいん", L("いらっしゃいませ。スキーと スノーボード、どちらに なさいますか。", "Irasshaimase. Sukii to sunooboodo, dochira ni nasaimasu ka.", "Welcome. Skis or a snowboard?"), [
+    ask(game, "てんいん", L("いらっしゃいませ。スキーと スノーボード、どちらに しますか。", "Irasshaimase. Sukii to sunooboodo, dochira ni shimasu ka.", "Welcome. Skis or a snowboard?"), [
       reply(L("スキーを かります", "sukii o karimasu", "I'll rent skis"), () => shoe("スキー")),
       reply(L("スノーボードを かります", "sunooboodo o karimasu", "I'll rent a snowboard"), () => shoe("スノーボード")),
     ]);
@@ -56,7 +56,7 @@ const lift: RoomMaker = (game) => {
   const say = (l: Said) => tell(game, "りんさん", l, rin);
   lowMoney(game);
   const rides = () => flag(game, "rides", 0);
-  const ticket = () => ask(game, "きっぷうりば", L("リフトけんは どれに なさいますか。", "Rifuto ken wa dore ni nasaimasu ka.", "Which lift ticket would you like?"),
+  const ticket = () => ask(game, "きっぷうりば", L("リフトけんは どれに しますか。", "Rifuto ken wa dore ni shimasu ka.", "Which lift ticket would you like?"),
     ([["いっかいけん", "ikkai ken", "one ride", 1, 500], ["ごかいけん", "gokai ken", "five rides", 5, 2000]] as const).map(([ja, ro, en, n, price]): Row => ({
       label: ja, sub: `${ro}, ${en}`, end: yen(price), icon: ticketIcon(),
       pick: () => buy(game, "きっぷうりば", window_, price, () => { remember(game, "rides", rides() + n); game.toast(`リフトけんを かいました。あと ${rides()}かい。 (Rides left: ${rides()})`); }),
