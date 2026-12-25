@@ -131,13 +131,15 @@ const clothes: RoomMaker = (game) => {
     draw(g) {
       if (showing <= 0) return;
       // The mirror, close up, near the top of whatever the screen shows so the talk box does not cover it.
-      const m = g.getTransform(), y = Math.max(-14, Math.round(-m.f / m.d) + 2);
+      const m = g.getTransform(), y = Math.max(-14, Math.round(-m.f / m.d) + 2), x = Math.round((g.canvas.width / 2 - m.e) / m.a) - 37;
+      g.translate(x - 150, 0);
       g.fillStyle = C.INK; g.fillRect(150, y, 74, 60);
       g.fillStyle = C.GOLD; g.fillRect(151, y + 1, 72, 58);
       g.fillStyle = "#CFE6FF"; g.fillRect(155, y + 5, 64, 50);
       g.fillStyle = C.WHITE; g.fillRect(158, y + 8, 3, 24); g.fillRect(163, y + 8, 1, 15);
       g.imageSmoothingEnabled = false;
       g.drawImage(picture, 157, y + 6, 60, 48);
+      g.translate(150 - x, 0);
     },
     leave: unpaid(game, b, WHO, mori),
   };
@@ -156,6 +158,12 @@ const curtain = () => fine(60, 26, (g, r) => {
   ["お", "み", "や", "げ"].forEach((c, i) => g.fillText(c, 7 + i * 15, 13));
 });
 
+const TASTES = [
+  { ...L("おまんじゅう", "omanjuu", "sweet bun"), taste: L("あまいです。", "amai desu", "It's sweet.") },
+  { ...L("せんべい", "senbei", "rice cracker"), taste: L("しょっぱいです。", "shoppai desu", "It's salty.") },
+  { ...L("うめぼし", "umeboshi", "pickled plum"), taste: L("すっぱいです。", "suppai desu", "It's sour.") },
+];
+
 const souvenir: RoomMaker = (game) => {
   lowMoney(game);
   const b = basket("かご", "basket");
@@ -163,7 +171,24 @@ const souvenir: RoomMaker = (game) => {
   const WHO = "ふじた (souvenir shop)";
   const lucky = [good("daruma"), good("luckyCat")], eats = [good("cracker"), OWN.manju], small = [OWN.keychain, good("postcard")];
   const take = (title: string, wares: Ware[]) => () => shelfMenu(game, title, wares, b);
-  let wrapped = false;
+  let wrapped = false, tasted = 0;
+  const taste = () => {
+    const t = TASTES[tasted % TASTES.length];
+    ask(game, WHO, L(`${t.ja}の ししょくは いかがですか。`, `${t.romaji} no shishoku wa ikaga desu ka`, `Would you like to taste the ${t.en}?`), [
+      reply(L("いただきます。", "itadakimasu", "said before eating"), () => {
+        game.chime("pickup");
+        const answer = (note = "") => ask(game, WHO, L("どんな あじですか。", "donna aji desu ka", "What does it taste like?"),
+          TASTES.map((a) => reply(a.taste, () => {
+            if (a !== t) { game.chime("bad"); return answer(`✗ 「${a.taste.ja}」じゃ ないです。もう いちど！ (Not that. Try again!)`); }
+            tasted++;
+            game.chime("good");
+            tell(game, WHO, L("そうですね！あちらに ありますよ。", "sou desu ne! achira ni arimasu yo", "That's right! You can find it over there."), fujita);
+          })), note || "もぐもぐ… (munch, munch)");
+        answer();
+      }),
+      reply(L("いいえ、だいじょうぶです。", "iie, daijoubu desu", "No, I'm fine."), () => game.closeMenu()),
+    ]);
+  };
   const room: Room = {
     ja: "おみやげや", name: "Souvenir shop", w: 270, h: 200,
     floor: ["#F6E2C4", "#EDD3AC"], wall: "#C98F62",
@@ -184,30 +209,20 @@ const souvenir: RoomMaker = (game) => {
       spot(48, 89, "Take", "だるま・まねきねこ", take("えんぎもの (lucky things)", lucky), { mark: 40 }),
       spot(135, 89, "Take", "おかし", take("おかし (sweets and crackers)", eats), { mark: 40 }),
       spot(222, 89, "Take", "こもの", take("こもの (small things)", small), { mark: 40 }),
-      spot(180, 147, "Taste", "ししょく", () => ask(game, WHO, L("ししょくは いかがですか。", "shishoku wa ikaga desu ka", "Would you like a free taste?"), [
-        reply(L("いただきます。", "itadakimasu", "said before eating"), () => {
-          game.chime("good");
-          ask(game, WHO, L("どうですか。", "dou desu ka", "How is it?"), [
-            reply(L("おいしいです！", "oishii desu", "It's delicious!"), () => tell(game, WHO, L("ありがとう ございます。あちらに ありますよ。", "arigatou gozaimasu. achira ni arimasu yo", "Thank you. They are over there."), fujita)),
-            reply(L("あまいですね。", "amai desu ne", "It's sweet."), () => tell(game, WHO, L("おちゃと よく あいますよ。", "ocha to yoku aimasu yo", "It goes well with tea."), fujita)),
-          ]);
-        }),
-        reply(L("いいえ、だいじょうぶです。", "iie, daijoubu desu", "No, I'm fine."), () => game.closeMenu()),
-      ]), { mark: 100 }),
+      spot(180, 147, "Taste", "ししょく", taste, { mark: 100 }),
       spot(56, 167, "Pay", "レジ", () => checkout(game, {
         who: WHO, face: fujita, basket: b,
-        questions: [{
+        questions: (wrapped = false, [{
           line: L("プレゼントようですか。", "purezento you desu ka", "Is it a present?"),
           answers: [
             { ...L("はい、つつんで ください。", "hai, tsutsunde kudasai", "Yes, please wrap it."), then: () => { wrapped = true; } },
             L("いいえ、じぶんようです。", "iie, jibun you desu", "No, it's for me."),
           ],
-        }, BAG_QUESTION],
+        }, BAG_QUESTION]),
         paid: () => {
           tell(game, WHO, wrapped
             ? L("きれいに つつみました。ありがとう ございました。", "kirei ni tsutsumimashita. arigatou gozaimashita", "I wrapped it nicely. Thank you very much.")
             : L("ありがとう ございました。きを つけて。", "arigatou gozaimashita. ki o tsukete", "Thank you very much. Take care."), fujita);
-          wrapped = false;
         },
       }), { mark: 120 }),
     ],
@@ -320,7 +335,7 @@ const post: RoomMaker = (game) => {
         : L("ばんごうふだを おとり ください。", "bangou fuda o otori kudasai", "Please take a numbered ticket."), hayashi);
     }
     const buy = () => ask(game, WHO, L("どれに しますか。", "dore ni shimasu ka", "Which would you like?"), [
-      ...sold.map((w) => reply(L(`${w.ja}を ください。`, `${w.romaji} o kudasai`, `${w.en}, please`), () => { b.items.push(w); game.chime("pickup"); buy(); }, { icon: w.icon, end: yen(w.price) })),
+      ...sold.map((w) => reply(L(`${w.ja}を ください。`, `${w.romaji} o kudasai`, `${w.en}, please`), () => { if (b.items.length >= 20) return; b.items.push(w); game.chime("pickup"); buy(); }, { icon: w.icon, end: yen(w.price) })),
       reply(L("おかいけい おねがいします。", "okaikei onegai shimasu", "I'd like to pay."), () => checkout(game, {
         who: WHO, face: hayashi, basket: b, questions: [],
         paid: () => counterMenu(),

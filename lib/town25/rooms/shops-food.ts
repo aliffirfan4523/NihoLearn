@@ -53,8 +53,7 @@ const ramen: RoomMaker = (game) => {
 
   /* The machine takes money first, then a button prints a ticket. */
   const machine = (credit = 0, printed = "") => {
-    const rows: Row[] = [
-      ...MENU.map((w): Row => ({
+    const buttons: Row[] = MENU.map((w): Row => ({
         label: w.ja, sub: `${w.romaji}, ${w.en}`, end: yen(w.price), icon: w.icon, disabled: credit < w.price,
         pick: () => {
           if (!game.pay(w.price)) return;
@@ -62,8 +61,10 @@ const ramen: RoomMaker = (game) => {
           game.chime("good"); game.speak(w.ja);
           machine(credit - w.price, `✓ しょっけん「${w.ja}」が でました。\n`);
         },
-      })),
-      ...moneyRows(game, credit, (v) => machine(credit + v)),
+      }));
+    const money = moneyRows(game, credit, (v) => machine(credit + v));
+    const rows: Row[] = [
+      ...(credit < Math.min(...MENU.map((w) => w.price)) ? [...money, ...buttons] : [...buttons, ...money]),
       reply(L("おつり", "otsuri", "take your change"), () => {
         game.closeMenu(); game.chime("coin");
         if (credit) game.toast(`おつり: ${coins(credit)}`);
@@ -270,10 +271,19 @@ const beach: RoomMaker = (game) => {
 
   let order: { dish: Ware; wait: number; line: ReturnType<typeof L> } | null = null;
   let food: { dish: Ware; thing: Thing } | null = null;
+  /** The dish paid for, by its syrup or "yakisoba". */
+  const owe = (what: string) => { game.save.flags.shops_beach = what; game.keep(); };
+  const iceOf = (s: (typeof SYRUPS)[number]): Ware => ({ ...good("shavedIce"), ja: `${s.ja}の かきごおり`, romaji: `${s.romaji} no kakigoori`, en: `${s.en} shaved ice`, icon: iceWith(s.c) });
+  const owed = game.save.flags.shops_beach;
+  if (owed) {
+    const s = SYRUPS.find((x) => x.ja === owed), dish = s ? iceOf(s) : OWN.yakisoba;
+    order = { dish, wait: 1, line: L("おまたせしました！どうぞ。", "omatase shimashita! douzo", "Sorry to keep you waiting! Here you are.") };
+  }
 
-  const buy = (dish: Ware, after: ReturnType<typeof L>) => payTray(game, WHO, dish.price, (down) => {
+  const buy = (what: string, dish: Ware, after: ReturnType<typeof L>) => payTray(game, WHO, dish.price, (down) => {
     if (!game.pay(dish.price)) return;
     order = { dish, wait: 3, line: after };
+    owe(what);
     game.chime("coin");
     const change = down - dish.price;
     tell(game, WHO, L("はい、すこし まって ください。", "hai, sukoshi matte kudasai", "Right, please wait a little."), nami);
@@ -287,11 +297,10 @@ const beach: RoomMaker = (game) => {
     ask(game, WHO, L("いらっしゃいませ！ごちゅうもんは？", "irasshaimase! gochuumon wa", "Welcome! What would you like?"), [
       reply(L("かきごおりを ください。", "kakigoori o kudasai", "Shaved ice, please."), () => ask(game, WHO, L("シロップは なにに しますか。", "shiroppu wa nani ni shimasu ka", "Which syrup would you like?"),
         SYRUPS.map((s) => reply(L(`${s.ja}を おねがいします。`, `${s.romaji} o onegai shimasu`, `${s.en}, please`), () => {
-          const dish: Ware = { ...ice, ja: `${s.ja}の かきごおり`, romaji: `${s.romaji} no kakigoori`, en: `${s.en} shaved ice`, icon: iceWith(s.c) };
-          buy(dish, L(`おまたせしました！${s.ja}の かきごおりです。`, `omatase shimashita! ${s.romaji} no kakigoori desu`, `Sorry to keep you waiting! Your ${s.en} shaved ice.`));
+          buy(s.ja, iceOf(s), L(`おまたせしました！${s.ja}の かきごおりです。`, `omatase shimashita! ${s.romaji} no kakigoori desu`, `Sorry to keep you waiting! Your ${s.en} shaved ice.`));
         }, { icon: iceWith(s.c) }))), { icon: ice.icon, end: yen(ice.price) }),
       reply(L("やきそばを ください。", "yakisoba o kudasai", "Fried noodles, please."), () =>
-        buy(noodles, L("おまたせしました！やきそばです。", "omatase shimashita! yakisoba desu", "Sorry to keep you waiting! Your fried noodles.")), { icon: noodles.icon, end: yen(noodles.price) }),
+        buy("yakisoba", noodles, L("おまたせしました！やきそばです。", "omatase shimashita! yakisoba desu", "Sorry to keep you waiting! Your fried noodles.")), { icon: noodles.icon, end: yen(noodles.price) }),
       reply(L("おかいけい おねがいします。", "okaikei onegai shimasu", "I'd like to pay for my things."), pay, { disabled: !b.items.length, end: `${b.items.length}こ` }),
     ], wallet(game));
   };
@@ -322,6 +331,7 @@ const beach: RoomMaker = (game) => {
         eat(game, dish, sound, () => {
           room.things = room.things.filter((t) => t !== thing);
           food = null;
+          owe("");
           tell(game, WHO, L("ありがとう ございました！", "arigatou gozaimashita", "Thank you very much!"), nami);
         });
       }, { mark: 132 }),

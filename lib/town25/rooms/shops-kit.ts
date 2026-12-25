@@ -174,23 +174,23 @@ export function shelfMenu(game: Game, title: string, wares: Ware[], b: Basket, a
 
 /* ── Paying ── */
 /** Coins and notes go on the tray until there is enough. `done` gets what was put down. */
-export function payTray(game: Game, who: string, price: number, done: (down: number) => void, down = 0) {
+export function payTray(game: Game, who: string, price: number, done: (down: number) => void, down = 0, short: Row[] = []) {
   if (game.save.yen < price) {
     return ask(game, who, L("おかねが たりないようです。", "okane ga tarinai you desu", "It seems you do not have enough money."),
-      [reply(L("すみません、やめます。", "sumimasen, yamemasu", "Sorry, I'll stop."), () => game.closeMenu())],
+      [...short, reply(L("すみません、やめます。", "sumimasen, yamemasu", "Sorry, I'll stop."), () => game.closeMenu())],
       `${yen(price)}\n${wallet(game)}\nコンビニの ATM で おろせます。(The konbini ATM has cash.)`);
   }
   const [ja, ro] = said(price);
-  const rows = moneyRows(game, down, (v) => payTray(game, who, price, done, down + v));
+  const rows = moneyRows(game, down, (v) => payTray(game, who, price, done, down + v, short));
   if (down >= price) rows.unshift(reply(L("これで おねがいします。", "kore de onegai shimasu", "Here you are."), () => done(down), { end: yen(down) }));
-  if (down) rows.push(reply(L("やりなおす", "yarinaosu", "start again"), () => payTray(game, who, price, done)));
+  if (down) rows.push(reply(L("やりなおす", "yarinaosu", "start again"), () => payTray(game, who, price, done, 0, short)));
   const note = `ごうけい (total): ${yen(price)}\nトレー (on the tray): ${yen(down)}\n${wallet(game)}`;
   if (down === 0) ask(game, who, L(`ぜんぶで ${ja}えんです。`, `zenbu de ${ro} en desu`, `That is ${price} yen altogether.`), rows, note);
   else game.menu(who, rows, note);
 }
 
 /** A question at the till and its answers. `add` puts a charge on the bill. */
-export interface Question { line: Line; answers: (Line & { add?: [string, number]; then?: () => void })[] }
+export interface Question { line: Line; under?: () => string; answers: (Line & { add?: [string, number]; then?: () => void })[] }
 
 export const BAG_QUESTION: Question = {
   line: L("ふくろは いりますか。", "fukuro wa irimasu ka", "Do you need a bag?"),
@@ -208,7 +208,7 @@ export function pointQuestion(game: Game, key: string): Question {
       ? [L("はい、あります。", "hai, arimasu", "Yes, I do."), L("いいえ、ありません。", "iie, arimasen", "No, I don't.")]
       : [
         L("いいえ、ありません。", "iie, arimasen", "No, I don't."),
-        { ...L("カードを つくって ください。", "kaado o tsukutte kudasai", "Please make me a card."), then: () => { game.save.flags[flag] = 0; game.keep(); game.toast("ポイントカードを もらいました！"); } },
+        { ...L("カードを つくって ください。", "kaado o tsukutte kudasai", "Please make me a card."), then: () => { game.save.flags[flag] = 0; game.keep(); } },
       ],
   };
 }
@@ -231,6 +231,9 @@ export function checkout(game: Game, till: Till) {
   if (!b.items.length) return tell(game, who, L("いらっしゃいませ。", "irasshaimase", "Welcome!"), till.face);
   const extras: [string, number][] = [];
   const bill = () => total(b) + extras.reduce((n, e) => n + e[1], 0);
+  const flag = `shops_points_${till.key}`;
+  const points = () => Number(game.save.flags[flag] ?? 0);
+  let spent = 0;
 
   const scan = (i: number) => {
     const w = b.items[i];
@@ -244,25 +247,34 @@ export function checkout(game: Game, till: Till) {
   };
   const question = (i: number) => {
     const q = till.questions[i];
-    if (!q) return payTray(game, who, bill(), finish);
+    if (!q) return usePoints();
     ask(game, who, q.line, q.answers.map((a) => reply(a, () => {
       if (a.add) extras.push(a.add);
       a.then?.();
       question(i + 1);
-    }, { end: a.add ? `+${yen(a.add[1])}` : "" })));
+    }, { end: a.add ? `+${yen(a.add[1])}` : "" })), q.under?.() ?? "");
+  };
+  // One point is one yen off, as at most Japanese tills.
+  const pay = () => payTray(game, who, bill(), finish, 0, [reply(L("しなものを もどします。", "shinamono o modoshimasu", "I'll put something back."), () => lookIn(game, b, () => checkout(game, till)))]);
+  const usePoints = () => {
+    const n = Math.min(points(), bill());
+    if (n < 10) return pay();
+    ask(game, who, L("ポイントを つかいますか。", "pointo o tsukaimasu ka", "Will you use your points?"), [
+      reply(L("はい、つかいます。", "hai, tsukaimasu", "Yes, I will."), () => { spent = n; extras.push(["ポイント", -n]); pay(); }, { end: `-${yen(n)}` }),
+      reply(L("いいえ、ためます。", "iie, tamemasu", "No, I'll save them."), pay),
+    ], `ポイント: ${points()}`);
   };
   const finish = (down: number) => {
     const price = bill(), change = down - price, bought = [...b.items];
     if (!game.pay(price)) return game.closeMenu();
     for (const w of bought) game.give(w.id);
-    const receipt = [...grouped(b).map(([w, n]) => `${w.ja} ×${n}   ${yen(w.price * n)}`), ...extras.map(([n, p]) => `${n}   ${yen(p)}`)];
+    const receipt = [...grouped(b).map(([w, n]) => `${w.ja} ×${n}   ${yen(w.price * n)}`), ...extras.map(([n, p]) => `${n}   ${p < 0 ? `-${yen(-p)}` : yen(p)}`)];
     b.items.length = 0;
-    let points = "";
-    const flag = `shops_points_${till.key}`;
+    let card = "";
     if (typeof game.save.flags[flag] === "number") {
-      game.save.flags[flag] = (game.save.flags[flag] as number) + Math.floor(price / 100);
+      game.save.flags[flag] = points() - spent + Math.floor(price / 100);
       game.keep();
-      points = `\nポイント: ${game.save.flags[flag]}`;
+      card = `\nポイントカード: ${points()}ポイント (points)`;
     }
     game.chime("good");
     const [ja, ro] = said(change);
@@ -274,7 +286,7 @@ export function checkout(game: Game, till: Till) {
         till.paid?.(bought);
         if (!till.paid) tell(game, who, L("ありがとう ございました。また どうぞ。", "arigatou gozaimashita. mata douzo", "Thank you very much. Please come again."), till.face);
       })],
-      `── レシート ──\n${receipt.join("\n")}\nごうけい ${yen(price)}\nおあずかり ${yen(down)}\nおつり ${yen(change)}${change ? ` (${coins(change)})` : ""}${points}`);
+      `── レシート ──\n${receipt.join("\n")}\nごうけい ${yen(price)}\nおあずかり ${yen(down)}\nおつり ${yen(change)}${change ? ` (${coins(change)})` : ""}${card}`);
   };
   ask(game, who, L("いらっしゃいませ。おあずかりします。", "irasshaimase. oazukari shimasu", "Welcome. I'll take these."),
     [reply(L("おねがいします。", "onegai shimasu", "Please."), () => scan(0)), { label: `${b.ja}を みる`, sub: `see the ${b.en}`, pick: () => lookIn(game, b, () => checkout(game, till)) }],

@@ -1,5 +1,5 @@
 /** The supermarket and the konbini. */
-import { actor, make, type Room, type RoomMaker, type Game, type Row } from "./api";
+import { actor, label, make, type Room, type RoomMaker, type Game, type Row } from "./api";
 import {
   good, OWN, L, ask, reply, tell, basket, lookIn, shelfMenu, checkout, unpaid, stand, onWall, sign, spot, box, fine, gondola, fridge, counter,
   register, plant, clock, window_, colours as C, wallet, lowMoney, yen, said, BAG_QUESTION, pointQuestion, type Basket, type Question, type Ware,
@@ -40,6 +40,39 @@ const conveyor = () => make(66, 26, (_, r) => {
   r(2, 17, 62, 2, C.CORAL); r(2, 22, 62, 1, C.STONE);
 });
 
+const packingTable = () => make(40, 24, (_, r) => {
+  box(r, 0, 4, 40, 12, C.CREAM); r(1, 5, 38, 2, C.WHITE); box(r, 3, 15, 4, 9, C.DARK_WOOD); box(r, 33, 15, 4, 9, C.DARK_WOOD);
+  box(r, 8, 0, 9, 9, C.WHITE); r(10, 0, 5, 2, C.INK); box(r, 23, 6, 12, 6, C.LILAC);
+});
+/** These break or squash, so they go into the bag last. */
+const SOFT = [OWN.egg.id, OWN.tofu.id, OWN.bread.id, OWN.banana.id];
+/** What Grandma asks for, one list after another. */
+const ERRANDS: Ware[][] = [
+  [OWN.milk, OWN.egg, good("apple")],
+  [OWN.tofu, good("fish"), OWN.onion],
+  [OWN.carrot, OWN.bread, good("tea")],
+  [OWN.banana, good("onigiri"), good("cracker")],
+];
+const THANKS = 200;
+/** Buy what is on the list, hand it over, and Grandma pays for it and a little more. */
+function errand(game: Game) {
+  const n = Number(game.save.flags.shops_errand ?? 0), list = ERRANDS[n % ERRANDS.length];
+  const got = (w: Ware) => (game.save.bag[w.id] ?? 0) > 0;
+  const back = list.reduce((sum, w) => sum + w.price, THANKS);
+  ask(game, "おつかいメモ (shopping list)", L("これを かって きて ください。", "kore o katte kite kudasai", "Please buy these for me."), [
+    ...list.map((w): Row => ({ label: w.ja, sub: `${w.romaji}, ${w.en}`, icon: w.icon, end: got(w) ? "✓" : "まだ", pick: () => game.speak(w.ja) })),
+    reply(L("おばあちゃんに とどける。", "obaachan ni todokeru", "send them to Grandma"), () => {
+      if (!list.every(got)) return;
+      for (const w of list) game.take(w.id);
+      game.save.flags.shops_errand = n + 1;
+      game.earn(back);
+      game.chime("good");
+      tell(game, "おばあちゃん (Grandma)", L("ありがとう！たすかりました。", "arigatou! tasukarimashita", "Thank you! That was a great help."));
+      game.toast(`おこづかい: ${yen(back)}`);
+    }, { disabled: !list.every(got), end: yen(back) }),
+  ], "おばあちゃんより (from Grandma)\nおかねは あとで かえします。(I'll pay you back, and a little more.)");
+}
+
 const supermarket: RoomMaker = (game) => {
   lowMoney(game);
   const b = basket("かご", "basket");
@@ -48,7 +81,33 @@ const supermarket: RoomMaker = (game) => {
   const ahead = actor("granny", 74, 208);
   const shopper = actor("tanaka", 160, 170);
   const dairy = [OWN.milk, OWN.egg, OWN.tofu], drinks = [good("tea"), OWN.juice, good("ice")];
-  const snacks = [good("sweets"), good("cracker")], staples = [OWN.bread, good("onigiri"), OWN.bento];
+  // Every third visit the lunch boxes have a half price sticker on them.
+  const visits = Number(game.save.flags.shops_visits ?? 0) + 1;
+  game.save.flags.shops_visits = visits;
+  game.keep();
+  const sale = visits % 3 === 2;
+  const bento = sale ? { ...OWN.bento, price: OWN.bento.price / 2 } : OWN.bento;
+  if (sale) game.toast("おべんとう はんがく！ (Half price!)");
+  const snacks = [good("sweets"), good("cracker")], staples = [OWN.bread, good("onigiri"), bento];
+  /** Paid for and not yet in Tama's bags. */
+  let packing: Ware[] = [];
+  const pack = (note = "") => {
+    ask(game, "サッカーだい (packing table)", L("ふくろに いれましょう。", "fukuro ni iremashou", "Let's put them in the bag."),
+      packing.map((w): Row => ({
+        label: w.ja, sub: `${w.romaji}, ${w.en}`, icon: w.icon,
+        pick: () => {
+          if (SOFT.includes(w.id) && packing.some((x) => !SOFT.includes(x.id))) {
+            game.chime("bad");
+            return pack(`✗ ${w.ja}は やわらかいです。あとで いれましょう。\n(That one is soft. Heavy things first.)`);
+          }
+          packing.splice(packing.indexOf(w), 1);
+          game.chime("pickup");
+          game.speak(w.ja);
+          if (packing.length) return pack(`✓ ${w.ja}を いれました。`);
+          tell(game, "サッカーだい", L("じょうずに いれました！かごを もどしましょう。", "jouzu ni iremashita! kago o modoshimashou", "Nicely packed! Now let's return the basket."));
+        },
+      })), `${note || "おもい ものを さきに いれます。(Heavy things go in first.)"}\nのこり (left): ${packing.length}こ`);
+  };
   const fruit = [good("apple"), OWN.banana, OWN.carrot, OWN.onion];
   const WHO = "すずき (cashier)";
 
@@ -60,7 +119,14 @@ const supermarket: RoomMaker = (game) => {
   const pay = () => {
     till.length = 0;
     till.push(BAG_QUESTION, pointQuestion(game, "supermarket"));
-    checkout(game, { who: WHO, face: suzuki, basket: b, questions: till, key: "supermarket" });
+    if (packing.length) return tell(game, WHO, L("さきに、あちらで ふくろに いれて ください。", "saki ni, achira de fukuro ni irete kudasai", "Please bag your shopping over there first."), suzuki);
+    checkout(game, {
+      who: WHO, face: suzuki, basket: b, questions: till, key: "supermarket",
+      paid: (bought) => {
+        packing = [...bought];
+        tell(game, WHO, L("ありがとう ございました。あちらの だいで どうぞ。", "arigatou gozaimashita. achira no dai de douzo", "Thank you very much. Please pack at the table over there."), suzuki);
+      },
+    });
   };
 
   let going = false;
@@ -96,7 +162,9 @@ const supermarket: RoomMaker = (game) => {
       sign("レジ ①", 30, 160, C.CREAM, C.INK, 6),
       stand(basketStack(), 196, 196, 10),
       sign("かご", 196, 170, C.CREAM, C.INK, 6),
-      stand(plant(), 20, 130, 8),
+      stand(packingTable(), 30, 130, 12),
+      sign("サッカーだい", 30, 98, C.CREAM, C.INK, 6),
+      onWall(label("おつかい", 6, C.GOLD), 186, 54),
     ],
     spots: [
       spot(44, 84, "Look", "たまご・ぎゅうにゅう", shelf("れいぞうこ (fridge)", dairy), { mark: 40 }),
@@ -105,7 +173,15 @@ const supermarket: RoomMaker = (game) => {
       spot(96, 142, "Take", "おかし", shelf("おかし (snacks)", snacks)),
       spot(204, 142, "Take", "パン・べんとう", shelf("パン・べんとう (bread, lunches)", staples)),
       spot(274, 192, "Take", "やさい・くだもの", shelf("やさい・くだもの (fruit and veg)", fruit)),
+      spot(34, 140, "Pack", "サッカーだい", () => packing.length ? pack()
+        : tell(game, "サッカーだい", L("かいものの あとで、ここで ふくろに いれます。", "kaimono no ato de, koko de fukuro ni iremasu", "After shopping, you bag things here.")), { mark: 100 }),
+      spot(186, 72, "Read", "おつかいメモ", () => errand(game), { mark: 40 }),
       spot(196, 205, "Basket", "かご", () => {
+        if (have && !b.items.length && !packing.length) {
+          have = false;
+          game.chime("pickup");
+          return tell(game, "かご", L("かごを もどしました。", "kago o modoshimashita", "You put the basket back."));
+        }
         if (have) return lookIn(game, b);
         have = true;
         game.chime("pickup");
@@ -127,7 +203,12 @@ const supermarket: RoomMaker = (game) => {
       game.chime("bell");
       tell(game, WHO, L("つぎの おきゃくさま、どうぞ。", "tsugi no okyakusama, douzo", "Next customer, please."), suzuki);
     },
-    leave: unpaid(game, b, WHO, suzuki),
+    leave() {
+      if (!packing.length) return unpaid(game, b, WHO, suzuki)();
+      game.chime("bad");
+      tell(game, WHO, L("おきゃくさま、おわすれものです！", "okyakusama, owasuremono desu", "Excuse me, you've forgotten your shopping!"), suzuki);
+      return false;
+    },
   };
   return room;
 };
@@ -160,7 +241,7 @@ function atmMenu(game: Game) {
     const last = Number(game.save.flags.shops_atm ?? 0);
     // Once in three minutes, unless she is nearly out.
     if (game.save.yen >= 500 && Date.now() - last < 180000) {
-      return ask(game, who, L("きょうは もう おろせません。", "kyou wa mou orosemasen", "You cannot withdraw any more just now."), [reply(L("わかりました。", "wakarimashita", "I see."), stop)], wallet(game));
+      return ask(game, who, L("いまは おろせません。", "ima wa orosemasen", "You cannot withdraw just now."), [reply(L("わかりました。", "wakarimashita", "I see."), stop)], `すこし まってから、また どうぞ。(Try again in a few minutes.)\n${wallet(game)}`);
     }
     game.save.flags.shops_atm = Date.now();
     game.earn(amount);
@@ -194,15 +275,17 @@ const konbini: RoomMaker = (game) => {
 
   const pay = () => {
     const q: Question[] = [];
+    let warmed = false;
     if (has(OWN.bento)) {
       q.push({
         line: L("おべんとう、あたためますか。", "obentou, atatamemasu ka", "Shall I warm up your lunch?"),
         answers: [
-          { ...L("はい、おねがいします。", "hai, onegai shimasu", "Yes, please."), then: () => { game.chime("bell"); game.toast("チン！ あたためました。"); } },
+          { ...L("はい、おねがいします。", "hai, onegai shimasu", "Yes, please."), then: () => { warmed = true; game.chime("bell"); } },
           L("いいえ、そのままで。", "iie, sono mama de", "No, as it is."),
         ],
       }, {
         line: L("おはしは いりますか。", "ohashi wa irimasu ka", "Do you need chopsticks?"),
+        under: () => (warmed ? "チン！ おべんとうが あたたかく なりました。\n(Ding! Your lunch is warm.)" : ""),
         answers: [L("はい、おねがいします。", "hai, onegai shimasu", "Yes, please."), L("いいえ、けっこうです。", "iie, kekkou desu", "No, thank you.")],
       });
     }
@@ -243,6 +326,7 @@ const konbini: RoomMaker = (game) => {
         const order = (added = "") => ask(game, WHO, L("ホットスナックは いかがですか。", "hotto sunakku wa ikaga desu ka", "Would you like a hot snack?"),
           [
             ...hot.map((w) => reply(L(`${w.ja}を ください。`, `${w.romaji} o kudasai`, `${w.en}, please`), () => {
+              if (b.items.length >= 20) return game.toast("もう いっぱいです。 (It is full.)");
               b.items.push(w); game.chime("pickup"); order(`✓ ${w.ja}を ${b.ja}に いれました。\n`);
             }, { icon: w.icon, end: yen(w.price) })),
             reply(L("おかいけい おねがいします。", "okaikei onegai shimasu", "I'd like to pay."), pay, { disabled: !b.items.length }),
