@@ -105,11 +105,11 @@ export function outdoorSpots(game: Game, listOpen: () => boolean): Outdoor[] {
     if (!game.pay(5)) return short();
     game.chime("coin");
     say("タマ", w);
-  }, "¥5")), "Toss a five yen coin. ご えん also means a good tie with others.");
+  }, "¥5")), "Toss a five yen coin. ごえん (five yen) sounds like ごえん, a good tie with others.");
 
   /* ── The shrine gate in the park: how to pass under it. ── */
   const torii = () => game.menu("とりい (shrine gate)", shuffled<[Word, boolean]>([
-    [["おじぎをして、はしを あるく", "ojigi o shite, hashi o aruku", "bow, then walk at the side"], true],
+    [["おじぎをして、みちの はしを あるく", "ojigi o shite, michi no hashi o aruku", "bow, then walk at the side of the path"], true],
     [["まんなかを はしる", "mannaka o hashiru", "run through the middle"], false],
     [["とりいに のぼる", "torii ni noboru", "climb the gate"], false],
   ]).map(([w, right]) => choice(w, () => {
