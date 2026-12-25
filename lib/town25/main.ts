@@ -15,6 +15,7 @@ import { airport } from "./airport";
 import { createStory } from "./story/play";
 import { closeWriter, writing } from "./story/write";
 import { questPeople, questVoices } from "./side/quests";
+import { storyVoices } from "./story/voices";
 import { EXTRA } from "./areas";
 import { WALL, sizeOf, type Game, type Item, type Room, type Row, type Save, type Spot, type StopId, type Thing as RoomThing } from "./rooms/api";
 
@@ -294,6 +295,7 @@ function buildMap() {
   // Those the side quests send her to, with their voices from the street.
   for (const q of questPeople) people.push(person(...q));
   for (const [key, file] of questVoices) recorded.set(key, file);
+  for (const { who, ja, file } of storyVoices) recorded.set(`${who}|${ja}`, `${__VOICES__}/${file}`);
   // Signposts that name each place.
   AREAS.forEach((a, i) => {
     const [x, y] = [[1030, 660], [350, 660], [1540, 660], [380, 218], [1050, 250], [380, 1016], [1040, 1178]][i];
