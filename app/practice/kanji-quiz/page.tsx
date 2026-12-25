@@ -1,5 +1,6 @@
 import { PracticeFrame } from "@/components/practice/PracticeFrame";
 import { Round } from "@/components/practice/Round";
+import { LevelLine } from "@/components/ui/LevelLine";
 import { SegmentedLinks } from "@/components/ui/Segmented";
 import { requireUser } from "@/lib/auth";
 import { pick, pickLevel, type Query } from "@/lib/practice/links";
@@ -23,7 +24,7 @@ export default async function KanjiQuizPage({ searchParams }: { searchParams: Pr
 
   return (
     <PracticeFrame art="kanji" title="Kanji quiz" intro={ask === "meaning" ? "See a kanji and pick what it means." : "See a word written in kanji and pick how it is read."}>
-      <SegmentedLinks label="Level" items={jlptLevels.map((l) => ({ label: formatLevel(l), href: link(l, ask) }))} current={link(level, ask)} />
+      <LevelLine label="Level" stops={jlptLevels.map((l) => ({ label: formatLevel(l), href: link(l, ask) }))} current={link(level, ask)} />
       <SegmentedLinks label="Ask for" items={ASKS.map((a) => ({ label: a.label, href: link(level, a.value) }))} current={link(level, ask)} />
       <Round key={crypto.randomUUID()} steps={steps} userId={user.id} activity="kanji-quiz" />
     </PracticeFrame>

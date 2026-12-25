@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { create } from "zustand";
 import { Notice } from "@/components/ui/Notice";
+import { LevelLine } from "@/components/ui/LevelLine";
 import { Segmented } from "@/components/ui/Segmented";
 import { minutes, thumbnail, type VideoSummary } from "@/lib/videos/model";
 import { TOPICS, VIDEO_TOPICS } from "@/lib/videos/topics";
@@ -21,8 +22,16 @@ export function VideoShelves({ videos }: { videos: VideoSummary[] }) {
   const options = (all: string, values: readonly string[]) => [ALL, ...values].map((value) => ({ label: value === ALL ? all : value, value }));
   return (
     <div className="flex flex-col gap-6">
-      <Segmented label="JLPT level" options={options("All levels", levels)} value={level} onChange={(next) => useChoice.setState({ level: next })} />
+      <LevelLine
+        label="JLPT level"
+        stops={[{ label: "All", name: "All levels", value: ALL }, ...levels.map((value) => ({ label: value, value }))]}
+        current={level}
+        onChange={(next) => useChoice.setState({ level: next })}
+      />
       <Segmented label="Topic" options={options("All topics", topics)} value={topic} onChange={(next) => useChoice.setState({ topic: next })} />
+      <p role="status" className="text-[15px] text-muted">
+        {shown.length} {shown.length === 1 ? "video" : "videos"}
+      </p>
       {shown.length === 0 ? (
         <Notice title="No videos for both yet">Choose another level or topic.</Notice>
       ) : (
