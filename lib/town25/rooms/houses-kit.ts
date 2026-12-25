@@ -184,13 +184,17 @@ export function house(game: Game, id: ShopArtId, o: Opts) {
     if (at >= steps.length) { game.closeMenu(); return done(); }
     const step = typeof steps[at] === "function" ? (steps[at] as () => Step)() : (steps[at] as Step);
     // Choices are mixed only where there is something to get wrong.
-    const rows = step.c.some((c) => c.ok === false) ? shuffled(step.c) : step.c;
+    const graded = step.c.some((c) => c.ok === false);
+    const rows = graded ? shuffled(step.c) : step.c;
     const show = (wrong = false) => {
       const list: Row[] = rows.map((c) => ({
-        label: c.t, sub: c.s, end: c.end, icon: c.icon,
+        // Where one answer is right, only the romaji is shown: the English would give it away.
+        label: c.t, sub: graded ? c.s?.split(",")[0] : c.s, end: c.end, icon: c.icon,
         pick: () => {
           if (c.ok === false) { game.chime("bad"); return show(true); }
           game.chime("pickup");
+          // The meaning comes after the answer, so that it is still learnt.
+          if (graded && c.s?.includes(",")) game.toast(`せいかい！ ${c.t} = ${c.s}`);
           c.set?.();
           run(steps, done, at + 1);
         },
@@ -207,8 +211,13 @@ export function house(game: Game, id: ShopArtId, o: Opts) {
   /** A step from a question, the right answer and wrong ones, each written "japanese|sub". */
   const quiz = (q: Said, right: string, wrong: string[], more: Partial<Step> = {}): Step => {
     const c = (s: string, ok: boolean): Choice => { const [t, sub] = s.split("|"); return { t, s: sub, ok }; };
-    return { q, c: [c(right, true), ...wrong.map((w) => c(w, false))], ...more };
+    return { q, c: [c(right, true), ...shuffled(wrong).slice(0, 2).map((w) => c(w, false))], ...more };
   };
+  /** The same from plain words. */
+  const ask = (ja: string, en: string, right: string, ...wrong: string[]) => quiz(L(ja, en), right, wrong);
+  /** A few from a pool, or one, so that the next visit is different. */
+  const some = <T>(n: number, ...pool: T[]) => shuffled(pool).slice(0, n);
+  const one = <T>(...pool: T[]) => shuffled(pool)[0];
   /** A step where every choice is fine. `picked` hears which. */
   const choose = (q: Said, options: string[], picked: (t: string, sub: string) => void = () => {}): Step => ({
     q, c: options.map((o2) => { const [t, sub] = o2.split("|"); return { t, s: sub, set: () => picked(t, sub ?? "") }; }),
@@ -305,7 +314,7 @@ export function house(game: Game, id: ShopArtId, o: Opts) {
       const replies = shuffled(answers ? answers.map((a) => a.reply) : [(line as Exclude<TalkLine, { answers: unknown }>).right, ...(line as Exclude<TalkLine, { answers: unknown }>).wrong]);
       const show = (wrong = false) => {
         game.menu(line.text.japanese, replies.map((reply) => ({
-          label: reply.japanese, sub: `${reply.romaji}, ${reply.english}`,
+          label: reply.japanese, sub: answers ? `${reply.romaji}, ${reply.english}` : reply.romaji,
           pick: () => {
             if (answers) {
               const then = answers.find((a) => a.reply === reply)!.then;
@@ -330,6 +339,7 @@ export function house(game: Game, id: ShopArtId, o: Opts) {
       game.menu(o.host.hello.japanese, [
         // The list closes first: an offer may only speak, and speech is hidden under an open list.
         ...offers.map(([t, sub, act]) => ({ label: t, sub, pick: () => { game.closeMenu(); act(); } })),
+        { label: "ことば", sub: "kotoba, the names of things here", pick: () => { game.closeMenu(); things(); } },
         { label: "はなす", sub: "hanasu, have a chat", pick: chat },
       ], `${o.host.hello.romaji} / ${o.host.hello.english}`);
       game.speak(o.host.hello.japanese);
@@ -343,15 +353,30 @@ export function house(game: Game, id: ShopArtId, o: Opts) {
     const three = shuffled(all).slice(0, 3);
     run(three.map((c): Step => {
       if (!kanji) {
-        const others = shuffled(all.filter((x) => x !== c)).slice(0, 3);
         const l = L(c, "Which letter did you hear?");
+        const others = shuffled(all.filter((x) => x !== c && L(x, "").romaji !== l.romaji)).slice(0, 3);
+        // Half of the time the sound is written and the letter has to be found.
+        if (/^[a-z]+$/.test(l.romaji) && Math.random() < 0.5) return { q: K("どれ ですか。", "dore desu ka", `Which letter is "${l.romaji}"?`), c: [{ t: c, ok: true }, ...others.map((t) => ({ t, ok: false }))] };
         return { q: l, listen: true, hint: `It sounds like "${l.romaji}".`, c: [{ t: c, ok: true }, ...others.map((t) => ({ t, ok: false }))] };
       }
       const [yomi, romaji, mean] = KANJI[c];
       const others = shuffled(Object.keys(KANJI).filter((x) => KANJI[x][0] !== yomi && all.includes(x))).slice(0, 3);
       while (others.length < 3) { const x = shuffled(Object.keys(KANJI))[0]; if (x !== c && KANJI[x][0] !== yomi && !others.includes(x)) others.push(x); }
+      if (Math.random() < 0.5) return { q: K("どれ ですか。", "dore desu ka", `Which kanji means "${mean}"?`), c: [{ t: c, ok: true }, ...others.map((t) => ({ t, ok: false }))] };
       return { q: K(yomi, romaji, mean), listen: true, ask: "Which kanji did you hear?", hint: `It means "${mean}".`, c: [{ t: c, ok: true }, ...others.map((t) => ({ t, ok: false }))] };
     }), () => reward(kanji ? L("よく できました！", "Very well done!") : L("みみ_が いい_です_ね！よく できました。", "You have good ears! Well done.")));
+  }
+  /** The house's three things: named from the picture, from the meaning, or by ear. */
+  function things() {
+    const all = ROOM_THINGS[id].map((t) => ({ t, img: art(thingArt(t.art, true)) }));
+    const first = Math.floor(Math.random() * 3);
+    run(shuffled(all).map(({ t, img }, i): Step => {
+      const way = (first + i) % 3;
+      const words = all.map((o2) => ({ t: o2.t.word, s: `${o2.t.romaji}, ${o2.t.meaning}`, ok: o2.t === t }));
+      if (way === 0) return { q: K("これは なん ですか。", "kore wa nan desu ka", "What is this?"), show: img, c: words };
+      if (way === 1) return { q: K("どれ ですか。", "dore desu ka", `Which one means "${t.meaning}"?`), c: words };
+      return { q: K(t.reading || t.word, t.romaji, t.meaning), listen: true, ask: "Which one did you hear?", hint: `It means "${t.meaning}".`, c: all.map((o2) => ({ t: o2.t.word, icon: o2.img, ok: o2.t === t })) };
+    }), () => reward(L("よく できました！", "Very well done!")));
   }
   /** The board where the house's letters are practised. */
   const lettersBoard = (x: number, base = 45, y = 68) => {
@@ -360,7 +385,7 @@ export function house(game: Game, id: ShopArtId, o: Opts) {
     spot(x, y, "Study", "もじ", letters, { mark: 24 });
   };
 
-  return { room, game, shop, put, solid, flat, spot, say, reward, run, quiz, choose, till, sell, ware, eat, word, on, chat, host, letters, lettersBoard, who, me };
+  return { room, game, shop, put, solid, flat, spot, say, reward, run, quiz, ask, some, one, choose, till, sell, ware, eat, word, on, chat, host, letters, lettersBoard, who, me };
 }
 export type H = ReturnType<typeof house>;
 
