@@ -80,7 +80,7 @@ export function createSound(water: Water) {
     o.frequency.setValueAtTime(hz, at);
     if (to !== hz) o.frequency.exponentialRampToValueAtTime(to, at + long);
     g.gain.setValueAtTime(0.0001, at);
-    g.gain.exponentialRampToValueAtTime(level, at + rise);
+    g.gain.exponentialRampToValueAtTime(Math.max(0.0001, level), at + rise);
     g.gain.exponentialRampToValueAtTime(0.0001, at + long);
     o.connect(g).connect(master);
     o.start(at);
@@ -93,7 +93,7 @@ export function createSound(water: Water) {
     src.buffer = noise;
     f.type = type; f.frequency.setValueAtTime(hz, at); f.frequency.exponentialRampToValueAtTime(to, at + long);
     g.gain.setValueAtTime(0.0001, at);
-    g.gain.exponentialRampToValueAtTime(level, at + long * 0.3);
+    g.gain.exponentialRampToValueAtTime(Math.max(0.0001, level), at + long * 0.3);
     g.gain.exponentialRampToValueAtTime(0.0001, at + long);
     src.connect(f).connect(g).connect(master);
     src.start(at, Math.random() * 3);
