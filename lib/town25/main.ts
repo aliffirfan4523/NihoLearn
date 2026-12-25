@@ -5,6 +5,7 @@ import { tree, torii, vending, postbox, picture, type Picture, type TreeKind } f
 import { stoneLantern, streetLamp, pagoda, pine, parasol, sail } from "@/lib/street/town-art";
 import { STREETS } from "@/lib/street/shops";
 import { PLACES } from "@/lib/street/town";
+import { skyOf, type Weather } from "@/lib/street/sky";
 import { TOWNSFOLK } from "@/lib/street/townsfolk";
 import { GOODS, isGood, type GoodId } from "@/lib/street/goods";
 import { goodArt, wornArt } from "@/lib/street/town-art";
@@ -551,11 +552,11 @@ const screen = canvas.getContext("2d")!;
 const keys = new Set<string>();
 const stick = { x: 0, y: 0 };
 /** What the player chooses in Settings, kept in this browser. */
-const CHOICES = { camera: ["Close", "Normal", "Far"], time: ["Day", "Evening", "Night"], romaji: ["On", "Off"], english: ["On", "Off"], petals: ["On", "Off"], buttons: ["Normal", "Large"], stick: ["Left", "Right"] } as const;
+const CHOICES = { camera: ["Close", "Normal", "Far"], time: ["Auto", "Day", "Evening", "Night"], weather: ["Auto", "Clear"], romaji: ["On", "Off"], english: ["On", "Off"], petals: ["On", "Off"], buttons: ["Normal", "Large"], stick: ["Left", "Right"] } as const;
 const VOLUMES = ["music", "effects", "voice"] as const;
 type Setting = keyof typeof CHOICES;
 type Volume = (typeof VOLUMES)[number];
-const USUAL: Record<Setting, string> = { camera: "Normal", time: "Day", romaji: "On", english: "On", petals: "On", buttons: "Normal", stick: "Left" };
+const USUAL: Record<Setting, string> = { camera: "Normal", time: "Auto", weather: "Auto", romaji: "On", english: "On", petals: "On", buttons: "Normal", stick: "Left" };
 const LOUD: Record<Volume, number> = { music: 30, effects: 60, voice: 100 };
 const settings = { ...USUAL };
 const volume = { ...LOUD };
@@ -572,7 +573,15 @@ try {
   for (const k of VOLUMES) if (typeof kept[k] === "number" && kept[k] >= 0 && kept[k] <= 100) volume[k] = kept[k];
 } catch { /* A browser that keeps nothing starts as above. */ }
 const SPEED = 46, RUN = 100;
+/** 0 day, 1 evening, 2 night. */
 let time = 0;
+/** Follows the clock and the made-up weather of the street (lib/street/sky.ts). */
+let sky: Weather = "sunny";
+function lookUp() {
+  const now = skyOf(new Date());
+  time = settings.time === "Auto" ? (now.time === "evening" ? 1 : now.time === "night" ? 2 : 0) : CHOICES.time.indexOf(settings.time as "Day") - 1;
+  sky = settings.weather === "Auto" ? now.weather : "sunny";
+}
 const settingsOpen = () => !$("settings").hidden;
 const menuOpen = () => !$("menu").hidden;
 /** The map, Settings or a list is in front, so the town waits. */
@@ -919,7 +928,7 @@ function openSettings() {
 }
 function closeSettings() { $("settings").hidden = true; }
 function apply() {
-  time = CHOICES.time.indexOf(settings.time as "Day");
+  lookUp();
   if (!volume.voice && "speechSynthesis" in window) speechSynthesis.cancel();
   document.body.classList.toggle("no-romaji", settings.romaji === "Off");
   document.body.classList.toggle("no-english", settings.english === "Off");
@@ -1324,6 +1333,21 @@ function draw(t: number) {
     }
     g.globalCompositeOperation = "source-over";
   }
+  // Cloud, rain or snow. The snow country only has snow, and it never snows on the islands.
+  const here = REGIONS[regionAt(me.x)].name;
+  const weather = sky === "rain" && here === "Snow Country" ? "snow" : sky === "snow" && here === "Coral Isles" ? "cloudy" : sky;
+  if (weather !== "sunny") {
+    g.fillStyle = "rgba(58,56,110,.16)";
+    g.fillRect(camX - 1, camY - 1, vw + 2, vh + 2);
+  }
+  if (weather === "rain" || weather === "snow") {
+    const rain = weather === "rain", fall = reduce ? 0 : t;
+    g.fillStyle = rain ? "rgba(220,235,255,.75)" : WHITE;
+    for (let i = 0; i < 110; i++) {
+      const x = (i * 97 + fall * (rain ? -30 : 0) + (rain ? 0 : Math.sin(fall + i) * 6)) % vw, y = (i * 61 + fall * (rain ? 190 + (i % 5) * 12 : 14 + (i % 4) * 4)) % vh;
+      g.fillRect(Math.round(camX + (x + vw) % vw), Math.round(camY + y), rain ? 1 : 2, rain ? 6 : 2);
+    }
+  }
   // Beyond the zone is dark.
   g.fillStyle = "#1E1440";
   if (camX < zx0) g.fillRect(camX - 1, camY - 1, zx0 - camX + 1, vh + 2);
@@ -1370,6 +1394,7 @@ async function start() {
   addEventListener("resize", fit);
   buildSettings();
   apply();
+  setInterval(lookUp, 30_000);
   let before = 0;
   const frame = (ms: number) => {
     const t = ms / 1000;
