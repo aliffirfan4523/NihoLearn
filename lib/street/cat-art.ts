@@ -38,7 +38,7 @@ interface Coat {
   fluffy?: boolean;
 }
 
-const COATS: Record<CatId, Coat> = {
+export const COATS: Record<CatId, Coat> = {
   kinako: {
     fur: "#F9E4C3", dark: "#EBBF8B", pale: "#FFF6E6", nose: "#E98A8A", eye: "#A8642A", ears: ["#F9E4C3", "#F9E4C3"], tail: "#F9E4C3", tailTip: "#EBBF8B", paws: "#FFF6E6", inner: "#FFC2CF", eyes: "big",
     side: (g) => g.rect(5, 7, 1, 3, "#EBBF8B").rect(8, 7, 1, 3, "#EBBF8B"),
