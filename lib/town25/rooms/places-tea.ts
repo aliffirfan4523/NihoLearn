@@ -43,12 +43,12 @@ const teahouse: RoomMaker = (game) => {
     if (!shoesOff) return say(["くつを ぬいで おあがり ください。", "Kutsu o nuide oagari kudasai.", "Please take your shoes off before stepping up."]);
     if (served) return taste();
     seated = true;
-    if (order) return say(["すこし おまちください。", "Sukoshi omachi kudasai.", "One moment, please."]);
-    ask(game, "おしながき", ["いらっしゃいませ。ごちゅうもんは？", "Irasshaimase. Gochuumon wa?", "Welcome. What would you like?"], MENU.map((o) => ({
-      ...reply([`${o.name[0]}を ください`, `${o.name[1]} o kudasai`, `${o.name[2]}, please`], () => {
+    if (order) return say(["しょうしょう おまちください。", "Shoushou omachi kudasai.", "One moment, please."]);
+    ask(game, "おしながき", ["いらっしゃいませ。ごちゅうもんは おきまりですか。", "Irasshaimase. Gochuumon wa okimari desu ka.", "Welcome. Have you decided on your order?"], MENU.map((o) => ({
+      ...reply([`${o.name[0]}を おねがいします`, `${o.name[1]} o onegai shimasu`, `${o.name[2]}, please`], () => {
         if (game.save.yen < o.yen) return say(["おかねが たりないようです。また いらしてね。", "Okane ga tarinai you desu. Mata irashite ne.", "You seem short of money. The school quiz pays pocket money. Come again."]);
         order = o; served = true; set(o); game.chime("good");
-        say([`はい、${o.name[0]}です。どうぞ。`, `Hai, ${o.name[1]} desu. Douzo.`, `Here is your ${o.name[2]}. Sit down again to enjoy it.`]);
+        say([`おまたせしました。${o.name[0]}です。どうぞ。`, `Omatase shimashita. ${o.name[1]} desu. Douzo.`, `Here is your ${o.name[2]}. Sit down again to enjoy it.`]);
       }), end: `¥${o.yen}`,
     })));
   }
@@ -110,7 +110,7 @@ const teahouse: RoomMaker = (game) => {
     ],
     leave() {
       if (order) { game.say("おばあさん", "おかいけいを おねがいします。", "Okaikei o onegai shimasu.", "Please pay before you go.", host.img); return false; }
-      if (shoesOff) { game.say("おばあさん", "くつを わすれて いますよ。", "Kutsu o wasurete imasu yo.", "You have forgotten your shoes.", host.img); return false; }
+      if (shoesOff) { game.say("おばあさん", "あら、くつ わすれてるわよ。", "Ara, kutsu wasureteru wa yo.", "Oh, you're forgetting your shoes.", host.img); return false; }
       return true;
     },
   };

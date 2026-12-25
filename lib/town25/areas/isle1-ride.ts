@@ -58,8 +58,8 @@ export const ride = (o: Ride): RoomMaker => (game: Game) => {
       spot(driver.x - 6, driver.y + 14, "Talk", "はなす", () => say(game, o.driverName, next(o.talk, told++), driver)),
       spot(d.x + d.w / 2, d.y + 66, "Look", o.glass ? "ガラス" : "うみ", () => say(game, "タマ", next(o.looks, seen++))),
       spot(d.x + 18, d.y + d.h - 24, "Leave", "おりる", () => {
-        if (!arrived) return say(game, o.driverName, ["まだ つきません。すわって いて ください。", "Mada tsukimasen. Suwatte ite kudasai.", "We are not there yet. Please stay seated."], driver);
-        say(game, o.driverName, ["ありがとうございました。", "Arigatou gozaimashita.", "Thank you very much."], driver);
+        if (!arrived) return say(game, o.driverName, ["まだ つきません。すわった まま おまちください。", "Mada tsukimasen. Suwatta mama omachi kudasai.", "We are not there yet. Please stay seated."], driver);
+        say(game, o.driverName, ["ありがとうございました。あしもとに きを つけて ください。", "Arigatou gozaimashita. Ashimoto ni ki o tsukete kudasai.", "Thank you very much. Watch your step."], driver);
         game.enter(o.back);
       }),
     ],

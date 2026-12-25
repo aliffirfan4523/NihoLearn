@@ -21,7 +21,7 @@ const lobby: RoomMaker = (game) => {
     }), { end: yen(p) })));
   };
   const go = () => {
-    if (!has()) { game.chime("bad"); return tell(game, "かかりの ひと", L("チケットを みせて ください。", "chiketto o misete kudasai.", "Please show your ticket. Buy one at the counter."), clerk); }
+    if (!has()) { game.chime("bad"); return tell(game, "かかりの ひと", L("チケットを おもちで ない かたは、うけつけへ どうぞ。", "chiketto o omochi de nai kata wa, uketsuke e douzo.", "If you don't have a ticket, please go to the counter."), clerk); }
     game.chime("door"); game.enter("isle2-tank");
   };
   const map = () => tell(game, "あんないず", L("おおきい すいそうは おくです。じんべえざめが います。", "ookii suisou wa oku desu. jinbeezame ga imasu.", "The big tank is inside. There is a whale shark."));
@@ -137,10 +137,10 @@ const dock: RoomMaker = (game) => {
   const man = actor("tanaka", 76, 92);
   const ticket = () => flag(game, "boat", "");
   const buy = () => {
-    if (ticket()) return tell(game, "かかりの ひと", L("きっぷは ありますね。のりばへ どうぞ。", "kippu wa arimasu ne. noriba e douzo.", "You have your ticket. Please go to the boarding door."), man);
-    ask(game, "かかりの ひと", L("なんじの ふねに しますか。ななひゃくえんです。", "nanji no fune ni shimasu ka. nanahyaku en desu.", "Which boat time? It is ¥700."), [["いちじ", "ichiji", "one o'clock"], ["にじ", "niji", "two o'clock"], ["さんじ", "sanji", "three o'clock"]].map(([ja, ro, en]) => reply(L(ja, ro, en), () => settle(game, "かかりの ひと", man, 700, () => {
+    if (ticket()) return tell(game, "かかりの ひと", L("きっぷは おもちですね。のりばへ どうぞ。", "kippu wa omochi desu ne. noriba e douzo.", "You have your ticket. Please go to the boarding door."), man);
+    ask(game, "かかりの ひと", L("なんじの ふねに しますか。ななひゃくえんです。", "nanji no fune ni shimasu ka. nanahyaku en desu.", "Which departure time? It is ¥700."), [["いちじ", "ichiji", "one o'clock"], ["にじ", "niji", "two o'clock"], ["さんじ", "sanji", "three o'clock"]].map(([ja, ro, en]) => reply(L(ja, ro, en), () => settle(game, "かかりの ひと", man, 700, () => {
       remember(game, "boat", ja); game.chime("good");
-      tell(game, "かかりの ひと", L(`${ja}の きっぷです。`, `${ro} no kippu desu.`, `Your ticket for ${en}.`), man);
+      tell(game, "かかりの ひと", L(`${ja}の ふねの きっぷです。`, `${ro} no fune no kippu desu.`, `Your ticket for ${en}.`), man);
     }), { end: yen(700) })));
   };
   const board = () => {
@@ -179,7 +179,7 @@ const ride: RoomMaker = (game) => {
     swim(g, 80 + Math.sin(t - 0.6) * 46, 22, s.colour, Math.cos(t - 0.6) > 0 ? 1 : -1); swim(g, 80 + Math.sin(t - 1) * 40, 54, s.colour, Math.cos(t - 1) > 0 ? 1 : -1);
   });
   const look = () => {
-    if (done) return tell(game, "せんちょう", L("もう すぐ みなとです。", "mou sugu minato desu.", "We are nearly back at the harbour."), captain);
+    if (done) return tell(game, "せんちょう", L("まもなく みなとに つきます。", "mamonaku minato ni tsukimasu.", "We will soon arrive at the harbour."), captain);
     ask(game, "ガラスの まど", L("なにが みえますか。", "nani ga miemasu ka.", "What can you see?"), SIGHTS.map((s, i) => reply(L(s.ja, s.romaji, s.en), () => {
       if (i !== now) { game.chime("bad"); return tell(game, "せんちょう", L("よく みて ください。", "yoku mite kudasai.", "Look carefully."), captain); }
       game.chime("good"); seen++; now = (now + 1 + (seen % 2)) % 3;

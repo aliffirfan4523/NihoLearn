@@ -17,16 +17,16 @@ const rental: RoomMaker = (game) => {
   lowMoney(game);
   const geared = () => flag(game, "gear", false);
   const order = () => {
-    if (geared()) return ask(game, "てんいん", L("スキーを かえしますか。", "Sukii o kaeshimasu ka.", "Will you return the skis?"), [
+    if (geared()) return ask(game, "てんいん", L("かえしますか。", "Kaeshimasu ka.", "Are you returning your rental?"), [
       reply(L("はい、かえします", "hai, kaeshimasu", "yes, I'll return them"), () => { remember(game, "gear", false); game.chime("pickup"); say(L("ありがとうございました。", "Arigatou gozaimashita.", "Thank you very much.")); }),
       reply(L("いいえ、まだです", "iie, mada desu", "no, not yet"), () => game.closeMenu()),
     ]);
-    ask(game, "てんいん", L("いらっしゃいませ。スキーと スノーボード、どちらですか。", "Irasshaimase. Sukii to sunooboodo, dochira desu ka.", "Welcome. Skis or a snowboard?"), [
+    ask(game, "てんいん", L("いらっしゃいませ。スキーと スノーボード、どちらに しますか。", "Irasshaimase. Sukii to sunooboodo, dochira ni shimasu ka.", "Welcome. Skis or a snowboard?"), [
       reply(L("スキーを かります", "sukii o karimasu", "I'll rent skis"), () => shoe("スキー")),
       reply(L("スノーボードを かります", "sunooboodo o karimasu", "I'll rent a snowboard"), () => shoe("スノーボード")),
     ]);
   };
-  const shoe = (kind: string) => ask(game, "てんいん", L("くつの サイズは いくつですか。", "Kutsu no saizu wa ikutsu desu ka.", "What is your shoe size?"),
+  const shoe = (kind: string) => ask(game, "てんいん", L("くつの サイズは おいくつですか。", "Kutsu no saizu wa oikutsu desu ka.", "What is your shoe size?"),
     ([["じゅうよんセンチ", "juuyon senchi", "14 cm"], ["にじゅうごセンチ", "nijuugo senchi", "25 cm"]] as const).map(([ja, ro, en]) => reply(L(`${ja}です`, `${ro} desu`, en), () => {
       if (en !== "14 cm") { game.chime("bad"); return say(L("それは おおきすぎますね。", "Sore wa ookisugimasu ne.", "That is far too big for your paws. Try again.")); }
       buy(game, "てんいん", clerk, 1500, () => { remember(game, "gear", true); game.toast(`${kind}と くつを かりました。リフトの のりばへ どうぞ。 (Now go to the lift.)`); });
@@ -62,7 +62,7 @@ const lift: RoomMaker = (game) => {
       pick: () => buy(game, "きっぷうりば", window_, price, () => { remember(game, "rides", rides() + n); game.toast(`リフトけんを かいました。あと ${rides()}かい。 (Rides left: ${rides()})`); }),
     })), `もっている けん: ${rides()}かい`);
   const gate = () => {
-    if (!flag(game, "gear", false)) return say(L("スキーは ありますか。となりの みせで かりて ください。", "Sukii wa arimasu ka. Tonari no mise de karite kudasai.", "Do you have skis? Please rent some at the shop next door."));
+    if (!flag(game, "gear", false)) return say(L("スキーは おもちですか。となりの みせで レンタル できますよ。", "Sukii wa omochi desu ka. Tonari no mise de rentaru dekimasu yo.", "Do you have skis? You can rent them at the shop next door."));
     if (!rides()) return say(L("リフトけんを かって ください。", "Rifuto ken o katte kudasai.", "Please buy a lift ticket."));
     remember(game, "rides", rides() - 1);
     game.chime("bell");
@@ -196,7 +196,7 @@ const ramen: RoomMaker = (game) => {
   const dishes = DISHES.map(([ja, romaji, en, price, c]) => ware(ja, romaji, en, price, ja === "ぎょうざ" ? icon(20, 10, (r, b) => { b(0, 5, 20, 5, WHITE); for (const x of [2, 8, 14]) { b(x, 1, 6, 6, "#F5D9A8"); r(x + 1, 3, 4, 1, "#C97F1E"); } }) : bowl(c)));
   let ticket = -1, full = false, water = false, empty = false;
   const machine = () => {
-    if (ticket >= 0) return say(L("しょっけんを ください。", "Shokken o kudasai.", "Give me your meal ticket."));
+    if (ticket >= 0) return say(L("しょっけん、ちょうだいします！", "Shokken, choudai shimasu!", "I'll take your meal ticket!"));
     ask(game, "けんばいき", L("さきに しょっけんを かって ください。", "Saki ni shokken o katte kudasai.", "Please buy a meal ticket first."), dishes.map((d, i): Row => ({
       label: d.ja, sub: `${d.romaji}, ${d.en}`, end: yen(d.price), icon: d.icon,
       pick: () => buy(game, "けんばいき", undefined, d.price, () => { ticket = i; game.toast("しょっけんが でました。カウンターで わたして ください。 (Give it at the counter.)"); }),
@@ -229,7 +229,7 @@ const ramen: RoomMaker = (game) => {
     ],
     spots: [spot(40, 182, "Buy", "けんばいき", machine), spot(150, 124, "Counter", "カウンター", counter), spot(262, 150, "Pour", "おみず", pour), spot(100, 140, "Sit", "いす", seat)],
     leave() {
-      if (ticket >= 0) { say(L("しょっけん、まだだよ！", "Shokken, mada da yo!", "You haven't had your food yet!")); return false; }
+      if (ticket >= 0) { say(L("おきゃくさん、まだ たべて ないよ！", "Okyakusan, mada tabete nai yo!", "Hey, you haven't eaten yet!")); return false; }
       return true;
     },
   };
@@ -291,7 +291,7 @@ const yu: RoomMaker = (game) => {
     buy(game, "ばんだいさん", keeper, 500, () => { paid = true; game.toast("ごゆっくり どうぞ。 (¥500. The lockers are on the left.)"); });
   };
   const locker = () => {
-    if (!paid) return say(L("さきに おかねを おねがいします。", "Saki ni okane o onegai shimasu.", "Please pay first."));
+    if (!paid) return say(L("さきに おかいけいを おねがいします。", "Saki ni okaikei o onegai shimasu.", "Please pay first."));
     clothes = !clothes; game.chime("pickup");
     tell(game, "タマ", clothes ? L("ふくを ぬいで、ロッカーに いれました。", "Fuku o nuide, rokkaa ni iremashita.", "I put my clothes in the locker.") : L("ふくを きました。", "Fuku o kimashita.", "I got dressed."));
   };

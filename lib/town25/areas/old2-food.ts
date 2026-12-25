@@ -125,7 +125,7 @@ const okono: RoomMaker = (game) => {
   });
   const call = () => {
     if (step > 0) return say(game, "てんいんさん", ["てっぱんで やいて ください。", "Teppan de yaite kudasai.", "Please cook it on the hot plate."], staff);
-    ask(game, "メニュー", ["ごちゅうもんは？", "Gochuumon wa?", "Your order?"], FILLINGS.map((f, i) => reply([`${f.ja}を おねがいします。`, `${f.romaji} o onegaishimasu.`, `${f.en}, please`], () => {
+    ask(game, "メニュー", ["ごちゅうもんは おきまりですか。", "Gochuumon wa okimari desu ka.", "Are you ready to order?"], FILLINGS.map((f, i) => reply([`${f.ja}を おねがいします。`, `${f.romaji} o onegaishimasu.`, `${f.en}, please`], () => {
       order = i; step = 1; owe += f.price; say(game, "てんいんさん", ["はい！ ざいりょうです。じぶんで やいてね。", "Hai! Zairyou desu. Jibun de yaite ne.", "Here are the ingredients. Cook it yourself."], staff);
     }, yen(f.price))));
   };
@@ -143,7 +143,7 @@ const okono: RoomMaker = (game) => {
   };
   const till = () => {
     if (!owe) return say(game, "てんいんさん", ["ごゆっくり どうぞ。", "Goyukkuri douzo.", "Take your time."], staff);
-    ask(game, "おかいけい", [`${owe}えんです。`, `${owe} en desu.`, `That is ${yen(owe)}.`], [reply(["おかいけい おねがいします。", "Okaikei onegaishimasu.", "The bill, please."], () => { if (!paid(game, owe)) return; owe = 0; say(game, "てんいんさん", ["ありがとうございました！", "Arigatou gozaimashita!", "Thank you very much!"], staff); }, yen(owe))]);
+    ask(game, "おかいけい", [`おかいけい、${owe}えんに なります。`, `Okaikei, ${owe} en ni narimasu.`, `Your bill is ${yen(owe)}.`], [reply(["おかいけい おねがいします。", "Okaikei onegaishimasu.", "The bill, please."], () => { if (!paid(game, owe)) return; owe = 0; say(game, "てんいんさん", ["ありがとうございました！", "Arigatou gozaimashita!", "Thank you very much!"], staff); }, yen(owe))]);
   };
   const room: Room = {
     ja: "じゅうじゅうや", name: "Okonomiyaki house", w: 290, h: 204, floor: ["#A87F56", "#9C744E"], wall: "#FFF3DC",
@@ -272,8 +272,8 @@ const theatre: RoomMaker = (game) => {
   const who = [{ name: "ボケ", face: boke }, { name: "ツッコミ", face: tsukkomi }];
   let seat = -1, at = 0, joke = 0;
   const desk = () => {
-    if (seat >= 0) return say(game, "うけつけの ひと", ["せきに すわって ください。", "Seki ni suwatte kudasai.", "Please take your seat."], booth);
-    ask(game, "きっぷうりば", ["どの せきに しますか。", "Dono seki ni shimasu ka.", "Which seat would you like?"], SEATS.map((s, i) => reply([s.ja, s.romaji, s.en], () => { if (!paid(game, s.price)) return; seat = i; at = 0; joke = 0; say(game, "うけつけの ひと", ["きっぷです。どうぞ たのしんで ください。", "Kippu desu. Douzo tanoshinde kudasai.", "Your ticket. Enjoy the show."], booth); }, yen(s.price))));
+    if (seat >= 0) return say(game, "うけつけの ひと", ["おせきで おまちください。", "Oseki de omachi kudasai.", "Please wait at your seat."], booth);
+    ask(game, "きっぷうりば", ["おせきは どちらに なさいますか。", "Oseki wa dochira ni nasaimasu ka.", "Which seat would you like?"], SEATS.map((s, i) => reply([s.ja, s.romaji, s.en], () => { if (!paid(game, s.price)) return; seat = i; at = 0; joke = 0; say(game, "うけつけの ひと", ["こちら、チケットです。ごゆっくり おたのしみ ください。", "Kochira, chiketto desu. Goyukkuri otanoshimi kudasai.", "Here is your ticket. Enjoy the show."], booth); }, yen(s.price))));
   };
   const show = () => {
     if (at === ACT.length) return ask(game, "おわり", ["おもしろかったですね。どう しますか。", "Omoshirokatta desu ne. Dou shimasu ka.", "That was funny. What will you do?"], [

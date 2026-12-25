@@ -21,7 +21,7 @@ export default async function StreetPage() {
   // The street is the whole page, so it takes back the room the page keeps under its last line, except for the menu on phones.
   return (
     <div className="-mb-[calc(62px-env(safe-area-inset-bottom,0px))] lg:-mb-14">
-      <NewTown>
+      <NewTown known={rows.flatMap(({ letters }) => letters.filter((l) => l.written).map((l) => l.character)).join("")}>
         <Street streets={streets} owner={user.id} town={town} title={<Sign>Your street</Sign>} />
       </NewTown>
     </div>

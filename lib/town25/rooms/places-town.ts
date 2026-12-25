@@ -31,17 +31,17 @@ const police: RoomMaker = (game) => {
   const umbrellas = make(16, 26, (_, r) => { for (const [x, c] of [[3, "#4F7BD9"], [7, "#D63A4F"], [11, "#FFB938"]] as const) { r(x, 3, 1, 14, INK); r(x - 1, 2, 2, 1, INK); r(x - 1, 8, 3, 8, c); } box(r, 1, 14, 14, 12, STONE); });
   function talk() {
     const it = lost(game);
-    ask(game, "おまわりさん", ["こんにちは。どうしましたか。", "Konnichiwa. Dou shimashita ka.", "Hello. What is the matter?"], [
+    ask(game, "おまわりさん", ["こんにちは。どうされましたか。", "Konnichiwa. Dou saremashita ka.", "Hello. What is the matter?"], [
       reply(["みちを おしえて ください", "michi o oshiete kudasai", "please tell me the way"], directions),
-      reply(["おとしものです", "otoshimono desu", "I found something"], () => (it.state === "held" ? handIn() : tell(game, "おまわりさん",
+      reply(["おとしものを ひろいました", "otoshimono o hiroimashita", "I found something someone dropped"], () => (it.state === "held" ? handIn() : tell(game, "おまわりさん",
         it.state === "done" ? ["きょうは ありがとうございました。", "Kyou wa arigatou gozaimashita.", "Thank you for today."]
           : [`いま、おとしものは ありませんね。${LOST_PLACES[it.at][0]}で ${LOST_THINGS[it.thing][0]}を なくした ひとが います。`, `Ima, otoshimono wa arimasen ne. ${LOST_PLACES[it.at][1]} de ${LOST_THINGS[it.thing][1]} o nakushita hito ga imasu.`, `You have nothing to hand in yet. Someone lost ${LOST_THINGS[it.thing][2]} at the ${LOST_PLACES[it.at][2]}.`], officer.img))),
     ]);
   }
   function directions() {
-    ask(game, "どこですか", ["どこへ いきたいですか。", "Doko e ikitai desu ka.", "Where do you want to go?"], WAYS.map(({ to, way }) =>
+    ask(game, "どこですか", ["どちらへ いきたいですか。", "Dochira e ikitai desu ka.", "Where would you like to go?"], WAYS.map(({ to, way }) =>
       reply([`${to[0]}は どこですか`, `${to[1]} wa doko desu ka`, `where is ${to[2]}?`], () => ask(game, "おまわりさん", way, [
-        reply(["ありがとうございます", "arigatou gozaimasu", "thank you"], () => tell(game, "おまわりさん", ["きを つけて。", "Ki o tsukete.", "Take care."], officer.img)),
+        reply(["ありがとうございます", "arigatou gozaimasu", "thank you"], () => tell(game, "おまわりさん", ["おきを つけて。", "Oki o tsukete.", "Take care."], officer.img)),
         reply(["もういちど おねがいします", "mou ichido onegai shimasu", "once more, please"], () => { game.speak(way[0]); }),
         reply(["ほかの ばしょ", "hoka no basho", "another place"], directions),
       ]))));
@@ -51,15 +51,15 @@ const police: RoomMaker = (game) => {
     const where = (head: Line) => ask(game, "おまわりさん", head, shuffle(Object.keys(LOST_PLACES)).map((id) => {
       const [p, pr, pe] = LOST_PLACES[id];
       return reply([`${p}で ひろいました`, `${pr} de hiroimashita`, `I picked it up at the ${pe}`], () => {
-        if (id !== it.at) { game.chime("bad"); return where(["え？ よく おもいだして ください。", "E? Yoku omoidashite kudasai.", "Eh? Think carefully, please."]); }
+        if (id !== it.at) { game.chime("bad"); return where(["えっと、よく おもいだして みて ください。", "Etto, yoku omoidashite mite kudasai.", "Um, try to remember carefully."]); }
         remember(game, "lost", { ...it, state: "done" });
         game.give("sweets");
         game.chime("good");
         pages(game, "おまわりさん", [
-          ["わかりました。しょるいに かきます。", "Wakarimashita. Shorui ni kakimasu.", "I see. I will write it on the form."],
+          ["わかりました。では、しょるいを かきますね。", "Wakarimashita. Dewa, shorui o kakimasu ne.", "I see. Then I will fill in the form."],
           ["あ、もちぬしから でんわです。「ありがとう」と いっています。", "A, mochinushi kara denwa desu. \"Arigatou\" to itte imasu.", "Oh, the owner is on the phone, and says thank you."],
-          ["これは もちぬしからの おれいの おかしです。", "Kore wa mochinushi kara no orei no okashi desu.", "These sweets are a thank-you from the owner."],
-        ], () => { game.toast("You got sweets (おかし)"); tell(game, "おまわりさん", ["とどけて くれて、ありがとうございました。", "Todokete kurete, arigatou gozaimashita.", "Thank you for handing it in."], officer.img); });
+          ["もちぬしの かたから おれいの おかしです。どうぞ。", "Mochinushi no kata kara orei no okashi desu. Douzo.", "These are thank-you sweets from the owner. Here you are."],
+        ], () => { game.toast("You got sweets (おかし)"); tell(game, "おまわりさん", ["とどけて くださって、ありがとうございました。", "Todokete kudasatte, arigatou gozaimashita.", "Thank you for handing it in."], officer.img); });
       });
     }));
     where([`${ja}ですね。どこで ひろいましたか。`, `${romaji[0].toUpperCase()}${romaji.slice(1)} desu ne. Doko de hiroimashita ka.`, `${en[0].toUpperCase()}${en.slice(1)}. Where did you find it?`]);
@@ -139,22 +139,22 @@ const library: RoomMaker = (game) => {
 
   function desk() {
     const me = mine();
-    if (!me.card) return ask(game, "カウンター", ["こんにちは。としょかんは はじめてですか。", "Konnichiwa. Toshokan wa hajimete desu ka.", "Hello. Is this your first time at the library?"], [
-      reply(["カードを つくりたいです", "kaado o tsukuritai desu", "I want to make a card"], () => pages(game, "おがわさん", [
-        ["ここに おなまえと ごじゅうしょを かいて ください。", "Koko ni onamae to gojuusho o kaite kudasai.", "Please write your name and address here."],
-        ["なまえは 「タマ」ですね。はい、としょかんカードです。", "Namae wa \"Tama\" desu ne. Hai, toshokan kaado desu.", "Your name is Tama. Here is your library card."],
+    if (!me.card) return ask(game, "カウンター", ["こんにちは。ごりようは はじめてですか。", "Konnichiwa. Goriyou wa hajimete desu ka.", "Hello. Is this your first time using the library?"], [
+      reply(["カードを つくりたいんですが", "kaado o tsukuritai n desu ga", "I'd like to make a card"], () => pages(game, "おがわさん", [
+        ["こちらに おなまえと ごじゅうしょを おねがいします。", "Kochira ni onamae to gojuusho o onegai shimasu.", "Please write your name and address here."],
+        ["タマさまですね。おまたせしました。としょかんカードです。", "Tama-sama desu ne. Omatase shimashita. Toshokan kaado desu.", "Ms Tama. Thank you for waiting. Here is your library card."],
         ["ほんは さんさつまで、にしゅうかん かりられます。", "Hon wa sansatsu made, nishuukan kariraremasu.", "You can borrow up to three books for two weeks."],
       ], () => { remember(game, "library", { ...mine(), card: true }); game.give(CARD_ITEM); game.chime("good"); hush(["たなから すきな ほんを えらんで ください。", "Tana kara suki na hon o erande kudasai.", "Choose any book you like from the shelves."]); })),
     ]);
     ask(game, "カウンター", ["はい、どうぞ。", "Hai, douzo.", `Yes, how can I help? (Books out: ${me.out.length} of 3)`], [
-      reply(["これを かえします", "kore o kaeshimasu", "I am returning a book"], giveBack),
-      reply(["ほんは どこですか", "hon wa doko desu ka", "where are the books?"], () => hush(["おくの ほんだなに あります。しずかに おねがいします。", "Oku no hondana ni arimasu. Shizuka ni onegai shimasu.", "They are on the shelves at the back. Quietly, please."])),
+      reply(["へんきゃく おねがいします", "henkyaku onegai shimasu", "I'd like to return a book"], giveBack),
+      reply(["ほんは どこですか", "hon wa doko desu ka", "where are the books?"], () => hush(["おくの ほんだなに ございます。かんないでは おしずかに おねがいします。", "Oku no hondana ni gozaimasu. Kannai dewa oshizuka ni onegai shimasu.", "They are on the shelves at the back. Please be quiet in the library."])),
     ]);
   }
   function giveBack() {
     const me = mine();
-    if (!me.out.length) return hush(["かりている ほんは ありません。", "Karite iru hon wa arimasen.", "You have no books out."]);
-    ask(game, "かえす", ["どの ほんを かえしますか。", "Dono hon o kaeshimasu ka.", "Which book are you returning?"], me.out.map((i) => ({
+    if (!me.out.length) return hush(["いま、おかりの ほんは ありません。", "Ima, okari no hon wa arimasen.", "You have no books out."]);
+    ask(game, "かえす", ["ごへんきゃくの ほんは どれですか。", "Gohenkyaku no hon wa dore desu ka.", "Which book are you returning?"], me.out.map((i) => ({
       label: BOOKS[i].title[0], sub: `${BOOKS[i].title[1]} / ${BOOKS[i].title[2]}`, icon: bookArt(COVERS[i]),
       pick: () => {
         remember(game, "library", { ...mine(), out: mine().out.filter((n) => n !== i) });
@@ -201,7 +201,7 @@ const library: RoomMaker = (game) => {
       spot(240, 82, "Take", "ほんだな", shelf),
       spot(232, 153, "Talk", "カウンター", desk),
       spot(80, 192, "Read", "つくえ", read),
-      spot(240, 192, "Talk", "おばあさん", () => tell(game, "おばあさん", ["わたしは まいにち しんぶんを よみます。", "Watashi wa mainichi shinbun o yomimasu.", "I read the newspaper every day."])),
+      spot(240, 192, "Talk", "おばあさん", () => tell(game, "おばあさん", ["しんぶんはね、まいにち よんでるのよ。", "Shinbun wa ne, mainichi yonderu no yo.", "The paper? Oh, I read it every day."])),
     ],
   };
   dropLost(game, room, "library", 140, 140);
@@ -241,22 +241,22 @@ const hospital: RoomMaker = (game) => {
   const staff = (who: string, line: Line, face = desk.img) => tell(game, who, line, face);
   function reception() {
     const v = visit();
-    if (v.stage === "pay") return ask(game, "かいけい", [`おかいけいは せんにひゃくえんです。`, "Okaikei wa sen nihyaku en desu.", `That will be ¥${FEE.toLocaleString("en")}.`], [
-      { ...reply(["はらいます", "haraimasu", "I will pay"], () => {
+    if (v.stage === "pay") return ask(game, "かいけい", [`おかいけいは せんにひゃくえんに なります。`, "Okaikei wa sen nihyaku en ni narimasu.", `That will be ¥${FEE.toLocaleString("en")}.`], [
+      { ...reply(["これで おねがいします", "kore de onegai shimasu", "here you are (pay)"], () => {
         if (!game.pay(FEE)) return staff("うけつけ", ["おかねが たりませんね。こんどで いいですよ。", "Okane ga tarimasen ne. Kondo de ii desu yo.", "You don't have enough. Next time is fine. (The school quiz earns pocket money.)"]);
         game.chime("coin"); go("medicine");
-        staff("うけつけ", ["ありがとうございます。くすりの まどぐちへ どうぞ。", "Arigatou gozaimasu. Kusuri no madoguchi e douzo.", "Thank you. Please go to the medicine window."]);
+        staff("うけつけ", ["ありがとうございます。おくすりの まどぐちへ どうぞ。", "Arigatou gozaimasu. Okusuri no madoguchi e douzo.", "Thank you. Please go to the medicine window."]);
       }), end: `¥${FEE.toLocaleString("en")}` },
     ]);
-    if (v.stage === "wait") return staff("うけつけ", ["おまちください。ばんごうで およびします。", "Omachi kudasai. Bangou de oyobi shimasu.", "Please wait. We will call your number."]);
+    if (v.stage === "wait") return staff("うけつけ", ["ばんごうで およびしますので、おかけに なって おまちください。", "Bangou de oyobi shimasu node, okake ni natte omachi kudasai.", "We will call your number, so please have a seat and wait."]);
     if (v.stage === "called") return staff("うけつけ", ["しんさつしつへ どうぞ。", "Shinsatsushitsu e douzo.", "Please go to the examination room on the right."]);
-    if (v.stage === "medicine") return staff("うけつけ", ["くすりの まどぐちへ どうぞ。", "Kusuri no madoguchi e douzo.", "Please go to the medicine window."]);
+    if (v.stage === "medicine") return staff("うけつけ", ["おくすりの まどぐちへ どうぞ。", "Okusuri no madoguchi e douzo.", "Please go to the medicine window."]);
     ask(game, "うけつけ", ["こんにちは。どうされましたか。", "Konnichiwa. Dou saremashita ka.", "Hello. What brings you in?"], [
       reply(["しんさつを おねがいします", "shinsatsu o onegai shimasu", "I would like to see a doctor"], () => ask(game, "うけつけ", ["マイナンバーカードを おねがいします。", "Mai nanbaa kaado o onegai shimasu.", "Your My Number card, please. (In Japan it is also the health insurance card now.)"], [
         reply(["はい、どうぞ", "hai, douzo", "here you are"], () => pages(game, "うけつけ", [
-          ["この もんしんひょうに かいて ください。", "Kono monshinhyou ni kaite kudasai.", "Please fill in this question sheet."],
-          ["ありがとうございます。ばんごうふだは よんじゅうにばんです。", "Arigatou gozaimasu. Bangoufuda wa yonjuu ni ban desu.", "Thank you. Your number is 42."],
-          ["いすで おまちください。", "Isu de omachi kudasai.", "Please wait on the seats."],
+          ["こちらの もんしんひょうに ごきにゅう ください。", "Kochira no monshinhyou ni gokinyuu kudasai.", "Please fill in this question sheet."],
+          ["ありがとうございます。よんじゅうにばんで およびしますね。", "Arigatou gozaimasu. Yonjuu ni ban de oyobi shimasu ne.", "Thank you. We will call you as number 42."],
+          ["おかけに なって おまちください。", "Okake ni natte omachi kudasai.", "Please have a seat and wait."],
         ], () => { go("wait", 42); serving = 39; wait = 0; showNumber(); game.chime("pickup"); game.closeMenu(); game.toast("Your number: 42"); })),
       ])),
     ]);
@@ -264,20 +264,20 @@ const hospital: RoomMaker = (game) => {
   function see() {
     const v = visit();
     if (v.stage !== "called") return staff("いとうせんせい", v.stage === "new" ? ["まず、うけつけへ どうぞ。", "Mazu, uketsuke e douzo.", "Please go to reception first."]
-      : v.stage === "wait" ? ["もうすこし おまちください。", "Mou sukoshi omachi kudasai.", "Please wait a little longer."]
+      : v.stage === "wait" ? ["もう しょうしょう おまちください。", "Mou shoushou omachi kudasai.", "Please wait a little longer."]
       : ["おだいじに。", "Odaiji ni.", "Take care of yourself."], doctor.img);
-    ask(game, "いとうせんせい", ["どうしましたか。", "Dou shimashita ka.", "What seems to be the matter?"], SYMPTOMS.map(({ says, advice }) => reply(says, () =>
+    ask(game, "いとうせんせい", ["きょうは どうしましたか。", "Kyou wa dou shimashita ka.", "What brings you in today?"], SYMPTOMS.map(({ says, advice }) => reply(says, () =>
       ask(game, "いとうせんせい", ["いつからですか。", "Itsu kara desu ka.", "Since when?"], ([["きのうからです", "kinou kara desu", "since yesterday"], ["けさからです", "kesa kara desu", "since this morning"]] as Line[]).map((when) => reply(when, () => pages(game, "いとうせんせい", [
-        ["ちょっと みせて ください。くちを あけて、「あー」。", "Chotto misete kudasai. Kuchi o akete, \"aa\".", "Let me have a look. Open your mouth and say \"ah\"."],
-        ["かぜですね。しんぱい ありません。", "Kaze desu ne. Shinpai arimasen.", "It's a cold. Nothing to worry about."],
+        ["ちょっと みてみますね。おくちを あけて、「あー」。", "Chotto mite mimasu ne. Okuchi o akete, \"aa\".", "Let me have a look. Open your mouth and say \"ah\"."],
+        ["かぜですね。しんぱい いりませんよ。", "Kaze desu ne. Shinpai irimasen yo.", "It's a cold. No need to worry."],
         advice,
-        ["くすりを だします。おだいじに。うけつけで はらって ください。", "Kusuri o dashimasu. Odaiji ni. Uketsuke de haratte kudasai.", "I will give you medicine. Take care. Please pay at reception."],
+        ["おくすりを だして おきますね。おかいけいは うけつけで おねがいします。おだいじに。", "Okusuri o dashite okimasu ne. Okaikei wa uketsuke de onegai shimasu. Odaiji ni.", "I'll prescribe you some medicine. Please pay at reception. Take care."],
       ], () => { go("pay"); showNumber(); game.closeMenu(); game.toast("Pay at reception (かいけい)"); })))))));
   }
   function pharmacy() {
     if (visit().stage !== "medicine") return staff("くすりの まどぐち", ["しんさつと おかいけいの あとで どうぞ。", "Shinsatsu to okaikei no ato de douzo.", "Come after seeing the doctor and paying."], pharmacist.img);
     pages(game, "くすりの まどぐち", [
-      ["よんじゅうにばんの かた、おくすりです。", "Yonjuu ni ban no kata, okusuri desu.", "Number 42, here is your medicine."],
+      ["よんじゅうにばんの かた、おまたせしました。おくすりです。", "Yonjuu ni ban no kata, omatase shimashita. Okusuri desu.", "Number 42, thank you for waiting. Here is your medicine."],
       ["いちにち さんかい、ごはんの あとに のんで ください。", "Ichinichi sankai, gohan no ato ni nonde kudasai.", "Take it three times a day, after meals."],
     ], () => { go("new", 0); game.give(MEDICINE); game.chime("good"); staff("くすりの まどぐち", ["おだいじに。", "Odaiji ni.", "Take care of yourself."], pharmacist.img); });
   }
@@ -314,12 +314,12 @@ const hospital: RoomMaker = (game) => {
       wait += dt;
       if (wait < 2.6) return;
       wait = 0; serving++; showNumber(); game.chime("bell");
-      if (serving >= visit().no) { serving = visit().no; go("called"); showNumber(); game.say("かんごし", "よんじゅうにばんの かた、しんさつしつへ どうぞ。", "Yonjuu ni ban no kata, shinsatsushitsu e douzo.", "Number 42, please go to the examination room.", doctor.img); }
+      if (serving >= visit().no) { serving = visit().no; go("called"); showNumber(); game.say("かんごし", "よんじゅうにばんの かた、しんさつしつに おはいり ください。", "Yonjuu ni ban no kata, shinsatsushitsu ni ohairi kudasai.", "Number 42, please come into the examination room.", doctor.img); }
     },
     leave() {
       const v = visit();
       if (v.stage === "pay" && game.save.yen >= FEE) { game.say("うけつけ", "おかいけいを おねがいします。", "Okaikei o onegai shimasu.", "Please pay before you go.", desk.img); return false; }
-      if (v.stage === "medicine") { game.say("うけつけ", "おくすりを わすれて いますよ。", "Okusuri o wasurete imasu yo.", "You have forgotten your medicine.", desk.img); return false; }
+      if (v.stage === "medicine") { game.say("うけつけ", "おくすり、おわすれですよ。", "Okusuri, owasure desu yo.", "You have forgotten your medicine.", desk.img); return false; }
       return true;
     },
   };

@@ -103,16 +103,16 @@ function buildMarket(w: World) {
   w.folk({ id: "isle2-fumi", name: "ふみおばさん", voice: "60代の市場で魚を売るおばさん。大きくてしゃがれた、威勢のいい声。早口で笑いながら話す", draw: drawFumi, x: 6880, y: 182, lines: [
     ["いらっしゃい！ きょうの さかなは おいしいよ。", "Irasshai! Kyou no sakana wa oishii yo.", "Welcome! Today's fish is good."],
     ["あら、かわいい ねこだね。さかなは まだ だめだよ。", "Ara, kawaii neko da ne. Sakana wa mada dame da yo.", "Oh, what a cute cat. No fish for you yet."],
-    ["かった さかなは おくで りょうりするよ。", "Katta sakana wa oku de ryouri suru yo.", "We cook what you buy, just inside."],
+    ["かった さかなは おくで りょうりしましょうねー。", "Katta sakana wa oku de ryouri shimashou nee.", "I'll cook what you buy, just inside."],
   ] });
   w.folk({ id: "isle2-kai", name: "かいくん", voice: "19歳の屋台を手伝う青年。明るくて少し低めの若い声。語尾をのばす、のんびりした人なつっこい話し方", draw: drawKai, x: 6980, y: 414, walk: [6880, 7060], lines: [
     ["まるあげ、あげたてだよー。", "Maruage, agetate da yoo.", "Dough balls, fresh from the oil!"],
-    ["ぼくは くろざとうが いちばん すきです。", "Boku wa kurozatou ga ichiban suki desu.", "I like the brown sugar ones best."],
+    ["ぼくは くろざとうが いちばん すきさー。", "Boku wa kurozatou ga ichiban suki saa.", "I like the brown sugar ones best."],
     ["あついから、きを つけてね。", "Atsui kara, ki o tsukete ne.", "They're hot, so be careful."],
   ] });
-  w.person("tourist", "Tourist", 7220, 414, [["あおい アイス、きれいですね。", "Aoi aisu, kirei desu ne.", "The blue ice cream is pretty, isn't it?"]], [7150, 7370]);
-  w.person("granny", "Island granny", 7190, 206, [["きょうは いい てんきですね。", "Kyou wa ii tenki desu ne.", "Lovely weather today."]], [7150, 7340]);
-  w.person("linh", "Linh", 6900, 574, [["おみやげは なにが いいですか。", "Omiyage wa nani ga ii desu ka.", "What would make a good souvenir?"]], [6880, 7060]);
+  w.person("tourist", "Tourist", 7220, 414, [["あおい アイス、きれい！", "Aoi aisu, kirei!", "Blue ice cream, so pretty!"]], [7150, 7370]);
+  w.person("granny", "Island granny", 7190, 206, [["いい てんきで よかったさー。", "Ii tenki de yokatta saa.", "Lucky we got good weather."]], [7150, 7340]);
+  w.person("linh", "Linh", 6900, 574, [["おみやげ、なにが いいかな？", "Omiyage, nani ga ii kana?", "What should I get as a souvenir?"]], [6880, 7060]);
 }
 
 function buildCape(w: World) {
@@ -160,14 +160,14 @@ function buildCape(w: World) {
   w.folk({ id: "isle2-gen", name: "げんじい", voice: "70代後半の灯台守のおじいさん。とても低くて深い声。間をあけて、ぽつりぽつりと話す", draw: drawGen, x: 7276, y: 1232, lines: [
     ["うみを みて ごらん。くじらが くる ことも あるよ。", "Umi o mite goran. Kujira ga kuru koto mo aru yo.", "Look at the sea. Sometimes a whale comes."],
     ["よるは、この ひかりが ふねを まもるんだ。", "Yoru wa, kono hikari ga fune o mamorun da.", "At night this light keeps the boats safe."],
-    ["ゆっくり して いきなさい。", "Yukkuri shite ikinasai.", "Stay a while."],
+    ["まあ、ゆんたく して いきなさい。", "Maa, yuntaku shite ikinasai.", "Well, stay and have a chat."],
   ] });
   w.folk({ id: "isle2-nagi", name: "なぎちゃん", voice: "7歳の島の女の子。高くて小さい子どもの声。はずむように元気に、少し舌足らずに話す", draw: drawNagi, x: 7040, y: 1078, walk: [6960, 7180], lines: [
-    ["ねえねえ、かいがら ひろったよ！", "Nee nee, kaigara hirotta yo!", "Hey, hey, I found a shell!"],
-    ["わたし、くじらが だいすき！", "Watashi, kujira ga daisuki!", "I love whales!"],
-    ["ふねの したに さかなが いるんだよ。", "Fune no shita ni sakana ga irun da yo.", "There are fish under the boat, you know."],
+    ["ねえねえ、かいがら ひろった！", "Nee nee, kaigara hirotta!", "Hey, hey, I found a shell!"],
+    ["わたしね、くじら だいすきなの！", "Watashi ne, kujira daisuki na no!", "I really love whales!"],
+    ["ふねの したに さかなが いるさー。", "Fune no shita ni sakana ga iru saa.", "There are fish under the boat, you know."],
   ] });
-  w.person("ken", "Ken", 7230, 884, [["ネックレスを つくりました。", "Nekkuresu o tsukurimashita.", "I made a necklace."]], [7150, 7370]);
+  w.person("ken", "Ken", 7230, 884, [["みて、ネックレス つくったんだ。", "Mite, nekkuresu tsukuttan da.", "Look, I made a necklace."]], [7150, 7370]);
 }
 
 export const areas: Area[] = [

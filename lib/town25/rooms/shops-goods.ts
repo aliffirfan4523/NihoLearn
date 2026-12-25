@@ -67,13 +67,13 @@ const clothes: RoomMaker = (game) => {
     showing = 10;
     booth.img = fittingRoom(true);
     game.chime("good");
-    tell(game, WHO, L(`${w.ja}、よく おにあいです！`, `${w.romaji}, yoku oniai desu`, `The ${w.ja === "めがね" ? "glasses look" : `${w.en.replace(/^a /, "")} looks`} very good on you!`), mori);
+    tell(game, WHO, L(`${w.ja}、よく おにあいですよ！`, `${w.romaji}, yoku oniai desu yo`, `The ${w.ja === "めがね" ? "glasses look" : `${w.en.replace(/^a /, "")} looks`} very good on you!`), mori);
   };
   const tryOn = () => {
     if (!b.items.length) return tell(game, WHO, L("さきに、ふくを えらんで ください。", "saki ni, fuku o erande kudasai", "Please choose something first."), mori);
-    ask(game, WHO, L("いらっしゃいませ。どうしましたか。", "irasshaimase. dou shimashita ka", "How can I help?"), [
+    ask(game, WHO, L("いらっしゃいませ。なにか おさがしですか。", "irasshaimase. nanika osagashi desu ka", "Welcome. Are you looking for something?"), [
       reply(L("しちゃくしても いいですか。", "shichaku shite mo ii desu ka", "May I try this on?"), () =>
-        ask(game, WHO, L("はい、どうぞ。くつを ぬいで ください。", "hai, douzo. kutsu o nuide kudasai", "Yes, go ahead. Please take your shoes off."),
+        ask(game, WHO, L("はい、どうぞ。くつを ぬいで おあがり ください。", "hai, douzo. kutsu o nuide oagari kudasai", "Yes, go ahead. Please take your shoes off to step in."),
           [...new Set(b.items)].map((w): Row => ({ label: w.ja, sub: `${w.romaji}, ${w.en}`, icon: reflected(w), end: yen(w.price), pick: () => look(w) })),
           "かがみの まえで えらんで ください。(Choose one in front of the mirror.)")),
     ]);
@@ -104,8 +104,8 @@ const clothes: RoomMaker = (game) => {
           who: WHO, face: mori, basket: b, key: "clothes", questions: [pointQuestion(game, "clothes"), BAG_QUESTION],
           paid: (bought) => {
             const w = wearing && bought.includes(wearing) ? wearing : bought[0];
-            ask(game, WHO, L("すぐ きて いきますか。", "sugu kite ikimasu ka", "Will you wear it now?"), [
-              reply(L("はい、きて いきます。", "hai, kite ikimasu", "Yes, I'll wear it."), () => {
+            ask(game, WHO, L("このまま おつかいに なりますか。", "kono mama otsukai ni narimasu ka", "Will you use it right away?"), [
+              reply(L("はい、このままで。", "hai, kono mama de", "Yes, as it is."), () => {
                 game.save.flags.shops_wearing = w.id; game.keep(); look(w);
               }, { icon: reflected(w) }),
               reply(L("いいえ、ふくろに いれて ください。", "iie, fukuro ni irete kudasai", "No, please put it in a bag."), () =>
@@ -205,8 +205,8 @@ const souvenir: RoomMaker = (game) => {
         }, BAG_QUESTION],
         paid: () => {
           tell(game, WHO, wrapped
-            ? L("きれいに つつみました。ありがとう ございました。", "kirei ni tsutsumimashita. arigatou gozaimashita", "I wrapped it nicely. Thank you very much.")
-            : L("ありがとう ございました。きを つけて。", "arigatou gozaimashita. ki o tsukete", "Thank you very much. Take care."), fujita);
+            ? L("おまたせしました。ありがとう ございました。", "omatase shimashita. arigatou gozaimashita", "Sorry to keep you waiting. Thank you very much.")
+            : L("ありがとう ございました。おきを つけて。", "arigatou gozaimashita. oki o tsukete", "Thank you very much. Take care."), fujita);
           wrapped = false;
         },
       }), { mark: 120 }),
@@ -265,7 +265,7 @@ const post: RoomMaker = (game) => {
   const missing = (paper: GoodId) => !have(paper) ? paper : !have("stamps") ? "stamps" : null;
   const lack = (what: string) => {
     const w = sold.find((x) => x.id === what)!;
-    tell(game, WHO, L(`${w.ja}が ありません。`, `${w.romaji} ga arimasen`, `You don't have ${w.en}.`), hayashi);
+    tell(game, WHO, L(`${w.ja}が ないようですね。`, `${w.romaji} ga nai you desu ne`, `It looks like you don't have ${w.en}.`), hayashi);
   };
   const post_ = (paper: GoodId, extra: number) => {
     game.take(paper); game.take("stamps");
@@ -298,7 +298,7 @@ const post: RoomMaker = (game) => {
     ask(game, WHO, L("なにを おくりますか。", "nani o okurimasu ka", "What are you sending?"), kinds.map((w) => reply(L(`${w.ja}です。`, `${w.romaji} desu`, `It's ${w.en}.`), () => {
       const no = missing(w.id as GoodId);
       if (no) return lack(no);
-      ask(game, WHO, L("ふつうですか、そくたつですか。", "futsuu desu ka, sokutatsu desu ka", "Ordinary or express?"), [
+      ask(game, WHO, L("ふつうゆうびんで いいですか。", "futsuu yuubin de ii desu ka", "Is regular mail all right?"), [
         reply(L("ふつうで おねがいします。", "futsuu de onegai shimasu", "Ordinary, please."), () => {
           post_(w.id as GoodId, 0);
           tell(game, WHO, L("はい、おあずかりします。", "hai, oazukari shimasu", "Right, I'll take it."), hayashi);
@@ -306,7 +306,7 @@ const post: RoomMaker = (game) => {
         reply(L("そくたつで おねがいします。", "sokutatsu de onegai shimasu", "Express, please."), () => payTray(game, WHO, EXPRESS, (down) => {
           if (!game.pay(EXPRESS)) return;
           post_(w.id as GoodId, EXPRESS);
-          tell(game, WHO, L("はやく とどきますよ。おあずかりします。", "hayaku todokimasu yo. oazukari shimasu", "It will get there quickly. I'll take it."), hayashi);
+          tell(game, WHO, L("そくたつですね。おあずかりします。", "sokutatsu desu ne. oazukari shimasu", "Express, then. I'll take it."), hayashi);
           if (down > EXPRESS) game.toast(`おつり: ${coins(down - EXPRESS)}`);
         }), { end: `+${yen(EXPRESS)}` }),
       ]);
@@ -316,7 +316,7 @@ const post: RoomMaker = (game) => {
   const counterMenu = () => {
     if (!called) {
       return tell(game, WHO, mine
-        ? L("すこし おまち ください。", "sukoshi omachi kudasai", "Please wait a moment.")
+        ? L("しょうしょう おまち ください。", "shoushou omachi kudasai", "Just a moment, please.")
         : L("ばんごうふだを おとり ください。", "bangou fuda o otori kudasai", "Please take a numbered ticket."), hayashi);
     }
     const buy = () => ask(game, WHO, L("どれに しますか。", "dore ni shimasu ka", "Which would you like?"), [
@@ -327,7 +327,7 @@ const post: RoomMaker = (game) => {
       }), { disabled: !b.items.length }),
       { label: `${b.ja}を みる`, sub: `see the ${b.en}`, end: `${b.items.length}こ`, pick: () => lookIn(game, b, buy) },
     ], wallet(game));
-    ask(game, WHO, L("こんにちは。ごようは なんですか。", "konnichiwa. goyou wa nan desu ka", "Hello. What can I do for you?"), [
+    ask(game, WHO, L("こんにちは。いらっしゃいませ。", "konnichiwa. irasshaimase", "Hello. Welcome."), [
       reply(L("きってや はがきを かいたいです。", "kitte ya hagaki o kaitai desu", "I want to buy stamps or postcards."), buy),
       reply(L("てがみを おくりたいです。", "tegami o okuritai desu", "I want to send a letter."), send),
       reply(L("だいじょうぶです。", "daijoubu desu", "Nothing, thank you."), () => tell(game, WHO, L("ありがとう ございました。", "arigatou gozaimashita", "Thank you very much."), hayashi)),

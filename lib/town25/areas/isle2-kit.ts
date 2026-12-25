@@ -21,7 +21,7 @@ export function settle(game: Game, who: string, face: Actor, price: number, done
     game.chime("coin");
     const change = down - price, [ja, ro] = said(change);
     const line: Said = change
-      ? L(`${ja}えんの おつりです。ありがとうございます。`, `${ro} en no otsuri desu. arigatou gozaimasu.`, `Here is ${yen(change)} change. Thank you.`)
+      ? L(`${ja}えんの おかえしです。ありがとうございました。`, `${ro} en no okaeshi desu. arigatou gozaimashita.`, `Here is ${yen(change)} change. Thank you.`)
       : L("ちょうど いただきます。", "choudo itadakimasu.", "That is exactly right. Thank you.");
     ask(game, who, line, [reply(L("はい。", "hai.", "OK."), () => { game.closeMenu(); done(); })]);
   });

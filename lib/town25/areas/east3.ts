@@ -200,10 +200,10 @@ function buildHill(w: World) {
   w.sign(3462, 470, "しかに ごちゅうい", "Watch out for the deer. They love crackers and paper.");
   w.person("fujita", "Deer keeper", 3394, 392, [
     ["しかせんべいは こやで うって います。", "Shika senbei wa koya de utte imasu.", "Deer crackers are sold at the hut."],
-    ["しかは かわいいですが、かむことも あります。", "Shika wa kawaii desu ga, kamu koto mo arimasu.", "The deer are cute, but sometimes they bite."]]);
-  w.person("tourist", "Walker", 3380, 602, [["とりいの みちは ながいですね。", "Torii no michi wa nagai desu ne.", "The path of gates is long, isn't it?"]], [3300, 3465]);
+    ["しかは かわいいけど、かむから きを つけてね。", "Shika wa kawaii kedo, kamu kara ki o tsukete ne.", "The deer are cute, but they bite, so watch out."]]);
+  w.person("tourist", "Walker", 3380, 602, [["この とりい、ながいですねえ。", "Kono torii, nagai desu nee.", "These gates just go on and on."]], [3300, 3465]);
   w.person("miko", "Shrine helper", 3384, 118, [
-    ["ようこそ おまいりに きて くださいました。", "Youkoso omairi ni kite kudasaimashita.", "Welcome, and thank you for visiting the shrine."],
+    ["ようこそ おまいり くださいました。", "Youkoso omairi kudasaimashita.", "Welcome, and thank you for visiting the shrine."],
     ["おまもりは なかに あります。", "Omamori wa naka ni arimasu.", "The charms are inside."]]);
 
   // The thatched farmhouse and its yard.
@@ -217,7 +217,7 @@ function buildHill(w: World) {
   for (const [x, y] of [[3528, 290], [3660, 270], [3784, 280]]) w.tree("ginkgo", x, y);
   thing(scarecrow(), 3656, 516, 6, 4); thing(scarecrow(), 3612, 420, 6, 4);
   w.person("florist", "Flower grower", 3706, 514, [
-    ["むらさき、きいろ、ピンク。きれいでしょう。", "Murasaki, kiiro, pinku. Kirei deshou.", "Purple, yellow, pink. Pretty, aren't they?"],
+    ["むらさき、きいろ、ピンク。きれいでしょ？", "Murasaki, kiiro, pinku. Kirei desho?", "Purple, yellow, pink. Pretty, right?"],
     ["はなの こやで はなたばが つくれますよ。", "Hana no koya de hanataba ga tsukuremasu yo.", "You can make a bouquet at the flower hut."]], [3530, 3780]);
   w.person("matsuda", "Farmer", 3560, 398, [
     ["この やねは かやで できて います。", "Kono yane wa kaya de dekite imasu.", "This roof is made of thatch grass."],
@@ -323,8 +323,8 @@ function buildBay(w: World) {
   w.person("granny", "Cat granny", 3330, 934, [
     ["この まちは ねこが おおいですよ。", "Kono machi wa neko ga ooi desu yo.", "There are many cats in this town."],
     ["ふなごやで さかなが つれます。ねこは さかなが だいすきです。", "Funagoya de sakana ga tsuremasu. Neko wa sakana ga daisuki desu.", "You can catch fish at the boathouse. Cats love fish."]]);
-  w.person("nami", "Glass maker", 3376, 790, [["ふうりんの おとは すずしいですね。", "Fuurin no oto wa suzushii desu ne.", "The sound of a wind chime feels cool, doesn't it?"]]);
-  w.person("student", "Student", 3660, 874, [["いい においですね。さかなですか。", "Ii nioi desu ne. Sakana desu ka.", "Something smells good. Is it fish?"]], [3540, 3760]);
+  w.person("nami", "Glass maker", 3376, 790, [["ふうりんの おと、すずしいねえ。", "Fuurin no oto, suzushii nee.", "The sound of a wind chime is so cooling."]]);
+  w.person("student", "Student", 3660, 874, [["あ、いい におい。さかなかな？", "A, ii nioi. Sakana kana?", "Mm, something smells good. Fish, maybe?"]], [3540, 3760]);
 
   // The beach.
   for (const x of [3226, 3362, 3492]) thing(art(parasol()), x, 1076, 6, 4, true);
@@ -334,7 +334,7 @@ function buildBay(w: World) {
   for (const x of [3254, 3394, 3512, 3790]) { thing(lamp, x, 1040, 6, 4); w.light(x, 1014, 46); }
   for (const x of [3280, 3320]) { thing(lantern, x, 1098, 8, 4); w.light(x, 1089, 28); }
   cat("mike", 3248, 1088, true); cat("shiro", 3530, 1066);
-  w.person("linh", "Linh", 3380, 1060, [["しまの じんじゃへ いきましょう。", "Shima no jinja e ikimashou.", "Let's go to the shrine on the island."]], [3230, 3500]);
+  w.person("linh", "Linh", 3380, 1060, [["しまの じんじゃ、いって みない？", "Shima no jinja, itte minai?", "Wanna go see the shrine on the island?"]], [3230, 3500]);
   w.sign(3332, 1092, "ねこしま はし", "The bridge to Cat Island.");
   w.sign(3470, 1052, "しおねこ はま", "Salt Cat Bay: cats, boats and the sea.");
 
@@ -359,7 +359,7 @@ function buildBay(w: World) {
   w.light(3752, 1160, 90);
   w.person("fisher", "Old fisher", 3736, 1130, [
     ["とうだいの うえから うみが よく みえるよ。", "Toudai no ue kara umi ga yoku mieru yo.", "You can see the sea well from the top of the lighthouse."],
-    ["きょうは なみが しずかだね。", "Kyou wa nami ga shizuka da ne.", "The waves are calm today."]]);
+    ["きょうは なみ、しずかだねえ。", "Kyou wa nami, shizuka da nee.", "Waves are calm today, huh."]]);
 }
 
 export const areas: Area[] = [

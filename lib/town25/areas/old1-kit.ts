@@ -12,7 +12,7 @@ export const say = (game: Game, who: string, line: Line, face?: Actor) => tell(g
 export function paid(game: Game, price: number) {
   if (game.pay(price)) { game.chime("coin"); return true; }
   game.chime("bad");
-  say(game, "おみせの ひと", ["おかねが たりません。わがしやさんで しごとが できますよ。", "Okane ga tarimasen. Wagashiya-san de shigoto ga dekimasu yo.", "Not enough money. You can earn some at the sweet shop on the lane below."]);
+  say(game, "おみせの ひと", ["おかねが たりないようです。わがしやさんで しごとが できますよ。", "Okane ga tarinai you desu. Wagashiya-san de shigoto ga dekimasu yo.", "Not enough money. You can earn some at the sweet shop on the lane below."]);
   return false;
 }
 export const yen = (n: number) => `¥${n.toLocaleString("en")}`;

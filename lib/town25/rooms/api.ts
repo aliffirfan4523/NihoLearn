@@ -69,8 +69,8 @@ export interface Spot {
   act(): void;
 }
 
-export interface Actor { img: HTMLCanvasElement; x: number; y: number }
-export const actor = (look: LookId, x: number, y: number): Actor => ({ img: art(personArt(look)), x, y });
+export interface Actor { img: HTMLCanvasElement; x: number; y: number; /** Who it is, for talks. */ look?: LookId }
+export const actor = (look: LookId, x: number, y: number): Actor => ({ img: art(personArt(look)), x, y, look });
 
 export interface Room {
   /** In Japanese, on the sign. */
@@ -137,6 +137,8 @@ export interface Game {
   give(id: string, n?: number): void;
   take(id: string, n?: number): boolean;
   speak(ja: string): void;
+  /** Where Tama stands. */
+  me(): { x: number; y: number };
   chime(kind: "good" | "bad" | "coin" | "door" | "pickup" | "bell"): void;
   /** A short line at the top that goes away by itself. */
   toast(text: string): void;

@@ -7,6 +7,8 @@ const sizes = {
 };
 for (const [name, options] of Object.entries(sizes)) {
   const page = await (await browser.newContext(options)).newPage();
+  // Every place open: these checks jump about.
+  await page.addInitScript(() => localStorage.getItem("niholearn-2.5d-save") ?? localStorage.setItem("niholearn-2.5d-save", JSON.stringify({ flags: { story_open: true } })));
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
   page.on("console", (m) => m.type() === "error" && errors.push(m.text()));

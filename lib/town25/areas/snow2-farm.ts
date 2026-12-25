@@ -93,7 +93,7 @@ const cheese: RoomMaker = (game) => {
   });
   const wares = [ware("チーズ", "chiizu", "cheese", 700, cheeseIcon()), ware("チーズケーキ", "chiizu keeki", "cheesecake", 450, cheeseIcon("#E8B878")), ware("バター", "bataa", "butter", 600, cheeseIcon("#FFE8A0"))];
   const shop = () => ask(game, "チーズの ひと", L("どれに しますか。", "Dore ni shimasu ka.", "Which one would you like?"),
-    wares.map((w): Row => ({ label: w.ja, sub: `${w.romaji}, ${w.en}`, end: yen(w.price), icon: w.icon, pick: () => buy(game, "レジ", maker, w.price, () => { give(game, w); say("ありがとうございます。", "Arigatou gozaimasu.", "Thank you very much."); }) })));
+    wares.map((w): Row => ({ label: w.ja, sub: `${w.romaji}, ${w.en}`, end: yen(w.price), icon: w.icon, pick: () => buy(game, "レジ", maker, w.price, () => { give(game, w); say("ありがとうございました。", "Arigatou gozaimashita.", "Thank you very much."); }) })));
   const cellar = () => tell(game, "タマ", L("まるい チーズが たくさん ねて います。", "Marui chiizu ga takusan nete imasu.", "Many round cheeses are resting here. Cheese gets its taste while it ages."));
   const vat = () => make(64, 34, (g, r) => { box(r, 2, 8, 60, 20, "#D9D0E8"); oval(g, 32, 9, 31, 7, INK); oval(g, 32, 9, 29, 5.5, CREAM); r(8, 12, 4, 14, WHITE); r(6, 28, 5, 6, INK); r(53, 28, 5, 6, INK); r(40, 0, 3, 12, WOOD); });
   const shelves = () => make(74, 62, (g, r) => { box(r, 0, 0, 74, 62, DARK_WOOD); for (const y of [4, 23, 42]) { r(3, y, 68, 15, "#5B3A2E"); for (let x = 12; x < 68; x += 17) { oval(g, x, y + 9, 8, 5.5, INK); oval(g, x, y + 8.5, 7, 4.5, GOLD); oval(g, x, y + 7, 5, 1.5, "#FFD98A"); } } });
@@ -128,7 +128,7 @@ const ice: RoomMaker = (game) => {
     reply(L("コーンで おねがいします", "koon de onegai shimasu", "a cone, please"), () => taste(false)),
     reply(L("カップで おねがいします", "kappu de onegai shimasu", "a cup, please"), () => taste(true)),
   ]);
-  const taste = (cup: boolean) => ask(game, "てんいん", L("なにあじに しますか。", "Nani aji ni shimasu ka.", "Which flavour?"), FLAVOURS.map(([ja, ro, en, c]): Row => ({
+  const taste = (cup: boolean) => ask(game, "てんいん", L("あじは どれに しますか。", "Aji wa dore ni shimasu ka.", "Which flavour would you like?"), FLAVOURS.map(([ja, ro, en, c]): Row => ({
     label: ja, sub: `${ro}, ${en}`, end: yen(400), icon: scoop(c, cup),
     pick: () => buy(game, "てんいん", clerk, 400, () => {
       const dish = ware(`${ja}アイス`, `${ro} aisu`, `${en} ice cream`, 400, scoop(c, cup));
@@ -172,7 +172,7 @@ const flower: RoomMaker = (game) => {
     ware("はがき", "hagaki", "a postcard", 150, icon(18, 12, (r, b) => { b(0, 0, 18, 12, WHITE); r(2, 7, 14, 3, WISTERIA); r(2, 4, 14, 3, PINK); })),
   ];
   const shop = () => ask(game, "すみれさん", L("おみやげに いかがですか。", "Omiyage ni ikaga desu ka.", "How about one as a souvenir?"),
-    wares.map((w): Row => ({ label: w.ja, sub: `${w.romaji}, ${w.en}`, end: yen(w.price), icon: w.icon, pick: () => buy(game, "すみれさん", sumire, w.price, () => { give(game, w); say("ありがとうございます。", "Arigatou gozaimasu.", "Thank you."); }) })));
+    wares.map((w): Row => ({ label: w.ja, sub: `${w.romaji}, ${w.en}`, end: yen(w.price), icon: w.icon, pick: () => buy(game, "すみれさん", sumire, w.price, () => { give(game, w); say("ありがとうございました。", "Arigatou gozaimashita.", "Thank you."); }) })));
   const photo = () => tell(game, "タマ", L("なつの はなばたけの しゃしんです。むらさき、ピンク、きいろ。", "Natsu no hanabatake no shashin desu. Murasaki, pinku, kiiro.", "A photo of the flower fields in summer: purple, pink, yellow."));
   const bunches = () => make(110, 26, (g, r) => { r(0, 1, 110, 2, DARK_WOOD); for (let i = 0; i < 7; i++) { const x = 8 + i * 16, c = [WISTERIA, "#7657B8", PINK, WISTERIA, GOLD, "#7657B8", CORAL][i]; r(x, 3, 1, 5, INK); r(x - 3, 8, 7, 3, DARK_WOOD); for (let k = 0; k < 9; k++) oval(g, x - 4 + (k % 3) * 4, 13 + Math.floor(k / 3) * 4, 2.4, 2.4, c); } });
   const poster = () => make(48, 34, (_, r) => { box(r, 0, 0, 48, 34, CREAM); r(3, 3, 42, 9, LIGHT_BLUE); ["#7657B8", "#A98BEB", PINK, GOLD, WHITE].forEach((c, i) => r(3, 12 + i * 4, 42, 4, c)); r(34, 5, 5, 5, RED); });
