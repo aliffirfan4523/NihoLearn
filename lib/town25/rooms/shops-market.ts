@@ -2,7 +2,7 @@
 import { actor, label, make, type Room, type RoomMaker, type Game, type Row } from "./api";
 import {
   good, OWN, L, ask, reply, tell, basket, lookIn, shelfMenu, checkout, unpaid, stand, onWall, sign, spot, box, fine, gondola, fridge, counter,
-  register, plant, clock, window_, colours as C, wallet, lowMoney, yen, said, BAG_QUESTION, pointQuestion, type Basket, type Question, type Ware,
+  register, clock, window_, colours as C, wallet, lowMoney, yen, said, BAG_QUESTION, pointQuestion, type Basket, type Question, type Ware,
 } from "./shops-kit";
 
 /* ── Supermarket ── */

@@ -247,7 +247,7 @@ export function checkout(game: Game, till: Till) {
   };
   const question = (i: number) => {
     const q = till.questions[i];
-    if (!q) return usePoints();
+    if (!q) return askPoints();
     ask(game, who, q.line, q.answers.map((a) => reply(a, () => {
       if (a.add) extras.push(a.add);
       a.then?.();
@@ -256,7 +256,7 @@ export function checkout(game: Game, till: Till) {
   };
   // One point is one yen off, as at most Japanese tills.
   const pay = () => payTray(game, who, bill(), finish, 0, [reply(L("しなものを もどします。", "shinamono o modoshimasu", "I'll put something back."), () => lookIn(game, b))]);
-  const usePoints = () => {
+  const askPoints = () => {
     const n = Math.min(points(), bill());
     if (n < 10) return pay();
     ask(game, who, L("ポイントを つかいますか。", "pointo o tsukaimasu ka", "Will you use your points?"), [
