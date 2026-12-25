@@ -600,7 +600,8 @@ const solid = (x: number, y: number) => room ? solidIndoors(room, x, y) : x < 6 
 /* ── Controls ── */
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const canvas = $<HTMLCanvasElement>("view");
-const screen = canvas.getContext("2d")!;
+// Nothing shows through the town, so the browser need not blend it with the page.
+const screen = canvas.getContext("2d", { alpha: false })!;
 const keys = new Set<string>();
 const stick = { x: 0, y: 0 };
 /** What the player chooses in Settings, kept in this browser. */
@@ -1063,12 +1064,20 @@ let town: TownMap;
 let heading = Math.PI / 2;
 const view = { x: 0, y: 0, zoom: 1 };
 const big = () => $<HTMLCanvasElement>("big");
+let drawn = "";
 function drawBig() {
-  const c = big(), w = Math.round(c.clientWidth * devicePixelRatio), h = Math.round(c.clientHeight * devicePixelRatio);
+  // A whole screen of map is heavy to paint: two dots to a point is sharp enough for it,
+  // and it is painted only when something on it has changed (and once a second, for late-loading letters).
+  const fine = Math.min(2, devicePixelRatio);
+  const c = big(), w = Math.round(c.clientWidth * fine), h = Math.round(c.clientHeight * fine);
+  const now = [japan, w, h, view.x, view.y, view.zoom, far_.x, far_.y, far_.k, me.x, me.y, heading, town.mark?.x, town.mark?.y, Math.floor(performance.now() / 1000)].join();
+  if (now === drawn) return;
+  drawn = now;
   if (c.width !== w || c.height !== h) Object.assign(c, { width: w, height: h });
-  if (japan) town.country(c.getContext("2d")!, w, h, { x: far_.x, y: far_.y, k: far_.k * devicePixelRatio }, regionAt(me.x), 5 * devicePixelRatio);
-  else town.paint(c.getContext("2d")!, w, h, view.x, view.y, view.zoom * devicePixelRatio, me, heading, 5 * devicePixelRatio, true);
-  $("unmark").hidden = japan || !town.mark;
+  const g = c.getContext("2d", { alpha: false })!;
+  if (japan) town.country(g, w, h, { x: far_.x, y: far_.y, k: far_.k * fine }, regionAt(me.x), 5 * fine);
+  else town.paint(g, w, h, view.x, view.y, view.zoom * fine, me, heading, 5 * fine, true);
+  hide($("unmark"), japan || !town.mark);
 }
 function openBig() {
   // Only the places of this region can be hurried to; the others are a flight away.
@@ -1247,6 +1256,7 @@ function openMap() {
   me.target = null;
   $("map").hidden = false;
   $("close-map").focus();
+  drawn = "";
   openBig();
 }
 function closeMap() { $("map").hidden = true; }
@@ -1489,10 +1499,11 @@ function update(dt: number) {
   else alive.update(performance.now() / 1000, covered() ? 0 : dt, reduce(), time, heard ? volume.effects / 100 : 0);
   // Walking onto the mat at the bottom goes out.
   if (room && !room.shut && settled <= 0 && me.y > room.h - 5) leave();
-  $("out").hidden = !room || !!room.shut;
-  $("mini").hidden = !!room;
+  hide($("out"), !room || !!room.shut);
+  hide($("mini"), !!room);
   // The hidden letters are a matter for outdoors.
-  $("found").hidden = $("goal").hidden = !!room;
+  hide($("found"), !!room);
+  hide($("goal"), !!room);
   const at = room ? -1 : areaAt(me.x, me.y);
   if (at !== area && at >= 0) {
     area = at;
@@ -1513,12 +1524,15 @@ function update(dt: number) {
   if (!me.target) wanted = null;
   const act = $<HTMLButtonElement>("act");
   const label = talking ? "Close" : near?.label ?? "Talk";
-  act.dataset.kind = label;
-  $("act-is").textContent = label;
-  act.disabled = !talking && !near;
-  $("hint").hidden = !near || talking;
-  $("hint").textContent = near ? `${near.label}: press E` : "";
+  // Written only when they change: this runs every frame, and writing the same words again makes the browser lay the page out again.
+  if (act.dataset.kind !== label) act.dataset.kind = label;
+  write($("act-is"), label);
+  if (act.disabled !== (!talking && !near)) act.disabled = !talking && !near;
+  hide($("hint"), !near || talking);
+  write($("hint"), near ? `${near.label}: press E` : "");
 }
+const hide = (el: HTMLElement, away: boolean) => { if (el.hidden !== away) el.hidden = away; };
+const write = (el: HTMLElement, text: string) => { if (el.textContent !== text) el.textContent = text; };
 
 const petals = Array.from({ length: 36 }, (_, i) => ({ x: i * 197, y: i * 131, s: 8 + (i % 5) * 3 }));
 const letterArt = make(12, 12, (_, r) => { r(0, 0, 12, 12, INK); r(1, 1, 10, 10, GOLD); r(2, 2, 8, 8, CREAM); });
@@ -1584,6 +1598,8 @@ function quests(g: CanvasRenderingContext2D, t: number) {
   for (const p of people) if (story.waitsFor({ person: p.name }) && firstOfName(p) && near?.x !== p.x) flag(Math.round(p.x), Math.round(p.y - 30));
   for (const d of doors) if (d.room && story.waitsFor({ room: d.room }) && near?.x !== d.x) flag(Math.round(d.x), d.y - 34);
 }
+/** A picture that moves is only painted again while it is being shown. */
+const onScreen = (img: object) => { (img as { shownAt?: number }).shownAt = performance.now(); };
 function drawRoom(r: Room, t: number) {
   const vw = canvas.width / scale, vh = canvas.height / scale;
   const clamp = (v: number, size: number, view: number) => (view >= size ? (size - view) / 2 : Math.min(size - view, Math.max(0, v)));
@@ -1597,7 +1613,7 @@ function drawRoom(r: Room, t: number) {
   g.setTransform(scale, 0, 0, scale, -camX * scale, -camY * scale);
   g.imageSmoothingEnabled = false;
   g.drawImage(floor, 0, 0);
-  const put = (th: RoomThing) => { const { w, h } = sizeOf(th.img); g.drawImage(th.img, Math.round(th.x - w / 2), Math.round(th.base - h), w, h); };
+  const put = (th: RoomThing) => { const { w, h } = sizeOf(th.img); onScreen(th.img); g.drawImage(th.img, Math.round(th.x - w / 2), Math.round(th.base - h), w, h); };
   r.things.filter((th) => th.flat).forEach(put);
   const scene: { base: number; draw: () => void }[] = r.things.filter((th) => !th.flat).map((th) => ({ base: th.base, draw: () => put(th) }));
   for (const p of r.people) scene.push({ base: p.y, draw: () => {
@@ -1621,8 +1637,8 @@ function draw(t: number) {
   camY = Math.round((zy0 + clamp(me.y - Math.min(24, vh * 0.16) - vh / 2 - zy0, zy1 - zy0, vh)) * scale) / scale;
   const g = screen;
   g.setTransform(1, 0, 0, 1, 0, 0);
-  g.fillStyle = "#8D70D6";
-  g.fillRect(0, 0, canvas.width, canvas.height);
+  // The plain colour is only needed where no ground is painted: filling the whole screen twice is slow.
+  if (!grounds.some((gr) => gr.x <= zx0 && gr.x + gr.wide >= zx1)) { g.fillStyle = "#8D70D6"; g.fillRect(0, 0, canvas.width, canvas.height); }
   g.setTransform(scale, 0, 0, scale, -camX * scale, -camY * scale);
   g.imageSmoothingEnabled = false;
   for (const gr of grounds) if (gr.x < camX + vw && gr.x + gr.wide > camX) g.drawImage(gr.img, gr.x, 0);
@@ -1633,6 +1649,7 @@ function draw(t: number) {
   for (let i = 0; i < 260; i++) {
     const x = Math.round((i * 89 + drift * (i % 2 ? 6 : 9)) % OLD);
     const y = i < 90 ? RIVER.top + 9 + ((i * 7) % 22) : SEA + 14 + ((i * 17) % 108);
+    if (x + 6 < camX || x > camX + vw || y + 1 < camY || y > camY + vh) continue;
     const crossed = i < 90 ? WAYS.some((w) => Math.abs(x - w + 3) < 24) : x > PIER.x - 28 && x < PIER.x + PIER.w + 22;
     if (!crossed) g.fillRect(x, y, 6, 1);
   }
@@ -1648,6 +1665,7 @@ function draw(t: number) {
       const hides = thing.fade && me.y < base - 3 && me.y > top + 6 && Math.abs(me.x - x) < img.width / 2 - 2;
       g.globalAlpha = hides ? 0.45 : 1;
       const open = thing.area === undefined || coloured[thing.area];
+      onScreen(img);
       g.drawImage(open ? img : thing.grey!, left, top);
       if (thing.sign) {
         g.fillStyle = open ? INK : "#5B4A8C"; g.font = `900 ${thing.sign.size}px ${FONT}`; g.textAlign = "center"; g.textBaseline = "middle";
