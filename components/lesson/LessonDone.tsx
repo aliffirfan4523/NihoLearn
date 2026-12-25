@@ -87,7 +87,7 @@ export function LessonDone({ outcomes, tomorrow, waiting, unsaved, onPractise, s
       <ActionBar className="gap-3 max-md:gap-2 sm:flex-row">
         <Button href={spot?.address ?? "/"}>{spot ? `Back to ${placeName(spot.address)}` : "Finish"}</Button>
         {missedLetter && (
-          <Button variant="second" onClick={() => onPractise(missedLetter)}>Practise <span lang="ja">{missedLetter.character}</span> now</Button>
+          <Button variant="second" onClick={() => onPractise(missedLetter)}><span>Practise <span lang="ja">{missedLetter.character}</span> now</span></Button>
         )}
         {stage && <Button variant={missedLetter ? "quiet" : "second"} href={`/path/${stage.number}`}>Stage {stage.number}: {stage.title}</Button>}
       </ActionBar>

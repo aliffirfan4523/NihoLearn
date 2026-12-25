@@ -99,6 +99,7 @@ test("a new learner reaches the first letter after the start questions, and fini
 
   await expect(page.getByRole("heading", { name: "You wrote 4 of 5 new letters from memory" })).toBeVisible();
   await expect(page.getByText("お comes back tomorrow.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Practise お now" })).toBeVisible();
   await expect(page.getByText("Tomorrow: 5 reviews, about 1 minute.")).toBeVisible();
   await page.waitForTimeout(1500);
   await expectAccessible(page);

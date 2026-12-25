@@ -51,11 +51,15 @@ export function Landing() {
                 Every letter you can write from memory colours in part of a shop. Trace this one: NihoLearn checks each
                 stroke and tells you what to fix.
               </p>
-              <Button href="/whats-new" variant="second" className="min-h-12 px-4">
+              {/* On a phone this waits until after the tracing square, which is what a first visitor came to try. */}
+              <Button href="/whats-new" variant="second" className="min-h-12 px-4 max-md:hidden">
                 What&apos;s new in NihoLearn
               </Button>
             </div>
             <div className="px bg-sheet p-4 md:p-5"><TryTracing /></div>
+            <Button href="/whats-new" variant="second" className="min-h-12 justify-self-start px-4 md:hidden">
+              What&apos;s new in NihoLearn
+            </Button>
           </div>
         </section>
 
