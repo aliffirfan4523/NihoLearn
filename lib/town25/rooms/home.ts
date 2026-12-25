@@ -4,7 +4,7 @@
  */
 import { FURNITURE_IDS, furnitureOf, tilesFor, type FurnitureId } from "@/lib/street/tama-house";
 import { furnitureArt } from "@/lib/street/tama-house-art";
-import { known, learnLetters } from "../pad";
+import { known, learnLetters } from "../written";
 import { CREAM, DARK_WOOD, WALL, WOOD, art, label, make, sizeOf, type Game, type Room, type RoomMaker, type Row, type Thing } from "./api";
 import { box as paint, flat, on, spot, thing, windowArt } from "./places-kit";
 
@@ -68,7 +68,7 @@ const home: RoomMaker = (game) => {
     game.menu("つくります", FURNITURE_IDS.filter((id) => items(game)[id] === undefined).map((id) => {
       const f = furnitureOf(id), fresh = [...new Set(f.word)].filter((l) => !can.has(l)).length;
       return { label: f.word, sub: `${word(id)}${fresh ? ` / ${fresh} new to write` : ""}`, icon: picture(id), end: `¥${f.price}`, disabled: game.save.yen < f.price,
-        pick: () => learnLetters(game, f.word, [...f.word], () => spell(id, 0)) };
+        pick: () => learnLetters(game, [...f.word], () => spell(id, 0)) };
     }), "Write its word to make it.");
   }
 

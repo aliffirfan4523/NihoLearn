@@ -15,6 +15,7 @@ import { createMap, type TownMap } from "./mapview";
 import { EXITS, HIGH, REGIONS, WIDE, ZONES, regionAt, zoneAt } from "./zones";
 import { airport } from "./airport";
 import { EXTRA } from "./areas";
+import { padOpen } from "./pad";
 import { hasTalks, openTalk } from "./friends";
 import { openFishing } from "./fishing";
 import { WALL, sizeOf, type Game, type Item, type Room, type Row, type Save, type Spot, type StopId, type Thing as RoomThing } from "./rooms/api";
@@ -585,7 +586,7 @@ function lookUp() {
 const settingsOpen = () => !$("settings").hidden;
 const menuOpen = () => !$("menu").hidden;
 /** The map, Settings or a list is in front, so the town waits. */
-const covered = () => mapOpen() || settingsOpen() || menuOpen();
+const covered = () => mapOpen() || settingsOpen() || menuOpen() || padOpen();
 let talking = false;
 let scale = 3, camX = 0, camY = 0;
 
@@ -704,8 +705,6 @@ function menu(title: string, rows: Row[], note?: string) {
   shut();
   keys.clear();
   me.target = null;
-  // A writing square from the list before (pad.ts).
-  document.getElementById("pad")?.remove();
   $("menu-title").textContent = title;
   $("menu-note").textContent = note ?? "";
   $("menu-note").hidden = !note;
@@ -1016,6 +1015,7 @@ function tally() {
 }
 
 addEventListener("keydown", (e) => {
+  if (padOpen()) return;
   if ((e.code === "Enter" || e.code === "Space") && (e.target as Element).closest("button")) return;
   if (e.code === "KeyM") { if (!e.repeat && !settingsOpen() && !menuOpen() && !room) mapOpen() ? closeMap() : openMap(); return; }
   if (e.code === "Escape") { closeMap(); closeSettings(); closeMenu(); return shut(); }

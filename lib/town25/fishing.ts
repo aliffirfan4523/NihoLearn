@@ -2,7 +2,7 @@
 import { creature, hearRound, writeRound, type Bait, type Cast, type FishingGame } from "@/lib/street/fishing";
 import { FISH_PAY } from "@/lib/street/save";
 import { fished, openTalk } from "./friends";
-import { known, writeLetter } from "./pad";
+import { known, writeLetter } from "./written";
 import type { Game } from "./rooms/api";
 
 export function openFishing(game: Game, name: string) {
@@ -39,13 +39,15 @@ function write(game: Game, round: Bait[], at: number, right: number) {
   const bait = round[at];
   const title = `かいて つる ${at + 1}/${round.length}`;
   const letters = [...bait.word];
-  const meaning = bait.meaning ? `Write the word for "${bait.meaning}".` : `Write ${bait.romaji}.`;
-  const one = (i: number, clean: boolean) => {
-    if (i === letters.length) return then(game, title, bait, clean, () => write(game, round, at + 1, right + (clean ? 1 : 0)));
-    writeLetter(game, title, letters[i], "memory", (passed) => one(i + 1, clean && passed), letters.length > 1 ? `${meaning} Letter ${i + 1} of ${letters.length}.` : meaning);
+  const asked = bait.meaning ? `Write "${bait.meaning}"` : `Write ${bait.romaji}`;
+  const next = (caught: boolean) => then(game, title, bait, caught, () => write(game, round, at + 1, right + (caught ? 1 : 0)));
+  // Closing the pad lets the fish go.
+  const one = (i: number) => {
+    if (i === letters.length) return next(true);
+    writeLetter(game, letters.length > 1 ? `${asked}, letter ${i + 1} of ${letters.length}` : asked, letters[i], "memory", (written) => (written ? one(i + 1) : next(false)));
   };
   game.speak(bait.word);
-  one(0, true);
+  one(0);
 }
 
 function done(game: Game, kind: FishingGame, right: number, turns: number) {
