@@ -28,7 +28,7 @@ export function airport(here: () => number, fly: (to: number) => void, shutTo: (
         to = i; checked = false; through = false;
         say("Ticket counter", `こちら、${r.ja}いきの こうくうけんです。`, `Kochira, ${r.name} iki no koukuuken desu.`, free ? "Here is your ticket. This one is on the airline." : "Here is your ticket. Please check in next.");
       },
-    })), "Where would you like to fly?");
+    })), "Where would you like to fly?", "tickets");
     return {
       name: "Airport", ja: "くうこう", w: 300, h: 210, floor: ["#E4DEF0", "#DAD2EA"], wall: "#C6D6F8",
       things: [

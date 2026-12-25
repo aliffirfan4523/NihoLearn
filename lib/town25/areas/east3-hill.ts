@@ -131,7 +131,7 @@ const deerYard: RoomMaker = (game) => {
   const bow = (d: Deer, on_: boolean) => {
     d.bowed = on_;
     const i = deer.indexOf(d);
-    room.things[fixed + i] = thing(deerArt(d.way, d.antlers, on_), d.x, d.base, [22, 8]);
+    room.things[room.things.length - deer.length + i] = thing(deerArt(d.way, d.antlers, on_), d.x, d.base, [22, 8]);
   };
   function meet(d: Deer) {
     if (d.fed) return say(game, "タマ", ["この しかは もう おなかが いっぱいです。", "Kono shika wa mou onaka ga ippai desu.", "This deer is full now."]);
@@ -164,7 +164,6 @@ const deerYard: RoomMaker = (game) => {
       spot(92, 172, "Look", "しか", () => meet(deer[2])),
     ],
   };
-  const fixed = room.things.length;
   room.things.push(...things());
   return room;
 };

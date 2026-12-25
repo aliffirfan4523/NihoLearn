@@ -70,7 +70,13 @@ export interface Spot {
 }
 
 export interface Actor { img: HTMLCanvasElement; x: number; y: number; /** Who it is, for talks. */ look?: LookId }
-export const actor = (look: LookId, x: number, y: number): Actor => ({ img: art(personArt(look)), x, y, look });
+/** Everyone placed in the room being built, so the talk box can show a face. */
+export const cast: Actor[] = [];
+export const actor = (look: LookId, x: number, y: number): Actor => {
+  const made = { img: art(personArt(look)), x, y, look };
+  cast.push(made);
+  return made;
+};
 
 export interface Room {
   /** In Japanese, on the sign. */
@@ -101,6 +107,8 @@ export type RoomMaker = (game: Game) => Room;
 
 export interface Row {
   label: string;
+  /** What the row is in a quest list or the bag, when that changes how it looks. */
+  kind?: "now" | "quest" | "locked" | "done" | "tool" | "book" | "thing";
   /** A smaller second line: the reading and meaning. */
   sub?: string;
   /** Shown at the end of the row, such as a price. */
@@ -124,7 +132,7 @@ export interface Game {
   /** A speech box. `ja` is read aloud. `romaji` "" means a plain message, `en` may hold it. */
   say(who: string, ja: string, romaji: string, en: string, face?: HTMLCanvasElement): void;
   /** A list to choose from, over the room. Calling it again replaces the list. `note` is a line under the title. */
-  menu(title: string, rows: Row[], note?: string): void;
+  menu(title: string, rows: Row[], note?: string, look?: "journal" | "bag" | "album" | "cats" | "tickets" | "coins" | "prices" | "calendar"): void;
   closeMenu(): void;
   /** Read it freely; change it through the methods below, or call keep() after changing flags. */
   save: Save;

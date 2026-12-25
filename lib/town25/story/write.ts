@@ -9,11 +9,20 @@ import { kanaToRomaji } from "@/lib/japanese-utils";
 import { kanaPaths } from "@/lib/strokes/kana-paths";
 import { inkToPath } from "@/lib/strokes/ink";
 import type { Point } from "@/lib/strokes/geometry";
-import kanji from "@/lib/data/kanji-strokes/n5.json";
+import n5 from "@/lib/data/kanji-strokes/n5.json";
+import n4 from "@/lib/data/kanji-strokes/n4.json";
 
 /** The long-sound mark of katakana has no entry in the kana data: one stroke, left to right. */
 const EXTRA_PATHS: Record<string, string[]> = { "ー": ["M18,56C40,54,70,53,91,52"] };
-export const pathsOf = (char: string): string[] => kanaPaths[char] ?? (kanji as Record<string, string[]>)[char] ?? EXTRA_PATHS[char] ?? [];
+const kanji: Record<string, string[]> = { ...n4, ...n5 };
+/** The small kana, which the stroke data has only at full size. */
+const SMALL = Object.fromEntries([..."ぁぃぅぇぉゃゅょっァィゥェォャュョッ"].map((c, i) => [c, "あいうえおやゆよつアイウエオヤユヨツ"[i]]));
+/** A full-sized letter drawn small and low in the square: absolute points are shrunk and moved, steps only shrunk. */
+const shrink = (path: string) => path.replace(/([a-zA-Z])([^a-zA-Z]*)/g, (_, command: string, numbers: string) => {
+  const moved = command === command.toUpperCase();
+  return command + (numbers.match(/-?(\d+\.?\d*|\.\d+)/g) ?? []).map((n, i) => (Number(n) * 0.68 + (moved ? (i % 2 ? 30 : 17) : 0)).toFixed(2)).join(",");
+});
+export const pathsOf = (char: string): string[] => kanaPaths[char] ?? kanji[char] ?? EXTRA_PATHS[char] ?? (kanaPaths[SMALL[char]] ?? []).map(shrink);
 
 /** How the story's kanji are read, so that "from memory" can name the one wanted. */
 const READINGS: Record<string, string> = { "山": "yama", "川": "kawa", "木": "ki", "水": "mizu", "火": "hi", "友": "tomo", "月": "tsuki", "人": "hito", "ー": "the long line" };

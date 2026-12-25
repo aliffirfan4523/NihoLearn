@@ -16,6 +16,7 @@ const CAST: Record<string, string> = {
   "なぎちゃん": "isle2-nagi", "りく": "isle1-riku", "Workshop teacher": "ogawa", "Noodle cook": "cook", "Basket maker": "matsuda", "Grape farmer": "fujita",
   "Ropeway attendant": "clerk", "Bell ringer": "tetsu", "Head clerk": "tanaka", "Takoyaki cook": "chef", "Oden keeper": "nakamura", "Manju seller": "suzuki",
   "Cat granny": "granny", "Old fisher": "fisher", "Shrine keeper": "miko",
+  "Music box maker": "host-clock", "Dance teacher": "okami", "かかりの ひと": "lake1-ropeway",
 };
 
 function said(): [string, Line][] {

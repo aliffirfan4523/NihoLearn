@@ -85,7 +85,7 @@ function fareMap(game: Game, here: number) {
     pick: () => (i === here
       ? game.say("Fare map", "ここです。", "Koko desu.", "You are here.")
       : game.say("Fare map", `${s.ja}まで ${fare(here, i)}えん です。`, `${s.romaji} made ${fare(here, i)}-en desu.`, `It is ¥${fare(here, i)} to ${s.name}, from platform ${platformNo(wayTo(here, i))}.`)),
-  })), `You are at ${STOPS[here].name}. うんちん (unchin) means fare.`);
+  })), `You are at ${STOPS[here].name}. うんちん (unchin) means fare.`, "tickets");
 }
 
 /* ── Kiosk ── */

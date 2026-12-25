@@ -4,6 +4,7 @@
  * The Japanese has not been checked by a fluent speaker.
  */
 import type { Line, Quest, Task } from "./log";
+import { LATER } from "./later";
 
 const write = (chars: string, why: string): Task => ({ kind: "write", chars, why });
 /** The choices show only their meaning: the Japanese under them would give the answer away. */
@@ -116,7 +117,7 @@ export const CHAPTERS: Quest[] = [
   },
   {
     id: "story7", kind: "story", title: "7. Haru", ja: "はる", yen: 3000, needs: ["story6"],
-    end: "The letter has arrived, and Granny has her answer. The story is finished.",
+    end: "The letter has arrived, and Granny has her answer. But the two of them had a promise.",
     steps: [
       { at: { person: "げんぞう せんせい" }, goal: "Fly to the Coral Isles and ask げんぞう (Genzou), the sanshin teacher.",
         say: [["はるおの ことかね。とうだいで はたらいて いるよ。", "Haruo no koto kane. Toudai de hataraite iru yo.", "You mean Haruo? He works at the lighthouse."]],
@@ -130,4 +131,5 @@ export const CHAPTERS: Quest[] = [
         say: [["まあ！ はるちゃんから！", "Maa! Haru-chan kara!", "Oh! From Haru!"], ["たま、ほんとうに ありがとう。", "Tama, hontou ni arigatou.", "Tama, thank you so much."], ["こんどは いっしょに しまへ いきましょうね。", "Kondo wa issho ni shima e ikimashou ne.", "Next time, let's go to the island together."]] },
     ],
   },
+  ...LATER,
 ];

@@ -25,14 +25,14 @@ const CSS = `#pad{position:fixed;inset:0;z-index:7;background:#2a1c18aa;display:
 #pad .top{display:flex;align-items:center;gap:8px}
 #pad .top b{flex:1;font-size:15px;line-height:1.25}
 #pad .top button{padding:2px 10px}
-#pad svg{width:var(--sq);height:var(--sq);box-sizing:border-box;border:2px solid #2A1C18;border-radius:8px;background:#fff;touch-action:none;cursor:crosshair;display:block}
+#pad .sheet>svg{width:var(--sq);height:var(--sq);box-sizing:border-box;border:2px solid #2A1C18;border-radius:8px;background:#fff;touch-action:none;cursor:crosshair;display:block}
 #pad .says{margin:0;min-height:40px;font-size:14px;line-height:1.35;text-align:center}
 #pad .says strong{display:block;color:#B3202F}
 #pad .keys{display:flex;gap:8px}
 #pad .keys button{flex:1}
 #pad .show{stroke-dasharray:1;animation:pad-show 1s ease-in-out both}
 @keyframes pad-show{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
-@media (max-height:480px) and (orientation:landscape){#pad .sheet{--sq:calc(100dvh - 40px);grid-template-columns:var(--sq) minmax(180px,260px);grid-template-rows:auto 1fr auto;column-gap:12px}#pad svg{grid-column:1;grid-row:1/-1}#pad .says{align-self:center}}`;
+@media (max-height:480px) and (orientation:landscape){#pad .sheet{--sq:calc(100dvh - 40px);grid-template-columns:var(--sq) minmax(180px,260px);grid-template-rows:auto 1fr auto;column-gap:12px}#pad .sheet>svg{grid-column:1;grid-row:1/-1}#pad .says{align-self:center}}`;
 
 let open: ((done: boolean) => void) | null = null;
 export const padOpen = () => open !== null;
@@ -53,8 +53,8 @@ export function openPad(characters: string | string[], options: PadOptions): () 
   box.id = "pad";
   box.setAttribute("role", "dialog");
   box.setAttribute("aria-label", options.title);
-  box.innerHTML = `<div class="px sheet"><div class="top"><b></b><button type="button" class="px" data-do="hear">Hear it</button><button type="button" class="px" data-do="close">Close</button></div><svg viewBox="0 0 ${BOX} ${BOX}" role="img" fill="none" stroke-linecap="round" stroke-linejoin="round"></svg><p class="says" role="status"></p><div class="keys"><button type="button" class="px" data-do="show">Show me</button><button type="button" class="px" data-do="again">Start again</button><button type="button" class="px" data-do="next" hidden></button></div></div>`;
-  const svg = box.querySelector("svg")!, title = box.querySelector("b")!, says = box.querySelector(".says")!;
+  box.innerHTML = `<div class="px sheet"><div class="top"><b></b><button type="button" class="px" data-do="hear" aria-label="Hear it" title="Hear it"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 6h3l4-3.5v11L5 10H2z" fill="currentColor"/><path d="M11 5.5q2.2 2.5 0 5" stroke="currentColor" stroke-width="1.5" fill="none"/></svg></button><button type="button" class="px" data-do="close" aria-label="Close" title="Close"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="2.6" fill="none"/></svg></button></div><svg viewBox="0 0 ${BOX} ${BOX}" role="img" fill="none" stroke-linecap="round" stroke-linejoin="round"></svg><p class="says" role="status"></p><div class="keys"><button type="button" class="px" data-do="show">Show me</button><button type="button" class="px" data-do="again">Start again</button><button type="button" class="px" data-do="next" hidden></button></div></div>`;
+  const svg = box.querySelector<SVGSVGElement>(".sheet > svg")!, title = box.querySelector("b")!, says = box.querySelector(".says")!;
   const button = (what: string) => box.querySelector<HTMLButtonElement>(`[data-do="${what}"]`)!;
   if (!speak) button("hear").hidden = true;
 

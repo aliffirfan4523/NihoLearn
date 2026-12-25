@@ -157,6 +157,131 @@ button.px:active:not(:disabled){transform:translateY(3px);box-shadow:inset 0 -1p
 .swapped #keys{left:14px;right:auto}
 @media (max-width:520px),(max-height:420px){#card{max-width:170px}.board{padding:6px 8px 7px}#where-ja{font-size:17px}#where{font-size:10px}#found i{width:15px;height:16px;font-size:10px;line-height:16px}#goal{display:none}#banner b{font-size:22px}}
 @media (max-height:420px){.noren{display:none}#keys button{flex-direction:column}#face{width:40px;height:40px;top:-14px}#banner{top:12px}}
+/* ── Conversations: who is speaking, what they say, what you can say back ── */
+.x,.again{flex:none;display:grid;place-items:center;padding:0;width:40px;height:40px;min-height:40px;color:var(--ink)}
+.x svg,.again svg{width:18px;height:18px}
+button.px.again{background:#FFE3A3}
+#talk{text-align:left;padding:12px 14px 14px;width:min(440px,calc(100% - 24px))}
+#talk .head,#menu .head{display:flex;align-items:center;gap:10px;justify-content:flex-start;margin:0 0 8px}
+#talk .head .x,#menu .head .x{margin-left:auto}#settings .head .x{margin-left:auto}
+#face,#menu-face{position:static;flex:none;width:52px;height:52px;image-rendering:pixelated;background:var(--wisteria);border:3px solid var(--ink);border-radius:12px;box-sizing:border-box}
+#face[hidden],#menu-face[hidden]{display:none}
+#face:not([hidden]),#menu-face:not([hidden]){margin-top:-30px;box-shadow:0 3px 0 var(--ink)}
+#who,#menu.says .title{display:inline-block;background:var(--cocoa);color:#fff;border-radius:8px;padding:3px 12px;font:900 14px/1.4 'Zen Kaku Gothic New','Noto Sans JP',sans-serif}
+#menu.says .title:empty{display:none}
+.speech{display:flex;align-items:flex-start;gap:10px}
+#ja,#menu-ja{flex:1;min-width:0;font:600 23px/1.55 'Klee One','Noto Sans JP',serif;line-break:strict;word-break:keep-all;overflow-wrap:anywhere}
+#romaji{font-size:13px;margin-top:2px;color:#6E5548}
+#en{font-size:15px;margin:2px 0 0;color:var(--ink)}
+#menu-note{margin:2px 0 0;font-size:14px;line-height:1.45}
+#menu-status{margin:0 0 4px;font-size:13px;font-weight:900;color:#8A3A22;white-space:pre-line}
+#talk #more{display:block;margin:10px 0 0 auto;padding:0 18px}
+button.px.go{background:var(--coral);color:var(--ink)}
+#menu.says #menu-rows{border-top:2px dashed #D9B98C;margin-top:12px;padding-top:12px;gap:9px}
+#menu.says #menu-rows button:not(.go)::before{content:"";flex:none;border-left:8px solid var(--coral);border-block:6px solid transparent}
+#menu.says #menu-rows b{font:600 18px/1.4 'Klee One','Noto Sans JP',serif}
+#menu-rows button.go{justify-content:center;justify-self:end;min-width:150px;min-height:44px;text-align:center}
+#menu-rows button.go .words{flex:none;align-items:center}
+#menu-rows button.go::after{content:"";border-left:10px solid var(--ink);border-block:7px solid transparent}
+@media (orientation:portrait) and (max-width:520px){#menu.says{align-items:flex-end;background:#2a1c1866;padding-bottom:10px}#menu.says .sheet{width:calc(100% - 16px);max-height:calc(100% - 40px)}body:has(#menu.says:not([hidden])) #toast{top:8px;bottom:auto}#ja,#menu-ja{font-size:21px}}
+@media (max-height:420px){#face:not([hidden]),#menu-face:not([hidden]){width:40px;height:40px;margin-top:-14px}#talk .head,#menu .head{margin-bottom:2px}#ja,#menu-ja{font-size:18px;line-height:1.45}#en,#menu-note{font-size:13px}.x,.again{width:34px;height:34px;min-height:34px}#talk #more{margin-top:4px}#menu.says #menu-rows{margin-top:6px;padding-top:6px}}
+/* ── Each box looks like what it is for ── */
+#menu-rows button.px>*{position:relative}
+/* The quest journal: the one in hand, the ones waiting, the locked, the finished. */
+#menu[data-look=journal] .sheet{background:#FBEBCB}
+#menu[data-look=journal] #menu-rows{gap:0}
+#menu[data-look=journal] #menu-rows button{border:0;border-radius:0;background:none;box-shadow:none;border-bottom:1px solid #DFC393;min-height:44px;padding:8px 4px}
+#menu[data-look=journal] #menu-rows button.quest::before{content:"";flex:none;width:12px;height:12px;margin:0 4px;border-radius:50% 50% 50% 0;background:var(--coral);border:2px solid var(--ink);transform:rotate(-45deg)}
+#menu[data-look=journal] #menu-rows button.now{flex-direction:column;align-items:stretch;gap:6px;background:var(--cocoa);color:#fff;border:3px solid var(--ink);border-radius:12px;box-shadow:0 4px 0 var(--ink);padding:10px 12px;margin-bottom:6px}
+#menu[data-look=journal] .now b{font-size:19px}
+#menu[data-look=journal] .now b::before{content:"★ ";color:var(--gold)}
+#menu[data-look=journal] .now small{color:#F6E3C6;font-size:13px}
+#menu[data-look=journal] .now em{align-self:flex-end;background:var(--gold);color:var(--ink);border-radius:8px;padding:3px 12px;font-size:13px}
+#menu[data-look=journal] #menu-rows button.locked{opacity:1;margin-top:8px;border:2px dashed #B79A6B;border-radius:10px;justify-content:center;text-align:center;color:#7A6046}
+#menu[data-look=journal] .locked small{color:#7A6046}
+#menu[data-look=journal] #menu-rows button.done{opacity:1;min-height:30px;padding:4px}
+#menu[data-look=journal] .done::before{content:"✓";flex:none;width:20px;text-align:center;font-weight:900;color:#3E7D45}
+#menu[data-look=journal] .done b{font-size:13px;text-decoration:line-through;color:#7A6046}
+#menu[data-look=journal] .done small{display:none}
+#menu[data-look=journal] #menu-rows button.tool{border:0;justify-content:center;text-align:center;margin-top:10px;min-height:36px}
+#menu[data-look=journal] .tool b{font-size:13px;text-decoration:underline;color:#6E5548}
+#menu[data-look=journal] .tool small{font-size:11px}
+/* The bag: two books to open, then the things as they sit in a bag. */
+#menu[data-look=bag] .sheet{background:#F3DDBA}
+#menu[data-look=bag] #menu-rows{grid-template-columns:repeat(6,1fr);gap:8px}
+#menu[data-look=bag] button.book{grid-column:span 3;flex-direction:column;align-items:stretch;gap:4px;background:#8E5B46;color:#fff;padding:8px 10px}
+#menu[data-look=bag] .book small{color:#F6E3C6}
+#menu[data-look=bag] .book em{margin-top:auto;font-size:13px}
+#menu[data-look=bag] .book em::before{content:"";display:block;height:7px;border-radius:4px;margin-bottom:3px;background:linear-gradient(90deg,var(--gold) var(--done,0%),#00000055 0)}
+#menu[data-look=bag] button.thing{grid-column:span 2;flex-direction:column;justify-content:flex-start;gap:2px;text-align:center;padding:8px 4px;position:relative;background:#FFF8E8}
+#menu[data-look=bag] .thing .pic{width:44px;height:44px}
+#menu[data-look=bag] .thing .words{flex:none}
+#menu[data-look=bag] .thing em{position:absolute;top:-6px;right:-4px;background:var(--coral);border:2px solid var(--ink);border-radius:10px;padding:0 6px;font-size:12px}
+/* Cats: a wall of portraits, with a shadow for each one still to meet. */
+#menu[data-look=cats] #menu-rows{grid-template-columns:repeat(3,1fr);gap:8px}
+#menu[data-look=cats] #menu-rows button{flex-direction:column;justify-content:flex-start;text-align:center;gap:3px;padding:8px 4px;background:#FFF8E8}
+#menu[data-look=cats] .pic{width:48px;height:48px}
+#menu[data-look=cats] .words{flex:none}
+#menu[data-look=cats] b{font-size:14px}
+#menu[data-look=cats] em{font-size:12px;background:var(--gold);border-radius:8px;padding:0 8px}
+#menu[data-look=cats] #menu-rows button:disabled{opacity:1;background:#E9D9BC;box-shadow:none;border-style:dashed}
+#menu[data-look=cats] button:disabled::before{content:"？";display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:#7A6258;color:#FFF3DC;font-size:22px;font-weight:900}
+#menu[data-look=cats] button:disabled b{display:none}
+/* The letter album: a square for every letter. */
+#menu[data-look=album] #menu-rows{gap:4px}
+#menu[data-look=album] #menu-rows button{border:0;border-radius:8px;background:none;box-shadow:none;border-bottom:1px solid #DFC393;padding:6px 2px}
+#menu[data-look=album] b{display:flex;gap:5px}
+#menu[data-look=album] b i{display:grid;place-items:center;width:34px;height:34px;border-radius:6px;border:2px dashed #C3A779;font:600 20px 'Klee One','Noto Sans JP',serif;font-style:normal}
+#menu[data-look=album] b i.got{border:2px solid var(--ink);background:var(--gold)}
+#menu[data-look=album] small{font-size:11px}
+/* Tickets: a stub torn along its dots, with the fare on it. */
+#menu[data-look=tickets] #menu-rows button{background:#EAF2FF;padding:0 0 0 12px;align-items:stretch;min-height:52px}
+#menu[data-look=tickets] .words{justify-content:center;padding:5px 0}
+#menu[data-look=tickets] em{display:grid;place-items:center;min-width:76px;border-left:3px dashed var(--ink);background:var(--gold);border-radius:0 7px 7px 0;padding:0 8px}
+#menu[data-look=tickets] #menu-rows button::before{display:none}
+/* A price list: the thing, a dotted leader, its price tag. */
+#menu[data-look=prices] #menu-rows{gap:6px}
+#menu[data-look=prices] #menu-rows button{background:#fff}
+#menu[data-look=prices] #menu-rows button::before{display:none}
+#menu[data-look=prices] em{background:var(--gold);border:2px solid var(--ink);border-radius:4px 10px 10px 4px;padding:2px 10px;font-size:14px}
+/* Money in the hand: coins and notes to pick up, not sentences. */
+#menu[data-look=coins] #menu-rows{grid-template-columns:repeat(6,1fr);gap:8px}
+#menu[data-look=coins] #menu-rows button{grid-column:1/-1}
+#menu[data-look=coins] #menu-rows button::before{display:none}
+#menu[data-look=coins] #menu-rows button.money{grid-column:span 2;flex-direction:column;justify-content:center;text-align:center;gap:2px;padding:8px 2px;background:#DCE7D3}
+#menu[data-look=coins] .money .pic{width:46px;height:34px}
+#menu[data-look=coins] .money .words{display:none}
+#menu[data-look=coins] em{font-size:15px}
+/* The first welcome. */
+#talk.welcome{border-color:var(--ink);background:#FFF3DC;box-shadow:0 0 0 4px var(--gold),0 6px 0 4px var(--ink)}
+#talk.welcome #ja{font-size:30px;color:#8A3A22}
+#talk.welcome .x{display:none}
+#talk.welcome #more{margin:12px 0 0;width:100%;min-height:46px;font-size:16px}
+/* Writing practice: squared paper with red guides. */
+#pad .sheet,#write .sheet{background:#F7F1E1}
+#pad .sheet>svg,#write svg{border:3px solid #B9483C;border-radius:4px;background:#FFFDF6;box-shadow:0 0 0 3px #F7F1E1,0 0 0 4px #B9483C}
+#pad .top button{width:40px;height:40px;padding:0;display:grid;place-items:center}
+#pad .top button[hidden]{display:none}
+#pad .top svg{width:18px;height:18px;border:0;background:none;box-shadow:none}
+#write-chars{font:600 24px 'Klee One','Noto Sans JP',serif;text-align:center}
+/* The year: today's event up top, the rest down a string of dates. */
+#menu[data-look=calendar] #menu-rows{gap:0}
+#menu[data-look=calendar] #menu-rows button{border:0;border-radius:0;background:none;box-shadow:none;border-left:4px solid var(--coral);margin-left:6px;padding:7px 8px}
+#menu[data-look=calendar] small{color:#8A3A22}
+#menu[data-look=calendar] #menu-rows button.now,#menu[data-look=journal] #menu-rows button.now{grid-column:1/-1}
+#menu[data-look=calendar] #menu-rows button.now{border:3px solid var(--ink);border-radius:12px;background:var(--coral);box-shadow:0 4px 0 var(--ink);margin:0 0 10px;padding:12px}
+#menu[data-look=calendar] .now small{color:var(--ink)}
+#menu[data-look=calendar] .now .pic{width:52px;height:52px}
+#menu[data-look=calendar] .now b{font-size:19px}
+/* Notices are slips that come and go, not buttons. */
+#toast.px{background:var(--cocoa);color:#FFF3DC;border:2px solid var(--ink);border-left:8px solid var(--gold);border-radius:6px;box-shadow:0 3px 8px #0006;text-align:left}
+/* Settings, in four groups. */
+#settings h3{grid-column:1/-1;margin:12px 0 0;font:400 13px 'Dela Gothic One',sans-serif;color:#8A3A22;border-bottom:2px dashed #D9B98C;padding-bottom:2px}
+#settings .row[role=group] button{border-radius:0;margin:0;box-shadow:none;border-width:2px}
+#settings .row[role=group]{gap:0}
+#settings .row[role=group] b{margin-right:8px}
+#settings .row[role=group] button:first-of-type{border-radius:10px 0 0 10px}
+#settings .row[role=group] button:last-of-type{border-radius:0 10px 10px 0}
 @media (prefers-reduced-motion:reduce){button.px,#banner{transition:none;animation:none}button.px:hover .ico{animation:none!important}}
 #money{padding:2px 10px 4px;font-size:14px;font-weight:900}
 #bag{min-width:0;width:48px;height:48px;min-height:0;padding:0;border-radius:50%;display:flex;align-items:center;justify-content:center}
@@ -172,7 +297,7 @@ button.px:active:not(:disabled){transform:translateY(3px);box-shadow:inset 0 -1p
 #menu-rows em{font-style:normal;font-weight:900;white-space:nowrap}
 #toast{position:fixed;left:50%;top:108px;transform:translateX(-50%);padding:6px 14px;font-size:13px;max-width:calc(100% - 40px);width:max-content;text-align:center;z-index:6;pointer-events:none}
 @media (max-width:520px),(max-height:420px){#side{gap:8px}#bag,#gear{width:42px;height:42px}}
-@media (max-height:420px){#side{flex-wrap:wrap-reverse;justify-content:flex-start;align-items:flex-start;max-width:330px}#toast{top:8px}#menu .sheet{width:min(560px,calc(100% - 20px))}#menu-rows{grid-template-columns:1fr 1fr;gap:8px}#menu-note{margin-top:2px}}
+@media (max-height:420px){#side{flex-wrap:wrap-reverse;justify-content:flex-start;align-items:flex-start;max-width:330px}#toast{top:8px}#menu .sheet{width:min(560px,calc(100% - 20px))}#menu-rows{grid-template-columns:1fr 1fr;gap:8px}#menu-note{margin-top:2px}#menu-rows button.go{grid-column:1/-1}}
 
 /* A short line must not cover a list or the sign. */
 body:has(#menu:not([hidden])) #toast{top:auto;bottom:8px}
@@ -200,16 +325,16 @@ body:has(#menu:not([hidden])) #toast{top:auto;bottom:8px}
 </style></head><body>
 <div id="loading">よみこみ ちゅう… Loading</div><canvas id="view" role="img" aria-label="A town seen from above, with Tama the cat. Walk with the arrow keys or W, A, S and D, or tap where to go. Press E to talk or go in, M for the map, Space to jump, and hold Shift or the Run button to run."></canvas>
 <div id="top"><div id="card"><i></i><i></i><div class="board"><div id="where-ja" lang="ja"></div><div id="where"></div><div id="found" role="img"></div><div id="goal"></div></div><button id="next" class="px" type="button" hidden></button></div><div id="side"><button id="mini" class="px" type="button" aria-label="Open the map"><canvas id="little"></canvas><span>Map</span></button><div id="money" class="px"><span id="yen"></span></div><button id="bag" class="px" type="button" aria-label="Your bag" title="Your bag"><svg class="ico" viewBox="0 0 12 9" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M4 0h1v1h-1zM5 0h1v1h-1zM6 0h1v1h-1zM7 0h1v1h-1zM3 1h1v1h-1zM8 1h1v1h-1zM2 2h1v1h-1zM3 2h1v1h-1zM4 2h1v1h-1zM5 2h1v1h-1zM6 2h1v1h-1zM7 2h1v1h-1zM8 2h1v1h-1zM9 2h1v1h-1zM1 3h1v1h-1zM2 3h1v1h-1zM3 3h1v1h-1zM4 3h1v1h-1zM5 3h1v1h-1zM6 3h1v1h-1zM7 3h1v1h-1zM8 3h1v1h-1zM9 3h1v1h-1zM10 3h1v1h-1zM1 4h1v1h-1zM2 4h1v1h-1zM3 4h1v1h-1zM4 4h1v1h-1zM7 4h1v1h-1zM8 4h1v1h-1zM9 4h1v1h-1zM10 4h1v1h-1zM1 5h1v1h-1zM2 5h1v1h-1zM3 5h1v1h-1zM4 5h1v1h-1zM5 5h1v1h-1zM6 5h1v1h-1zM7 5h1v1h-1zM8 5h1v1h-1zM9 5h1v1h-1zM10 5h1v1h-1zM1 6h1v1h-1zM2 6h1v1h-1zM3 6h1v1h-1zM4 6h1v1h-1zM5 6h1v1h-1zM6 6h1v1h-1zM7 6h1v1h-1zM8 6h1v1h-1zM9 6h1v1h-1zM10 6h1v1h-1zM2 7h1v1h-1zM3 7h1v1h-1zM4 7h1v1h-1zM5 7h1v1h-1zM6 7h1v1h-1zM7 7h1v1h-1zM8 7h1v1h-1zM9 7h1v1h-1z"/></svg></button><button id="out" class="px" type="button" hidden>Leave</button><button id="gear" class="px" type="button" aria-label="Settings" title="Settings"><svg class="ico" viewBox="0 0 12 12" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M4 0h1v1h-1zM5 0h1v1h-1zM6 0h1v1h-1zM7 0h1v1h-1zM1 1h1v1h-1zM2 1h1v1h-1zM4 1h1v1h-1zM5 1h1v1h-1zM6 1h1v1h-1zM7 1h1v1h-1zM9 1h1v1h-1zM10 1h1v1h-1zM1 2h1v1h-1zM2 2h1v1h-1zM3 2h1v1h-1zM4 2h1v1h-1zM5 2h1v1h-1zM6 2h1v1h-1zM7 2h1v1h-1zM8 2h1v1h-1zM9 2h1v1h-1zM10 2h1v1h-1zM2 3h1v1h-1zM3 3h1v1h-1zM4 3h1v1h-1zM7 3h1v1h-1zM8 3h1v1h-1zM9 3h1v1h-1zM0 4h1v1h-1zM1 4h1v1h-1zM2 4h1v1h-1zM3 4h1v1h-1zM8 4h1v1h-1zM9 4h1v1h-1zM10 4h1v1h-1zM11 4h1v1h-1zM0 5h1v1h-1zM1 5h1v1h-1zM2 5h1v1h-1zM9 5h1v1h-1zM10 5h1v1h-1zM11 5h1v1h-1zM0 6h1v1h-1zM1 6h1v1h-1zM2 6h1v1h-1zM9 6h1v1h-1zM10 6h1v1h-1zM11 6h1v1h-1zM0 7h1v1h-1zM1 7h1v1h-1zM2 7h1v1h-1zM3 7h1v1h-1zM8 7h1v1h-1zM9 7h1v1h-1zM10 7h1v1h-1zM11 7h1v1h-1zM2 8h1v1h-1zM3 8h1v1h-1zM4 8h1v1h-1zM7 8h1v1h-1zM8 8h1v1h-1zM9 8h1v1h-1zM1 9h1v1h-1zM2 9h1v1h-1zM3 9h1v1h-1zM4 9h1v1h-1zM5 9h1v1h-1zM6 9h1v1h-1zM7 9h1v1h-1zM8 9h1v1h-1zM9 9h1v1h-1zM10 9h1v1h-1zM1 10h1v1h-1zM2 10h1v1h-1zM4 10h1v1h-1zM5 10h1v1h-1zM6 10h1v1h-1zM7 10h1v1h-1zM9 10h1v1h-1zM10 10h1v1h-1zM4 11h1v1h-1zM5 11h1v1h-1zM6 11h1v1h-1zM7 11h1v1h-1z"/></svg></button></div></div>
-<div id="settings" hidden role="dialog" aria-label="Settings"><div class="px sheet"><div class="noren" aria-hidden="true"></div><div class="head"><b class="title">Settings</b><button id="close-settings" class="px" type="button">Close</button></div><div class="rows"><div class="row"><label for="vol-music"><b>Music</b></label><input id="vol-music" type="range" min="0" max="100" step="10"><span id="vol-music-is" class="is"></span></div><div class="row"><label for="vol-effects"><b>Effects</b></label><input id="vol-effects" type="range" min="0" max="100" step="10"><span id="vol-effects-is" class="is"></span></div><div class="row"><label for="vol-voice"><b>Voice</b></label><input id="vol-voice" type="range" min="0" max="100" step="10"><span id="vol-voice-is" class="is"></span></div><div class="row" role="group" aria-label="Camera"><b>Camera</b><button class="px" type="button" data-set="camera">Close</button><button class="px" type="button" data-set="camera">Normal</button><button class="px" type="button" data-set="camera">Far</button></div><div class="row" role="group" aria-label="Time"><b>Time</b><button class="px" type="button" data-set="time">Auto</button><button class="px" type="button" data-set="time">Day</button><button class="px" type="button" data-set="time">Evening</button><button class="px" type="button" data-set="time">Night</button></div><div class="row" role="group" aria-label="Weather"><b>Weather</b><button class="px" type="button" data-set="weather">Auto</button><button class="px" type="button" data-set="weather">Clear</button></div><div class="row" role="group" aria-label="Romaji"><b>Romaji</b><button class="px" type="button" data-set="romaji">On</button><button class="px" type="button" data-set="romaji">Off</button></div><div class="row" role="group" aria-label="Meaning"><b>Meaning</b><button class="px" type="button" data-set="english">On</button><button class="px" type="button" data-set="english">Off</button></div><div class="row" role="group" aria-label="Petals"><b>Petals</b><button class="px" type="button" data-set="petals">On</button><button class="px" type="button" data-set="petals">Off</button></div><div class="row" role="group" aria-label="Buttons"><b>Buttons</b><button class="px" type="button" data-set="buttons">Normal</button><button class="px" type="button" data-set="buttons">Large</button></div><div class="row" role="group" aria-label="Joystick"><b>Joystick</b><button class="px" type="button" data-set="stick">Left</button><button class="px" type="button" data-set="stick">Right</button></div></div><button id="reset" class="px" type="button">Back to the usual</button></div></div>
+<div id="settings" hidden role="dialog" aria-label="Settings"><div class="px sheet"><div class="noren" aria-hidden="true"></div><div class="head"><b class="title">Settings</b><button id="close-settings" class="px x" type="button" aria-label="Close" title="Close"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" fill="none"/></svg></button></div><div class="rows"><h3>Sound</h3><div class="row"><label for="vol-music"><b>Music</b></label><input id="vol-music" type="range" min="0" max="100" step="10"><span id="vol-music-is" class="is"></span></div><div class="row"><label for="vol-effects"><b>Effects</b></label><input id="vol-effects" type="range" min="0" max="100" step="10"><span id="vol-effects-is" class="is"></span></div><div class="row"><label for="vol-voice"><b>Voice</b></label><input id="vol-voice" type="range" min="0" max="100" step="10"><span id="vol-voice-is" class="is"></span></div><h3>View</h3><div class="row" role="group" aria-label="Camera"><b>Camera</b><button class="px" type="button" data-set="camera">Close</button><button class="px" type="button" data-set="camera">Normal</button><button class="px" type="button" data-set="camera">Far</button></div><div class="row" role="group" aria-label="Time"><b>Time</b><button class="px" type="button" data-set="time">Auto</button><button class="px" type="button" data-set="time">Day</button><button class="px" type="button" data-set="time">Evening</button><button class="px" type="button" data-set="time">Night</button></div><div class="row" role="group" aria-label="Weather"><b>Weather</b><button class="px" type="button" data-set="weather">Auto</button><button class="px" type="button" data-set="weather">Clear</button></div><h3>Words</h3><div class="row" role="group" aria-label="Romaji"><b>Romaji</b><button class="px" type="button" data-set="romaji">On</button><button class="px" type="button" data-set="romaji">Off</button></div><div class="row" role="group" aria-label="Meaning"><b>Meaning</b><button class="px" type="button" data-set="english">On</button><button class="px" type="button" data-set="english">Off</button></div><div class="row" role="group" aria-label="Petals"><b>Petals</b><button class="px" type="button" data-set="petals">On</button><button class="px" type="button" data-set="petals">Off</button></div><h3>Controls</h3><div class="row" role="group" aria-label="Buttons"><b>Buttons</b><button class="px" type="button" data-set="buttons">Normal</button><button class="px" type="button" data-set="buttons">Large</button></div><div class="row" role="group" aria-label="Joystick"><b>Joystick</b><button class="px" type="button" data-set="stick">Left</button><button class="px" type="button" data-set="stick">Right</button></div></div><button id="reset" class="px" type="button">Back to the usual</button></div></div>
 <audio id="theme" src="${process.env.THEME ?? "/music/theme.mp3"}" loop preload="none"></audio>
-<div id="menu" hidden role="dialog" aria-labelledby="menu-title"><div class="px sheet"><div class="noren" aria-hidden="true"></div><div class="head"><b class="title" id="menu-title"></b><button id="close-menu" class="px" type="button">Close</button></div><p id="menu-note" hidden></p><div id="menu-rows"></div></div></div>
+<div id="menu" hidden role="dialog" aria-labelledby="menu-title"><div class="px sheet"><div class="noren" aria-hidden="true"></div><div class="head"><canvas id="menu-face" width="14" height="14" aria-hidden="true" hidden></canvas><b class="title" id="menu-title"></b><button id="close-menu" class="px x" type="button" aria-label="Close" title="Close"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" fill="none"/></svg></button></div><p id="menu-status" hidden></p><div id="menu-speech" class="speech" hidden><div id="menu-ja" lang="ja"></div><button id="menu-again" class="px again" type="button" aria-label="Hear it again" title="Hear it again"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 6h3l4-3.5v11L5 10H2z" fill="currentColor"/><path d="M11 5.5q2.2 2.5 0 5M12.8 3.6q3.8 4.4 0 8.8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" fill="none"/></svg></button></div><p id="menu-note" hidden></p><div id="menu-rows"></div></div></div>
 <div id="toast" class="px" role="status" hidden></div>
 <div id="map" hidden role="dialog" aria-label="Map"><canvas id="big" role="img" aria-label="Map of the town. Drag to move, tap to mark a route."></canvas><div id="bar"><b class="title" id="region">Map</b><span id="map-hint">Tap to mark a route</span><button id="to-japan" class="px" type="button">Japan</button><button id="zoom-out" class="px" type="button" aria-label="Zoom out">−</button><button id="zoom-in" class="px" type="button" aria-label="Zoom in">+</button><button id="unmark" class="px" type="button" hidden>Clear route</button><button id="close-map" class="px" type="button">Close</button></div><div id="places"></div></div>
 <div id="banner" aria-hidden="true" hidden><b lang="ja"></b><span></span></div>
 <div id="hint" class="px" hidden></div>
 <div id="stick" class="px" role="img" aria-label="Joystick"><span id="knob"></span></div>
 <div id="keys"><button id="sprint" class="px" type="button" aria-pressed="false"><svg class="ico" viewBox="0 0 10 10" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M0 1h1v1h-1zM3 1h1v1h-1zM4 1h1v1h-1zM3 2h1v1h-1zM4 2h1v1h-1zM7 2h1v1h-1zM2 3h1v1h-1zM3 3h1v1h-1zM4 3h1v1h-1zM5 3h1v1h-1zM6 3h1v1h-1zM0 4h1v1h-1zM3 4h1v1h-1zM4 4h1v1h-1zM3 5h1v1h-1zM4 5h1v1h-1zM5 5h1v1h-1zM6 5h1v1h-1zM2 6h1v1h-1zM3 6h1v1h-1zM6 6h1v1h-1zM7 6h1v1h-1zM0 7h1v1h-1zM1 7h1v1h-1zM2 7h1v1h-1zM7 7h1v1h-1zM7 8h1v1h-1zM8 8h1v1h-1z"/></svg><span>Run</span></button><button id="jump" class="px" type="button"><svg class="ico" viewBox="0 0 10 10" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M4 0h1v1h-1zM5 0h1v1h-1zM3 1h1v1h-1zM4 1h1v1h-1zM5 1h1v1h-1zM6 1h1v1h-1zM2 2h1v1h-1zM3 2h1v1h-1zM4 2h1v1h-1zM5 2h1v1h-1zM6 2h1v1h-1zM7 2h1v1h-1zM1 3h1v1h-1zM2 3h1v1h-1zM4 3h1v1h-1zM5 3h1v1h-1zM7 3h1v1h-1zM8 3h1v1h-1zM4 4h1v1h-1zM5 4h1v1h-1zM4 5h1v1h-1zM5 5h1v1h-1zM4 6h1v1h-1zM5 6h1v1h-1zM1 8h1v1h-1zM2 8h1v1h-1zM3 8h1v1h-1zM4 8h1v1h-1zM5 8h1v1h-1zM6 8h1v1h-1zM7 8h1v1h-1zM8 8h1v1h-1z"/></svg><span>Jump</span></button><button id="act" class="px" type="button" disabled data-kind="Talk"><b data-for="Talk"><svg class="ico" viewBox="0 0 10 10" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M1 0h1v1h-1zM2 0h1v1h-1zM3 0h1v1h-1zM4 0h1v1h-1zM5 0h1v1h-1zM6 0h1v1h-1zM7 0h1v1h-1zM8 0h1v1h-1zM0 1h1v1h-1zM1 1h1v1h-1zM2 1h1v1h-1zM3 1h1v1h-1zM4 1h1v1h-1zM5 1h1v1h-1zM6 1h1v1h-1zM7 1h1v1h-1zM8 1h1v1h-1zM9 1h1v1h-1zM0 2h1v1h-1zM1 2h1v1h-1zM3 2h1v1h-1zM6 2h1v1h-1zM8 2h1v1h-1zM9 2h1v1h-1zM0 3h1v1h-1zM1 3h1v1h-1zM2 3h1v1h-1zM3 3h1v1h-1zM4 3h1v1h-1zM5 3h1v1h-1zM6 3h1v1h-1zM7 3h1v1h-1zM8 3h1v1h-1zM9 3h1v1h-1zM0 4h1v1h-1zM1 4h1v1h-1zM2 4h1v1h-1zM3 4h1v1h-1zM4 4h1v1h-1zM5 4h1v1h-1zM6 4h1v1h-1zM7 4h1v1h-1zM8 4h1v1h-1zM9 4h1v1h-1zM1 5h1v1h-1zM2 5h1v1h-1zM3 5h1v1h-1zM4 5h1v1h-1zM5 5h1v1h-1zM6 5h1v1h-1zM7 5h1v1h-1zM8 5h1v1h-1zM2 6h1v1h-1zM3 6h1v1h-1zM4 6h1v1h-1zM2 7h1v1h-1zM3 7h1v1h-1zM2 8h1v1h-1z"/></svg></b><b data-for="Go in"><svg class="ico" viewBox="0 0 10 10" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M2 0h1v1h-1zM3 0h1v1h-1zM4 0h1v1h-1zM5 0h1v1h-1zM6 0h1v1h-1zM7 0h1v1h-1zM1 1h1v1h-1zM2 1h1v1h-1zM3 1h1v1h-1zM4 1h1v1h-1zM5 1h1v1h-1zM6 1h1v1h-1zM7 1h1v1h-1zM8 1h1v1h-1zM1 2h1v1h-1zM2 2h1v1h-1zM7 2h1v1h-1zM8 2h1v1h-1zM1 3h1v1h-1zM2 3h1v1h-1zM7 3h1v1h-1zM8 3h1v1h-1zM1 4h1v1h-1zM2 4h1v1h-1zM7 4h1v1h-1zM8 4h1v1h-1zM1 5h1v1h-1zM2 5h1v1h-1zM6 5h1v1h-1zM7 5h1v1h-1zM8 5h1v1h-1zM1 6h1v1h-1zM2 6h1v1h-1zM7 6h1v1h-1zM8 6h1v1h-1zM1 7h1v1h-1zM2 7h1v1h-1zM7 7h1v1h-1zM8 7h1v1h-1zM0 8h1v1h-1zM1 8h1v1h-1zM2 8h1v1h-1zM3 8h1v1h-1zM4 8h1v1h-1zM5 8h1v1h-1zM6 8h1v1h-1zM7 8h1v1h-1zM8 8h1v1h-1zM9 8h1v1h-1z"/></svg></b><b data-for="Read"><svg class="ico" viewBox="0 0 10 10" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M0 0h1v1h-1zM1 0h1v1h-1zM2 0h1v1h-1zM3 0h1v1h-1zM4 0h1v1h-1zM5 0h1v1h-1zM6 0h1v1h-1zM7 0h1v1h-1zM8 0h1v1h-1zM9 0h1v1h-1zM0 1h1v1h-1zM9 1h1v1h-1zM0 2h1v1h-1zM2 2h1v1h-1zM3 2h1v1h-1zM4 2h1v1h-1zM5 2h1v1h-1zM6 2h1v1h-1zM7 2h1v1h-1zM9 2h1v1h-1zM0 3h1v1h-1zM9 3h1v1h-1zM0 4h1v1h-1zM2 4h1v1h-1zM3 4h1v1h-1zM4 4h1v1h-1zM5 4h1v1h-1zM9 4h1v1h-1zM0 5h1v1h-1zM1 5h1v1h-1zM2 5h1v1h-1zM3 5h1v1h-1zM4 5h1v1h-1zM5 5h1v1h-1zM6 5h1v1h-1zM7 5h1v1h-1zM8 5h1v1h-1zM9 5h1v1h-1zM4 6h1v1h-1zM5 6h1v1h-1zM4 7h1v1h-1zM5 7h1v1h-1zM3 8h1v1h-1zM4 8h1v1h-1zM5 8h1v1h-1zM6 8h1v1h-1z"/></svg></b><b data-for="Close"><svg class="ico" viewBox="0 0 10 10" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M1 1h1v1h-1zM2 1h1v1h-1zM7 1h1v1h-1zM8 1h1v1h-1zM1 2h1v1h-1zM2 2h1v1h-1zM3 2h1v1h-1zM6 2h1v1h-1zM7 2h1v1h-1zM8 2h1v1h-1zM2 3h1v1h-1zM3 3h1v1h-1zM4 3h1v1h-1zM5 3h1v1h-1zM6 3h1v1h-1zM7 3h1v1h-1zM3 4h1v1h-1zM4 4h1v1h-1zM5 4h1v1h-1zM6 4h1v1h-1zM3 5h1v1h-1zM4 5h1v1h-1zM5 5h1v1h-1zM6 5h1v1h-1zM2 6h1v1h-1zM3 6h1v1h-1zM4 6h1v1h-1zM5 6h1v1h-1zM6 6h1v1h-1zM7 6h1v1h-1zM1 7h1v1h-1zM2 7h1v1h-1zM3 7h1v1h-1zM6 7h1v1h-1zM7 7h1v1h-1zM8 7h1v1h-1zM1 8h1v1h-1zM2 8h1v1h-1zM7 8h1v1h-1zM8 8h1v1h-1z"/></svg></b><b data-for="Use"><svg class="ico" viewBox="0 0 10 10" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M4 0h1v1h-1zM5 0h1v1h-1zM4 1h1v1h-1zM5 1h1v1h-1zM1 2h1v1h-1zM2 2h1v1h-1zM4 2h1v1h-1zM5 2h1v1h-1zM7 2h1v1h-1zM8 2h1v1h-1zM1 3h1v1h-1zM2 3h1v1h-1zM4 3h1v1h-1zM5 3h1v1h-1zM7 3h1v1h-1zM8 3h1v1h-1zM1 4h1v1h-1zM2 4h1v1h-1zM3 4h1v1h-1zM4 4h1v1h-1zM5 4h1v1h-1zM6 4h1v1h-1zM7 4h1v1h-1zM8 4h1v1h-1zM0 5h1v1h-1zM1 5h1v1h-1zM2 5h1v1h-1zM3 5h1v1h-1zM4 5h1v1h-1zM5 5h1v1h-1zM6 5h1v1h-1zM7 5h1v1h-1zM8 5h1v1h-1zM0 6h1v1h-1zM1 6h1v1h-1zM2 6h1v1h-1zM3 6h1v1h-1zM4 6h1v1h-1zM5 6h1v1h-1zM6 6h1v1h-1zM7 6h1v1h-1zM8 6h1v1h-1zM9 6h1v1h-1zM1 7h1v1h-1zM2 7h1v1h-1zM3 7h1v1h-1zM4 7h1v1h-1zM5 7h1v1h-1zM6 7h1v1h-1zM7 7h1v1h-1zM8 7h1v1h-1zM2 8h1v1h-1zM3 8h1v1h-1zM4 8h1v1h-1zM5 8h1v1h-1zM6 8h1v1h-1zM7 8h1v1h-1z"/></svg></b><span id="act-is">Talk</span></button></div>
-<div id="talk" class="px" hidden aria-live="polite"><canvas id="face" width="14" height="14" aria-hidden="true"></canvas><div id="who"></div><div id="ja" lang="ja"></div><div id="romaji"></div><div id="en"></div><div id="dialect" hidden></div><button id="more" class="px" type="button" hidden>Chat</button><button id="hear" class="px" type="button">Hear it</button><button id="shut" class="px" type="button">Close</button></div>
+<div id="talk" class="px" hidden aria-live="polite"><div class="head"><canvas id="face" width="14" height="14" aria-hidden="true"></canvas><div id="who"></div><button id="shut" class="px x" type="button" aria-label="Close" title="Close"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" fill="none"/></svg></button></div><div class="speech"><div id="ja" lang="ja"></div><button id="hear" class="px again" type="button" aria-label="Hear it again" title="Hear it again"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 6h3l4-3.5v11L5 10H2z" fill="currentColor"/><path d="M11 5.5q2.2 2.5 0 5M12.8 3.6q3.8 4.4 0 8.8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" fill="none"/></svg></button></div><div id="romaji"></div><div id="en"></div><div id="dialect" hidden></div><button id="more" class="px go" type="button" hidden>Chat</button></div>
 <script>${js}</script></body></html>`;
 fs.mkdirSync(OUT, { recursive: true });
 fs.writeFileSync(path.join(OUT, "index.html"), html);
