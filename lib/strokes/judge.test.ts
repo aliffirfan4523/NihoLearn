@@ -46,6 +46,15 @@ describe("one stroke", () => {
     const [first, , loop] = referenceStrokes("あ");
     expect(judge("お", 1, loop, "memory", [first])).toEqual({ kind: "shape", detail: "form" });
   });
+  // A line written with a finger: long enough to pass for length, but it stops where め would.
+  test("rejects ぬ written without its last loop", () => {
+    const ink: Point[] = [
+      [57, 21], [56, 35], [54, 48], [49, 61], [39, 70], [26, 76], [20, 66], [26, 54],
+      [36, 44], [49, 43], [57, 53], [55, 53], [63, 42], [75, 45], [81, 57], [83, 70],
+    ];
+    expect(judge("ぬ", 1, ink)).toEqual({ kind: "shape", detail: "short" });
+  });
+
   test("rejects a line only a little over half drawn", () => {
     const whole = あ[1];
     const half = whole.slice(0, Math.round(0.55 * (whole.length - 1)) + 1);
