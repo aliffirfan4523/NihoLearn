@@ -31,7 +31,7 @@ function choose(on: boolean) {
   listeners.forEach((listener) => listener());
 }
 
-export function NewTown({ children, owner, known }: { children: ReactNode; owner: string; /** Letters already written from memory, for the town's house and fishing. */ known: string }) {
+export function NewTown({ children, owner, known, kanji }: { children: ReactNode; owner: string; /** Kana and kanji already written from memory, so the town does not teach them again. */ known: string; kanji: string }) {
   const on = useSyncExternalStore(subscribe, chosen, () => false);
 
   useEffect(() => {
@@ -44,13 +44,13 @@ export function NewTown({ children, owner, known }: { children: ReactNode; owner
   }, []);
 
   // The usual street is not drawn underneath, so only one of the two plays music.
-  return on ? <Town owner={owner} known={known} /> : children;
+  return on ? <Town owner={owner} known={known} kanji={kanji} /> : children;
 }
 
 /** The longest the town waits for the account before opening with what this device has. */
 const WAIT = 4000;
 
-function Town({ owner, known }: { owner: string; known: string }) {
+function Town({ owner, known, kanji }: { owner: string; known: string; kanji: string }) {
   /** 0 while the account is being read. It goes up when another device's progress arrives, and the town opens afresh. */
   const [opening, setOpening] = useState(0);
 
@@ -100,5 +100,5 @@ function Town({ owner, known }: { owner: string; known: string }) {
 
   const frame = "fixed inset-0 z-[100] h-dvh w-full border-0";
   if (!opening) return <div className={`${frame} grid place-items-center bg-paper text-ink`}>よみこみ ちゅう… Loading</div>;
-  return <iframe key={opening} title="The new town (trial)" src={`/town25/index.html?app#known=${encodeURIComponent(known)}&owner=${encodeURIComponent(owner)}`} allow="autoplay; fullscreen" className={frame} />;
+  return <iframe key={opening} title="The new town (trial)" src={`/town25/index.html?app#known=${encodeURIComponent(known)}&owner=${encodeURIComponent(owner)}&kanji=${encodeURIComponent(kanji)}`} allow="autoplay; fullscreen" className={frame} />;
 }

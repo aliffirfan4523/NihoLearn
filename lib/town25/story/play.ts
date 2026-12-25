@@ -7,8 +7,14 @@ import type { Save } from "../rooms/api";
 import { active, advance, allOpen, allQuests, isDone, isShown, lockOn, registerQuests, setAllOpen, stepOf, track, tracked, waiting, type Line, type Quest, type Step } from "./log";
 import { CHAPTERS } from "./chapters";
 import { openWriter } from "./write";
+import { canTrace } from "@/lib/strokes/session";
 
 registerQuests(CHAPTERS);
+
+/** What the app says is already written from memory, after the # of the address: kana in `known`, kanji in `kanji`. */
+const fromApp = new Set(typeof location === "undefined" ? "" : ["known", "kanji"].map((name) => new URLSearchParams(location.hash.slice(1)).get(name) ?? "").join(""));
+/** The town's list of kana written from memory (written.ts): its house and fishing go by it. */
+const WRITTEN = "letters.written";
 
 export interface Host {
   flags: Save["flags"];
@@ -57,7 +63,14 @@ export function createStory(host: Host) {
     const on = () => tasks(step, done, at + 1);
     if (task.kind === "write") {
       host.closeMenu();
-      return openWriter(task.chars, task.why, () => { host.chime("good"); on(); }, (good) => { if (!good) host.chime("bad"); });
+      const written = () => (flags[WRITTEN] ?? []) as string[];
+      return openWriter(task.chars, task.why, () => {
+        // Passing means each was written without help, so the kana now count in the rest of the town too.
+        flags[WRITTEN] = [...new Set([...written(), ...[...task.chars].filter((c) => canTrace(c))])];
+        host.keep();
+        host.chime("good");
+        on();
+      }, (good) => { if (!good) host.chime("bad"); }, (letter) => fromApp.has(letter) || written().includes(letter));
     }
     const [ja, romaji, en] = task.q, who = whoOf(step);
     const answers = shuffled([

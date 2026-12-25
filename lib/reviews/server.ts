@@ -551,6 +551,12 @@ export async function getWrittenRows(userId: string, rows: string[] = BASIC_ROWS
   );
 }
 
+/** Every kanji written from memory, run together. A kanji's item id is the character itself. */
+export async function getKnownKanji(userId: string) {
+  const items = await prisma.reviewItem.findMany({ where: { userId, kind: "kanji", learnedAt: { not: null } }, select: { itemId: true } });
+  return items.map((item) => item.itemId).join("");
+}
+
 /** Which of these kanji have been written from memory, with their model strokes. */
 export async function getWrittenKanji(userId: string, characters: string[]) {
   const [learned, strokes] = await Promise.all([

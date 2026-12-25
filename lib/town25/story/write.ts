@@ -51,7 +51,8 @@ export function closeWriter() {
   panel = null;
 }
 
-export function openWriter(chars: string, why: string, done: () => void, sound?: (good: boolean) => void) {
+/** `knows` says which letters the player can already write from memory: those are not traced first. */
+export function openWriter(chars: string, why: string, done: () => void, sound?: (good: boolean) => void, knows: (letter: string) => boolean = () => false) {
   closeWriter();
   const letters = [...chars].filter((c) => pathsOf(c).length);
   if (!letters.length) return done();
@@ -79,7 +80,7 @@ export function openWriter(chars: string, why: string, done: () => void, sound?:
   panel.append(sheet);
   document.body.append(panel);
 
-  let at = 0, memory = false, showing = false, live: Point[] = [], pen: number | null = null;
+  let at = 0, memory = knows(letters[0]), showing = false, live: Point[] = [], pen: number | null = null;
   let session: Session;
   const begin = () => {
     const c = letters[at];
@@ -150,7 +151,7 @@ export function openWriter(chars: string, why: string, done: () => void, sound?:
     if (!memory) memory = true;
     else if (toResult(session).passed) {
       if (++at >= letters.length) { closeWriter(); return done(); }
-      memory = false;
+      memory = knows(letters[at]);
     }
     begin();
   });
