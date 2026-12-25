@@ -5,6 +5,7 @@ import { prisma } from "@/lib/db";
 import { DELETE_WORD } from "@/lib/settings";
 import { exportSocial } from "@/lib/social/server";
 import { getTownSave } from "@/lib/street/save-server";
+import { getTown25Save } from "@/lib/town25-save-server";
 
 /** Everything stored about the learner, as a file. */
 export async function GET() {
@@ -24,7 +25,7 @@ export async function GET() {
       pushSubscriptions: { select: { hour: true, timeZone: true, createdAt: true } },
     },
   });
-  return new NextResponse(JSON.stringify({ ...data, town: await getTownSave(user.id), social: await exportSocial(user.id) }, null, 2), {
+  return new NextResponse(JSON.stringify({ ...data, town: await getTownSave(user.id), newTown: (await getTown25Save(user.id))?.save, social: await exportSocial(user.id) }, null, 2), {
     headers: {
       "Content-Type": "application/json; charset=utf-8",
       "Content-Disposition": 'attachment; filename="niholearn-data.json"',

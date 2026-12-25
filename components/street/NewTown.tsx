@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
+import { adopt, saveKey, syncTown } from "./town25-sync";
 
 /*
  * The town seen from above (2.5D), still a trial. Nobody sees it unless this device asked for it:
  * /street?town=new turns it on, /street?town=old or the button in the town turns it off.
- * The game is its own page, built from lib/town25, with its own money and bag kept on this device.
+ * The game is its own page, built from lib/town25, with its own money and bag, kept with the account.
  */
 const KEY = "niholearn-new-town";
 const listeners = new Set<() => void>();
@@ -30,7 +31,7 @@ function choose(on: boolean) {
   listeners.forEach((listener) => listener());
 }
 
-export function NewTown({ children, known }: { children: ReactNode; /** Letters already written from memory, for the town's house and fishing. */ known: string }) {
+export function NewTown({ children, owner, known }: { children: ReactNode; owner: string; /** Letters already written from memory, for the town's house and fishing. */ known: string }) {
   const on = useSyncExternalStore(subscribe, chosen, () => false);
 
   useEffect(() => {
@@ -42,16 +43,62 @@ export function NewTown({ children, known }: { children: ReactNode; /** Letters 
     window.history.replaceState(window.history.state, "", address);
   }, []);
 
+  // The usual street is not drawn underneath, so only one of the two plays music.
+  return on ? <Town owner={owner} known={known} /> : children;
+}
+
+/** The longest the town waits for the account before opening with what this device has. */
+const WAIT = 4000;
+
+function Town({ owner, known }: { owner: string; known: string }) {
+  /** 0 while the account is being read. It goes up when another device's progress arrives, and the town opens afresh. */
+  const [opening, setOpening] = useState(0);
+
   useEffect(() => {
-    if (!on) return;
-    const hear = (event: MessageEvent) => {
+    let gone = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    // One at a time, so that two saves never start from the same copy.
+    let queue = Promise.resolve();
+    const sync = (look: boolean, signal?: AbortSignal) => {
+      queue = queue.then(async () => {
+        // Without a connection the town goes on, and the next save sends everything.
+        const changed = await syncTown(owner, look, signal).catch(() => false);
+        if (changed && !gone) setOpening((n) => n + 1);
+      });
+      return queue;
+    };
+    adopt(owner);
+    void sync(true, AbortSignal.timeout(WAIT)).then(() => !gone && setOpening((n) => n || 1));
+
+    const soon = (event: StorageEvent) => {
+      if (event.key !== saveKey(owner)) return;
+      clearTimeout(timer);
+      timer = setTimeout(() => void sync(false), 1500);
+    };
+    // Coming back to the page may find that another device has been playing.
+    const back = () => {
+      clearTimeout(timer);
+      void sync(!document.hidden);
+    };
+    const leave = (event: MessageEvent) => {
       if (event.origin === window.location.origin && event.data === "town25:leave") choose(false);
     };
-    window.addEventListener("message", hear);
-    return () => window.removeEventListener("message", hear);
-  }, [on]);
+    window.addEventListener("storage", soon);
+    window.addEventListener("online", back);
+    document.addEventListener("visibilitychange", back);
+    window.addEventListener("message", leave);
+    return () => {
+      gone = true;
+      clearTimeout(timer);
+      void sync(false);
+      window.removeEventListener("storage", soon);
+      window.removeEventListener("online", back);
+      document.removeEventListener("visibilitychange", back);
+      window.removeEventListener("message", leave);
+    };
+  }, [owner]);
 
-  // The usual street is not drawn underneath, so only one of the two plays music.
-  if (!on) return children;
-  return <iframe title="The new town (trial)" src={`/town25/index.html?app#known=${encodeURIComponent(known)}`} allow="autoplay; fullscreen" className="fixed inset-0 z-[100] h-dvh w-full border-0" />;
+  const frame = "fixed inset-0 z-[100] h-dvh w-full border-0";
+  if (!opening) return <div className={`${frame} grid place-items-center bg-paper text-ink`}>よみこみ ちゅう… Loading</div>;
+  return <iframe key={opening} title="The new town (trial)" src={`/town25/index.html?app#known=${encodeURIComponent(known)}&owner=${encodeURIComponent(owner)}`} allow="autoplay; fullscreen" className={frame} />;
 }
