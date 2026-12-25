@@ -140,11 +140,11 @@ const kouyou: Area = {
       id: "old1_sora", name: "Schoolgirl Sora", x: X + 350, y: 602, walk: [X + 326, X + 420],
       voice: "12歳の修学旅行中の女の子。とても高くて早口、わくわくして語尾が跳ねる元気な子どもの声",
       draw: schoolgirl,
-      lines: [["わあ、きんいろ！ すごい！", "Waa, kin-iro! Sugoi!", "Wow, it's golden! Amazing!"], ["しゅうがくりょこうで きました。", "Shuugaku ryokou de kimashita.", "I came on a school trip."], ["しゃしん、とって ください！", "Shashin, totte kudasai!", "Please take a photo!"]],
+      lines: [["わあ、きんいろ！ すごい！", "Waa, kin-iro! Sugoi!", "Wow, it's golden! Amazing!"], ["しゅうがくりょこうで きたんです！", "Shuugaku ryokou de kitan desu!", "We're here on a school trip!"], ["しゃしん、とって もらえますか？", "Shashin, totte moraemasu ka?", "Could you take our picture?"]],
     });
-    w.person("tourist", "Visitor", X + 172, 428, [["たかい ぶたいですね。", "Takai butai desu ne.", "What a high stage."]]);
-    w.person("painter", "Painter", X + 566, 606, [["いけの えを かいて います。", "Ike no e o kaite imasu.", "I'm painting the pond."]]);
-    w.person("granny", "Old woman", X + 160, 562, [["いしだんは ゆっくり どうぞ。", "Ishidan wa yukkuri douzo.", "Take the stone steps slowly."]], [X + 40, X + 250]);
+    w.person("tourist", "Visitor", X + 172, 428, [["うわあ、たかいですねえ。", "Uwaa, takai desu nee.", "Wow, it's so high up."]]);
+    w.person("painter", "Painter", X + 566, 606, [["いけの え、かいてるんです。", "Ike no e, kaiterun desu.", "I'm painting the pond."]]);
+    w.person("granny", "Old woman", X + 160, 562, [["かいだん、きを つけて のぼってね。", "Kaidan, ki o tsukete nobotte ne.", "Careful going up the steps, dear."]], [X + 40, X + 250]);
   },
   rooms: templeRooms,
 };
@@ -228,10 +228,10 @@ const hanaakari: Area = {
       draw: puller,
       lines: [["おきゃくさん、のって いきませんか！", "Okyakusan, notte ikimasen ka!", "Care for a ride?"], ["この まちの みちは ぜんぶ しって いますよ。", "Kono machi no michi wa zenbu shitte imasu yo.", "I know every street in this town."], ["とうは あっちです！", "Tou wa acchi desu!", "The tower is that way!"]],
     });
-    w.person("miko", "Passer-by", X + 420, 916, [["おどりは きれいですよ。", "Odori wa kirei desu yo.", "The dancing is beautiful."]], [X + 340, X + 480]);
-    w.person("tourist", "Visitor", X + 420, 778, [["きものの ひとが おおいですね。", "Kimono no hito ga ooi desu ne.", "Lots of people in kimono."]], [X + 350, X + 560]);
-    w.person("granny", "Neighbour", X + 160, 1146, [["よる、ちょうちんが つきます。", "Yoru, chouchin ga tsukimasu.", "At night the lanterns light up."]], [X + 90, X + 250]);
-    w.person("samurai", "Guide", X + 470, 1148, [["この かわは あさいです。", "Kono kawa wa asai desu.", "This river is shallow."]], [X + 360, X + 570]);
+    w.person("miko", "Passer-by", X + 420, 916, [["おどり、きれいですよ。", "Odori, kirei desu yo.", "The dancing's lovely."]], [X + 340, X + 480]);
+    w.person("tourist", "Visitor", X + 420, 778, [["きものの ひと、おおいですね。", "Kimono no hito, ooi desu ne.", "Lots of people in kimono, huh."]], [X + 350, X + 560]);
+    w.person("granny", "Neighbour", X + 160, 1146, [["よるは ちょうちんが ついて、きれいよ。", "Yoru wa chouchin ga tsuite, kirei yo.", "At night the lanterns come on. So pretty."]], [X + 90, X + 250]);
+    w.person("samurai", "Guide", X + 470, 1148, [["この かわ、あさいんですよ。", "Kono kawa, asain desu yo.", "This river's shallow, you know."]], [X + 360, X + 570]);
   },
   rooms: laneRooms,
 };

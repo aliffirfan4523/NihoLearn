@@ -110,9 +110,9 @@ function buildMarket(w: World) {
     ["ぼくは くろざとうが いちばん すきです。", "Boku wa kurozatou ga ichiban suki desu.", "I like the brown sugar ones best."],
     ["あついから、きを つけてね。", "Atsui kara, ki o tsukete ne.", "They're hot, so be careful."],
   ] });
-  w.person("tourist", "Tourist", 7220, 414, [["あおい アイス、きれいですね。", "Aoi aisu, kirei desu ne.", "The blue ice cream is pretty, isn't it?"]], [7150, 7370]);
-  w.person("granny", "Granny", 7190, 206, [["きょうは いい てんきですね。", "Kyou wa ii tenki desu ne.", "Lovely weather today."]], [7150, 7340]);
-  w.person("linh", "Linh", 6900, 574, [["おみやげは なにが いいですか。", "Omiyage wa nani ga ii desu ka.", "What would make a good souvenir?"]], [6880, 7060]);
+  w.person("tourist", "Tourist", 7220, 414, [["あおい アイス、きれい！", "Aoi aisu, kirei!", "Blue ice cream, so pretty!"]], [7150, 7370]);
+  w.person("granny", "Granny", 7190, 206, [["いい てんきで よかったですね。", "Ii tenki de yokatta desu ne.", "Lucky we got good weather."]], [7150, 7340]);
+  w.person("linh", "Linh", 6900, 574, [["おみやげ、なにが いいかな？", "Omiyage, nani ga ii kana?", "What should I get as a souvenir?"]], [6880, 7060]);
 }
 
 function buildCape(w: World) {
@@ -160,14 +160,14 @@ function buildCape(w: World) {
   w.folk({ id: "isle2-gen", name: "げんじい", voice: "70代後半の灯台守のおじいさん。とても低くて深い声。間をあけて、ぽつりぽつりと話す", draw: drawGen, x: 7276, y: 1232, lines: [
     ["うみを みて ごらん。くじらが くる ことも あるよ。", "Umi o mite goran. Kujira ga kuru koto mo aru yo.", "Look at the sea. Sometimes a whale comes."],
     ["よるは、この ひかりが ふねを まもるんだ。", "Yoru wa, kono hikari ga fune o mamorun da.", "At night this light keeps the boats safe."],
-    ["ゆっくり して いきなさい。", "Yukkuri shite ikinasai.", "Stay a while."],
+    ["まあ、ゆっくり して いきなさい。", "Maa, yukkuri shite ikinasai.", "Well, stay a while."],
   ] });
   w.folk({ id: "isle2-nagi", name: "なぎちゃん", voice: "7歳の島の女の子。高くて小さい子どもの声。はずむように元気に、少し舌足らずに話す", draw: drawNagi, x: 7040, y: 1078, walk: [6960, 7180], lines: [
-    ["ねえねえ、かいがら ひろったよ！", "Nee nee, kaigara hirotta yo!", "Hey, hey, I found a shell!"],
-    ["わたし、くじらが だいすき！", "Watashi, kujira ga daisuki!", "I love whales!"],
+    ["ねえねえ、かいがら ひろった！", "Nee nee, kaigara hirotta!", "Hey, hey, I found a shell!"],
+    ["わたしね、くじら だいすきなの！", "Watashi ne, kujira daisuki na no!", "I really love whales!"],
     ["ふねの したに さかなが いるんだよ。", "Fune no shita ni sakana ga irun da yo.", "There are fish under the boat, you know."],
   ] });
-  w.person("ken", "Ken", 7230, 884, [["ネックレスを つくりました。", "Nekkuresu o tsukurimashita.", "I made a necklace."]], [7150, 7370]);
+  w.person("ken", "Ken", 7230, 884, [["みて、ネックレス つくったんだ。", "Mite, nekkuresu tsukuttan da.", "Look, I made a necklace."]], [7150, 7370]);
 }
 
 export const areas: Area[] = [
