@@ -1,8 +1,10 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useOutbox } from "@/components/lesson/useOutbox";
 import { isWrote, type LessonWord, type StartedLetter } from "@/lib/town25-learning";
+import { keepSpot } from "@/lib/street/back";
 import { adopt, saveKey, syncTown } from "./town25-sync";
 
 /*
@@ -43,6 +45,8 @@ interface Learned {
   words: LessonWord[];
   /** How much help the story holds back (helpLevel). */
   level: number;
+  /** The next house of each street and the lesson that opens it. */
+  next: { label: string; path: string }[];
 }
 
 export function NewTown({ children, ...learned }: Learned & { children: ReactNode }) {
@@ -64,10 +68,22 @@ export function NewTown({ children, ...learned }: Learned & { children: ReactNod
 /** The longest the town waits for the account before opening with what this device has. */
 const WAIT = 4000;
 
-function Town({ owner, known, kanji, started, words, level }: Learned) {
+/** A link into the street, said as the town names it: a house, a shop, Tama's house or a whole street. */
+function linked(search: string) {
+  const asked = new URLSearchParams(search);
+  const at = asked.get("at");
+  return asked.get("house") ?? asked.get("place") ?? (asked.get("home") === "tama" ? "tama-home" : at ? `at:${at}` : "");
+}
+
+/** Only a page of this app, never another site. */
+const ownPage = (path: unknown): path is string => typeof path === "string" && /^\/(?![\/\\])/.test(path);
+
+function Town({ owner, known, kanji, started, words, level, next }: Learned) {
   const { save } = useOutbox(owner);
   /** 0 while the account is being read. It goes up when another device's progress arrives, and the town opens afresh. */
   const [opening, setOpening] = useState(0);
+  const router = useRouter();
+  const [go] = useState(() => (typeof window === "undefined" ? "" : linked(window.location.search)));
 
   useEffect(() => {
     let gone = false;
@@ -96,7 +112,13 @@ function Town({ owner, known, kanji, started, words, level }: Learned) {
       void sync(!document.hidden);
     };
     const leave = (event: MessageEvent) => {
-      if (event.origin === window.location.origin && event.data === "town25:leave") choose(false);
+      if (event.origin !== window.location.origin) return;
+      if (event.data === "town25:leave") choose(false);
+      else if (event.data?.type === "town25:open" && ownPage(event.data.path)) {
+        // The page it goes to then offers the way back, to the same house if it was one.
+        keepSpot({ address: event.data.from ? `/street?house=${encodeURIComponent(event.data.from)}` : "/street", x: 0, play: false });
+        router.push(event.data.path);
+      }
     };
     window.addEventListener("storage", soon);
     window.addEventListener("online", back);
@@ -111,7 +133,7 @@ function Town({ owner, known, kanji, started, words, level }: Learned) {
       document.removeEventListener("visibilitychange", back);
       window.removeEventListener("message", leave);
     };
-  }, [owner]);
+  }, [owner, router]);
 
   // The town only says which letter was written. What it means for the reviews is decided here.
   useEffect(() => {
@@ -126,5 +148,5 @@ function Town({ owner, known, kanji, started, words, level }: Learned) {
 
   const frame = "fixed inset-0 z-[100] h-dvh w-full border-0";
   if (!opening) return <div className={`${frame} grid place-items-center bg-paper text-ink`}>よみこみ ちゅう… Loading</div>;
-  return <iframe key={opening} title="The new town (trial)" src={`/town25/index.html?app#known=${encodeURIComponent(known)}&owner=${encodeURIComponent(owner)}&kanji=${encodeURIComponent(kanji)}&words=${encodeURIComponent(JSON.stringify(words.map((w) => [w.word, w.meaning])))}&level=${level}`} allow="autoplay; fullscreen" className={frame} />;
+  return <iframe key={opening} title="The new town (trial)" src={`/town25/index.html?app#known=${encodeURIComponent(known)}&owner=${encodeURIComponent(owner)}&kanji=${encodeURIComponent(kanji)}&words=${encodeURIComponent(JSON.stringify(words.map((w) => [w.word, w.meaning])))}&level=${level}&next=${encodeURIComponent(JSON.stringify(next))}${go ? `&go=${encodeURIComponent(go)}` : ""}`} allow="autoplay; fullscreen" className={frame} />;
 }

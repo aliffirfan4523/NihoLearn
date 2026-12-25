@@ -1427,7 +1427,10 @@ $("gear").addEventListener("click", openSettings);
 if (window.parent !== window && new URLSearchParams(location.search).has("app")) {
   const leave = Object.assign(document.createElement("button"), { type: "button", id: "leave", className: "px", textContent: "Old street" });
   leave.addEventListener("click", () => window.parent.postMessage("town25:leave", location.origin));
-  $("side").append(leave);
+  // The town covers the app's menu, so the rest of the app is reached from here.
+  const pages = Object.assign(document.createElement("button"), { type: "button", id: "pages", className: "px", textContent: "Lessons" });
+  pages.addEventListener("click", openPages);
+  $("side").append(pages, leave);
 }
 $("close-menu").addEventListener("click", closeMenu);
 $("menu-again").addEventListener("click", () => (replay ? replay() : speak($("menu-ja").textContent!, $("menu-title").textContent!)));
@@ -1851,10 +1854,36 @@ async function start() {
   restoreItems();
   purse();
   returnHere();
+  followLink();
   $("next").addEventListener("click", () => (room ? story.entered(roomId) : story.guide()));
   setInterval(nextUp, 500);
   nextUp();
   welcome();
+}
+/** The next house of each street with the lesson that opens it, then the app's own pages. */
+function openPages() {
+  let next: { label: string; path: string }[] = [];
+  try { next = JSON.parse(new URLSearchParams(location.hash.slice(1)).get("next") ?? "[]"); } catch { /* Only the pages, then. */ }
+  const to = (path: string) => () => window.parent.postMessage({ type: "town25:open", path, from: room ? roomId : "" }, location.origin);
+  const page = (label: string, path: string): Row => ({ label, pick: to(path) });
+  menu("NihoLearn", [
+    ...next.map((n): Row => ({ label: n.label, kind: "now", pick: to(n.path) })),
+    page("Today", "/"), page("Learn", "/path"), page("Stories", "/stories"), page("Practice", "/practice"),
+    page("Progress", "/progress"), page("Friends", "/friends"), page("Profile", "/profile"), page("Settings", "/settings"),
+  ], "Go to a lesson or another page of the app. The town waits here.");
+}
+/** A link from the app to a house (`?house=`, `?place=`, `?home=tama`) or a street (`?at=`) opens the town there. */
+function followLink() {
+  const go = new URLSearchParams(location.hash.slice(1)).get("go");
+  if (!go) return;
+  const street = go.startsWith("at:") ? go.slice(3) : "";
+  const id = street === "katakana" ? STREETS.katakana[0].id : street === "kanji" ? STREETS.kanji[0].id
+    : street === "town" ? PLACES.find((p) => p.area === "town")?.id : street === "seaside" ? PLACES.find((p) => p.area === "seaside")?.id : go;
+  const door = doors.find((d) => d.room === (id === "school" ? "old-school" : id));
+  if (!door?.room) return;
+  // In a part of town the story has not opened yet she only looks in, and comes out where she stood.
+  if (!shutAt(door.x, door.y + 8)) Object.assign(me, { x: door.x, y: door.y + 8, target: null });
+  if (!street) show(door.room);
 }
 /** A reload, or a visit to the old street and back, finds her where she was. */
 function returnHere() {

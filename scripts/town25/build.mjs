@@ -119,7 +119,7 @@ button.px:active:not(:disabled){transform:translateY(3px);box-shadow:inset 0 -1p
 #found i.got{background:var(--gold);box-shadow:inset 0 0 0 2px var(--cream),0 0 0 2px var(--ink)}
 #goal{font-size:11px}
 #next{display:block;width:100%;margin-top:8px;min-height:36px;padding:4px 8px;font-size:12px;line-height:1.25;text-align:left;pointer-events:auto}
-#leave{min-height:40px;padding:2px 10px;font-size:13px;pointer-events:auto}
+#leave,#pages{min-height:40px;padding:2px 10px;font-size:13px;pointer-events:auto}
 #gear{min-width:0;width:48px;height:48px;min-height:0;padding:0;border-radius:50%;display:flex;align-items:center;justify-content:center}
 @media (hover:hover){#gear:hover:not(:disabled) .ico{animation:turn .6s steps(6) 1}}
 @keyframes turn{to{transform:rotate(180deg)}}
