@@ -26,7 +26,7 @@ export function airport(here: () => number, fly: (to: number) => void): RoomMake
         // Nobody is left stranded: with too little money, the ticket is a gift.
         const free = !game.pay(FARE);
         to = i; checked = false; through = false;
-        say("Ticket counter", `${r.ja} いきの きっぷです。`, `${r.name} iki no kippu desu.`, free ? "Here is your ticket. This one is on the airline." : "Here is your ticket. Please check in next.");
+        say("Ticket counter", `こちら、${r.ja}いきの こうくうけんです。`, `Kochira, ${r.name} iki no koukuuken desu.`, free ? "Here is your ticket. This one is on the airline." : "Here is your ticket. Please check in next.");
       },
     })), "Where would you like to fly?");
     return {
@@ -42,24 +42,24 @@ export function airport(here: () => number, fly: (to: number) => void): RoomMake
       spots: [
         { x: 46, y: 108, label: "Buy", name: "きっぷ", act: tickets },
         { x: 130, y: 108, label: "Use", name: "チェックイン", act: () => {
-          if (to < 0) return say("Check-in", "さきに きっぷを かって ください。", "Saki ni kippu o katte kudasai.", "Please buy a ticket first.");
+          if (to < 0) return say("Check-in", "さきに こうくうけんを かって ください。", "Saki ni koukuuken o katte kudasai.", "Please buy a ticket first.");
           game.menu("チェックイン", [
-            { label: "まどがわ を おねがいします", sub: "madogawa o onegai shimasu, a window seat please", pick: () => { checked = true; say("Check-in", "はい、まどがわの せきです。", "Hai, madogawa no seki desu.", "Here you are, a window seat."); } },
-            { label: "つうろがわ を おねがいします", sub: "tsuurogawa o onegai shimasu, an aisle seat please", pick: () => { checked = true; say("Check-in", "はい、つうろがわの せきです。", "Hai, tsuurogawa no seki desu.", "Here you are, an aisle seat."); } },
-          ]);
+            { label: "まどがわで おねがいします", sub: "madogawa de onegai shimasu, a window seat please", pick: () => { checked = true; say("Check-in", "かしこまりました。まどがわの おせきです。", "Kashikomarimashita. Madogawa no oseki desu.", "Here you are, a window seat."); } },
+            { label: "つうろがわで おねがいします", sub: "tsuurogawa de onegai shimasu, an aisle seat please", pick: () => { checked = true; say("Check-in", "かしこまりました。つうろがわの おせきです。", "Kashikomarimashita. Tsuurogawa no oseki desu.", "Here you are, an aisle seat."); } },
+          ], "おせきは どちらが よろしいですか。(Which seat would you like?)");
         } },
         { x: 214, y: 112, label: "Use", name: "ほあんけんさ", act: () => {
-          if (!checked) return say("Security", "チェックインを して ください。", "Chekku-in o shite kudasai.", "Please check in first.");
+          if (!checked) return say("Security", "さきに チェックインを おねがいします。", "Saki ni chekku-in o onegai shimasu.", "Please check in first.");
           game.menu("ほあんけんさ (security)", [
-            { label: "のみものを だします", sub: "nomimono o dashimasu, I take out my drink", pick: () => { through = true; game.chime("good"); say("Security", "ありがとう ございます。どうぞ。", "Arigatou gozaimasu. Douzo.", "Thank you. Please go through."); } },
-            { label: "そのまま いきます", sub: "sono mama ikimasu, I walk straight in", pick: () => { game.chime("bad"); say("Security", "のみものを みせて ください。", "Nomimono o misete kudasai.", "Please show me your drink."); } },
-          ]);
+            { label: "のみものが あります", sub: "nomimono ga arimasu, I have a drink", pick: () => { through = true; game.chime("good"); say("Security", "ありがとうございます。おすすみ ください。", "Arigatou gozaimasu. Osusumi kudasai.", "Thank you. Please go through."); } },
+            { label: "そのまま いきます", sub: "sono mama ikimasu, I walk straight in", pick: () => { game.chime("bad"); say("Security", "おのみものを かくにんさせて ください。", "Onomimono o kakunin sasete kudasai.", "Let me check your drink, please."); } },
+          ], "おのみものは おもちですか。(Do you have any drinks?)");
         } },
         { x: 262, y: 112, label: "Go in", name: "とうじょうぐち", act: () => {
-          if (!through) return say("Boarding gate", "ほあんけんさが さきです。", "Hoan kensa ga saki desu.", "Security comes first.");
-          game.menu("ごとうじょう ください", [
+          if (!through) return say("Boarding gate", "さきに ほあんけんさを うけて ください。", "Saki ni hoan kensa o ukete kudasai.", "Please go through security first.");
+          game.menu("ごとうじょうの ごあんない", [
             { label: "ひこうきに のる", sub: "hikouki ni noru, board the plane", pick: () => { game.closeMenu(); game.chime("bell"); fly(to); } },
-          ], `${REGIONS[to].ja} いきです。`);
+          ], `${REGIONS[to].ja}いき、ただいまから ごとうじょうを かいし いたします。(Now boarding.)`);
         } },
       ],
     };

@@ -90,18 +90,18 @@ const aquarium: RoomMaker = (game) => {
   }
   function booth() {
     const seen = flag<string[]>(game, "aquaSeen", []);
-    if (!has()) return ask(game, "きっぷうりば", ["いらっしゃいませ。おとな いちまい せんにひゃくえんです。", "Irasshaimase. Otona ichi mai sen nihyaku en desu.", `Welcome. One adult ticket is ¥${TICKET.toLocaleString("en")}.`], [
+    if (!has()) return ask(game, "きっぷうりば", ["いらっしゃいませ。おとな ひとり せんにひゃくえんです。", "Irasshaimase. Otona hitori sen nihyaku en desu.", `Welcome. It is ¥${TICKET.toLocaleString("en")} per adult.`], [
       { ...reply(["おとな いちまい おねがいします", "otona ichimai onegai shimasu", "one adult, please"], () => {
         if (!game.pay(TICKET)) return tell(game, "うみのさん", ["おかねが たりないようです。がっこうの クイズで もらえますよ。", "Okane ga tarinai you desu. Gakkou no kuizu de moraemasu yo.", "You seem short of money. The school quiz pays pocket money."], umino.img);
         remember(game, "aqua", today()); remember(game, "aquaSeen", []); game.give("にゅうじょうけん"); game.chime("coin");
-        tell(game, "うみのさん", ["どうぞ。スタンプを むっつ あつめて ください。", "Douzo. Sutanpu o muttsu atsumete kudasai.", "Here you are. Look at all six tanks to collect six stamps."], umino.img);
+        tell(game, "うみのさん", ["こちら、チケットです。スタンプを むっつ あつめて くださいね。", "Kochira, chiketto desu. Sutanpu o muttsu atsumete kudasai ne.", "Here is your ticket. Look at all six tanks to collect six stamps."], umino.img);
       }), end: `¥${TICKET.toLocaleString("en")}` },
     ]);
     if (seen.length >= 6 && flag(game, "aquaPrize", "") !== today()) {
       remember(game, "aquaPrize", today()); game.give("postcard"); game.chime("good");
       return tell(game, "うみのさん", ["ぜんぶ みましたね。はがきを どうぞ。", "Zenbu mimashita ne. Hagaki o douzo.", "You saw them all. Here is a postcard."], umino.img);
     }
-    tell(game, "うみのさん", ["ごゆっくり どうぞ。", "Goyukkuri douzo.", `Take your time. (Stamps: ${seen.length}/6)`], umino.img);
+    tell(game, "うみのさん", ["ごゆっくり ごらん ください。", "Goyukkuri goran kudasai.", `Enjoy looking around. (Stamps: ${seen.length}/6)`], umino.img);
   }
 
   const room: Room = {
@@ -208,7 +208,7 @@ const shrine: RoomMaker = (game) => {
   const lantern = () => make(16, 30, (_, r) => { box(r, 5, 0, 6, 4, STONE); box(r, 1, 3, 14, 5, STONE); box(r, 3, 7, 10, 9, STONE); r(6, 9, 4, 5, GOLD); box(r, 1, 15, 14, 4, STONE); box(r, 5, 18, 6, 9, STONE); box(r, 2, 26, 12, 4, STONE); });
   const say = (line: Line) => tell(game, "みこさん", line, miko.img);
   function wash() {
-    inOrder(game, "てみず", TEMIZU, () => { washed = true; game.chime("good"); say(["きれいに なりましたね。おまいりを どうぞ。", "Kirei ni narimashita ne. Omairi o douzo.", "All clean. Please go and pray."]); });
+    inOrder(game, "てみず", TEMIZU, () => { washed = true; game.chime("good"); say(["きれいに なりましたね。どうぞ おまいり ください。", "Kirei ni narimashita ne. Douzo omairi kudasai.", "All clean. Please go and pray."]); });
   }
   function pray() {
     if (!washed) return say(["さきに てみずで てを あらって ください。", "Saki ni temizu de te o aratte kudasai.", "Wash your hands at the basin first, please."]);
@@ -219,7 +219,7 @@ const shrine: RoomMaker = (game) => {
     if (fortune >= 0) return result();
     ask(game, "おみくじ", ["おみくじは ひゃくえんです。", "Omikuji wa hyaku en desu.", "A fortune slip is ¥100."], [
       { ...reply(["おみくじを ひきます", "omikuji o hikimasu", "I will draw one"], () => {
-        if (!game.pay(OMIKUJI)) return say(["ひゃくえん たりません。また どうぞ。", "Hyaku en tarimasen. Mata douzo.", "You are short of ¥100. Come again."]);
+        if (!game.pay(OMIKUJI)) return say(["ひゃくえん たりないようです。また どうぞ。", "Hyaku en tarinai you desu. Mata douzo.", "You are short of ¥100. Come again."]);
         game.chime("coin"); fortune = Math.floor(Math.random() * FORTUNES.length); result();
       }), end: "¥100" },
     ]);
@@ -303,11 +303,11 @@ const onsen: RoomMaker = (game) => {
   }
   function enter(kind: "women" | "men" | "family") {
     if (visit.shoes === false) return say(["くつを ぬいで おあがり ください。", "Kutsu o nuide oagari kudasai.", "Please take your shoes off before coming up."]);
-    if (!visit.paid) return say(["さきに うけつけで おねがいします。", "Saki ni uketsuke de onegai shimasu.", "Please pay at the front desk first."]);
+    if (!visit.paid) return say(["さきに うけつけで おしはらいを おねがいします。", "Saki ni uketsuke de oshiharai o onegai shimasu.", "Please pay at the front desk first."]);
     if (kind === "men") return say(["そちらは おとこゆです。タマさんは おんなゆへ どうぞ。", "Sochira wa otokoyu desu. Tama-san wa onnayu e douzo.", "That is the men's bath (男). Tama, the women's bath (女) is yours."]);
     const go = () => { visit.bath = kind; visit.washed = false; game.closeMenu(); game.enter("onsen-bath"); game.toast("Ready in the changing room (だついじょ)"); };
     if (kind === "women") return go();
-    ask(game, "かぞくぶろ", ["かぞくぶろは かしきりです。せんえんです。", "Kazokuburo wa kashikiri desu. Sen en desu.", "The family bath is private, ¥1,000 more."], [
+    ask(game, "かぞくぶろ", ["かぞくぶろは かしきりで、べつに せんえん いただきます。", "Kazokuburo wa kashikiri de, betsu ni sen en itadakimasu.", "The family bath is private, ¥1,000 more."], [
       { ...reply(["おねがいします", "onegai shimasu", "yes, please"], () => (game.pay(FAMILY_FEE) ? (game.chime("coin"), go()) : say(["おかねが たりないようですね。", "Okane ga tarinai you desu ne.", "You seem short of money."]))), end: "¥1,000" },
       reply(["やめます", "yamemasu", "no, thank you"], () => game.closeMenu()),
     ]);
@@ -342,7 +342,7 @@ const onsen: RoomMaker = (game) => {
       spot(232, 68, "Go in", "かぞくぶろ", () => enter("family")),
       spot(276, 134, "Buy", "ぎゅうにゅう", milk),
       spot(266, 194, "Sit", "マッサージいす", () => {
-        if (!game.pay(CHAIR)) return say(["ひゃくえん ひつようです。", "Hyaku en hitsuyou desu.", "The massage chair needs ¥100."]);
+        if (!game.pay(CHAIR)) return say(["ひゃくえんを いれて ください。", "Hyaku en o irete kudasai.", "Please put in ¥100 (for the massage chair)."]);
         game.chime("coin"); tell(game, "タマ", ["ああ、きもちいい。", "Aa, kimochi ii.", "Ahh, that feels good."]);
       }),
     ],
