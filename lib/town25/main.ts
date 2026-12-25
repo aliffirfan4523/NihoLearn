@@ -808,17 +808,18 @@ function filled(box: "talk" | "menu") {
   $(box).classList.remove("unseen");
   fresh = { box, at: performance.now() };
 }
-function keepBack(text: string, who: string) {
+function keepBack(text: string, who: string, written: string) {
   const { box, at } = fresh;
   // Only a line said as it is written. A kanji read out in kana is a reading to learn, and stays.
   if (settings.listening !== "On" || !volume.voice || performance.now() - at > 100) return;
-  if ($(box).hidden || $(box === "talk" ? "ja" : "menu-ja").textContent !== text) return;
+  if ($(box).hidden || $(box === "talk" ? "ja" : "menu-ja").textContent !== written) return;
   unheard = { text, who };
   $(box).classList.add("unseen");
 }
-function speak(text: string, who = "", slow = false) {
+/** `written` is the line on the screen, where the voice is given another spelling of it. */
+function speak(text: string, who = "", slow = false, written = text) {
   const turn = ++said;
-  keepBack(text, who);
+  keepBack(text, who, written);
   if (!volume.voice) return;
   voice.pause();
   if ("speechSynthesis" in window) speechSynthesis.cancel();
@@ -882,7 +883,9 @@ function closeMenu() {
   $("menu").hidden = true;
 }
 /** The microphone beside a list of replies (speaking.ts). The music is hushed while it listens. */
-const offerMic = speaker($<HTMLButtonElement>("mic"), (note) => {
+const offerMic = speaker($<HTMLButtonElement>("mic"), (note, calm) => {
+  // News is in the usual ink; only trouble is in red.
+  $("menu-status").classList.toggle("calm", !!calm);
   $("menu-status").textContent = note;
   $("menu-status").hidden = !note;
 }, (on) => {
@@ -948,6 +951,7 @@ function speech(title: string, said?: string) {
   $("menu").classList.toggle("says", !!ja || !!faceOf(who));
   $("menu-title").textContent = who;
   portrait("menu-face", faceOf(who));
+  $("menu-status").classList.remove("calm");
   $("menu-status").textContent = status;
   $("menu-status").hidden = !status;
   $("menu-ja").textContent = ja;

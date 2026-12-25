@@ -82,7 +82,7 @@ export function jobTalk(game: Game, look: string, name: string, chat: () => void
     } },
     { label: "おしゃべり", sub: "oshaberi / Just talk", pick: () => { declined.add(person.id); game.closeMenu(); chat(); } },
   ], `${ask.japanese}\n${help}`);
-  game.speak(ask.spoken, name);
+  game.speak(ask.spoken, name, false, ask.japanese);
   return true;
 }
 

@@ -146,7 +146,7 @@ export interface Game {
   item(id: string, item: Item): void;
   give(id: string, n?: number): void;
   take(id: string, n?: number): boolean;
-  speak(ja: string, who?: string): void;
+  speak(ja: string, who?: string, slow?: boolean, written?: string): void;
   /** Where Tama stands. */
   me(): { x: number; y: number };
   chime(kind: "good" | "bad" | "coin" | "door" | "pickup" | "bell"): void;

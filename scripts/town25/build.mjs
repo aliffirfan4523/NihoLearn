@@ -176,7 +176,7 @@ button.px.again{background:#FFE3A3}
 #romaji{font-size:13px;margin-top:2px;color:#6E5548}
 #en{font-size:15px;margin:2px 0 0;color:var(--ink)}
 #menu-note{margin:2px 0 0;font-size:14px;line-height:1.45}
-#menu-status{margin:0 0 4px;font-size:13px;font-weight:900;color:#8A3A22;white-space:pre-line}
+#menu-status{margin:0 0 4px;font-size:13px;font-weight:900;color:#8A3A22;white-space:pre-line}#menu-status.calm{color:inherit;font-weight:700}
 #talk #more{display:block;margin:10px 0 0 auto;padding:0 18px}
 button.px.go{background:var(--coral);color:var(--ink)}
 #menu.says #menu-rows{border-top:2px dashed #D9B98C;margin-top:12px;padding-top:12px;gap:9px}

@@ -19,7 +19,7 @@ async function read(heard: string[]): Promise<string[]> {
   return answer?.readings ?? [];
 }
 
-export function speaker(button: HTMLButtonElement, tell: (note: string) => void, quiet: (on: boolean) => void) {
+export function speaker(button: HTMLButtonElement, tell: (note: string, calm?: boolean) => void, quiet: (on: boolean) => void) {
   let replies: Reply[] = [];
   let pick: (i: number) => void = () => {};
   let listener: Recognition | null = null;
@@ -60,7 +60,7 @@ export function speaker(button: HTMLButtonElement, tell: (note: string) => void,
       clearTimeout(timer);
       show(false);
       if (!heard.length) return tell(troubleOf(trouble || "no-speech"));
-      tell("Checking...");
+      tell("Checking...", true);
       // The likeliest guess needs no help when it is plainly one of the replies.
       let found = replySaid([[heard[0]]], replies);
       if (found === null) {
@@ -79,7 +79,7 @@ export function speaker(button: HTMLButtonElement, tell: (note: string) => void,
       return tell(troubleOf("start"));
     }
     show(true);
-    tell("Listening. Say one of the replies.");
+    tell("Listening. Say one of the replies.", true);
     timer = setTimeout(() => mine.stop(), LONGEST);
   }
   button.addEventListener("click", () => {
@@ -87,7 +87,7 @@ export function speaker(button: HTMLButtonElement, tell: (note: string) => void,
     if (!agreed && (appPref().speaking ?? "ask") === "ask") {
       if (!told) {
         told = true;
-        return tell(`${WHERE_VOICE_GOES} Press the microphone again to use it.`);
+        return tell(`${WHERE_VOICE_GOES} Press the microphone again to use it.`, true);
       }
       agreed = true;
       setAppPref({ speaking: "on" });

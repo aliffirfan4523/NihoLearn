@@ -96,4 +96,16 @@ test("a reply can be said out loud, and listening mode is the app's own", async 
   await town.getByRole("button", { name: "Settings" }).click();
   await town.getByRole("group", { name: "Listening" }).getByRole("button", { name: "On" }).click();
   await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("niholearn-storage") ?? "{}").state?.listening)).toBe(true);
+
+  // A request is heard before it is read.
+  await town.getByRole("button", { name: "Close" }).first().click();
+  await inside().evaluate(() => {
+    const s = (window as unknown as { sample: { people: { name: string; x: number; y: number }[]; me: { x: number; y: number } } }).sample;
+    const seller = s.people.find((p) => p.name === "Flower seller")!;
+    Object.assign(s.me, { x: seller.x, y: seller.y + 14 });
+  });
+  await expect(town.locator("#act")).toBeEnabled();
+  await page.waitForTimeout(500);
+  await page.keyboard.press("KeyE");
+  await expect(town.locator("#menu")).toHaveClass(/unseen/);
 });
