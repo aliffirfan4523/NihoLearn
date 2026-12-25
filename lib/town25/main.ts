@@ -440,7 +440,7 @@ const person = (look: LookId, name: string, x: number, y: number, lines: Line[],
 const people: Person[] = [
   person("granny", "Granny", 122, 624, [["あら、こんにちは。", "Ara, konnichiwa.", "Oh, hello."], ["きょうは いい おてんきねえ。", "Kyou wa ii otenki nee.", "Lovely weather today, isn't it."]]),
   person("florist", "Flower seller", 530, 624, [["はなは いかがですか。", "Hana wa ikaga desu ka.", "Would you like some flowers?"]]),
-  person("yui", "Yui", 300, 652, [["あ、ねこだ！ かわいい！", "A, neko da! Kawaii!", "Oh, a cat! So cute!"]], [80, 760]),
+  person("yui", "Yui", 300, 652, [["あ、ねこだ！ めっちゃ かわいい！", "A, neko da! Meccha kawaii!", "Oh, a cat! Super cute!"]], [80, 760]),
   person("stationWorker", "Station worker", 1075, 626, [["でんしゃが きます。", "Densha ga kimasu.", "A train is coming."]]),
   person("tanaka", "Mr Tanaka", 920, 690, [["えきですか？ すぐ そこですよ。", "Eki desu ka? Sugu soko desu yo.", "The station? It's right there."]]),
   person("sam", "Sam", 1100, 790, [["この ふんすい、きれいだよね。", "Kono funsui, kirei da yo ne.", "This fountain's pretty, huh?"]], [850, 1120]),

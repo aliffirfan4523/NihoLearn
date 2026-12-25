@@ -104,7 +104,7 @@ const festival: Area = {
     for (const [x, y] of [[18, 360], [20, 520], [584, 300], [586, 470], [24, 612], [588, 606]]) pine(w, x, y);
     for (const [x, y] of [[250, 320], [350, 330], [566, 340], [264, 600], [330, 612]]) bare(w, x, y);
     for (const y of [330, 470, 598]) { candle(w, 274, y); candle(w, 326, y); }
-    w.person("host-mountain", "Skater", X + 150, 156, [["スケート、たのしい！", "Sukeeto, tanoshii!", "Skating's so fun!"]], [X + 90, X + 220]);
+    w.person("host-mountain", "Skater", X + 150, 156, [["スケート、めっちゃ たのしい！", "Sukeeto, meccha tanoshii!", "Skating's super fun!"]], [X + 90, X + 220]);
     w.person("tourist", "Visitor", X + 190, 456, [["こおりの おしろ、すごくない？", "Koori no oshiro, sugokunai?", "Isn't the ice castle amazing?"]], [X + 40, X + 260]);
     who(w, "guide", "guide", "あんないの はるな", "20代前半の元気な女性の会場案内係。高めの明るい声で、はきはきと早口ぎみに呼びかける", 340, 292, [
       ["ようこそ、ゆきまつりへ！", "Youkoso, yuki matsuri e!", "Welcome to the snow festival!"],
