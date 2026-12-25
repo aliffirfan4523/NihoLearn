@@ -54,7 +54,7 @@ const supermarket: RoomMaker = (game) => {
 
   /** A shelf is only of use with a basket in hand. */
   const shelf = (title: string, wares: Ware[]) => () => have ? shelfMenu(game, title, wares, b)
-    : tell(game, WHO, L("いりぐちの かごを どうぞ。", "iriguchi no kago o douzo", "Please take a basket at the entrance."), suzuki);
+    : tell(game, WHO, L("いりぐちの かごを おつかい ください。", "iriguchi no kago o otsukai kudasai", "Please use a basket from the entrance."), suzuki);
 
   const till: Question[] = [];
   const pay = () => {
@@ -65,7 +65,7 @@ const supermarket: RoomMaker = (game) => {
 
   let going = false;
   const tillSpot = spot(116, 206, "Queue", "ならぶ", () => {
-    if (!b.items.length) return tell(game, WHO, L("かごに しなものを いれて ください。", "kago ni shinamono o irete kudasai", "Please put your shopping in a basket first."), suzuki);
+    if (!b.items.length) return tell(game, WHO, L("さきに、かごに しょうひんを いれて ください。", "saki ni, kago ni shouhin o irete kudasai", "Please put some items in your basket first."), suzuki);
     if (!room.people.includes(ahead)) return pay();
     if (going) return;
     going = true;
@@ -125,7 +125,7 @@ const supermarket: RoomMaker = (game) => {
       room.people = room.people.filter((p) => p !== ahead);
       Object.assign(tillSpot, { x: 66, label: "Pay", name: "レジ" });
       game.chime("bell");
-      tell(game, WHO, L("つぎの おきゃくさま、どうぞ。", "tsugi no okyakusama, douzo", "Next customer, please."), suzuki);
+      tell(game, WHO, L("おつぎの おきゃくさま、どうぞ。", "otsugi no okyakusama, douzo", "Next customer, please."), suzuki);
     },
     leave: unpaid(game, b, WHO, suzuki),
   };
@@ -160,7 +160,7 @@ function atmMenu(game: Game) {
     const last = Number(game.save.flags.shops_atm ?? 0);
     // Once in three minutes, unless she is nearly out.
     if (game.save.yen >= 500 && Date.now() - last < 180000) {
-      return ask(game, who, L("きょうは もう おろせません。", "kyou wa mou orosemasen", "You cannot withdraw any more just now."), [reply(L("わかりました。", "wakarimashita", "I see."), stop)], wallet(game));
+      return ask(game, who, L("いまは おひきだし できません。", "ima wa ohikidashi dekimasen", "You cannot withdraw right now."), [reply(L("わかりました。", "wakarimashita", "I see."), stop)], wallet(game));
     }
     game.save.flags.shops_atm = Date.now();
     game.earn(amount);
@@ -172,9 +172,9 @@ function atmMenu(game: Game) {
     [...[1000, 2000, 3000].map((n) => reply(L(`${said(n)[0]}えん`, `${said(n)[1]} en`, ""), () => done(n), { end: yen(n) })), cancel]);
   const pin = () => ask(game, who, L("あんしょうばんごうを おして ください。", "anshou bangou o oshite kudasai", "Please enter your PIN."),
     ["1234", "0222", "9999"].map((n): Row => ({
-      label: n, sub: "", pick: () => (n === "0222" ? amounts() : (game.chime("bad"), ask(game, who, L("ばんごうが ちがいます。", "bangou ga chigaimasu", "That number is wrong."), [reply(L("もう いちど", "mou ichido", "once more"), pin), cancel], "ヒント: ねこの ひ (Cat Day, 22 February)"))),
+      label: n, sub: "", pick: () => (n === "0222" ? amounts() : (game.chime("bad"), ask(game, who, L("あんしょうばんごうが ちがいます。", "anshou bangou ga chigaimasu", "That PIN is wrong."), [reply(L("もう いちど", "mou ichido", "once more"), pin), cancel], "ヒント: ねこの ひ (Cat Day, 22 February)"))),
     })), "ヒント (hint): Tama の ばんごうは ねこの ひ、にがつ にじゅうににち。\n(Tama's number is Cat Day, 22 February: 02 22.)");
-  ask(game, who, L("いらっしゃいませ。カードを いれて ください。", "irasshaimase. kaado o irete kudasai", "Welcome. Please insert your card."),
+  ask(game, who, L("いらっしゃいませ。カードを おいれ ください。", "irasshaimase. kaado o oire kudasai", "Welcome. Please insert your card."),
     [
       reply(L("おひきだし", "ohikidashi", "withdraw"), pin),
       reply(L("ざんだか しょうかい", "zandaka shoukai", "check the balance"), () => ask(game, who, L("おばあちゃんから おこづかいが はいって います。", "obaachan kara okozukai ga haitte imasu", "Pocket money from Grandma is in your account."), [reply(L("おひきだし", "ohikidashi", "withdraw"), pin), cancel], wallet(game))),
@@ -202,13 +202,13 @@ const konbini: RoomMaker = (game) => {
           L("いいえ、そのままで。", "iie, sono mama de", "No, as it is."),
         ],
       }, {
-        line: L("おはしは いりますか。", "ohashi wa irimasu ka", "Do you need chopsticks?"),
-        answers: [L("はい、おねがいします。", "hai, onegai shimasu", "Yes, please."), L("いいえ、けっこうです。", "iie, kekkou desu", "No, thank you.")],
+        line: L("おはしは おつけしますか。", "ohashi wa otsuke shimasu ka", "Shall I include chopsticks?"),
+        answers: [L("はい、おねがいします。", "hai, onegai shimasu", "Yes, please."), L("いえ、だいじょうぶです。", "ie, daijoubu desu", "No, I'm fine.")],
       });
     }
     if (b.items.some((w) => w.id === "ice")) q.push({
-      line: L("スプーンは いりますか。", "supuun wa irimasu ka", "Do you need a spoon?"),
-      answers: [L("はい、ひとつ ください。", "hai, hitotsu kudasai", "Yes, one please."), L("いいえ、いりません。", "iie, irimasen", "No, I don't need one.")],
+      line: L("スプーンは おつけしますか。", "supuun wa otsuke shimasu ka", "Shall I include a spoon?"),
+      answers: [L("はい、ひとつ ください。", "hai, hitotsu kudasai", "Yes, one please."), L("いえ、だいじょうぶです。", "ie, daijoubu desu", "No, I'm fine.")],
     });
     q.push(BAG_QUESTION, pointQuestion(game, "konbini"));
     checkout(game, { who: WHO, face: satou, basket: b, questions: q, key: "konbini" });
@@ -250,7 +250,7 @@ const konbini: RoomMaker = (game) => {
         order();
       }, { mark: 128 }),
       spot(274, 135, "Use", "ATM", () => atmMenu(game), { mark: 76 }),
-      spot(262, 188, "Read", "ざっし", () => tell(game, "ざっし", L("ざっしは かってから よみましょう。", "zasshi wa katte kara yomimashou", "Let's read magazines after buying them."))),
+      spot(262, 188, "Read", "ざっし", () => tell(game, "ざっし", L("たちよみは ごえんりょ ください。", "tachiyomi wa goenryo kudasai", "Please do not stand and read the magazines."))),
     ],
     leave: unpaid(game, b, WHO, satou),
   };

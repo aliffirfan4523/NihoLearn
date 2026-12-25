@@ -99,7 +99,7 @@ const ramen: RoomMaker = (game) => {
     if (waiting > 0) return game.toast("いま つくって います… (It is being made.)");
     if (!tickets().length) return tell(game, WHO, L("さきに、しょっけんを かって ください。", "saki ni, shokken o katte kudasai", "Please buy a meal ticket first."), cook);
     seatX = x;
-    ask(game, WHO, L("いらっしゃい！しょっけんを おねがいします。", "irasshai! shokken o onegai shimasu", "Welcome! Your ticket, please."), [
+    ask(game, WHO, L("いらっしゃい！しょっけん、おあずかりします。", "irasshai! shokken, oazukari shimasu", "Welcome! I'll take your ticket."), [
       reply(L("はい、おねがいします。", "hai, onegai shimasu", "Here you are."), () => {
         const hard = (l: ReturnType<typeof L>, say: ReturnType<typeof L>) => reply(l, () => {
           ordered = [...tickets()]; waiting = 4; game.chime("coin");
@@ -276,7 +276,7 @@ const beach: RoomMaker = (game) => {
     order = { dish, wait: 3, line: after };
     game.chime("coin");
     const change = down - dish.price;
-    tell(game, WHO, L("はい、すこし まって ください。", "hai, sukoshi matte kudasai", "Right, please wait a little."), nami);
+    tell(game, WHO, L("はい、しょうしょう おまち ください。", "hai, shoushou omachi kudasai", "Right, just a moment, please."), nami);
     if (change) game.toast(`おつり: ${coins(change)}`);
   });
 
@@ -316,7 +316,7 @@ const beach: RoomMaker = (game) => {
       spot(60, 109, "Order", "ちゅうもん", counterMenu, { mark: 58 }),
       spot(236, 137, "Take", "おみせ", () => shelfMenu(game, "おみせ (things to buy)", shop, b), { mark: 82 }),
       spot(112, 172, "Sit", "テーブル", () => {
-        if (!food) return tell(game, WHO, L("さきに ちゅうもんして ください。", "saki ni chuumon shite kudasai", "Please order first."), nami);
+        if (!food) return tell(game, WHO, L("さきに ごちゅうもんを おねがいします。", "saki ni gochuumon o onegai shimasu", "Please order first."), nami);
         const { dish, thing } = food;
         const sound = dish.id === "shavedIce" ? L("シャリシャリ… つめたい！", "shari shari... tsumetai", "crunch, crunch... cold!") : L("もぐもぐ… あつい！", "mogu mogu... atsui", "munch... hot!");
         eat(game, dish, sound, () => {
