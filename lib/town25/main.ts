@@ -1,4 +1,5 @@
 // The town seen from above and a little in front (2.5D). A trial behind a switch: see components/street/NewTown.tsx.
+import { keepKeyboardInBoxes } from "./dialogs";
 import { dialectNote } from "./dialect";
 import { personArt, type LookId } from "@/lib/street/people-art";
 import { tamaStep, type TamaStep } from "@/lib/street/room-art";
@@ -1473,6 +1474,11 @@ const lessMotion = matchMedia("(prefers-reduced-motion: reduce)");
 let movement = "auto";
 try { movement = JSON.parse(localStorage.getItem("niholearn-storage") ?? "{}").state?.movement ?? "auto"; } catch { /* Follows the device. */ }
 const reduce = () => movement === "off" || (movement !== "on" && lessMotion.matches);
+// The same answer for what the stylesheet moves.
+const stillness = () => document.body.classList.toggle("still", reduce());
+stillness();
+lessMotion.addEventListener("change", stillness);
+keepKeyboardInBoxes();
 let alive: Alive;
 const FONT = "'Zen Kaku Gothic New','Noto Sans JP',sans-serif";
 

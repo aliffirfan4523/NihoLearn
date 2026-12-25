@@ -282,7 +282,7 @@ button.px.go{background:var(--coral);color:var(--ink)}
 #settings .row[role=group] b{margin-right:8px}
 #settings .row[role=group] button:first-of-type{border-radius:10px 0 0 10px}
 #settings .row[role=group] button:last-of-type{border-radius:0 10px 10px 0}
-@media (prefers-reduced-motion:reduce){button.px,#banner{transition:none;animation:none}button.px:hover .ico{animation:none!important}}
+.still button.px,.still #banner{transition:none;animation:none}.still button.px:hover .ico{animation:none!important}
 #money{padding:2px 10px 4px;font-size:14px;font-weight:900}
 #bag{min-width:0;width:48px;height:48px;min-height:0;padding:0;border-radius:50%;display:flex;align-items:center;justify-content:center}
 #menu{position:fixed;inset:0;background:#2a1c1899;display:flex;align-items:center;justify-content:center;z-index:5}
