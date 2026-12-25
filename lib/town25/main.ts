@@ -21,8 +21,8 @@ import { createStory } from "./story/play";
 import { closeWriter, writing } from "./story/write";
 import { questPeople, questVoices } from "./side/quests";
 import { festival } from "./festivals";
+import { createAlive, type Alive } from "./alive";
 import { EXTRA } from "./areas";
-import { padOpen } from "./pad";
 import { hasTalks, openTalk } from "./friends";
 import { openFishing } from "./fishing";
 import { WALL, sizeOf, type Game, type Item, type Room, type Row, type Save, type Spot, type StopId, type Thing as RoomThing } from "./rooms/api";
@@ -561,6 +561,8 @@ function solidIndoors(r: Room, x: number, y: number) {
     || r.people.some((p) => Math.abs(p.x - x) < 9 && Math.abs(p.y - y) < 5);
 }
 
+/** Walls, water and the edges of the world, out of doors. */
+const walled = (x: number, y: number) => x < 6 || x > W - 6 || y < 46 || y > H - 4 || blocks.some(([x0, y0, x1, y1]) => x + 4 > x0 && x - 4 < x1 && y > y0 && y - 4 < y1);
 const solid = (x: number, y: number) => room ? solidIndoors(room, x, y) : x < 6 || x > W - 6 || y < 46 || y > H - 4
   || blocks.some((b) => !(me.air && low.has(b)) && ((x0, y0, x1, y1) => x + 4 > x0 && x - 4 < x1 && y > y0 && y - 4 < y1)(...b))
   || people.some((p) => !p.walk && Math.abs(p.x - x) < 9 && Math.abs(p.y - y) < 5);
@@ -655,6 +657,7 @@ function under(x: number, y: number): (Near & { stand: { x: number; y: number } 
     return s ? { ...actSpot(s)!, stand: { x: s.x, y: s.y } } : null;
   }
   const p = people.find((p) => Math.abs(p.x - x) < 9 && y > p.y - 27 && y < p.y + 3);
+  if (p) alive.hold(p);
   if (p) return { ...talkTo(p)!, stand: { x: p.x, y: p.y + 12 } };
   const c = cats.about().find((c) => Math.abs(c.wx - x) < 10 && y > c.wy - 18 && y < c.wy + 3);
   if (c) return { ...meet(c)!, stand: { x: c.wx, y: c.wy + 10 } };
@@ -1014,7 +1017,7 @@ function watchZone(dt: number) {
 }
 /** A board by each way out, naming the zone beyond it. */
 function exits(g: CanvasRenderingContext2D, t: number) {
-  const nudge = reduce ? 0 : Math.round(Math.sin(t * 4) * 1.5);
+  const nudge = reduce() ? 0 : Math.round(Math.sin(t * 4) * 1.5);
   const arrows = { left: "◀", right: "▶", up: "▲", down: "▼" };
   g.font = `900 7px ${FONT}`; g.textAlign = "center"; g.textBaseline = "middle";
   for (const e of EXITS) {
@@ -1250,12 +1253,8 @@ function update(dt: number) {
       if (solid(me.x, me.y)) Object.assign(me, me.safe);
     }
   } else me.safe = { x: me.x, y: me.y };
-  for (const p of room ? [] : people) {
-    if (!p.walk || Math.hypot(p.x - me.x, p.y - me.y) < 24) continue;
-    p.x += p.way * 16 * dt;
-    if (p.x < p.walk[0]) p.way = 1;
-    if (p.x > p.walk[1]) p.way = -1;
-  }
+  if (room || document.hidden) alive.quiet();
+  else alive.update(performance.now() / 1000, covered() ? 0 : dt, reduce(), time, heard ? volume.effects / 100 : 0);
   // Walking onto the mat at the bottom goes out.
   if (room && !room.shut && settled <= 0 && me.y > room.h - 5) leave();
   $("out").hidden = !room || !!room.shut;
@@ -1289,7 +1288,12 @@ function update(dt: number) {
 
 const petals = Array.from({ length: 36 }, (_, i) => ({ x: i * 197, y: i * 131, s: 8 + (i % 5) * 3 }));
 const letterArt = make(12, 12, (_, r) => { r(0, 0, 12, 12, INK); r(1, 1, 10, 10, GOLD); r(2, 2, 8, 8, CREAM); });
-const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+// The app's Movement setting wins over what the device asks for, as everywhere else in the app.
+const lessMotion = matchMedia("(prefers-reduced-motion: reduce())");
+let movement = "auto";
+try { movement = JSON.parse(localStorage.getItem("niholearn-storage") ?? "{}").state?.movement ?? "auto"; } catch { /* Follows the device. */ }
+const reduce = () => movement === "off" || (movement !== "on" && lessMotion.matches);
+let alive: Alive;
 const FONT = "'Zen Kaku Gothic New','Noto Sans JP',sans-serif";
 
 function cat3(g: CanvasRenderingContext2D, t: number) {
@@ -1308,7 +1312,7 @@ function cat3(g: CanvasRenderingContext2D, t: number) {
   g.restore();
 }
 function marker(g: CanvasRenderingContext2D, t: number, x: number, y: number, kind: string, name?: string) {
-  const up = reduce ? 0 : Math.round(Math.sin(t * 5) * 1.5);
+  const up = reduce() ? 0 : Math.round(Math.sin(t * 5) * 1.5);
   g.fillStyle = INK; g.fillRect(x - 8, y - 14 + up, 16, 13); g.fillRect(x - 2, y - 1 + up, 4, 2);
   g.fillStyle = kind === "Talk" ? "#FFF3DC" : "#FFB938"; g.fillRect(x - 7, y - 13 + up, 14, 11);
   g.fillStyle = INK;
@@ -1332,7 +1336,7 @@ function markers(g: CanvasRenderingContext2D, t: number) {
 }
 /** A gold "!" over whoever a quest is waiting for. */
 function quests(g: CanvasRenderingContext2D, t: number) {
-  const bob = reduce ? 0 : Math.round(Math.sin(t * 4) * 1.5);
+  const bob = reduce() ? 0 : Math.round(Math.sin(t * 4) * 1.5);
   const flag = (x: number, y: number) => {
     g.fillStyle = INK; g.fillRect(x - 4, y - 11 + bob, 8, 13);
     g.fillStyle = "#FFB938"; g.fillRect(x - 3, y - 10 + bob, 6, 11);
@@ -1359,7 +1363,7 @@ function drawRoom(r: Room, t: number) {
   const scene: { base: number; draw: () => void }[] = r.things.filter((th) => !th.flat).map((th) => ({ base: th.base, draw: () => put(th) }));
   for (const p of r.people) scene.push({ base: p.y, draw: () => {
     g.fillStyle = "rgba(58,42,120,.3)"; g.beginPath(); g.ellipse(p.x, p.y - 1, 7, 2.5, 0, 0, Math.PI * 2); g.fill();
-    g.drawImage(p.img, Math.round(p.x - 7), Math.round(p.y - 24 - (!reduce && Math.floor(t * 1.4 + p.x) % 4 === 0 ? 1 : 0)));
+    g.drawImage(p.img, Math.round(p.x - 7), Math.round(p.y - 24 - (!reduce() && Math.floor(t * 1.4 + p.x) % 4 === 0 ? 1 : 0)));
   } });
   scene.push({ base: me.y, draw: () => cat3(g, t) });
   scene.sort((a, b) => a.base - b.base).forEach((s) => s.draw());
@@ -1386,7 +1390,7 @@ function draw(t: number) {
   const seen = (x: number, y: number, w: number, h: number) => x + w > camX && x - w < camX + vw && y > camY && y - h < camY + vh;
   // Water that moves.
   g.fillStyle = "#9DB9F2";
-  const drift = reduce ? 0 : t;
+  const drift = reduce() ? 0 : t;
   for (let i = 0; i < 260; i++) {
     const x = Math.round((i * 89 + drift * (i % 2 ? 6 : 9)) % OLD);
     const y = i < 90 ? RIVER.top + 9 + ((i * 7) % 22) : SEA + 14 + ((i * 17) % 108);
@@ -1414,20 +1418,18 @@ function draw(t: number) {
     } });
   }
   for (const p of people) {
-    if (!seen(p.x, p.y + 4, 8, 32)) continue;
-    scene.push({ base: p.y, draw: () => {
-      shadow(p.x, p.y - 1, 7, 2.5);
-      const bob = reduce ? 0 : p.walk ? (Math.floor(t * 6) % 2) : Math.floor(t * 1.4 + p.x) % 4 === 0 ? 1 : 0;
-      g.drawImage(p.img, Math.round(p.x - 7), Math.round(p.y - 24 - bob));
-    } });
+    if (!seen(p.x, p.y + 4, 12, 44)) continue;
+    scene.push({ base: p.y, draw: () => alive.drawPerson(g, p) });
   }
+  const sight = { x: camX, y: camY, w: vw, h: vh };
+  alive.items(g, scene, sight);
   for (const c of cats.about()) {
     if (!seen(c.wx, c.wy + 4, 12, 24)) continue;
     scene.push({ base: c.wy, draw: () => {
       const close = Math.hypot(c.wx - me.x, c.wy - me.y) < 30, img = cats.picture(c, close);
       shadow(c.wx, c.wy - 1, 8, 2.5);
       g.save();
-      g.translate(Math.round(c.wx), Math.round(c.wy - (!reduce && Math.floor(t * 1.2 + c.wx) % 5 === 0 ? 1 : 0)));
+      g.translate(Math.round(c.wx), Math.round(c.wy - (!reduce() && Math.floor(t * 1.2 + c.wx) % 5 === 0 ? 1 : 0)));
       if (!close) g.scale(c.facing, 1);
       g.drawImage(img, -img.width / 2, -img.height + 1);
       g.restore();
@@ -1437,7 +1439,7 @@ function draw(t: number) {
     if (!seen(l.x, l.y + 4, 8, 110)) continue;
     // One behind a house is drawn just before it, so the roof covers all but its top.
     scene.push({ base: l.roof ? l.roof.base - 0.5 : l.y, draw: () => {
-      const bob = reduce ? 0 : Math.round(Math.sin(t * 3 + l.x) * (l.roof ? 1.5 : 2));
+      const bob = reduce() ? 0 : Math.round(Math.sin(t * 3 + l.x) * (l.roof ? 1.5 : 2));
       const top = (l.roof ? l.roof.top : l.y - 17) + bob;
       if (!l.roof) shadow(l.x, l.y - 1, 6, 2);
       g.drawImage(letterArt, l.x - 6, top);
@@ -1454,11 +1456,12 @@ function draw(t: number) {
     g.fillRect(x - 3, y - 1, 6, 4);
     for (const [dx, dy] of [[-5, -4], [-2, -6], [1, -6], [4, -4]]) g.fillRect(x + dx, y + dy, 2, 3);
   }
+  alive.sky(g, sight);
   exits(g, t);
   quests(g, t);
   markers(g, t);
   // Falling petals.
-  if (!reduce && settings.petals === "On") for (const p of petals) {
+  if (!reduce() && settings.petals === "On") for (const p of petals) {
     g.fillStyle = p.s % 2 ? PINK : WHITE;
     g.fillRect(Math.round(camX + ((p.x + t * p.s + Math.sin(t + p.y) * 8) % vw)), Math.round(camY + ((p.y + t * p.s * 0.7) % vh)), 2, 2);
   }
@@ -1487,7 +1490,7 @@ function draw(t: number) {
     g.fillRect(camX - 1, camY - 1, vw + 2, vh + 2);
   }
   if (weather === "rain" || weather === "snow") {
-    const rain = weather === "rain", fall = reduce ? 0 : t;
+    const rain = weather === "rain", fall = reduce() ? 0 : t;
     g.fillStyle = rain ? "rgba(220,235,255,.75)" : WHITE;
     for (let i = 0; i < 110; i++) {
       const x = (i * 97 + fall * (rain ? -30 : 0) + (rain ? 0 : Math.sin(fall + i) * 6)) % vw, y = (i * 61 + fall * (rain ? 190 + (i % 5) * 12 : 14 + (i % 4) * 4)) % vh;
@@ -1500,7 +1503,7 @@ function draw(t: number) {
   if (camX + vw > zx1) g.fillRect(zx1, camY - 1, camX + vw - zx1 + 1, vh + 2);
   if (camY < zy0) g.fillRect(camX - 1, camY - 1, vw + 2, zy0 - camY + 1);
   if (camY + vh > zy1) g.fillRect(camX - 1, zy1, vw + 2, camY + vh - zy1 + 1);
-  if (fade && !reduce) {
+  if (fade && !reduce()) {
     g.fillStyle = `rgba(30,20,64,${fade})`;
     g.fillRect(camX - 1, camY - 1, vw + 2, vh + 2);
   }
@@ -1546,6 +1549,7 @@ async function start() {
     corners: [...letterCorners, ...EXTRA.map((a) => a.letter)],
     solid, changed: tally,
   });
+  alive = createAlive({ people, doors, grounds, walled, zoneAt, me, keep: [...letterCorners, ...EXTRA.map((a) => a.letter), ...EXITS, ...arrival] });
   town = createMap({
     wide: W, high: H, grounds, roads: ROADS, doors, solid,
     buildings: things.filter((t) => t.img.width > 40 && !t.flat).map((t) => ({ x: t.x - t.img.width / 2 + 2, y: t.base - t.img.height * 0.55, w: t.img.width - 4, h: t.img.height * 0.55 })),
@@ -1577,7 +1581,7 @@ async function start() {
     g.translate(-x, -y);
     for (const gr of grounds) g.drawImage(gr.img, gr.x, 0);
     for (const t of [...things].sort((a, b) => a.base - b.base)) g.drawImage(t.img, t.x - t.img.width / 2, t.base - t.img.height);
-  }, folk: EXTRA.flatMap((a) => a.folkList ?? []), fly, me, get letters() { return hidden.list().map((l) => ({ kana: l.character, x: l.x, y: l.y })); }, cats, hidden, solid, doors, people, W, H, game, rooms: [...Object.keys(ROOMS), ...EXTRA.flatMap((a) => Object.keys(a.rooms))], areas: PLACES_ON_MAP, get zone() { return zone; }, get mark() { return town.mark; }, get japan() { return japan; }, enter: show, out: comeOut,
+  }, folk: EXTRA.flatMap((a) => a.folkList ?? []), fly, me, get letters() { return hidden.list().map((l) => ({ kana: l.character, x: l.x, y: l.y })); }, cats, hidden, solid, doors, people, W, H, game, rooms: [...Object.keys(ROOMS), ...EXTRA.flatMap((a) => Object.keys(a.rooms))], areas: PLACES_ON_MAP, get zone() { return zone; }, get alive() { return alive; }, get mark() { return town.mark; }, get japan() { return japan; }, enter: show, out: comeOut,
     get room() { return room; }, get roomId() { return roomId; } } });
   restoreItems();
   purse();

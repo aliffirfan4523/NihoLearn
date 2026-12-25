@@ -20,3 +20,5 @@ story/play.ts dialogue, list, locks. Chapters open zones and flights; "Quests" b
 (save flag `story_open`; set it in checks that jump about). Check: scripts/town25/checks/story-test.mjs.
 Story lines have no recordings yet (device voice) and nobody fluent has checked them.
 - Street features (merged): extra talks, friendship and presents, Tama's house (door tama-home), two fishing games, Auto time with weather. written.ts holds letters learned.
+
+Life in the town (lib/town25/alive): routines (folk.ts, set `stay: true` on someone who must not leave their spot), animals, traffic, train, boats, and place sounds made in code (no recordings, under the Effects volume). Movement off stops it all. Homes of animals and road lanes are lists at the top of animals.ts and traffic.ts.
