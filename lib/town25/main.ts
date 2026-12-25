@@ -1464,7 +1464,7 @@ function update(dt: number) {
 const petals = Array.from({ length: 36 }, (_, i) => ({ x: i * 197, y: i * 131, s: 8 + (i % 5) * 3 }));
 const letterArt = make(12, 12, (_, r) => { r(0, 0, 12, 12, INK); r(1, 1, 10, 10, GOLD); r(2, 2, 8, 8, CREAM); });
 // The app's Movement setting wins over what the device asks for, as everywhere else in the app.
-const lessMotion = matchMedia("(prefers-reduced-motion: reduce())");
+const lessMotion = matchMedia("(prefers-reduced-motion: reduce)");
 let movement = "auto";
 try { movement = JSON.parse(localStorage.getItem("niholearn-storage") ?? "{}").state?.movement ?? "auto"; } catch { /* Follows the device. */ }
 const reduce = () => movement === "off" || (movement !== "on" && lessMotion.matches);
