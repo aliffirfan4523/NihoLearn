@@ -6,7 +6,7 @@ export const REGIONS: Region[] = [
   { id: "capital", name: "Hanami City", ja: "はなみ し", x: 0, wide: 3800 },
   { id: "snow", name: "Snow Country", ja: "ゆきぐに", x: 3800, wide: 1200 },
   { id: "old", name: "Old Capital", ja: "いにしえ の みやこ", x: 5000, wide: 1200 },
-  { id: "isles", name: "Coral Isles", ja: "さんご しま", x: 6200, wide: 1200 },
+  { id: "isles", name: "Coral Isles", ja: "さんご の しま", x: 6200, wide: 1200 },
 ];
 export const WIDE = 7400;
 export const regionAt = (x: number) => Math.max(0, REGIONS.findIndex((r) => x >= r.x && x < r.x + r.wide));

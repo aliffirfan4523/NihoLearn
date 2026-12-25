@@ -104,7 +104,7 @@ const scene = (kind: number) => make(46, 34, (g, r) => {
 const tower: RoomMaker = (game) => {
   const guide = person("host-castle", 150, 120);
   const QUIZ: [Line, Line[], number] = [
-    ["くいず です。やねの きんの さかなは なんですか。", "Kuizu desu. Yane no kin no sakana wa nan desu ka.", "A quiz. What are the golden fish on the roof called?"],
+    ["クイズです。やねの きんの さかなは なんですか。", "Kuizu desu. Yane no kin no sakana wa nan desu ka.", "A quiz. What are the golden fish on the roof called?"],
     [["しゃちほこ", "shachihoko", "shachihoko"], ["こいのぼり", "koinobori", "carp streamer"], ["きんぎょ", "kingyo", "goldfish"]], 0];
   const quiz = () => ask(game, "がいどさん", QUIZ[0], QUIZ[1].map((a, i) => reply(a, () => {
     if (i !== QUIZ[2]) { game.chime("bad"); return say(game, "がいどさん", ["おしいです。したの へやで みましたね。", "Oshii desu. Shita no heya de mimashita ne.", "Close. You saw one in the room below."], guide); }

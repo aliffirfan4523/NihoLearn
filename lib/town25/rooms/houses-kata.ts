@@ -129,8 +129,8 @@ const cake: RoomMaker = (game) => {
   const birthday = () => {
     let candles = 3;
     h.run([
-      h.choose(L("たんじょうび_の ケーキ_ですね。おおきさ_は？", "A birthday cake! What size?"), ["ちいさい|chiisai, small", "おおきい|ookii, big"]),
-      h.choose(L("ろうそく_は なんぼん_ですか。", "How many candles?"), ["いっぽん|ippon, one", "さんぼん|sanbon, three", "ごほん|gohon, five"], (t) => { candles = t === "いっぽん" ? 1 : t === "ごほん" ? 5 : 3; big.img = bigCake(candles); }),
+      h.choose(L("たんじょうび_の ケーキ_です_ね。おおきさ_は？", "A birthday cake! What size?"), ["ちいさい|chiisai, small", "おおきい|ookii, big"]),
+      h.choose(L("ろうそく_は なんぼん_です_か。", "How many candles?"), ["いっぽん|ippon, one", "さんぼん|sanbon, three", "ごほん|gohon, five"], (t) => { candles = t === "いっぽん" ? 1 : t === "ごほん" ? 5 : 3; big.img = bigCake(candles); }),
       h.quiz(L("「おたんじょうび おめでとう」_と いわれました。なん_と いいます_か。", "Someone says happy birthday. What do you reply?"), "ありがとう|arigatou, thank you", ["ごめんなさい|gomen nasai, sorry", "いってきます|ittekimasu, I'm off"]),
     ], () => { game.chime("bell"); h.reward(L("おめでとう ございます！ろうそく、きれい_です_ね。", "Congratulations! The candles are pretty.")); });
   };
@@ -156,7 +156,7 @@ const iceCream: RoomMaker = (game) => {
     let cup = "コーン", double = false, taste = "バニラ";
     h.run([
       h.choose(L("コーン_と カップ、どちら_に します_か。", "A cone or a cup?"), ["コーン|koon, a cone", "カップ|kappu, a cup"], (t) => (cup = t)),
-      h.choose(L("シングル_ですか、ダブル_ですか。", "Single or double?"), ["シングル|shinguru, one scoop", "ダブル|daburu, two scoops"], (t) => (double = t === "ダブル")),
+      h.choose(L("シングル_です_か、ダブル_です_か。", "Single or double?"), ["シングル|shinguru, one scoop", "ダブル|daburu, two scoops"], (t) => (double = t === "ダブル")),
       h.choose(L("あじ_は？", "Which flavour?"), ["バニラ|banira, vanilla", "チョコ|choko, chocolate", "イチゴ|ichigo, strawberry", "まっちゃ|matcha, green tea"], (t) => (taste = t)),
       h.quiz(L("スプーン_は いります_か。", "Do you need a spoon?"), "はい、おねがいします|hai, onegai shimasu", ["はい、いってきます|hai, ittekimasu", "はい、おやすみ|hai, oyasumi"]),
     ], () => h.till(double ? 450 : 300, () => {
@@ -170,7 +170,7 @@ const iceCream: RoomMaker = (game) => {
 };
 
 const steak: RoomMaker = (game) => {
-  const h = house(game, "steak", { w: 280, h: 200, floor: ["#B97F5C", "#AD7452"], wall: "#FFE3C2", host: { name: "ウエイター (waiter)", x: 186, y: 100, at: [186, 120], hello: L("いらっしゃいませ！なんめいさま_ですか。", "Welcome! How many people?") } });
+  const h = house(game, "steak", { w: 280, h: 200, floor: ["#B97F5C", "#AD7452"], wall: "#FFE3C2", host: { name: "ウエイター (waiter)", x: 186, y: 100, at: [186, 120], hello: L("いらっしゃいませ！なんめいさま_です_か。", "Welcome! How many people?") } });
   h.flat(noticeBoard(52, 30), 190, 42);
   h.flat(window_(36, 28), 140, 40);
   h.lettersBoard(246);
@@ -190,7 +190,7 @@ const steak: RoomMaker = (game) => {
   const order = () => {
     let done = "ミディアム", side = "ライス";
     h.run([
-      h.quiz(L("なんめいさま_ですか。", "How many people? (only you)"), "ひとりです|hitori desu, one", ["ひとつです|hitotsu desu, one thing", "いっぽんです|ippon desu, one stick"]),
+      h.quiz(L("なんめいさま_です_か。", "How many people? (only you)"), "ひとりです|hitori desu, one", ["ひとつです|hitotsu desu, one thing", "いっぽんです|ippon desu, one stick"]),
       h.quiz(L("ごちゅうもん_は？", "What would you like to order?"), "ステーキを ください|suteeki o kudasai, steak please", ["ステーキを どうぞ|suteeki o douzo, have a steak", "ステーキですか|suteeki desu ka, is it a steak?"]),
       h.choose(L("やきかた_は どう します_か。", "How would you like it cooked?"), ["レア|rea, rare", "ミディアム|midiamu, medium", "ウェルダン|werudan, well done"], (t) => (done = t)),
       h.choose(L("ライス_と パン、どちら_に します_か。", "Rice or bread?"), ["ライス|raisu, rice", "パン|pan, bread"], (t) => (side = t)),
@@ -226,7 +226,7 @@ const tennis: RoomMaker = (game) => {
     return { q: L(`${ja}！`, `Ball ${i + 1} of 5. Which way?`), listen: true, hint: `${ja}: ${sub.split(", ")[1]}.`, c: ways.map((w) => ({ t: ["→", "←", "↑", "↓"][ways.indexOf(w)], s: w[1].split(", ")[1], ok: w[0] === ja })) };
   }), () => h.reward(L("ナイス！いい テニス_です_ね。", "Nice! Good tennis."), 200));
   h.spot(144, 146, "Play", "ラリー", rally, { mark: 112 });
-  h.host(["ラリー", "rarii, a rally", rally], ["かう", "kau, buy balls", () => h.sell(L("ボール_は いかが_ですか。", "How about some balls?"), [balls])]);
+  h.host(["ラリー", "rarii, a rally", rally], ["かう", "kau, buy balls", () => h.sell(L("ボール_は いかが_です_か。", "How about some balls?"), [balls])]);
   return h.room;
 };
 
@@ -246,10 +246,10 @@ const coffee: RoomMaker = (game) => {
   const order = () => {
     let hot = "ホット", size = "エム", here = true;
     h.run([
-      h.choose(L("ごちゅうもん_を どうぞ。ホット_ですか、アイス_ですか。", "Your order. Hot or iced?"), ["ホット|hotto, hot", "アイス|aisu, iced"], (t) => (hot = t)),
+      h.choose(L("ごちゅうもん_を どうぞ。ホット_です_か、アイス_です_か。", "Your order. Hot or iced?"), ["ホット|hotto, hot", "アイス|aisu, iced"], (t) => (hot = t)),
       h.choose(L("サイズ_は？", "What size?"), ["エス|esu, small", "エム|emu, medium", "エル|eru, large"], (t) => (size = t)),
       h.choose(L("ミルク_と さとう_は？", "Milk and sugar?"), ["ミルク|miruku, milk", "さとう|satou, sugar", "ブラック|burakku, black"]),
-      h.choose(L("てんない_で おめしあがり_ですか。", "Will you have it here?"), ["てんないで|tennai de, here", "もちかえりで|mochikaeri de, to take away"], (t) => (here = t === "てんないで")),
+      h.choose(L("てんない_で おめしあがり_です_か。", "Will you have it here?"), ["てんないで|tennai de, here", "もちかえりで|mochikaeri de, to take away"], (t) => (here = t === "てんないで")),
     ], () => h.till(size === "エス" ? 350 : size === "エル" ? 450 : 400, () => {
       if (!here) game.give(h.ware("koohii", "コーヒー", "koohii", "a coffee to take away", 400, pic(10, 15, (r) => { box(r, 1, 3, 8, 12, CREAM); r(0, 1, 10, 3, COCOA); r(2, 7, 6, 4, WOOD); })).id!);
       h.reward(L(`${hot}コーヒー、${size}サイズ_です。どうぞ。`, "Here is your coffee."), size === "エル" ? 550 : 500);
@@ -261,7 +261,7 @@ const coffee: RoomMaker = (game) => {
 };
 
 const phone: RoomMaker = (game) => {
-  const h = house(game, "phone", { w: 260, h: 190, floor: ["#F4F1FB", "#E6E0F6"], wall: "#FFFFFF", host: { name: "てんいん (shop assistant)", x: 130, y: 92, at: [130, 116], hello: L("いらっしゃいませ。スマホ_を おさがし_ですか。", "Welcome. Looking for a phone?") } });
+  const h = house(game, "phone", { w: 260, h: 190, floor: ["#F4F1FB", "#E6E0F6"], wall: "#FFFFFF", host: { name: "てんいん (shop assistant)", x: 130, y: 92, at: [130, 116], hello: L("いらっしゃいませ。スマホ_を おさがし_です_か。", "Welcome. Looking for a phone?") } });
   h.flat(sign("スマホ ショップ", "#7657B8", "#FFFFFF"), 130, 22);
   h.flat(noticeBoard(44, 28), 36, 40);
   h.word(2, 196, 44);
@@ -285,12 +285,12 @@ const phone: RoomMaker = (game) => {
   };
   const cases = h.ware("case", "ケース", "keesu", "a phone case", 500, pic(10, 15, (r) => { box(r, 0, 0, 10, 15, DEEP_PINK); box(r, 2, 2, 4, 4, INK); }));
   h.spot(204, 162, "Try", "スマホ", buy, { mark: 116 });
-  h.host(["せってい", "settei, set up a new phone", buy], ["かう", "kau, buy a case", () => h.sell(L("ケース_は いかが_ですか。", "How about a case?"), [cases])]);
+  h.host(["せってい", "settei, set up a new phone", buy], ["かう", "kau, buy a case", () => h.sell(L("ケース_は いかが_です_か。", "How about a case?"), [cases])]);
   return h.room;
 };
 
 const tyre: RoomMaker = (game) => {
-  const h = house(game, "tyre", { w: 280, h: 196, floor: ["#A89CA2", "#9E9298"], wall: "#D9D0E8", host: { name: "せいびし (mechanic)", x: 214, y: 140, at: [214, 160], hello: L("いらっしゃい！どうしましたか。", "Welcome! What's the matter?") } });
+  const h = house(game, "tyre", { w: 280, h: 196, floor: ["#A89CA2", "#9E9298"], wall: "#D9D0E8", host: { name: "せいびし (mechanic)", x: 214, y: 140, at: [214, 160], hello: L("いらっしゃい！どうしました_か。", "Welcome! What's the matter?") } });
   h.flat(toolWall(), 44, 46);
   h.word(1, 182, 44);
   h.lettersBoard(232);
@@ -315,7 +315,7 @@ const tyre: RoomMaker = (game) => {
 };
 
 const hotel: RoomMaker = (game) => {
-  const h = house(game, "hotel", { w: 296, h: 206, floor: ["#8F5F8A", "#85567F"], wall: "#FFF3DC", host: { name: "フロント (receptionist)", x: 148, y: 98, at: [148, 124], hello: L("いらっしゃいませ。ごよやく_は ありますか。", "Welcome. Do you have a booking?") } });
+  const h = house(game, "hotel", { w: 296, h: 206, floor: ["#8F5F8A", "#85567F"], wall: "#FFF3DC", host: { name: "フロント (receptionist)", x: 148, y: 98, at: [148, 124], hello: L("いらっしゃいませ。ごよやく_は あります_か。", "Welcome. Do you have a booking?") } });
   h.flat(keyRack(), 148, 40);
   h.flat(lifts(), 250, 56);
   h.lettersBoard(86);
@@ -333,7 +333,7 @@ const hotel: RoomMaker = (game) => {
   let checked = false;
   const checkIn = () => h.run([
     h.quiz(L("おなまえ_は？", "Your name, please?"), "たまです|tama desu, I'm Tama", ["ねこです|neko desu, I'm a cat", "たまごです|tamago desu, I'm an egg"]),
-    h.choose(L("なんぱく_ですか。", "How many nights?"), ["いっぱく|ippaku, one night", "にはく|nihaku, two nights", "さんぱく|sanpaku, three nights"]),
+    h.choose(L("なんぱく_です_か。", "How many nights?"), ["いっぱく|ippaku, one night", "にはく|nihaku, two nights", "さんぱく|sanpaku, three nights"]),
     { q: L("ちょうしょく_は しちじ_から_です。", "Breakfast is from... when? Listen."), listen: true, hint: "しちじ is seven o'clock.", c: [{ t: "7:00", s: "seven", ok: true }, { t: "1:00", s: "one", ok: false }, { t: "8:00", s: "eight", ok: false }] },
   ], () => { checked = true; game.chime("bell"); h.say(L("かぎ_を どうぞ。おへや_は にかい_です。", "Here is your key. Your room is on the second floor.")); game.toast(`Room ${room_}. The bed is on the left.`); });
   const sleep = () => {
@@ -361,13 +361,13 @@ const tower: RoomMaker = (game) => {
   h.solid(pic(30, 44, (r) => { box(r, 0, 0, 30, 44, STONE); box(r, 3, 6, 11, 38, DARK_WISTERIA); box(r, 16, 6, 11, 38, DARK_WISTERIA); r(12, 2, 6, 3, CORAL); }), 244, 180, 10);
   let ticket = false;
   const buy = () => h.run([
-    h.quiz(L("おとな_ですか、こども_ですか。たま_は こねこ_です。", "Adult or child? Tama is a little cat."), "こども いちまい|kodomo ichimai, one child", ["おとな さんまい|otona sanmai, three adults", "こども いっぽん|kodomo ippon, one stick of child"]),
+    h.quiz(L("おとな_です_か、こども_です_か。たま_は こねこ_です。", "Adult or child? Tama is a little cat."), "こども いちまい|kodomo ichimai, one child", ["おとな さんまい|otona sanmai, three adults", "こども いっぽん|kodomo ippon, one stick of child"]),
   ], () => h.till(200, () => { ticket = true; game.toast("きっぷ (ticket) ready. Look through a telescope!"); h.say(L("はい、チケット_です。ぼうえんきょう_を どうぞ。", "Your ticket. Please try the telescope.")); }));
   const views: [string, string][] = [["うみ", "umi, the sea"], ["やま", "yama, a mountain"], ["ビル", "biru, buildings"], ["ふね", "fune, a boat"], ["こうえん", "kouen, a park"], ["でんしゃ", "densha, a train"]];
   const look = () => {
     if (!ticket) return h.say(L("さきに チケット_を かって ください。", "Please buy a ticket first."));
     h.run(shuffled(views).slice(0, 3).map(([ja, sub]): Step => ({ q: L(`${ja}が みえます。`, "What can you see? Listen."), listen: true, hint: `It is ${sub.split(", ")[1]}.`, c: [{ t: ja, s: sub, ok: true }, ...shuffled(views.filter((v) => v[0] !== ja)).slice(0, 2).map((v) => ({ t: v[0], s: v[1], ok: false }))] })),
-      () => h.reward(L("けしき_が きれい_ですね！", "What a view!"), 350));
+      () => h.reward(L("けしき_が きれい_です_ね！", "What a view!"), 350));
   };
   h.spot(110, 94, "Look", "ぼうえんきょう", look, { mark: 50 });
   h.host(["チケット", "chiketto, buy a ticket (¥200)", buy]);
@@ -377,8 +377,8 @@ const tower: RoomMaker = (game) => {
 /* ── The five further along ── */
 const guitar: RoomMaker = (game) => {
   const h = house(game, "guitar", { w: 268, h: 196, floor: ["#8E5C4A", "#845342"], wall: "#FFE6EC", host: { name: "ギタリスト (guitarist)", x: 134, y: 110, at: [134, 132], hello: L("やあ！ギター、ひいて みる？", "Hi! Want to try the guitar?"), talk: [
-    { text: L("どんな おんがく_が すき_ですか。", "What music do you like?"), answers: [{ reply: L("ロック_です。", "Rock."), then: L("いいね！おおきい おと_で いこう。", "Nice! Let's play loud.") }, { reply: L("しずかな きょく_です。", "Quiet songs."), then: L("じゃあ、やさしく ひくね。", "Then I'll play softly.") }] },
-    { text: L("この ギター_は どうですか。", "How is this guitar?"), right: L("かっこいい_ですね。", "It's cool."), wrong: [L("おいしい_ですね。", "It's tasty."), L("ねむい_ですね。", "It's sleepy.")] },
+    { text: L("どんな おんがく_が すき_です_か。", "What music do you like?"), answers: [{ reply: L("ロック_です。", "Rock."), then: L("いいね！おおきい おと_で いこう。", "Nice! Let's play loud.") }, { reply: L("しずかな きょく_です。", "Quiet songs."), then: L("じゃあ、やさしく ひくね。", "Then I'll play softly.") }] },
+    { text: L("この ギター_は どうです_か。", "How is this guitar?"), right: L("かっこいい_です_ね。", "It's cool."), wrong: [L("おいしい_です_ね。", "It's tasty."), L("ねむい_です_ね。", "It's sleepy.")] },
   ] } });
   h.flat(guitarWall(), 68, 48);
   h.flat(noticeBoard(44, 28), 232, 40);
@@ -406,7 +406,7 @@ const guitar: RoomMaker = (game) => {
 const radio: RoomMaker = (game) => {
   const h = house(game, "radio", { w: 260, h: 194, floor: ["#C08A5A", "#B68051"], wall: "#DCCEFC", host: { name: "アナウンサー (announcer)", x: 180, y: 108, at: [180, 136], hello: L("こんにちは、ラジオ_の じかん_です！", "Hello, it's radio time!"), talk: [
     { text: L("ラジオ_を ききます_か。", "Do you listen to the radio?"), answers: [{ reply: L("はい、まいにち。", "Yes, every day."), then: L("ありがとう ございます！", "Thank you!") }, { reply: L("ときどき_です。", "Sometimes."), then: L("また きいて くださいね。", "Please listen again.") }] },
-    { text: L("すきな ばんぐみ_は なんですか。", "What programme do you like?"), right: L("てんきよほう_です。", "The weather forecast."), wrong: [L("てんぷら_です。", "Tempura."), L("でんしゃ_です。", "Trains.")] },
+    { text: L("すきな ばんぐみ_は なんです_か。", "What programme do you like?"), right: L("てんきよほう_です。", "The weather forecast."), wrong: [L("てんぷら_です。", "Tempura."), L("でんしゃ_です。", "Trains.")] },
   ] } });
   const lamp = { img: onAir(false), x: 180, base: 26, flat: true };
   h.room.things.push(lamp);
@@ -435,7 +435,7 @@ const radio: RoomMaker = (game) => {
 
 const doors: RoomMaker = (game) => {
   const h = house(game, "doors", { w: 272, h: 196, floor: ["#E9CB8E", "#DFBE7E"], wall: "#E4ECFA", host: { name: "ドアや (door maker)", x: 190, y: 144, at: [190, 164], hello: L("いらっしゃい。ドア_を あけて みて。", "Welcome. Try opening a door."), talk: [
-    { text: L("ドア_は おす_ですか、ひく_ですか。", "Do your doors push or pull?"), answers: [{ reply: L("おす_です。", "Push."), then: L("かんたん_ですね。", "That's easy.") }, { reply: L("ひく_です。", "Pull."), then: L("にほん_の げんかん_は そと_に ひらく ことが おおい_ですよ。", "Front doors in Japan often open outward.") }] },
+    { text: L("いえ_の ドア_は おします_か、ひきます_か。", "Do you push or pull your door at home?"), answers: [{ reply: L("おします。", "I push."), then: L("かんたん_です_ね。", "That's easy.") }, { reply: L("ひきます。", "I pull."), then: L("にほん_の げんかん_は そと_に ひらく ことが おおい_です_よ。", "Front doors in Japan often open outward.") }] },
     { text: L("ドア_を しめて くださいね。", "Please shut the door."), right: L("はい、しめます。", "Yes, I will."), wrong: [L("はい、ねます。", "Yes, I'll sleep."), L("はい、あらいます。", "Yes, I'll wash it.")] },
   ] } });
   h.lettersBoard(136);
@@ -493,9 +493,9 @@ const bananas: RoomMaker = (game) => {
 };
 
 const bakery2: RoomMaker = (game) => {
-  const h = house(game, "bakery2", { w: 280, h: 200, floor: ["#FFE0C2", "#FAD5B2"], wall: "#FFF6E6", host: { name: "パンや (baker)", x: 224, y: 126, at: [224, 152], hello: L("いらっしゃいませ！やきたて_ですよ。", "Welcome! Fresh from the oven."), talk: [
-    { text: L("どんな パン_が すき_ですか。", "What bread do you like?"), answers: [{ reply: L("メロンパン_です。", "Melon bread."), then: L("そと_が さくさく_ですよ。", "Crisp on the outside.") }, { reply: L("カレーパン_です。", "Curry bread."), then: L("あつい_から、き_を つけて。", "It's hot, so be careful.") }] },
-    { text: L("パン_は あさ、なんじ_に やくと おもう？", "What time do you think I bake?"), right: L("ごじ_ですか。", "At five?"), wrong: [L("ごえん_ですか。", "Five yen?"), L("ごにん_ですか。", "Five people?")] },
+  const h = house(game, "bakery2", { w: 280, h: 200, floor: ["#FFE0C2", "#FAD5B2"], wall: "#FFF6E6", host: { name: "パンや (baker)", x: 224, y: 126, at: [224, 152], hello: L("いらっしゃいませ！やきたて_です_よ。", "Welcome! Fresh from the oven."), talk: [
+    { text: L("どんな パン_が すき_です_か。", "What bread do you like?"), answers: [{ reply: L("メロンパン_です。", "Melon bread."), then: L("そと_が さくさく_です_よ。", "Crisp on the outside.") }, { reply: L("カレーパン_です。", "Curry bread."), then: L("あつい_から、き_を つけて。", "It's hot, so be careful.") }] },
+    { text: L("パン_は あさ、なんじ_に やくと おもう？", "What time do you think I bake?"), right: L("ごじ_です_か。", "At five?"), wrong: [L("ごえん_です_か。", "Five yen?"), L("ごにん_です_か。", "Five people?")] },
   ] } });
   h.flat(noren(60, "#D9553A", "パン"), 140, 22);
   h.solid(oven(), 246, 90, 12);

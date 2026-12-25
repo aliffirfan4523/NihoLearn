@@ -244,7 +244,7 @@ const lodge: RoomMaker = (game) => {
   const stay = () => flag(game, "lodge", false);
   let coat = false;
   const front = () => {
-    if (stay()) return say(L("おへやは あちらです。ごゆっくり。", "Oheya wa achira desu. Goyukkuri.", "Your bed is over there. Please relax."));
+    if (stay()) return say(L("おへやは あちらです。ごゆっくり。", "Oheya wa achira desu. Goyukkuri.", "Your room is over there. Please relax."));
     ask(game, "ロッジの ひと", L("いらっしゃいませ。おとまりですか。", "Irasshaimase. Otomari desu ka.", "Welcome. Are you staying?"), [
       reply(L("はい、いっぱく おねがいします", "hai, ippaku onegai shimasu", "yes, one night, please"), () => buy(game, "ロッジの ひと", host, 2000, () => { remember(game, "lodge", true); game.toast("ごゆっくり どうぞ。ベッドは みぎです。 (Your bed is on the right.)"); })),
       reply(L("また きます", "mata kimasu", "I'll come again"), () => game.closeMenu()),
