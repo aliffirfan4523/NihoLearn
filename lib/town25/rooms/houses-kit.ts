@@ -2,13 +2,14 @@
  * Shared pieces for the insides of the street houses: furniture drawings, the things with names,
  * the person at home, and the little activities (ordering, choosing, listening, buying).
  */
+import { hasTalks, openTalk } from "../friends";
 import { hostIdOf, type Said, type TalkLine } from "@/lib/street/neighbours";
 import type { LookId } from "@/lib/street/people-art";
 import type { ShopArtId } from "@/lib/street/pixels";
 import { thingArt } from "@/lib/street/room-art";
 import { ROOM_THINGS } from "@/lib/street/rooms";
 import { ALL_SHOPS, streetOf } from "@/lib/street/shops";
-import { said, talksOf } from "@/lib/street/talks/read";
+import { said } from "@/lib/street/talks/read";
 import {
   actor, art, CREAM, CORAL, COCOA, DARK_CORAL, DARK_GOLD, DARK_WISTERIA, DARK_WOOD, DEEP_PINK, GOLD, INK, label, LIGHT_BLUE, LILAC,
   make, PINK, RED, sizeOf, STONE, WHITE, WISTERIA, WOOD, BLUE, type Draw, type Game, type Room, type Row,
@@ -297,18 +298,11 @@ export function house(game: Game, id: ShopArtId, o: Opts) {
   /** Put something on a table or counter that stands at `base` and is `up` high. */
   const on = (img: Img, x: number, base: number, up: number) => { room.things.push(lifted(img, x, base, up)); };
 
-  /* Talking: the app's own lines for this person, one talk after another. */
+  /* Talking: the lines a house gives its own host. Everyone else talks as on the street. */
   function chat() {
-    const talks = talksOf(look);
-    let lines = o.host.talk;
-    if (!lines) {
-      const n = Number(flags[`houses.talk.${id}`] ?? 0);
-      lines = talks[n % talks.length].lines;
-      flags[`houses.talk.${id}`] = n + 1;
-      game.keep();
-    }
+    const lines = o.host.talk!;
     const turn = (at: number) => {
-      const line = lines![at];
+      const line = lines[at];
       if (!line) { game.closeMenu(); return say(L("また きて ください_ね。", "Please come again.")); }
       const answers = "answers" in line ? line.answers : null;
       const replies = shuffled(answers ? answers.map((a) => a.reply) : [(line as Exclude<TalkLine, { answers: unknown }>).right, ...(line as Exclude<TalkLine, { answers: unknown }>).wrong]);
@@ -340,7 +334,8 @@ export function house(game: Game, id: ShopArtId, o: Opts) {
         // The list closes first: an offer may only speak, and speech is hidden under an open list.
         ...offers.map(([t, sub, act]) => ({ label: t, sub, pick: () => { game.closeMenu(); act(); } })),
         { label: "ことば", sub: "kotoba, the names of things here", pick: () => { game.closeMenu(); things(); } },
-        { label: "はなす", sub: "hanasu, have a chat", pick: chat },
+        ...(o.host.talk ? [{ label: "はなす", sub: "hanasu, have a chat", pick: chat }] : []),
+        ...(hasTalks(look) ? [{ label: "おしゃべり", sub: "oshaberi, get to know them", pick: () => openTalk(game, look, who) }] : []),
       ], `${o.host.hello.romaji} / ${o.host.hello.english}`);
       game.speak(o.host.hello.japanese);
     }, { reach: 18, mark: o.host.y - 26 });

@@ -452,7 +452,7 @@ const tens: RoomMaker = (game) => {
 };
 
 const family: RoomMaker = (game) => {
-  const h = house(game, "family", { w: 272, h: 200, floor: ["#E8C79A", "#DEBB8C"], wall: "#FFE6EC", host: { name: "おともだち (friend of the family)", x: 186, y: 140, at: [186, 160], hello: L("いらっしゃい！あがって ください。", "Come in! Make yourself at home."), talk: [
+  const h = house(game, "family", { w: 272, h: 200, floor: ["#E8C79A", "#DEBB8C"], wall: "#FFE6EC", host: { name: "おともだち (friend of the family)", x: 186, y: 140, at: [186, 160], hello: L("いらっしゃい！さあ、あがって あがって。", "Come in! Come on in, come in."), talk: [
     open(["かぞく_は なんにん_ですか。", "How many in your family?"], ["さんにん_です。", "Three people."], ["いい_ですね。", "How nice."], ["ひとり_です。", "Just me."], ["いつでも あそび_に きて。", "Come and visit any time."]),
     chatter(["おちゃ_を どうぞ。", "Have some tea."], ["いただきます。", "Thank you."], [["ごちそうさま。", "That was lovely."], ["いって きます。", "I'm off."]]),
   ] } });

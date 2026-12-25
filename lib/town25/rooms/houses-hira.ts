@@ -76,7 +76,7 @@ const puddingCase = () => pic(60, 26, (r, g) => {
 
 /* ── The houses ── */
 const home: RoomMaker = (game) => {
-  const h = house(game, "house", { w: 232, h: 188, floor: ["#E8C79A", "#E0BC8C"], wall: "#FFF0E0", host: { name: "となりの ひと (neighbour)", x: 178, y: 118, hello: L("おかえりなさい、たま。", "Welcome home, Tama.") } });
+  const h = house(game, "house", { w: 232, h: 188, floor: ["#E8C79A", "#E0BC8C"], wall: "#FFF0E0", host: { name: "となりの ひと (neighbour)", x: 178, y: 118, hello: L("あら、たま。おかえり。", "Oh, Tama. Welcome home.") } });
   h.flat(window_(40, 30), 196, 40);
   h.flat(tatami(96, 70), 58, 156);
   h.lettersBoard(104);
@@ -112,7 +112,7 @@ const home: RoomMaker = (game) => {
       q("ねます。なん_と いいますか。", "You are going to bed. What do you say?", "おやすみなさい|oyasuminasai", "おはよう|ohayou", "いってきます|ittekimasu"),
       q("ねむい_です。どこ_で ねます_か。", "You are sleepy. Where do you sleep?", "ふとん|futon, a futon", "つくえ|tsukue, a desk", "いす|isu, a chair"),
     ),
-  ], () => h.reward(L("おやすみ、たま。また あした。", "Good night, Tama. See you tomorrow.")));
+  ], () => h.reward(L("おやすみ、たま。また あした_ね。", "Night night, Tama. See you tomorrow.")));
   h.spot(36, 152, "Sleep", "ふとん", day, { mark: 144 });
   h.host(["いちにち", "ichinichi, a day at home", day]);
   return h.room;

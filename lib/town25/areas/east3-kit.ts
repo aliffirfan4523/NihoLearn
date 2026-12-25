@@ -14,7 +14,7 @@ export const person = (look: LookId, x: number, y: number) => actor(look, x, y);
 export function paid(game: Game, price: number) {
   if (game.pay(price)) { game.chime("coin"); return true; }
   game.chime("bad");
-  say(game, "おみせの ひと", ["おかねが たりません。はなの こやで しごとが できますよ。", "Okane ga tarimasen. Hana no koya de shigoto ga dekimasu yo.", "Not enough money. You can earn some at the flower hut on Komorebi Hill."]);
+  say(game, "おみせの ひと", ["おかねが たりないようです。はなの こやで しごとが できますよ。", "Okane ga tarinai you desu. Hana no koya de shigoto ga dekimasu yo.", "Not enough money. You can earn some at the flower hut on Komorebi Hill."]);
   return false;
 }
 export const yen = (n: number) => `¥${n.toLocaleString("en")}`;

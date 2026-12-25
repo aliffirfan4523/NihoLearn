@@ -7,6 +7,8 @@ const sizes = {
 };
 for (const [name, options] of Object.entries(sizes)) {
   const page = await (await browser.newContext(options)).newPage();
+  // Every place open: these checks jump about.
+  await page.addInitScript(() => localStorage.getItem("niholearn-2.5d-save") ?? localStorage.setItem("niholearn-2.5d-save", JSON.stringify({ flags: { story_open: true } })));
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
   page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
@@ -48,8 +50,6 @@ for (const [name, options] of Object.entries(sizes)) {
     await page.evaluate(() => Object.assign(window.sample.me, { x: 122, y: 640, target: null })); await page.waitForTimeout(200); await page.keyboard.press("KeyE"); await page.waitForTimeout(200);
     console.log("romaji shown", await page.isVisible("#romaji"), "meaning shown", await page.isVisible("#en")); await page.keyboard.press("Escape");
     await go(2, "night.png");
-    for (const i of [0, 1, 2, 3, 4, 5, 6]) await page.evaluate((i) => { const s = window.sample; Object.assign(s.me, { x: s.letters[i].x, y: s.letters[i].y }); }, i).then(() => page.waitForTimeout(120));
-    console.log("found", await page.textContent("#goal"));
     // Hovering a person shows a pointer, and clicking walks over and talks.
     await page.keyboard.press("Escape"); await page.evaluate(() => Object.assign(window.sample.me, { x: 190, y: 645, target: null })); await page.waitForTimeout(2500);
     const at = await page.evaluate(() => { const c = document.getElementById("view"); const s = Math.round(Math.min(c.width / 200, c.height / 180)); const vw = c.width / s, vh = c.height / s; const me = window.sample.me; const camX = Math.round(Math.min(window.sample.W - vw, Math.max(0, me.x - vw / 2)) * s) / s, camY = Math.round(Math.min(window.sample.H - vh, Math.max(0, me.y - Math.min(24, vh * 0.16) - vh / 2)) * s) / s; return [(122 - camX) * s, (624 - 12 - camY) * s]; });

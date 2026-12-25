@@ -1,5 +1,5 @@
 // The airport, the same in every region: a ticket, check-in, the security gate, then the flight.
-import { make } from "./rooms/api";
+import { actor, make } from "./rooms/api";
 import type { Game, Room, RoomMaker } from "./rooms/api";
 import { REGIONS } from "./zones";
 
@@ -16,17 +16,17 @@ const plane = () => make(62, 30, (_, r) => { r(8, 11, 46, 9, INK); r(9, 12, 44, 
 const seats = () => make(56, 20, (_, r) => { for (let i = 0; i < 4; i++) { r(i * 14, 2, 12, 14, INK); r(i * 14 + 1, 3, 10, 12, BLUE); r(i * 14 + 1, 16, 2, 4, INK); r(i * 14 + 9, 16, 2, 4, INK); } });
 
 /** `here` says which region Tama is in; `fly` takes her to another. */
-export function airport(here: () => number, fly: (to: number) => void): RoomMaker {
+export function airport(here: () => number, fly: (to: number) => void, shutTo: (to: number) => boolean = () => false): RoomMaker {
   return (game: Game): Room => {
     let to = -1, checked = false, through = false;
     const say = (who: string, ja: string, romaji: string, en: string) => { game.closeMenu(); game.say(who, ja, romaji, en); };
     const tickets = () => game.menu("きっぷ (ticket)", REGIONS.map((r, i) => ({
-      label: r.ja, sub: r.name, end: i === here() ? "ここ" : `¥${FARE}`, disabled: i === here(),
+      label: r.ja, sub: shutTo(i) ? `${r.name}: opens later in the story` : r.name, end: i === here() ? "ここ" : `¥${FARE}`, disabled: i === here() || shutTo(i),
       pick: () => {
         // Nobody is left stranded: with too little money, the ticket is a gift.
         const free = !game.pay(FARE);
         to = i; checked = false; through = false;
-        say("Ticket counter", `${r.ja} いきの きっぷです。`, `${r.name} iki no kippu desu.`, free ? "Here is your ticket. This one is on the airline." : "Here is your ticket. Please check in next.");
+        say("Ticket counter", `こちら、${r.ja}いきの こうくうけんです。`, `Kochira, ${r.name} iki no koukuuken desu.`, free ? "Here is your ticket. This one is on the airline." : "Here is your ticket. Please check in next.");
       },
     })), "Where would you like to fly?");
     return {
@@ -38,28 +38,29 @@ export function airport(here: () => number, fly: (to: number) => void): RoomMake
         { img: gate(), x: 214, base: 104 },
         { img: seats(), x: 58, base: 176, block: [56, 8] },
       ],
-      people: [],
+      // Someone behind each counter and at the gates, and travellers waiting.
+      people: [actor("clerk", 46, 72), actor("stationWorker", 130, 72), actor("officer", 238, 112), actor("tourist", 168, 176), actor("granny", 252, 168)],
       spots: [
         { x: 46, y: 108, label: "Buy", name: "きっぷ", act: tickets },
         { x: 130, y: 108, label: "Use", name: "チェックイン", act: () => {
-          if (to < 0) return say("Check-in", "さきに きっぷを かって ください。", "Saki ni kippu o katte kudasai.", "Please buy a ticket first.");
+          if (to < 0) return say("Check-in", "さきに こうくうけんを かって ください。", "Saki ni koukuuken o katte kudasai.", "Please buy a ticket first.");
           game.menu("チェックイン", [
-            { label: "まどがわ を おねがいします", sub: "madogawa o onegai shimasu, a window seat please", pick: () => { checked = true; say("Check-in", "はい、まどがわの せきです。", "Hai, madogawa no seki desu.", "Here you are, a window seat."); } },
-            { label: "つうろがわ を おねがいします", sub: "tsuurogawa o onegai shimasu, an aisle seat please", pick: () => { checked = true; say("Check-in", "はい、つうろがわの せきです。", "Hai, tsuurogawa no seki desu.", "Here you are, an aisle seat."); } },
-          ]);
+            { label: "まどがわの せきを おねがいします", sub: "madogawa no seki o onegai shimasu, a window seat please", pick: () => { checked = true; say("Check-in", "かしこまりました。まどがわの おせきです。", "Kashikomarimashita. Madogawa no oseki desu.", "Here you are, a window seat."); } },
+            { label: "つうろがわの せきを おねがいします", sub: "tsuurogawa no seki o onegai shimasu, an aisle seat please", pick: () => { checked = true; say("Check-in", "かしこまりました。つうろがわの おせきです。", "Kashikomarimashita. Tsuurogawa no oseki desu.", "Here you are, an aisle seat."); } },
+          ], "まどがわと つうろがわ、どちらの おせきが よろしいですか。(Window or aisle: which seat would you like?)");
         } },
         { x: 214, y: 112, label: "Use", name: "ほあんけんさ", act: () => {
-          if (!checked) return say("Security", "チェックインを して ください。", "Chekku-in o shite kudasai.", "Please check in first.");
+          if (!checked) return say("Security", "さきに チェックインを おねがいします。", "Saki ni chekku-in o onegai shimasu.", "Please check in first.");
           game.menu("ほあんけんさ (security)", [
-            { label: "のみものを だします", sub: "nomimono o dashimasu, I take out my drink", pick: () => { through = true; game.chime("good"); say("Security", "ありがとう ございます。どうぞ。", "Arigatou gozaimasu. Douzo.", "Thank you. Please go through."); } },
-            { label: "そのまま いきます", sub: "sono mama ikimasu, I walk straight in", pick: () => { game.chime("bad"); say("Security", "のみものを みせて ください。", "Nomimono o misete kudasai.", "Please show me your drink."); } },
-          ]);
+            { label: "のみものが あります", sub: "nomimono ga arimasu, I have a drink", pick: () => { through = true; game.chime("good"); say("Security", "ありがとうございます。おすすみ ください。", "Arigatou gozaimasu. Osusumi kudasai.", "Thank you. Please go through."); } },
+            { label: "そのまま いきます", sub: "sono mama ikimasu, I walk straight in", pick: () => { game.chime("bad"); say("Security", "おのみものを かくにんさせて ください。", "Onomimono o kakunin sasete kudasai.", "Let me check your drink, please."); } },
+          ], "おのみものは おもちですか。(Do you have any drinks?)");
         } },
         { x: 262, y: 112, label: "Go in", name: "とうじょうぐち", act: () => {
-          if (!through) return say("Boarding gate", "ほあんけんさが さきです。", "Hoan kensa ga saki desu.", "Security comes first.");
-          game.menu("ごとうじょう ください", [
+          if (!through) return say("Boarding gate", "さきに ほあんけんさを うけて ください。", "Saki ni hoan kensa o ukete kudasai.", "Please go through security first.");
+          game.menu("ごとうじょうの ごあんない", [
             { label: "ひこうきに のる", sub: "hikouki ni noru, board the plane", pick: () => { game.closeMenu(); game.chime("bell"); fly(to); } },
-          ], `${REGIONS[to].ja} いきです。`);
+          ], `${REGIONS[to].ja}いき、ただいまから ごとうじょうを かいし いたします。(Now boarding.)`);
         } },
       ],
     };

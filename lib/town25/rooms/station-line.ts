@@ -125,7 +125,7 @@ function platformRoom(i: number): RoomMaker {
           later.after(1.4, () => {
             if (heard) return game.toast("まもなく でんしゃが まいります (a train is coming)");
             heard = true;
-            game.say("Announcement", `まもなく ${platformNo(way)}ばんせんに でんしゃが まいります。`, `Mamonaku ${platformNo(way)}-bansen ni densha ga mairimasu.`, `A train will soon arrive at platform ${platformNo(way)}.`);
+            game.say("Announcement", `まもなく ${platformNo(way)}ばんせんに でんしゃが まいります。きいろい せんの うちがわまで おさがり ください。`, `Mamonaku ${platformNo(way)}-bansen ni densha ga mairimasu. Kiiroi sen no uchigawa made osagari kudasai.`, `A train will soon arrive at platform ${platformNo(way)}. Please stand back behind the yellow line.`);
           });
         }
         if (passed(SHUT)) game.toast("ドアが しまります (the doors are closing)");
@@ -162,7 +162,7 @@ function vending(game: Game) {
     game.give(id);
     game.chime("coin");
     game.closeMenu();
-    game.say("Vending machine", `${ja}を かいました。`, "Ocha o kaimashita.", `You bought tea for ¥${yen}.`);
+    game.say("Vending machine", `${ja}です。ありがとうございました。`, "Ocha desu. Arigatou gozaimashita.", `Here is your tea (¥${yen}). Thank you.`);
   };
   game.menu("じはんき", [{ label: "おちゃ", sub: "ocha, tea", end: "¥110", icon: goodIcon("tea"), disabled: game.save.yen < 110, pick: () => sell("tea", "おちゃ", 110) }], "じはんき (jihanki) means vending machine.");
 }
@@ -322,7 +322,7 @@ const trainRoom: RoomMaker = (game) => {
           ride.at += ride.way; ride.phase = "stop"; ride.t = 0; ride.fast = false;
           game.chime("door");
           const s = STOPS[ride.at];
-          if (!STOPS[ride.at + ride.way]) game.say("Announcement", `しゅうてん、${s.ja} です。`, `Shuuten, ${s.romaji} desu.`, `This is ${s.name}, the last stop.`);
+          if (!STOPS[ride.at + ride.way]) game.say("Announcement", `しゅうてん、${s.ja} です。ごじょうしゃ ありがとうございました。`, `Shuuten, ${s.romaji} desu. Gojousha arigatou gozaimashita.`, `This is ${s.name}, the last stop. Thank you for riding with us.`);
           else game.say("Announcement", `${s.ja}、${s.ja} です。`, `${s.romaji}, ${s.romaji} desu.`, `This is ${s.name}.`);
           setSpots();
           // Someone who needs the priority seat gets on.
@@ -345,7 +345,7 @@ const trainRoom: RoomMaker = (game) => {
     if (ride.seat === null || ride.seat > 2) return;
     ride.asked = true;
     game.menu("おばあさんが のりました", [
-      { label: "どうぞ、すわって ください。", sub: "Douzo, suwatte kudasai. Please, have this seat.", pick: () => {
+      { label: "よかったら、どうぞ。", sub: "Yokattara, douzo. Please take this seat, if you like.", pick: () => {
         ride.granny = ride.seat;
         stood = stand();
         game.closeMenu();

@@ -41,8 +41,8 @@ const glass: RoomMaker = (game) => {
   const hot = () => Math.sin(glow * 2.2) > 0.4;
   const counter = () => {
     if (step > 0 && step < 5) return say(game, "なみさん", ["つづきを つくりましょう。", "Tsuzuki o tsukurimashou.", "Let's finish the one you started: furnace, then blowing bench, then cooling shelf."], nami);
-    if (step === 5) return say(game, "なみさん", ["たなから どうぞ。", "Tana kara douzo.", "Please take it from the cooling shelf."], nami);
-    ask(game, "ガラス こうぼう", ["なにを つくりますか。きゅうひゃくえんです。", "Nani o tsukurimasu ka. Kyuuhyaku en desu.", "What will you make? It is ¥900."],
+    if (step === 5) return say(game, "なみさん", ["できましたよ。たなから どうぞ。", "Dekimashita yo. Tana kara douzo.", "It's ready. Please take it from the cooling shelf."], nami);
+    ask(game, "ガラス こうぼう", ["なにを つくって みますか。ひとつ きゅうひゃくえんです。", "Nani o tsukutte mimasu ka. Hitotsu kyuuhyaku en desu.", "What would you like to try making? It is ¥900 each."],
       SHAPES.map((s) => ({ ...reply([s.ja, s.romaji, s.en], () => ask(game, "いろ", ["なにいろに しますか。", "Nani iro ni shimasu ka.", "What colour would you like?"],
         TINTS.map((c) => reply([`${c.ja} ${s.ja}`, `${c.romaji} ${s.romaji}`, `${c.en}: ${s.en}`], () => {
           if (!paid(game, GLASS)) return;
@@ -218,7 +218,7 @@ const boat: RoomMaker = (game) => {
       ...reply([`${f.id}を うる`, `${f.romaji} o uru`, `sell ${f.en}`], () => { if (!game.take(f.id)) return; game.earn(f.sell); game.chime("coin"); sell(); }, yen(f.sell)),
       icon: fishArt(f.colour, f.w),
     }));
-    if (!rows.length) return say(game, "りょうしさん", ["さかなが つれたら、かいますよ。ねこに あげても いいですよ。", "Sakana ga tsuretara, kaimasu yo. Neko ni agete mo ii desu yo.", "If you catch a fish, I will buy it. You can give it to a cat too."], fisher);
+    if (!rows.length) return say(game, "りょうしさん", ["さかなが つれたら、かいとりますよ。ねこに あげても いいですよ。", "Sakana ga tsuretara, kaitorimasu yo. Neko ni agete mo ii desu yo.", "If you catch a fish, I will buy it. You can give it to a cat too."], fisher);
     ask(game, "さかなを うる", ["どれを うりますか。", "Dore o urimasu ka.", "Which will you sell?"], rows);
   };
   const room: Room = {
@@ -351,7 +351,7 @@ const cats: RoomMaker = (game) => {
       })),
     ]);
   };
-  const desk = () => ask(game, "おばあさん", ["いらっしゃい。なにに しますか。", "Irasshai. Nani ni shimasu ka.", "Welcome. What would you like?"], [
+  const desk = () => ask(game, "おばあさん", ["いらっしゃい。ゆっくり して いってね。", "Irasshai. Yukkuri shite itte ne.", "Welcome. Make yourself at home."], [
     reply(["にぼしを ください", "niboshi o kudasai", "some dried fish, please (3)"], () => { if (!paid(game, 100)) return; game.give(NIBOSHI, 3); say(game, "おばあさん", ["はい、さんびきです。", "Hai, sanbiki desu.", "Here, three of them."], granny); }, yen(100)),
     reply(["ねこの クイズ", "neko no kuizu", "the cat quiz"], () => ask(game, "クイズ", ["この へやに ねこは なんびき いますか。", "Kono heya ni neko wa nanbiki imasu ka.", "How many cats are in this room? (Count everyone on four paws, but not yourself.)"], HIKI.map((h) => reply(h, () => {
       if (h !== HIKI[1]) { game.chime("bad"); return say(game, "おばあさん", ["もう いちど かぞえて ください。", "Mou ichido kazoete kudasai.", "Please count again."], granny); }

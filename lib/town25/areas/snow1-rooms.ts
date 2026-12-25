@@ -25,8 +25,8 @@ const ramen: RoomMaker = (game) => {
       DISH.map((d, i) => reply(L(d.ja, d.romaji, d.en), () => extra(i), { end: yen(d.price), icon: d.icon })).concat(close(game)));
   }
   function extra(i: number) {
-    ask(game, "トッピング", L("トッピングは どうしますか。", "Toppingu wa dou shimasu ka.", "Any topping?"), ([
-      [L("コーン", "koon", "corn"), 100], [L("バター", "bataa", "butter"), 150], [L("いりません", "irimasen", "none"), 0],
+    ask(game, "トッピング", L("トッピングは いかがですか。", "Toppingu wa ikaga desu ka.", "Would you like a topping?"), ([
+      [L("コーン", "koon", "corn"), 100], [L("バター", "bataa", "butter"), 150], [L("だいじょうぶです", "daijoubu desu", "no, thanks"), 0],
     ] as const).map(([l, p]) => reply(l, () => till(game, "しょっけんき", cook, DISH[i].price + p, () => {
       remember(game, "ticket", DISH[i].id);
       game.chime("good");
@@ -36,8 +36,8 @@ const ramen: RoomMaker = (game) => {
   function counter() {
     const d = DISH.find((w) => w.id === flag(game, "ticket", ""));
     if (bowlNow) return say(L("さめない うちに どうぞ。", "Samenai uchi ni douzo.", "Eat it while it's hot."));
-    if (!d) return say(L("いらっしゃい！ さきに しょっけんを かって ください。", "Irasshai! Saki ni shokken o katte kudasai.", "Welcome! Please buy a ticket first, at the machine."));
-    ask(game, "てんしゅ", L("しょっけんを おあずかりします。めんの かたさは？", "Shokken o oazukari shimasu. Men no katasa wa?", "I'll take your ticket. How firm would you like the noodles?"),
+    if (!d) return say(L("いらっしゃい！ さきに しょっけんを おねがいします。", "Irasshai! Saki ni shokken o onegai shimasu.", "Welcome! Please get a ticket first, at the machine."));
+    ask(game, "てんしゅ", L("しょっけん、いただきます。めんの かたさは？", "Shokken, itadakimasu. Men no katasa wa?", "I'll take your ticket. How firm would you like the noodles?"),
       [L("かため", "katame", "firm"), L("ふつう", "futsuu", "normal"), L("やわらかめ", "yawarakame", "soft")].map((l) => reply(l, () => {
         remember(game, "ticket", "");
         bowlNow = d; show(d); game.chime("good");
@@ -88,8 +88,8 @@ const oden: RoomMaker = (game) => {
   const b = basket("おさら", "plate");
   function pay() {
     if (!b.items.length) return say(L("いらっしゃい。さむいでしょう。おなべから えらんでね。", "Irasshai. Samui deshou. Onabe kara erande ne.", "Welcome. Cold, isn't it? Choose from the pot."));
-    ask(game, "おばさん", L("からしは つけますか。", "Karashi wa tsukemasu ka.", "Would you like mustard?"),
-      [L("はい、おねがいします。", "hai, onegai shimasu", "Yes, please."), L("いいえ、いりません。", "iie, irimasen", "No, thank you.")].map((l) => reply(l, () => till(game, "おばさん", keeper, total(b), () => {
+    ask(game, "おばさん", L("からしは おつけしますか。", "Karashi wa otsuke shimasu ka.", "Would you like mustard?"),
+      [L("はい、おねがいします。", "hai, onegai shimasu", "Yes, please."), L("いいえ、だいじょうぶです。", "iie, daijoubu desu", "No, thank you.")].map((l) => reply(l, () => till(game, "おばさん", keeper, total(b), () => {
         const mine = [...b.items];
         b.items.length = 0;
         const next = (i: number) => {
@@ -151,7 +151,7 @@ const icehut: RoomMaker = (game) => {
         ["みがく", "migaku", "polish"],
       ], () => {
         show(iceWork(i)); order = -1; game.earn(PAY); game.chime("good");
-        say(L("すばらしい！ おきゅうりょうの ななひゃくえんです。", "Subarashii! Okyuuryou no nanahyaku en desu.", `Wonderful! Here is your pay, ${yen(PAY)}.`));
+        say(L("すばらしい！ はい、おきゅうりょうの ななひゃくえん。", "Subarashii! Hai, okyuuryou no nanahyaku en.", `Wonderful! Here is your pay, ${yen(PAY)}.`));
       });
     })));
   }
@@ -184,7 +184,7 @@ const sled: RoomMaker = (game) => {
   const mine = () => flag(game, "sled", false);
   function desk() {
     if (mine()) return ask(game, "へんきゃく", L("そりを かえしますか。", "Sori o kaeshimasu ka.", "Are you returning the sled?"), [
-      reply(L("はい、かえします。", "hai, kaeshimasu", "Yes, I'm returning it."), () => { remember(game, "sled", false); game.earn(DEPOSIT); game.chime("coin"); say(L("ごひゃくえんを おかえしします。ありがとうございました。", "Gohyaku en o okaeshi shimasu. Arigatou gozaimashita.", `Here is your ${yen(DEPOSIT)} deposit back. Thank you.`)); }),
+      reply(L("はい、かえします。", "hai, kaeshimasu", "Yes, I'm returning it."), () => { remember(game, "sled", false); game.earn(DEPOSIT); game.chime("coin"); say(L("あずかりきんの ごひゃくえん、おかえしします。ありがとうございました。", "Azukarikin no gohyaku en, okaeshi shimasu. Arigatou gozaimashita.", `Here is your ${yen(DEPOSIT)} deposit back. Thank you.`)); }),
       reply(L("もういちど すべります。", "mou ichido suberimasu", "I'll slide once more."), () => say(L("どうぞ。きを つけて。", "Douzo. Ki o tsukete.", "Go ahead. Be careful."))),
     ]);
     ask(game, "かしだし", L("そりは さんびゃくえんです。あずかりきんは ごひゃくえんです。", "Sori wa sanbyaku en desu. Azukarikin wa gohyaku en desu.", `A sled is ${yen(FEE)}. The deposit is ${yen(DEPOSIT)}, returned when you bring it back.`), [
@@ -198,7 +198,7 @@ const sled: RoomMaker = (game) => {
     const run = (n: number) => {
       if (n === 4) {
         game.chime("good");
-        return tell(game, "タマ", hits ? L(`とうちゃく！ ${hits}かい ぶつかりました。`, `Touchaku! ${hits} kai butsukarimashita.`, `Made it! I bumped ${hits} time(s).`) : L("とうちゃく！ いちども ぶつかりませんでした。", "Touchaku! Ichido mo butsukarimasen deshita.", "Made it! I did not bump once."));
+        return tell(game, "タマ", hits ? L(`とうちゃく！ ${hits}かい ぶつかりました。`, `Touchaku! ${hits} kai butsukarimashita.`, `Made it! I bumped ${hits} ${hits === 1 ? "time" : "times"}.`) : L("とうちゃく！ いちども ぶつかりませんでした。", "Touchaku! Ichido mo butsukarimasen deshita.", "Made it! I did not bump once."));
       }
       const left = Math.random() < 0.5;
       ask(game, `さかみち ${n + 1}/4`, L(`${left ? "ひだり" : "みぎ"}に ゆきだるまが あります！`, `${left ? "Hidari" : "Migi"} ni yukidaruma ga arimasu!`, `There is a snowman on the ${left ? "left" : "right"}!`),

@@ -95,13 +95,13 @@ function buildCastle(w: World) {
     id: "old2-ninja", name: "こたろう", voice: "8歳くらいの男の子。高くて元気いっぱい、早口でいたずらっぽい声",
     draw: () => A.sprite({ hair: "#3A2C3C", top: "#4B4470", legs: "#3A2C3C", mask: true, small: true }), x: 5990, y: 566, walk: [5945, 6110],
     lines: [
-      ["ぼくは にんじゃだよ。みえないでしょ！", "Boku wa ninja da yo. Mienai desho!", "I'm a ninja. You can't see me, can you!"],
+      ["ぼく、にんじゃ！ みえないでしょ！", "Boku, ninja! Mienai desho!", "I'm a ninja! You can't see me, can you!"],
       ["へんしんかんで にんじゃに なれるよ。", "Henshinkan de ninja ni nareru yo.", "You can become a ninja at the dress-up house."],
     ],
   });
   w.person("samurai", "Gatekeeper", 5936, 234, [["はしを わたって、どうぞ。", "Hashi o watatte, douzo.", "Please cross the bridge."]]);
-  w.person("granny", "Park granny", 5690, 586, [["うめの はなが きれいですねえ。", "Ume no hana ga kirei desu nee.", "The plum blossoms are pretty."]], [5640, 5850]);
-  w.person("tourist", "Visitor", 6120, 462, [["おしろの しゃしんを とりました。", "Oshiro no shashin o torimashita.", "I took a photo of the castle."]], [5930, 6140]);
+  w.person("granny", "Park granny", 5690, 586, [["まあ、うめが きれいですねえ。", "Maa, ume ga kirei desu nee.", "My, the plum blossoms are lovely."]], [5640, 5850]);
+  w.person("tourist", "Visitor", 6120, 462, [["おしろの しゃしん、とっちゃった。", "Oshiro no shashin, tocchatta.", "I got a picture of the castle."]], [5930, 6140]);
 }
 
 function paintStreet(g: CanvasRenderingContext2D, r: Draw) {
@@ -179,9 +179,9 @@ function buildStreet(w: World) {
     ],
   });
   w.person("chef", "Cook", 5700, 800, [["くしかつは にどづけ きんしやで。", "Kushikatsu wa nidozuke kinshi ya de.", "No double dipping with kushikatsu."]]);
-  w.person("student", "Student", 5760, 1042, [["どれも おいしそうですね。", "Dore mo oishisou desu ne.", "It all looks tasty."]], [5630, 5870]);
+  w.person("student", "Student", 5760, 1042, [["うわ、ぜんぶ おいしそう！", "Uwa, zenbu oishisou!", "Ooh, it all looks so good!"]], [5630, 5870]);
   w.person("tourist", "Traveller", 6080, 1040, [["あの かに、おおきいですね！", "Ano kani, ookii desu ne!", "That crab is big!"]], [5940, 6170]);
-  w.person("runner", "Office worker", 5900, 860, [["おなかが すきました。", "Onaka ga sukimashita.", "I'm hungry."]]);
+  w.person("runner", "Office worker", 5900, 860, [["あー、おなか すいた。", "Aa, onaka suita.", "Ahh, I'm starving."]]);
 }
 
 export const areas: Area[] = [

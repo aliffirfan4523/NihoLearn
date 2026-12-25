@@ -206,10 +206,10 @@ export function pointQuestion(game: Game, key: string): Question {
   return {
     line: L("ポイントカードは おもちですか。", "pointo kaado wa omochi desu ka", "Do you have a points card?"),
     answers: has
-      ? [L("はい、あります。", "hai, arimasu", "Yes, I do."), L("いいえ、ありません。", "iie, arimasen", "No, I don't.")]
+      ? [L("はい、あります。", "hai, arimasu", "Yes, I do."), L("いいえ、ないです。", "iie, nai desu", "No, I don't.")]
       : [
-        L("いいえ、ありません。", "iie, arimasen", "No, I don't."),
-        { ...L("カードを つくって ください。", "kaado o tsukutte kudasai", "Please make me a card."), then: () => { game.save.flags[flag] = 0; game.keep(); } },
+        L("いいえ、ないです。", "iie, nai desu", "No, I don't."),
+        { ...L("カードを つくりたいです。", "kaado o tsukuritai desu", "I'd like to make a card."), then: () => { game.save.flags[flag] = 0; game.keep(); } },
       ],
   };
 }
@@ -280,7 +280,7 @@ export function checkout(game: Game, till: Till) {
     game.chime("good");
     const [ja, ro] = said(change);
     const line = change
-      ? L(`${ja}えんの おつりと レシートです。`, `${ro} en no otsuri to reshiito desu`, `Here is ${change} yen change and your receipt.`)
+      ? L(`${ja}えんの おかえしと レシートです。`, `${ro} en no okaeshi to reshiito desu`, `Here is ${change} yen change and your receipt.`)
       : L("ちょうど いただきます。レシートです。", "choudo itadakimasu. reshiito desu", "Exactly right. Your receipt.");
     ask(game, who, line,
       [reply(L("ありがとう。", "arigatou", "Thank you."), () => {
@@ -298,7 +298,7 @@ export function checkout(game: Game, till: Till) {
 export const unpaid = (game: Game, b: Basket, who: string, face: Actor) => () => {
   if (!b.items.length) return true;
   game.chime("bad");
-  tell(game, who, L("おきゃくさま、おかいけいが まだです。", "okyakusama, okaikei ga mada desu", "Excuse me, you have not paid yet."), face);
+  tell(game, who, L("おきゃくさま、おかいけいが まだの ようですが…", "okyakusama, okaikei ga mada no you desu ga", "Excuse me, it seems you haven't paid yet."), face);
   game.toast(`はらうか、${b.ja}を もどして ください。 (Pay, or put them back.)`);
   return false;
 };

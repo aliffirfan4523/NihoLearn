@@ -89,13 +89,13 @@ const juice: RoomMaker = (game) => {
   const auntie = person(umeko, 90, 92);
   game.item(JUICE, { ja: "シークヮーサー ジュース", romaji: "shiikwaasaa juusu", en: "shikuwasa juice", icon: glassArt() });
   const sizes: [Line, number][] = [[["ちいさいの", "chiisai no", "small"], 200], [["おおきいの", "ookii no", "large"], 300]];
-  const addIce = (price: number) => ask(game, "こおり", ["こおりは いれますか。", "Koori wa iremasu ka.", "Would you like ice?"],
+  const addIce = (price: number) => ask(game, "こおり", ["こおりは おいれしますか。", "Koori wa oire shimasu ka.", "Would you like ice?"],
     ([["はい、おねがいします", "hai, onegai shimasu", "yes, please"], ["いいえ、けっこうです", "iie, kekkou desu", "no, thank you"]] as Line[]).map((ice) => reply(ice, () => {
       if (!paid(game, price)) return;
       game.give(JUICE);
       say(game, "うめこ", ["はい、どうぞ。すっぱくて おいしいですよ。", "Hai, douzo. Suppakute oishii desu yo.", "Here you are. It's sour and tasty."], auntie);
     })));
-  const order = () => ask(game, "ジュースや", ["いらっしゃいませ。おおきさは どうしますか。", "Irasshaimase. Ookisa wa dou shimasu ka.", "Welcome. Which size would you like?"],
+  const order = () => ask(game, "ジュースや", ["いらっしゃいませ。サイズは どちらに しますか。", "Irasshaimase. Saizu wa dochira ni shimasu ka.", "Welcome. Which size would you like?"],
     sizes.map(([line, price]) => ({ ...reply(line, () => addIce(price)), end: yen(price) })));
   function work() {
     inOrder(game, "アルバイト", MAKE, () => {
@@ -140,7 +140,7 @@ const cart: RoomMaker = (game) => {
     ([["いちまい", "ichimai", "one"], ["にまい", "nimai", "two"]] as Line[]).map((n, i) => ({ ...reply(n, () => {
       if (!paid(game, price * (i + 1))) return;
       remember(game, "cart", i + 1);
-      say(game, "かいた", ["きっぷです。あちらから のって ください。", "Kippu desu. Achira kara notte kudasai.", "Here are your tickets. Please board over there."], driver);
+      say(game, "かいた", ["こちら、きっぷです。あちらから おのり ください。", "Kochira, kippu desu. Achira kara onori kudasai.", "Here are your tickets. Please board over there."], driver);
     }), end: yen(price * (i + 1)) })));
   const buy = () => ask(game, "きっぷうりば", ["おとなですか、こどもですか。", "Otona desu ka, kodomo desu ka.", "Adult or child?"],
     ([[["おとな", "otona", "adult"], 800], [["こども", "kodomo", "child"], 400]] as [Line, number][]).map(([who, price]) => ({ ...reply(who, () => howMany(price)), end: yen(price) })));
@@ -180,7 +180,7 @@ const cartRide: RoomMaker = ride({
     ["うたを うたいましょうか。", "Uta o utaimashou ka.", "Shall I sing a song?"],
   ],
   looks: [
-    ["すいぎゅうの あしが みずの なかです。", "Suigyuu no ashi ga mizu no naka desu.", "The buffalo's feet are in the water."],
+    ["すいぎゅうの あしは みずの なかです。", "Suigyuu no ashi wa mizu no naka desu.", "The buffalo's feet are in the water."],
     ["ちいさい さかなが います！", "Chiisai sakana ga imasu!", "There are little fish!"],
   ],
 });
@@ -212,7 +212,7 @@ const oldHouse: RoomMaker = (game) => {
       spot(204, 172, "Take", "くつ", shoes),
       spot(140, 90, "Look", "シーサー", barefoot(() => say(game, "おばあさん", ["シーサーは いえを まもります。", "Shiisaa wa ie o mamorimasu.", "The shisa lions protect the house."], host))),
       spot(76, 144, "Sit", "おちゃ", barefoot(() => say(game, "おばあさん", ["おちゃと くろざとうを どうぞ。", "Ocha to kurozatou o douzo.", "Please have some tea and brown sugar."], host))),
-      spot(244, 144, "Look", "かめ", barefoot(() => say(game, "おばあさん", ["この かめに みずを いれました。", "Kono kame ni mizu o iremashita.", "We used to keep water in these jars."], host))),
+      spot(244, 144, "Look", "かめ", barefoot(() => say(game, "おばあさん", ["むかしは、この かめに みずを いれて いました。", "Mukashi wa, kono kame ni mizu o irete imashita.", "We used to keep water in these jars."], host))),
       spot(52, 166, "Sit", "えんがわ", barefoot(() => say(game, "タマ", ["かぜが きもちいいです。", "Kaze ga kimochi ii desu.", "The breeze feels nice."]))),
     ],
     leave() {
