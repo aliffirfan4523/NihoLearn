@@ -25,6 +25,7 @@ model User {
   answers         Answer[]
   kanaWritings    KanaWriting[]
   townSave        TownSave?
+  town25Save Town25Save?
   pushSubscriptions PushSubscription[]
   socialProfile   SocialProfile?
   friendsAsked    Friendship[]      @relation("friendsAsked")
@@ -429,6 +430,16 @@ model KanaWriting {
 model TownSave {
   userId    String   @id
   rev       Int // goes up with every change: an older copy never replaces a newer one
+  data      Json
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// Money, bag and everything done in the town seen from above (lib/town25-save.ts).
+model Town25Save {
+  userId    String   @id
+  rev       Int // goes up with every change: a copy made from an older one is joined to it first
   data      Json
   updatedAt DateTime @updatedAt
 

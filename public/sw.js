@@ -24,7 +24,8 @@ self.addEventListener("activate", (event) => {
 });
 
 const isPrivate = (path) => PRIVATE.some((start) => path === start || path.startsWith(`${start}/`));
-const isFile = (path) => path.startsWith("/_next/static/") || path.startsWith("/icons/");
+const isFile = (path) =>
+  path.startsWith("/_next/static/") || path.startsWith("/icons/") || path.startsWith("/town25/fonts/");
 
 async function trim(name, most) {
   const cache = await caches.open(name);
