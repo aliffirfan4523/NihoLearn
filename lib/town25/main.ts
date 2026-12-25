@@ -770,7 +770,12 @@ function deviceSpeak(text: string) {
   u.volume = volume.voice / 100;
   speechSynthesis.speak(u);
 }
-const shut = () => { $("talk").hidden = true; talking = false; };
+const shut = () => {
+  // The talk box is not a dialog, so its own buttons hand the keyboard back here.
+  if ($("talk").contains(document.activeElement)) $("view").focus({ preventScroll: true });
+  $("talk").hidden = true;
+  talking = false;
+};
 const press = () => (talking ? shut() : near?.act());
 function jump() {
   if (me.air || covered()) return;

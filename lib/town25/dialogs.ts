@@ -2,9 +2,14 @@
 // Every box with role="dialog" is covered, the writing squares included.
 
 export function keepKeyboardInBoxes() {
-  let byKey = false;
+  let byKey = false, openedByKey = false;
   let outside: HTMLElement | null = null;
   let open: HTMLElement | null = null;
+  /** Back to the town itself, so that the keys walk again without a click on the screen first. */
+  const town = () => {
+    window.focus();
+    document.getElementById("view")?.focus({ preventScroll: true });
+  };
   const boxes = () => [...document.querySelectorAll<HTMLElement>("[role=dialog]")].filter((box) => !box.hidden);
   const usable = (el: HTMLElement) => el.getClientRects().length > 0 && !(el as HTMLButtonElement).disabled;
   const inside = (box: HTMLElement) =>
@@ -33,12 +38,13 @@ export function keepKeyboardInBoxes() {
     const was = open;
     open = now;
     if (now) {
+      if (!was) openedByKey = byKey;
       now.setAttribute("aria-modal", "true");
       if (!now.contains(document.activeElement)) inside(now)[0]?.focus({ preventScroll: true });
     } else if (was) {
       // Only for someone on the keyboard: a focused button would otherwise take the next Space from jumping.
-      if (byKey && outside?.isConnected && usable(outside)) outside.focus({ preventScroll: true });
-      else (document.activeElement as HTMLElement | null)?.blur();
+      if (openedByKey && byKey && outside?.isConnected && usable(outside)) outside.focus({ preventScroll: true });
+      else town();
     }
   }).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["hidden"] });
 }
