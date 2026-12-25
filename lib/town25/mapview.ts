@@ -5,7 +5,7 @@ import { REGIONS, ZONES, regionAt } from "./zones";
 export interface MapData {
   wide: number;
   high: number;
-  grounds: { x: number; img: HTMLCanvasElement }[];
+  grounds: { x: number; wide: number; img: HTMLCanvasElement }[];
   roads: [number, number, number, number][];
   buildings: { x: number; y: number; w: number; h: number }[];
   doors: { x: number; y: number; ja: string; room?: string }[];
@@ -23,19 +23,28 @@ export function createMap(data: MapData) {
   base.height = high / 2;
   const g = base.getContext("2d", { willReadFrequently: true })!;
   g.imageSmoothingEnabled = false;
-  for (const gr of data.grounds) g.drawImage(gr.img, gr.x / 2, 0, gr.img.width / 2, gr.img.height / 2);
-  const pixels = g.getImageData(0, 0, base.width, base.height);
-  const p = pixels.data;
-  for (let i = 0; i < p.length; i += 4) {
-    const water = p[i + 2] > p[i] * 1.5 && p[i + 2] > p[i + 1] + 20;
-    const [r, gr, b] = water ? [52, 86, 148] : [58, 46, 84];
-    p[i] = r; p[i + 1] = gr; p[i + 2] = b;
+  // Each region's part is drawn the first time it is looked at.
+  const drawn = new Set<number>();
+  function drawRegion(i: number) {
+    if (drawn.has(i)) return;
+    drawn.add(i);
+    const { x: left, wide: span } = REGIONS[i];
+    const ground = data.grounds.find((gr) => gr.x === left)!.img;
+    g.drawImage(ground, left / 2, 0, span / 2, base.height);
+    const pixels = g.getImageData(left / 2, 0, span / 2, base.height);
+    const p = pixels.data;
+    for (let i = 0; i < p.length; i += 4) {
+      const water = p[i + 2] > p[i] * 1.5 && p[i + 2] > p[i + 1] + 20;
+      const [r, gr, b] = water ? [52, 86, 148] : [58, 46, 84];
+      p[i] = r; p[i + 1] = gr; p[i + 2] = b;
+    }
+    g.putImageData(pixels, left / 2, 0);
+    const mine = (x: number) => x >= left && x < left + span;
+    g.fillStyle = "#B7ABD1";
+    for (const [x, y, w, h] of data.roads) if (mine(x)) g.fillRect(x / 2, y / 2, w / 2, h / 2);
+    g.fillStyle = "#7D6AA6";
+    for (const b of data.buildings) if (mine(b.x + b.w / 2)) g.fillRect(b.x / 2, b.y / 2, b.w / 2, b.h / 2);
   }
-  g.putImageData(pixels, 0, 0);
-  g.fillStyle = "#B7ABD1";
-  for (const [x, y, w, h] of data.roads) g.fillRect(x / 2, y / 2, w / 2, h / 2);
-  g.fillStyle = "#7D6AA6";
-  for (const b of data.buildings) g.fillRect(b.x / 2, b.y / 2, b.w / 2, b.h / 2);
 
   /* ── The route: the cheapest walk, which likes roads ── */
   const cols = Math.ceil(wide / CELL), rows = Math.ceil(high / CELL);
@@ -118,6 +127,7 @@ export function createMap(data: MapData) {
   /** Draws the map so that world point (cx, cy) is in the middle, `zoom` screen pixels to a world pixel. */
   function paint(c: CanvasRenderingContext2D, w: number, h: number, cx: number, cy: number, zoom: number, me: Point, angle: number, dot: number, names: boolean) {
     const sx = (x: number) => (x - cx) * zoom + w / 2, sy = (y: number) => (y - cy) * zoom + h / 2;
+    drawRegion(regionAt(me.x));
     c.fillStyle = "#231A3C";
     c.fillRect(0, 0, w, h);
     c.imageSmoothingEnabled = false;
