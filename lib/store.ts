@@ -16,6 +16,8 @@ interface Preferences {
   movement: Movement;
   /** How closely the shape of a stroke must match. Order and direction always count. */
   strokeChecking: Strictness;
+  /** Writing: strokes may come in any order and either way. */
+  anyOrder: boolean;
   /** Romaji beside kana, on elements marked with data-romaji. */
   showRomaji: boolean;
   /** Who reads letters, words and sentences. The people on the street keep their own voices. */
@@ -40,6 +42,7 @@ export const useStore = create<AppStore>()(
       appearance: "auto",
       movement: "auto",
       strokeChecking: "relaxed",
+      anyOrder: false,
       showRomaji: true,
       voice: "sora",
       listening: false,
@@ -55,7 +58,7 @@ export const useStore = create<AppStore>()(
         const saved = old as { darkMode?: boolean };
         return version === 0 ? { appearance: saved.darkMode ? "night" : "auto" } : old;
       },
-      partialize: ({ appearance, movement, strokeChecking, showRomaji, voice, listening, music, speaking }) => ({ appearance, movement, strokeChecking, showRomaji, voice, listening, music, speaking }),
+      partialize: ({ appearance, movement, strokeChecking, anyOrder, showRomaji, voice, listening, music, speaking }) => ({ appearance, movement, strokeChecking, anyOrder, showRomaji, voice, listening, music, speaking }),
     },
   ),
 );

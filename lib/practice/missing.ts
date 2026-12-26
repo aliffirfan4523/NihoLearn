@@ -24,12 +24,14 @@ export function puzzles(letters: { character: string; romaji: string }[], random
 }
 
 /** Null when the stroke is right, "slip" when the pen only touched the paper, or what went wrong. */
-export function checkStroke({ character, gone }: Puzzle, ink: Point[], strictness?: Strictness): Message | "slip" | null {
+export function checkStroke({ character, gone }: Puzzle, ink: Point[], strictness?: Strictness, anyOrder = false): Message | "slip" | null {
   if (ink.length < 2 || pathLength(ink) < SHORTEST_STROKE) return "slip";
   const references = referenceStrokes(character);
   // The missing stroke goes last, so that every other one counts as already there.
   const order = [...references.filter((_, i) => i !== gone), references[gone]];
-  const verdict = judgeStroke({ ink, references: order, index: order.length - 1, mode: "trace", accepted: [], strictness });
+  const judge = (line: Point[]) => judgeStroke({ ink: line, references: order, index: order.length - 1, mode: "trace", accepted: [], strictness });
+  let verdict = judge(ink);
+  if (anyOrder && verdict.kind === "direction") verdict = judge([...ink].reverse());
   if (verdict.kind === "ok") return null;
   if (verdict.kind === "direction") return { title: "Right line, wrong way", text: directionHint(references[gone]) };
   const detail = verdict.kind === "shape" ? verdict.detail : "form";

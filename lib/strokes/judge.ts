@@ -109,12 +109,20 @@ function compareLoop(ink: Point[], reference: Point[]): Fit {
   return ways.reduce((best, fit) => (fit.total < best.total ? fit : best));
 }
 
-export function judgeStroke({ ink, references, index, mode, accepted, strictness = "relaxed" }: Input): Verdict {
+/** The line as it is compared: on a blank square, moved and sized to fit what is written already. */
+function placed({ ink, references, index, mode, accepted }: Input) {
+  const drawn = resample(ink);
+  if (mode !== "memory" || index === 0) return drawn;
+  return drawn.map(letterFit(accepted.flatMap((s) => resample(s)), references.slice(0, index).flat()));
+}
+
+/** How far the line is from the stroke expected. Smaller is closer. */
+export const strokeGap = (input: Input) => compare(placed(input), input.references[input.index]).total;
+
+export function judgeStroke(input: Input): Verdict {
+  const { references, index, mode, strictness = "relaxed" } = input;
   const reference = references[index];
-  let drawn = resample(ink);
-  if (mode === "memory" && index > 0) {
-    drawn = drawn.map(letterFit(accepted.flatMap((s) => resample(s)), references.slice(0, index).flat()));
-  }
+  const drawn = placed(input);
   const backwards = [...drawn].reverse();
   // On a blank square the first stroke decides where the letter goes.
   const placeLimit = mode === "memory" && index === 0 ? MAX_PLACE_GAP * 1.5 : MAX_PLACE_GAP;
