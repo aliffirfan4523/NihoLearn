@@ -165,6 +165,10 @@
   }
   .px-key:hover { filter: brightness(1.05); }
   .px-key:active { --lip: 0px; translate: 0 4px; }
+  /* The key that picks an answer, where there is likely a keyboard. Not read aloud. */
+  @media (hover: hover) and (pointer: fine) {
+    .numbered::before { content: attr(data-key) / ""; font-size: 13px; font-weight: 700; opacity: 0.7; }
+  }
   /* A place to type. Its line stays visible at night. */
   .px-field {
     box-shadow: 0 -3px 0 var(--muted), 0 3px 0 var(--muted), -3px 0 0 var(--muted), 3px 0 0 var(--muted), inset 0 4px 0 rgb(42 28 24 / 0.08);
