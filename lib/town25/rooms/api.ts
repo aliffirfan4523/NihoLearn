@@ -107,6 +107,8 @@ export type RoomMaker = (game: Game) => Room;
 
 export interface Row {
   label: string;
+  /** A reply that can also be said out loud, and whether it answers what was asked. */
+  reply?: boolean;
   /** What the row is in a quest list or the bag, when that changes how it looks. */
   kind?: "now" | "quest" | "locked" | "done" | "tool" | "book" | "thing";
   /** A smaller second line: the reading and meaning. */
@@ -144,7 +146,7 @@ export interface Game {
   item(id: string, item: Item): void;
   give(id: string, n?: number): void;
   take(id: string, n?: number): boolean;
-  speak(ja: string): void;
+  speak(ja: string, who?: string, slow?: boolean, written?: string): void;
   /** Where Tama stands. */
   me(): { x: number; y: number };
   chime(kind: "good" | "bad" | "coin" | "door" | "pickup" | "bell"): void;

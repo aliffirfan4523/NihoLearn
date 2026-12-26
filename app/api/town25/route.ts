@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { unauthorized } from "@/lib/api";
 import { getCurrentUser } from "@/lib/auth";
 import { cleanTown25 } from "@/lib/town25-save";
-import { getTown25Save, putTown25Save } from "@/lib/town25-save-server";
+import { openTown25Save, putTown25Save } from "@/lib/town25-save-server";
 
 const later = () => NextResponse.json({ data: null, error: "This is kept in your browser for now." }, { status: 503 });
 
@@ -10,7 +10,7 @@ const later = () => NextResponse.json({ data: null, error: "This is kept in your
 export async function GET() {
   const user = await getCurrentUser();
   if (!user) return unauthorized();
-  const kept = await getTown25Save(user.id);
+  const kept = await openTown25Save(user.id);
   return kept ? NextResponse.json({ data: kept, error: null }) : later();
 }
 

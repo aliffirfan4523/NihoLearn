@@ -5,7 +5,7 @@
 import { GOODS, isGood, type GoodId } from "@/lib/street/goods";
 import { HOSTS, type Exchange, type Said, type TalkLine } from "@/lib/street/neighbours";
 import type { LookId } from "@/lib/street/people-art";
-import { START, LEVEL_NAMES, dayOf, finishFishing, finishTalk, gaveToday, give, heardTalk, isFriend, levelOf, type Gain, type TownSave } from "@/lib/street/save";
+import { argueBoss, finishJob, greetBoss, START, LEVEL_NAMES, dayOf, finishFishing, finishTalk, gaveToday, give, heardTalk, isFriend, levelOf, type Gain, type TownSave } from "@/lib/street/save";
 import { niceDay, skyOf } from "@/lib/street/sky";
 import { talksOf } from "@/lib/street/talks/read";
 import { skyTalk } from "@/lib/street/talks/weather";
@@ -17,12 +17,27 @@ type Kept = Pick<TownSave, "friends" | "heard" | "day" | "did">;
 
 function read(game: Game): TownSave {
   const kept = (game.save.flags[KEY] ?? {}) as Partial<Kept>;
-  return { ...START, friends: kept.friends ?? {}, heard: kept.heard ?? [], day: kept.day ?? "", did: kept.did ?? [], bag: { ...game.save.bag } as TownSave["bag"] };
+  return { ...START, friends: kept.friends ?? {}, heard: kept.heard ?? [], day: kept.day ?? "", did: kept.did ?? [], bag: { ...game.save.bag } as TownSave["bag"], money: game.save.yen };
 }
 function write(game: Game, { friends, heard, day, did }: TownSave) {
   game.save.flags[KEY] = { friends, heard, day, did } satisfies Kept;
   game.keep();
 }
+
+/** How the town's people stand with the learner. */
+export const standingWith = (game: Game) => read(game);
+
+/** Keeps what came of a job or a meeting with the boss, and moves the money. */
+function settle(game: Game, [next, gain]: [TownSave, Gain]): Gain {
+  write(game, next);
+  if (gain.yen) game.earn(gain.yen);
+  if (gain.level) game.chime("good");
+  return gain;
+}
+export const jobDone = (game: Game, who: LookId) => settle(game, finishJob(read(game), who));
+export const argued = (game: Game, won: boolean) => settle(game, argueBoss(read(game), "kuroda", won, dayOf()));
+/** A good apology. */
+export const greeted = (game: Game) => settle(game, greetBoss(read(game), "kuroda", { right: 1, all: true, topic: "sorry" }, dayOf()));
 
 /** A round of fishing, paid once a day for each game, as on the street. */
 export function fished(game: Game, kind: "hear" | "write", right: number): Gain {
@@ -113,6 +128,7 @@ function turn(game: Game, who: LookId, name: string, topic: Topic, at: number, r
   const note = (said: Said) => `${said.japanese}\n${under(said)}`;
   game.menu(name, replies.map((reply) => ({
     label: reply.japanese,
+    reply: "answers" in line || reply === line.right,
     sub: `${reply.romaji} / ${reply.english}`,
     pick: () => {
       const on = (title: string, said: Said, fits: boolean) => {
@@ -129,8 +145,11 @@ function turn(game: Game, who: LookId, name: string, topic: Topic, at: number, r
 }
 
 function done(game: Game, who: LookId, name: string, topic: Topic, right: number, outside: boolean) {
-  const [next, gain]: [TownSave, Gain] = finishTalk(read(game), who, { right, all: right === topic.lines.length, topic: topic.id }, dayOf());
+  const talk = { right, all: right === topic.lines.length, topic: topic.id };
+  // Greeting the boss well has its own reward, once he counts the learner a friend.
+  const [next, gain]: [TownSave, Gain] = (who === "kuroda" ? greetBoss : finishTalk)(read(game), who, talk, dayOf());
   write(game, next);
+  if (gain.yen) game.earn(gain.yen);
   if (gain.level) game.chime("good");
   const came = gain.level ? `You are now ${LEVEL_NAMES[gain.level - 1].english}s.` : gain.points > 0 ? "You are getting to know each other." : "Talk again tomorrow to grow closer.";
   game.menu(name, [

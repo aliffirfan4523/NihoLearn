@@ -2,9 +2,10 @@ import { NewTown } from "@/components/street/NewTown";
 import { Street } from "@/components/street/Street";
 import { Sign } from "@/components/ui/PageHeading";
 import { requireUser } from "@/lib/auth";
+import { lessonOf } from "@/components/street/walk/houses";
 import { buildStreet } from "@/lib/street/progress";
 import { BASIC_ROWS, DAKUTEN_ROWS } from "@/lib/kana-groups";
-import { KANJI_SHOPS, STREETS } from "@/lib/street/shops";
+import { KANJI_SHOPS, STREET_IDS, STREETS } from "@/lib/street/shops";
 import { getTownSave } from "@/lib/street/save-server";
 import { helpLevel, LESSON_WORDS_IN_TOWN, TOWN_WRITING_COUNTS } from "@/lib/town25-learning";
 import { getKnownKanji, getStartedLetters, getTownWords, getWrittenKanji, getWrittenRows } from "@/lib/reviews/server";
@@ -19,10 +20,16 @@ export default async function StreetPage() {
   const [rows, kanji, town, knownKanji, started, words] = await Promise.all([getWrittenRows(user.id, [...BASIC_ROWS, ...DAKUTEN_ROWS], user.japaneseLevel), getWrittenKanji(user.id, KANJI_SHOPS.flatMap((shop) => shop.letters)), getTownSave(user.id), getKnownKanji(user.id), TOWN_WRITING_COUNTS ? getStartedLetters(user.id) : [], LESSON_WORDS_IN_TOWN ? getTownWords(user.id) : []]);
   const streets = { street: buildStreet(rows, STREETS.street), katakana: buildStreet(rows, STREETS.katakana), kanji: buildStreet([{ type: "kanji", letters: kanji }], KANJI_SHOPS) };
 
+  // For the town's own way to the lessons: the usual street lists these beside each row of houses.
+  const next = STREET_IDS.flatMap((id) => {
+    const house = streets[id].next;
+    return house ? [{ label: `${house.shop.sign} opens in ${house.missing.length}: write ${house.missing[0]}`, path: lessonOf(house) }] : [];
+  });
+
   // The street is the whole page, so it takes back the room the page keeps under its last line, except for the menu on phones.
   return (
     <div className="-mb-[calc(62px-env(safe-area-inset-bottom,0px))] lg:-mb-14">
-      <NewTown owner={user.id} kanji={knownKanji} started={started} words={words} level={helpLevel(user.japaneseLevel, user.knowsKana)} known={rows.flatMap(({ letters }) => letters.filter((l) => l.written).map((l) => l.character)).join("")}>
+      <NewTown owner={user.id} kanji={knownKanji} started={started} words={words} next={next} level={helpLevel(user.japaneseLevel, user.knowsKana)} known={rows.flatMap(({ letters }) => letters.filter((l) => l.written).map((l) => l.character)).join("")}>
         <Street streets={streets} owner={user.id} town={town} title={<Sign>Your street</Sign>} />
       </NewTown>
     </div>

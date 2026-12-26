@@ -95,7 +95,8 @@ export function createStory(host: Host) {
     const show = (wrong = false, all = false) => {
       const level = all ? 0 : host.level();
       const rows: Row[] = answers.map((a) => ({
-        label: a.reply[0], sub: level ? second(a.reply[1], false, level < 2) : a.reply[1],
+        // Only a reply in Japanese can be said; the other tasks ask about the line in English.
+        label: a.reply[0], reply: reply ? a.fits : undefined, sub: level ? second(a.reply[1], false, level < 2) : a.reply[1],
         pick: () => {
           if (!a.fits) { host.chime("bad"); return show(true, all); }
           host.chime("good");

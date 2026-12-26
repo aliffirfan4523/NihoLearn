@@ -2,6 +2,7 @@
  * Shared pieces for the insides of the street houses: furniture drawings, the things with names,
  * the person at home, and the little activities (ordering, choosing, listening, buying).
  */
+import { jobThing } from "../jobs";
 import { hasTalks, openTalk } from "../friends";
 import { hostIdOf, type Said, type TalkLine } from "@/lib/street/neighbours";
 import type { LookId } from "@/lib/street/people-art";
@@ -272,10 +273,11 @@ export function house(game: Game, id: ShopArtId, o: Opts) {
     const on = how ?? t.on;
     const img = art(thingArt(t.art, true));
     const { w, h } = sizeOf(img);
-    const act = () => {
+    const look = () => {
       game.chime("pickup");
       game.say("ことば", t.word, t.reading ? `${t.reading} (${t.romaji})` : t.romaji, t.meaning, img);
     };
+    const act = () => void (jobThing(game, t.word, look) || look());
     if (on === "wall") { flat(img, x, base); spot(x, 68, "Look", t.word, act, { mark: 26 }); return; }
     if (on === "table") {
       const stand = table(Math.max(20, w + 4), WOOD, 11);
@@ -309,6 +311,7 @@ export function house(game: Game, id: ShopArtId, o: Opts) {
       const show = (wrong = false) => {
         game.menu(line.text.japanese, replies.map((reply) => ({
           label: reply.japanese, sub: answers ? `${reply.romaji}, ${reply.english}` : reply.romaji,
+          reply: !!answers || reply === (line as { right: Said }).right,
           pick: () => {
             if (answers) {
               const then = answers.find((a) => a.reply === reply)!.then;
