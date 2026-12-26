@@ -1,73 +1,65 @@
-# NihoLearn
+<p align="center">
+  <a href="https://niholearn.chiai.my"><img src="docs/screenshots/banner.jpg" width="100%" alt="NihoLearn. Write Japanese. Build your street. A pixel street of shops with signs in kana."></a>
+</p>
 
-NihoLearn teaches you to write and read Japanese: hiragana and katakana first, then the words, kanji and grammar of the JLPT levels. Every line you draw is checked, and what you can write from memory builds a pixel town around you.
+<p align="center">
+  Learn to write and read Japanese, from your first kana to JLPT N1.<br>
+  <a href="https://niholearn.chiai.my"><b>Try it at niholearn.chiai.my</b></a>. You can trace a letter without an account.
+</p>
 
-**Try it at [niholearn.chiai.my](https://niholearn.chiai.my).** You can trace a letter on the front page without an account.
+## Every stroke is checked
 
-![The front page, with a letter to trace beside the pixel street](docs/screenshots/landing-desktop.jpg)
+Write a stroke out of order or backwards and NihoLearn stops you there and says what was wrong.
 
-| Today | A new letter | The path | Stories |
-|---|---|---|---|
-| ![Today's lesson](docs/screenshots/today.jpg) | ![A new letter with its stroke order](docs/screenshots/lesson.jpg) | ![The 24-stage path](docs/screenshots/path.jpg) | ![Tap-to-read stories](docs/screenshots/stories.jpg) |
+<p align="center">
+  <img src="docs/screenshots/stroke-check.gif" width="380" alt="Tracing あ: stroke 2 drawn first is refused as not that stroke yet, stroke 2 drawn upwards is refused as the wrong way, then the letter is finished correctly.">
+</p>
 
-![Walking the street with Tama, on a phone held sideways](docs/screenshots/street-wide.jpg)
+Trace over the pale line first, then write the letter from memory on a blank square. If correct order is not your goal yet, Settings lets you write strokes in any order.
 
-## What you can do
+## What you write builds a street
 
-**Write**
+Each row of kana you can write from memory opens a shop, with its sign in your own handwriting. Walk there with your cat Tama, take the train to a town and the seaside, do small jobs, make friends and follow story quests. People talk in recorded voices, and you answer by tapping or speaking.
 
-- Trace a letter, then write it from memory. Order, direction and shape are checked stroke by stroke, and the app says what was wrong.
-- Choose to write strokes in any order in Settings, if correct order is not your goal yet.
+<p align="center">
+  <img src="docs/screenshots/street-wide.jpg" width="100%" alt="Tama on the street between shops and townspeople, with a card for the house that teaches あいうえお">
+</p>
 
-**Learn**
+## A short lesson each day
 
-- A short daily lesson: reviews first, then a few new letters or words. What you miss comes back sooner.
-- A 24-stage path in three parts: read and write, first conversations, and talking like a friend.
-- Six ways to learn a letter: write, read, listen, say it, tell it apart from look-alikes, and build a word.
-- Already know some? Take a short test and skip it.
-- Look up 7,972 words and 2,136 kanji from N5 to N1, N5 grammar, and 42 things people say when they talk, such as ～ちゃった and ～なきゃ.
+Reviews come first, then a few new letters or words. A 24-stage path leads from your first five letters to telling a story, and short stories let you tap any word you don't know.
 
-**Read, listen and watch**
+<p align="center">
+  <img src="docs/screenshots/today.png" width="165" alt="Today: five new letters, about three minutes">
+  <img src="docs/screenshots/lesson.png" width="165" alt="A new letter, あ, drawn stroke by stroke with a way to remember it">
+  <img src="docs/screenshots/path.png" width="165" alt="The path, starting at stage 1 of 24">
+  <img src="docs/screenshots/stories.png" width="165" alt="Stories, filtered by JLPT level">
+</p>
 
-- 45 stories from N5 to N1. Tap a word for its reading and meaning, and save it for review.
-- 121 Japanese videos on YouTube with subtitle words you can tap.
+## Also inside
 
-**Play**
+- **Six ways to learn a letter:** write, read, listen, say it, tell it apart from look-alikes, and build a word.
+- **Look things up:** 7,972 words and 2,136 kanji from N5 to N1, N5 grammar, and 42 things people say when they talk, such as ～ちゃった and ～なきゃ.
+- **Read and watch:** 45 stories from N5 to N1, and 121 Japanese videos on YouTube with subtitle words you can tap.
+- **Practise:** shiritori, missing stroke, falling words, pairs, the shop till, and a page of your own mistakes.
+- **Share:** add friends with a code, or turn on a public profile.
+- **Install it:** it works like an app on a phone, opens today's pages offline and can remind you daily.
 
-- Walk the street with your cat Tama. Each row of kana you can write from memory opens a shop, with its sign in your own handwriting.
-- Take the train to a town and the seaside. Do small jobs, earn yen, make friends, furnish Tama's house, go fishing and follow story quests.
-- Talk to people who answer in recorded voices. Answer by tapping or, in browsers that support it, by speaking.
-- Games such as shiritori, missing stroke, falling words, pairs and the shop till.
+Know some Japanese already? A short test skips what you pass. New changes are listed on [What's new](https://niholearn.chiai.my/whats-new).
 
-**Keep it going**
+## Under the hood
 
-- See your mistakes in one place and practise only those.
-- Add friends with a code, or share a public profile. It is off until you turn it on.
-- Install it on a phone like an app, open today's pages offline and get a daily reminder.
+Next.js 16, React 19 and TypeScript, Tailwind CSS 4, Postgres on Supabase through Prisma, deployed on Vercel. Tested with Vitest, and with Playwright at phone and desktop sizes.
 
-New changes are listed on [What's new](https://niholearn.chiai.my/whats-new).
+- **A stroke checker written for this app.** It compares each line with KanjiVG's reference strokes for shape, place, direction and order.
+- **Spaced reviews.** What you remember waits longer each time, and what you miss comes back the next day.
+- **Private by default.** Row level security is on for every table, and you can download or delete everything stored about you.
 
-## Honest about what is not checked
+[How it works](docs/architecture.md) goes deeper. [Development](docs/development.md) shows how to run it yourself.
 
-- No fluent speaker has checked the stories, the everyday Japanese sentences, the word levels or the recorded voices yet. The app says so where it matters.
-- The JLPT publishes no official word or kanji lists, so levels are other people's estimates.
-- The stroke checker was tuned on simulated handwriting. [`tests/handwriting/`](tests/handwriting/README.md) holds a page for measuring real people.
+## Not checked yet
 
-## Built with
-
-| Part | Tool |
-|---|---|
-| App | Next.js 16 (App Router), React 19, TypeScript |
-| Styling | Tailwind CSS 4 |
-| Database | Postgres on Supabase, through Prisma |
-| Sign-in | Supabase Auth, with email or Google |
-| Hosting | Vercel |
-| Tests | Vitest and Playwright, at phone and desktop sizes |
-
-## Documentation
-
-- [How it works](docs/architecture.md): the stroke checker, reviews, data safety and where the code lives.
-- [Development](docs/development.md): run it on your machine, fill the database, test and release.
+No fluent speaker has checked the stories, the everyday sentences, the word levels or the recorded voices. The JLPT publishes no official word lists, so levels are estimates. The stroke checker was tuned on simulated handwriting; [`tests/handwriting/`](tests/handwriting/README.md) holds a page for measuring real people.
 
 ## Credits
 
