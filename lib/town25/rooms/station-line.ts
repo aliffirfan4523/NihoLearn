@@ -260,6 +260,7 @@ const trainRoom: RoomMaker = (game) => {
   };
 
   const stand = () => { const k = ride.seat!; ride.seat = null; return { x: SEATS[k], y: 84 }; };
+  const getUp = () => { game.closeMenu(); stood = stand(); game.enter("train"); };
   let start = { x: DOORS_X[0], y: 92 };
   if (stood) { start = stood; stood = null; }
 
@@ -360,9 +361,9 @@ const trainRoom: RoomMaker = (game) => {
   function setSpots() {
     room.spots.length = 0;
     if (ride.seat !== null) {
-      room.spots.push({ x: SEATS[ride.seat], y: 73, reach: 30, mark: 50, label: "Rest", name: "せき", act: () => game.menu("せき (your seat)", [
+      room.spots.push({ x: SEATS[ride.seat], y: 73, reach: 30, mark: 59, label: "Rest", name: "せき", act: () => game.menu("せき (your seat)", [
         { label: "つぎの えきまで ねる", sub: "tsugi no eki made neru, doze to the next station", pick: doze },
-        { label: "たつ", sub: "tatsu, stand up", pick: () => { game.closeMenu(); stood = stand(); game.enter("train"); } },
+        { label: "たつ", sub: "tatsu, stand up", pick: getUp },
       ]) });
       return;
     }
@@ -378,11 +379,18 @@ const trainRoom: RoomMaker = (game) => {
     PASSENGERS.forEach((p, k) => room.spots.push({ x: SEATS[p.seat], y: 82, reach: 10, label: "Talk", name: p.who === "Student" ? "がくせい" : undefined, act: talk(k) }));
     room.spots.push({ x: 160, y: 84, reach: 12, mark: 30, label: "Read", name: "ろせんず", act: () => routeMap(game, doze) });
     if (ride.phase === "stop") for (const x of DOORS_X) room.spots.push({ x, y: 68, reach: 14, label: "Get off", name: "おりる", act: () => {
+      // A town the story has not opened has no way out: getting off there only to be sent back would waste the fare.
+      const why = game.closed(STOPS[ride.at].id);
+      if (why) {
+        game.chime("bad");
+        return game.say("Conductor", "この まちでは まだ おりられません。", "Kono machi de wa mada oriraremasen.", `You can't get off at ${STOPS[ride.at].name} yet, so stay on the train. ${why}`);
+      }
       platform.way = ride.way; platform.open = true;
       // Inside the gates of the station she got off at.
       game.enter(`platform-${STOPS[ride.at].id}`);
     } });
   }
+  if (ride.seat !== null) room.seated = getUp;
   if (ride.granny !== null) room.things.push({ img: sitting("granny"), x: SEATS[ride.granny], base: 75 });
   setSpots();
   paintAll();
@@ -411,7 +419,7 @@ let stood: { x: number; y: number } | null = null;
 function routeMap(game: Game, wait?: () => void) {
   game.menu("ろせんず (line map)", STOPS.map((s, i) => ({
     label: `T${i + 1}  ${s.ja}`, sub: `${s.romaji}, ${s.name}`,
-    end: i === ride.at ? (ride.phase === "run" ? "left" : "here") : i === ride.at + ride.way && ride.phase === "run" ? "next" : "",
+    end: i === ride.at ? (ride.phase === "run" ? "left" : "here") : i === ride.at + ride.way && ride.phase === "run" ? "next" : game.closed(s.id) ? "shut" : "",
     pick: () => game.speak(s.ja),
   })).concat(wait ? [{ label: "つぎの えきまで まつ", sub: "tsugi no eki made matsu, wait for the next station", end: "", pick: wait }] : []), `This train is going toward ${bound(ride.way).name}.`);
 }

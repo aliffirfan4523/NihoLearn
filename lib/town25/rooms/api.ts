@@ -98,6 +98,8 @@ export interface Room {
   start?: { x: number; y: number };
   /** Called every frame. */
   update?(dt: number): void;
+  /** Set while Tama sits: the room draws her itself, and calling this (as trying to walk does) stands her up. */
+  seated?(): void;
   /** Draws over the finished room, in room coordinates. */
   draw?(g: CanvasRenderingContext2D, t: number): void;
   /** Return false to keep Tama in, after saying why (an unpaid basket). */
@@ -156,6 +158,8 @@ export interface Game {
   enter(id: string): void;
   /** Leave the room and stand outside at a station: "square", "city", "old", "town" or "sea". */
   alight(stop: StopId): void;
+  /** Why the story has not opened the town round a station yet, or "" once it is open. */
+  closed(stop: StopId): string;
 }
 
 export type StopId = "square" | "city" | "old" | "town" | "sea";
