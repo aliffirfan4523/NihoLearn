@@ -6,9 +6,21 @@ const SITE = "https://niholearn.chiai.my";
 
 async function liveAddress(page: Page, baseURL: string, script: string | null) {
   await page.route(`${SITE}/**`, async (route) => {
-    const response = await route.fetch({ url: route.request().url().replace(SITE, baseURL), maxRedirects: 0 });
-    await route.fulfill({ response });
+    const request = route.request();
+    // Fetched here rather than with route.fetch, whose answers Playwright can throw away before they are passed on.
+    const answer = await fetch(request.url().replace(SITE, baseURL), {
+      method: request.method(),
+      headers: await request.allHeaders().then((all) => Object.fromEntries(Object.entries(all).filter(([name]) => !name.startsWith(":") && name !== "host" && name !== "accept-encoding"))),
+      body: request.postData(),
+      redirect: "manual",
+    });
+    const headers = Object.fromEntries([...answer.headers].filter(([name]) => name !== "content-encoding" && name !== "content-length"));
+    const cookies = answer.headers.getSetCookie();
+    if (cookies.length > 0) headers["set-cookie"] = cookies.join("\n");
+    await route.fulfill({ status: answer.status, headers, body: Buffer.from(await answer.arrayBuffer()) });
   });
+  // Vercel serves this itself on the live site; here it would redirect, and a redirect leaves the test copy.
+  await page.route(`${SITE}/_vercel/**`, (route) => route.fulfill({ contentType: "text/javascript", body: "" }));
   await page.route("https://accounts.google.com/gsi/client", (route) =>
     script === null ? route.abort() : route.fulfill({ contentType: "text/javascript", body: script }),
   );
