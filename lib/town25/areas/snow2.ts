@@ -1,4 +1,5 @@
 /** Snow Country, east column: the flower and dairy hill above, the ski and hot spring village below. */
+import { lanes } from "../lanes";
 import { INK, STONE, WHITE, WOOD, make, type Draw } from "../rooms/api";
 import type { Area, World } from "./api";
 import { oval, start, steam } from "./east2-art";
@@ -20,11 +21,8 @@ function snow(g: CanvasRenderingContext2D, r: Draw, y: number, h: number, seed: 
   for (let i = 0; i < 1500; i++) r(X0 + (rand() * 598 | 0), y + (rand() * (h - 2) | 0), 2, 1, rand() > 0.6 ? DEEP : rand() > 0.5 ? SHADE : WHITE);
   return rand;
 }
-/** A path of trodden snow. */
-function trail(r: Draw, rand: () => number, x: number, y: number, w: number, h: number) {
-  r(x, y, w, h, SHADE);
-  for (let i = 0; i < (w * h) / 60; i++) r(x + (rand() * (w - 3) | 0), y + (rand() * (h - 2) | 0), 3, 2, rand() > 0.5 ? DEEP : "#E8EEFD");
-}
+/** Paths of trodden snow. */
+const TRODDEN = { edge: "#DCE6FA", base: SHADE, light: "#E8EEFD", dark: DEEP };
 /** Rows of flowers coming through the snow. */
 function rows(g: CanvasRenderingContext2D, r: Draw, rand: () => number, x: number, y: number, w: number, colours: [string, string][]) {
   colours.forEach(([petal, dark], j) => {
@@ -51,12 +49,7 @@ function paintHill(g: CanvasRenderingContext2D, r: Draw) {
   for (const [cx, y, rx] of [[90, 74, 120], [300, 80, 150], [500, 72, 130]]) { oval(g, X0 + Math.min(Math.max(cx, rx), 600 - rx), y, rx, 24, SHADE); oval(g, X0 + Math.min(Math.max(cx, rx), 600 - rx), y + 4, rx - 4, 22, SNOW); }
   rows(g, r, rand, X0 + 140, 108, 134, [LAV, LAV, ROSE, LAV, SUN, LAV]);
   rows(g, r, rand, X0 + 18, 380, 250, [LAV, LAV, ROSE, SUN, LAV, LAV, FIRE, ROSE, LAV, LAV, SUN]);
-  trail(r, rand, X0 + 8, 216, 580, 18);
-  trail(r, rand, X0 + 8, 340, 278, 30);
-  trail(r, rand, X0 + 314, 340, 272, 30);
-  trail(r, rand, X0 + 270, 370, 16, 200);
-  trail(r, rand, X0 + 314, 370, 16, 200);
-  trail(r, rand, X0 + 8, 564, 584, 22);
+  lanes(r, [[X0 + 8, 216, 580, 18], [X0 + 8, 340, 278, 30], [X0 + 314, 340, 272, 30], [X0 + 270, 370, 16, 200], [X0 + 314, 370, 16, 200], [X0 + 8, 564, 584, 22]], TRODDEN);
   // The cows' yard: trodden and strewn with straw.
   r(X0 + 344, 390, 232, 164, "#E8E0EC");
   for (let i = 0; i < 260; i++) r(X0 + 348 + (rand() * 220 | 0), 394 + (rand() * 156 | 0), 4, 1, rand() > 0.5 ? "#E8C468" : "#C9B2A4");
@@ -115,15 +108,11 @@ function paintVillage(g: CanvasRenderingContext2D, r: Draw) {
   }
   for (const [cx, amp, wave] of [[92, 22, 26], [158, 28, 31]]) for (let y = s.y0 + 6; y < s.y1; y += 2) { const x = X0 + cx + Math.sin(y / wave) * amp; r(x - 4, y, 2, 2, DEEP); r(x + 3, y, 2, 2, DEEP); }
   for (let y = 668; y < 820; y += 34) for (const [x, c] of [[62, "#D63A4F"], [204, "#4F7BD9"]] as const) { const lean = (832 - y) * 0.12; r(X0 + x + (x < 100 ? lean : -lean), y, 2, 12, INK); r(X0 + x + 2 + (x < 100 ? lean : -lean), y, 7, 5, c); }
-  trail(r, rand, X0 + 8, 898, 584, 40);
-  trail(r, rand, X0 + 314, 786, 250, 22);
-  trail(r, rand, X0 + 314, 956, 272, 26);
+  lanes(r, [[X0 + 8, 898, 584, 40], [X0 + 314, 786, 250, 22], [X0 + 314, 956, 272, 26]], TRODDEN);
   // The ramen alley: warm stones under the lanterns.
   r(X0 + 6, 1112, 588, 46, "#C9B2A4");
   for (let y = 1112, row = 0; y < 1158; y += 9, row++) for (let x = X0 + 6 - (row % 2) * 8; x < X0 + 592; x += 17) { const a = Math.max(x, X0 + 6); r(a, y, Math.min(x + 16, X0 + 594) - a, Math.min(8, 1158 - y), rand() > 0.5 ? "#E4D5CA" : "#D8C5B8"); }
-  trail(r, rand, X0 + 286, 1026, 28, 86);
-  trail(r, rand, X0 + 286, 1158, 28, 154);
-  trail(r, rand, X0 + 8, 1292, 584, 20);
+  lanes(r, [[X0 + 286, 1026, 28, 86], [X0 + 286, 1158, 28, 154], [X0 + 8, 1292, 584, 20]], TRODDEN);
 }
 function buildVillage(w: World) {
   const at = (img: HTMLCanvasElement, x: number, y: number, block?: [number, number], fade?: boolean) => w.add(img, X0 + x, y, block, fade);

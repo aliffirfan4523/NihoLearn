@@ -32,6 +32,7 @@ import { appPref, setAppPref } from "./apppref";
 import { speaker } from "./speaking";
 import { jobTalk } from "./jobs";
 import { meetBoss } from "./boss";
+import { calmWays, lanes, onLane, wander } from "./lanes";
 import { EXTRA } from "./areas";
 import { hasTalks, openTalk } from "./friends";
 import { openFishing } from "./fishing";
@@ -345,23 +346,26 @@ const ROADS: [number, number, number, number][] = [
   ...REGIONS.slice(1).flatMap((r): [number, number, number, number][] => [[r.x, 236, r.wide, 22], [r.x, 990, r.wide, 36], [r.x + 286, 236, 28, 790], ...(r.wide > 600 ? [[r.x + 886, 236, 28, 790] as [number, number, number, number]] : [])]),
   ...WAYS.map((x): [number, number, number, number] => [x - 14, 190, 28, 984]),
 ];
-const onPath = (x: number, y: number, by: number) => ROADS.some(([rx, ry, w, h]) => x > rx - by && x < rx + w + by && y > ry - by && y < ry + h + by);
+const onPath = (x: number, y: number, by: number) => ROADS.some((road) => onLane(road, x, y, by));
 const POND = { x: 1420, y: 150, rx: 150, ry: 64 };
 const inPond = (x: number, y: number, by = 0) => ((x - POND.x) / (POND.rx + by)) ** 2 + ((y - POND.y) / (POND.ry + by)) ** 2 < 1;
 const RIVER = { top: 450, bottom: 484 };
 const PIER = { x: 1548, w: 40, end: 1290 };
+// The ways meet the river's bridges dead on, and the tarred streets only curve a little.
+calmWays([0, RIVER.top - 14, OLD, RIVER.bottom - RIVER.top + 28]);
+calmWays([1215, 600, 785, 260], 0.4);
+
+/** A short way from each door down to the road in front of it. */
+function doorSteps(from: number, to: number): [number, number, number, number][] {
+  return doors.filter((d) => d.title !== "Signpost" && d.x >= from && d.x < to).map((d) => {
+    const road = ROADS.find(([x, y, w, h]) => w > h && d.x >= x && d.x < x + w && y >= d.y && y < d.y + 60);
+    return [d.x - 8, d.y, 16, road ? Math.round(road[1] + road[3] / 2 + wander(road, d.x).off) - d.y : 22];
+  });
+}
+/** The city's streets are tarred, with their lines and crossings. */
+const TARRED = { edge: "#8D70D6", base: "#6A5E86", light: "#7A6E96", dark: "#5D5278" };
 
 const grounds: { x: number; wide: number; img: HTMLCanvasElement }[] = [];
-const stonesOn = (r: (x: number, y: number, w: number, h: number, c: string) => void, n: () => number) => (x0: number, y0: number, w: number, h: number, base: string, a: string, b: string) => {
-  r(x0, y0, w, h, base);
-  for (let y = y0, row = 0; y < y0 + h; y += 9, row++) {
-    for (let x = x0 - (row % 2) * 7; x < x0 + w; x += 14) {
-      const from = Math.max(x, x0), to = Math.min(x + 13, x0 + w), height = Math.min(8, y0 + h - y);
-      if (to - from > 2) { r(from, y, to - from, height, n() > 0.6 ? a : b); r(from, y, to - from, 1, "#F0E6DE"); }
-    }
-  }
-};
-
 function paint() {
   // The first region, painted as one picture.
   const W = REGIONS[0].wide;
@@ -381,7 +385,6 @@ function paint() {
     for (let i = 0; i < 2200; i++) r(n() * OLD | 0, 1064 + (n() * (SEA - 1066) | 0), 2, 1, n() > 0.5 ? "#F2CB98" : "#FFF3DC");
     r(0, SEA, OLD, H - SEA, "#4F7BD9"); r(0, SEA, OLD, 4, WHITE); r(0, SEA + 4, OLD, 3, "#9DB9F2"); r(0, 1260, OLD, 60, "#3D5FB0");
 
-    const stones = stonesOn(r, n);
     for (const a of EXTRA) if (a.box[0] < W) a.paint(g, r);
     // Flower beds in the open ground.
     for (let i = 0; i < 520; i++) {
@@ -390,13 +393,13 @@ function paint() {
       const petal = [PINK, WHITE, "#FFB938", CORAL, "#4F7BD9"][i % 5];
       for (const [dx, dy] of [[0, 0], [7, 3], [-6, 4], [2, 8]]) { r(x + dx, y + dy + 2, 1, 3, "#8D70D6"); r(x + dx - 1, y + dy, 3, 3, petal); r(x + dx, y + dy + 1, 1, 1, "#4B2A20"); }
     }
-    for (const [x, y, w, h] of ROADS.filter((road) => road[0] < W)) r(x - 2, y - 2, w + 4, h + 4, "#8D70D6");
-    for (const [x, y, w, h] of ROADS.filter((road) => road[0] < W)) stones(x, y, w, h, "#C9B2A4", "#E4D5CA", "#D8C5B8");
+    lanes(r, [...ROADS.filter((road) => road[0] < W), ...doorSteps(0, W)]);
     // Asphalt and crossings in the city.
     for (const y of [630, 810]) {
-      r(1215, y, 785, 36, "#6A5E86");
-      for (let x = 1225; x < 1995; x += 24) r(x, y + 17, 12, 2, CREAM);
-      for (const x of [1330, 1760]) for (let k = 0; k < 34; k += 7) r(x, y + 2 + k, 30, 4, WHITE);
+      const street: [number, number, number, number] = [1215, y, 785, 36], drift = (x: number) => Math.round(wander(street, x).off);
+      lanes(r, [street], TARRED);
+      for (let x = 1225; x < 1980; x += 24) r(x, y + 17 + drift(x + 6), 12, 2, CREAM);
+      for (const x of [1330, 1760]) for (let k = 0; k < 34; k += 7) r(x, y + 2 + k + drift(x + 15), 30, 4, WHITE);
     }
     // The pond.
     const oval = (rx: number, ry: number, c: string) => { g.fillStyle = c; g.beginPath(); g.ellipse(POND.x, POND.y, rx, ry, 0, 0, 7); g.fill(); };
@@ -416,8 +419,6 @@ function paint() {
     r(824, 500, 290, 24, "#857A80");
     for (let x = 828; x < 1112; x += 10) r(x, 502, 4, 20, DARK_WOOD);
     r(824, 506, 290, 2, INK); r(824, 516, 290, 2, INK);
-    // Paths up to the doors.
-    for (const d of doors) if (d.title !== "Signpost" && d.x < W) stones(d.x - 9, d.y, 18, 22, "#C9B2A4", "#E4D5CA", "#D8C5B8");
   }) });
   // Every other region is painted by its own areas, with the same roads.
   for (const region of REGIONS.slice(1)) {
@@ -428,10 +429,7 @@ function paint() {
       g.translate(-region.x, 0);
       r(region.x, 0, region.wide, H, "#C6B0F8");
       for (const a of EXTRA) if (regionAt(a.box[0]) === REGIONS.indexOf(region)) a.paint(g, r);
-      const roads = ROADS.filter(([x]) => x >= region.x && x < region.x + region.wide);
-      for (const [x, y, w, h] of roads) r(x - 2, y - 2, w + 4, h + 4, "#8D70D6");
-      for (const [x, y, w, h] of roads) stonesOn(r, n)(x, y, w, h, "#C9B2A4", "#E4D5CA", "#D8C5B8");
-      for (const d of doors) if (d.title !== "Signpost" && d.x >= region.x && d.x < region.x + region.wide) stonesOn(r, n)(d.x - 9, d.y, 18, 22, "#C9B2A4", "#E4D5CA", "#D8C5B8");
+      lanes(r, [...ROADS.filter(([x]) => x >= region.x && x < region.x + region.wide), ...doorSteps(region.x, region.x + region.wide)]);
     });
     grounds.push({ x: region.x, wide: region.wide, get img() { return (done ??= paintIt()); } });
     // No walking from one region into the next.
@@ -1237,7 +1235,7 @@ function busStops() {
     const near = things.filter((t) => Math.abs(t.x - at.x) < 420 + t.img.width);
     const free = (x: number, y: number) =>
       !near.some((t) => Math.abs(t.x - x) < t.img.width / 2 + 14 && y > t.base - t.img.height - 4 && y - 40 < t.base) &&
-      !ROADS.some(([rx, ry, w, h]) => x > rx - 14 && x < rx + w + 14 && y > ry - 4 && y < ry + h + 4) &&
+      !onPath(x, y, 14) &&
       [-12, 0, 12].every((dx) => [-4, 4, 14].every((dy) => !solid(x + dx, y + dy)));
     let best: { x: number; y: number } | null = null;
     for (let d = 20; !best && d < 400; d += 8) for (let a = 0; a < 40; a++) {

@@ -1,4 +1,5 @@
 /** Lake Country: the mountain over Mirror Lake to the north, golden bamboo and the long bridge to the south. All names are made up. */
+import { lanes } from "../lanes";
 import { meadow } from "./meadow";
 import type { Area, World } from "./api";
 import { BLUE, CORAL, DARK_CORAL, DARK_WISTERIA, DARK_WOOD, GOLD, INK, LIGHT_BLUE, PINK, STONE, WHITE, WOOD, art, type Draw } from "../rooms/api";
@@ -89,7 +90,7 @@ function buildLake(w: World) {
 function paintBamboo(g: CanvasRenderingContext2D, r: Draw) {
   specks(r, X, 620, 600, 700, "#E8D9B0", "#D8C494", "#F4EACB");
   // The path through the grove.
-  for (const [x, y, wide, high] of [[7420, 790, 266, 26], [7714, 790, 266, 26]]) specks(r, x, y, wide, high, "#E4D5CA", "#D8C5B8", "#F0E6DE");
+  lanes(r, [[7420, 790, 266, 26], [7714, 790, 266, 26]], { edge: "#D8C5B8", base: "#E4D5CA", light: "#F0E6DE", dark: "#D8C5B8", tuft: "#A98BEB" });
   const { top, bottom } = RIVER;
   r(X, top - 6, 600, bottom - top + 12, "#857A80"); r(X, top, 600, bottom - top, BLUE); r(X, top, 600, 6, "#3D5FB0");
   for (let i = 0; i < 200; i++) r(X + ((i * 101) % 590), top + 10 + ((i * 47) % (bottom - top - 18)), 9, 1, i % 3 ? LIGHT_BLUE : "#3D5FB0");
