@@ -58,7 +58,7 @@ test("a page loaded ahead is loaded again once something is saved", async ({ pag
   })).status);
   expect(saved).toBeLessThan(500);
   await mainMenu(page).getByRole("link", { name: "Learn", exact: true }).click();
-  await expect(page.getByText("Stage 3 of 24")).toBeVisible();
+  await expect(page.getByText("Stage 3 of 32")).toBeVisible();
   await expect(page).toHaveURL(/\/path$/);
 });
 

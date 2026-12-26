@@ -117,7 +117,7 @@ export function streetSpots(street: StreetId, houses: WalkHouse[]): Spot[] {
     return [train, { id: "board", x: boardX!, reach: 15, top: foot - 27, foot, ...BOARDS[street] }, ...doors];
   }
   return [
-    { id: "gate", x: GATE_X, reach: 15, top: gateFoot - 29, foot: gateFoot, text: "The path", detail: "All 24 stages, in order.", action: "Open the path", href: "/path" },
+    { id: "gate", x: GATE_X, reach: 15, top: gateFoot - 29, foot: gateFoot, text: "The path", detail: "Every stage, in order.", action: "Open the path", href: "/path" },
     tamaDoor(),
     ...doors,
     { id: "stall", x: STALL_X, reach: 16, top: stallFoot - 30, foot: stallFoot, text: "The games stall", detail: "Play with what you know.", action: "Play a game", href: "/practice" },
