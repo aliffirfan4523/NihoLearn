@@ -32,6 +32,7 @@ export const EVERYDAY_GROUPS = {
   words: "Words friends use",
   ask: "Asking gently",
   vague: "Keeping it vague",
+  fast: "Shorter still",
 } as const;
 
 export type EverydayGroup = keyof typeof EVERYDAY_GROUPS;
@@ -1005,7 +1006,7 @@ export const everydayPoints: EverydayPoint[] = [
   },
   {
     id: "talk_ranuki",
-    group: "short",
+    group: "fast",
     title: "食べれる / 見れる",
     meaning: "can eat, can see (ら left out)",
     instead: "食べられる / 見られる",
@@ -1021,7 +1022,7 @@ export const everydayPoints: EverydayPoint[] = [
   },
   {
     id: "talk_nai_n",
-    group: "short",
+    group: "fast",
     title: "分かんない / 知んない",
     meaning: "don't know (ら becomes ん)",
     instead: "分からない / 知らない",
@@ -1037,7 +1038,7 @@ export const everydayPoints: EverydayPoint[] = [
   },
   {
     id: "talk_nakuteii",
-    group: "short",
+    group: "fast",
     title: "〜なくていい",
     meaning: "don't have to",
     instead: "〜なくてもいいです",
@@ -1053,7 +1054,7 @@ export const everydayPoints: EverydayPoint[] = [
   },
   {
     id: "talk_teku",
-    group: "short",
+    group: "fast",
     title: "〜てく / 〜てって",
     meaning: "go (doing it), do it before you go",
     instead: "〜ていく / 〜ていって",
