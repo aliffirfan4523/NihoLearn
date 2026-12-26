@@ -136,6 +136,21 @@ export async function getMistakeRound(mistakes: Mistake[]): Promise<Step[]> {
 }
 
 /** Words of one level. The ones being learned come first, up to half the round, so there is always something new. */
+/** A round from the learner's own list. Words already in their reviews count there too. */
+export async function listRound(userId: string, words: QuizWord[]): Promise<Step[]> {
+  const picked = shuffle(words).slice(0, ROUND);
+  // Wrong answers from the whole list first, and from the word list at large when it is short.
+  const [others, items] = await Promise.all([
+    randomWords(40, "N5"),
+    prisma.reviewItem.findMany({ where: { userId, kind: "word", itemId: { in: picked.map((w) => w.id) } }, select: { itemId: true } }),
+  ]);
+  const reviewed = new Set(items.map((i) => i.itemId));
+  return picked.map((w) => ({
+    ...wordStep(w, words.length > 3 ? words : [...words, ...others], "meaning"),
+    ...(reviewed.has(w.id) ? { save: { kind: "word" as const, itemId: w.id } } : { offer: { itemId: w.id, text: w.word.split(/;\s*/)[0] } }),
+  }));
+}
+
 export async function getWordRound(userId: string, level: string, way: WordWay): Promise<Step[]> {
   const [items, others] = await Promise.all([weakest(userId, ["word"]), randomWords(60, level)]);
   const started = await prisma.vocabulary.findMany({ where: { level, id: { in: items.map((i) => i.itemId) } } });
