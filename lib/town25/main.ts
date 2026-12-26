@@ -651,7 +651,7 @@ let talking = false;
 let ratio = 1;
 let scale = 3, camX = 0, camY = 0;
 
-type Near = { label: string; act: () => void; /** Where the marker hangs. */ x: number; y: number; name?: string } | null;
+type Near = { label: string; act: () => void; /** Where the marker hangs. */ x: number; y: number; name?: string; /** Indoors, the floor under the thing. */ floor?: number } | null;
 let near: Near = null;
 /** A quest means the first of that name on the map, not a namesake in another town. */
 const firstOfName = (p: Person) => people.find((other) => other.name === p.name) === p;
@@ -677,7 +677,7 @@ let outdoor: Outdoor[] = [];
 const atSpot = (o: Outdoor): Near => ({ label: "Use", x: o.x, y: o.y - 24, name: o.name, act: o.act });
 const meet = (c: Cats["strays"][number]): Near => ({ label: "Talk", x: c.wx, y: c.wy - 22, name: c.name, act: () => { shut(); cats.hello(c.id); } });
 const writeIt = (l: Hidden): Near => ({ label: "Write", x: l.x, y: l.roof ? l.roof.top - 2 : l.y - 22, act: () => { shut(); hidden.write(l); } });
-const actSpot = (s: Spot): Near => ({ label: s.label, x: s.x, y: s.mark ?? s.y - 26, name: s.name, act: () => { shut(); s.act(); } });
+const actSpot = (s: Spot): Near => ({ label: s.label, x: s.x, y: s.mark ?? s.y - 26, floor: s.y, name: s.name, act: () => { shut(); s.act(); } });
 function lookAround(): Near {
   if (room) {
     let best: Spot | null = null, far = Infinity;
@@ -1655,8 +1655,20 @@ function cat3(g: CanvasRenderingContext2D, t: number) {
   if (worn && me.face === "side" && isGood(worn)) g.drawImage(art(wornArt(worn)), -img.width / 2, -img.height + 1);
   g.restore();
 }
-function marker(g: CanvasRenderingContext2D, t: number, x: number, y: number, kind: string, name?: string) {
+function marker(g: CanvasRenderingContext2D, t: number, x: number, y: number, kind: string, name?: string, floor?: number) {
   const up = reduce() ? 0 : Math.round(Math.sin(t * 5) * 1.5);
+  // Indoors the walls are full of signs, so a named thing is named on the floor, under Tama's feet, where it covers none.
+  if (room && floor !== undefined && name) {
+    const top = Math.round(Math.abs(me.x - x) < 16 ? Math.max(floor, me.y) : floor) + 3;
+    if (top + 14 <= room.h) {
+      g.font = `900 7px ${FONT}`; g.textAlign = "center"; g.textBaseline = "middle";
+      const w = Math.ceil(g.measureText(name).width) + 8;
+      g.fillStyle = INK; g.fillRect(x - w / 2 - 1, top + up, w + 2, 12); g.fillRect(x - 2, top - 2 + up, 4, 2);
+      g.fillStyle = "#FFB938"; g.fillRect(x - w / 2, top + 1 + up, w, 10);
+      g.fillStyle = INK; g.fillText(name, x, top + 6.5 + up);
+      return;
+    }
+  }
   g.fillStyle = INK; g.fillRect(x - 8, y - 14 + up, 16, 13); g.fillRect(x - 2, y - 1 + up, 4, 2);
   g.fillStyle = kind === "Talk" ? "#FFF3DC" : "#FFB938"; g.fillRect(x - 7, y - 13 + up, 14, 11);
   g.fillStyle = INK;
@@ -1675,8 +1687,8 @@ function marker(g: CanvasRenderingContext2D, t: number, x: number, y: number, ki
 function markers(g: CanvasRenderingContext2D, t: number) {
   const over = mouse && !covered() ? under(camX + (mouse.x * ratio) / scale, camY + (mouse.y * ratio) / scale) : null;
   canvas.style.cursor = over ? "pointer" : "";
-  if (near && !talking && !(over && over.x === near.x && over.y === near.y)) marker(g, t, Math.round(near.x), near.y, near.label, near.name);
-  if (over) marker(g, t, Math.round(over.x), over.y, over.label, over.name ?? (room ? undefined : people.find((p) => p.x === over.x)?.name ?? doors.find((d) => d.x === over.x && over.y > d.y - 30 && over.y < d.y)?.ja));
+  if (near && !talking && !(over && over.x === near.x && over.y === near.y)) marker(g, t, Math.round(near.x), near.y, near.label, near.name, near.floor);
+  if (over) marker(g, t, Math.round(over.x), over.y, over.label, over.name ?? (room ? undefined : people.find((p) => p.x === over.x)?.name ?? doors.find((d) => d.x === over.x && over.y > d.y - 30 && over.y < d.y)?.ja), over.floor);
 }
 /** A gold "!" over whoever a quest is waiting for. */
 function quests(g: CanvasRenderingContext2D, t: number) {
