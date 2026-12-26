@@ -104,6 +104,7 @@ export function festival(town: FestivalTown) {
       const open = "answers" in line;
       list(who, order[i].map((reply) => ({
         label: reply.japanese,
+        reply: open || reply === line.right,
         sub: [town.shows().romaji ? reply.romaji : "", town.shows().english ? reply.english : ""].filter(Boolean).join(", "),
         pick: () => {
           if (open) {
