@@ -20,7 +20,7 @@ const at = (over?: Partial<PathInput>) => currentStage(buildPath(input(over)))?.
 
 describe("the stages", () => {
   it("are numbered in order", () => {
-    expect(STAGES.map((s) => s.number)).toEqual(Array.from({ length: 24 }, (_, i) => i + 1));
+    expect(STAGES.map((s) => s.number)).toEqual(Array.from({ length: 32 }, (_, i) => i + 1));
   });
 
   it("teach every kana row, word and pattern once", () => {
@@ -177,4 +177,14 @@ describe("the ways of studying", () => {
     expect(list.some((id) => id.includes("kana_"))).toBe(false);
     expect(list).toContain("一");
   });
+});
+
+it("sends someone who passed the skip test to the stages about real talk", () => {
+  expect(at({ allDone: true })).toBe(25);
+  expect(at({ allDone: true, marks: marks(stageMark(32)) })).toBeUndefined();
+});
+
+it("has five quick reply messages for every stage that plays the game", async () => {
+  const { messages } = await import("@/lib/practice/messages");
+  for (const stage of STAGES.filter((s) => s.game === "quick-reply")) expect(messages.filter((m) => m.stage === stage.number), stage.title).toHaveLength(5);
 });

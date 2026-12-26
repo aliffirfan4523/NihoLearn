@@ -96,8 +96,8 @@ describe("quick reply", () => {
     for (const stage of STAGES.filter((s) => s.game === "quick-reply")) {
       expect(messages.filter((m) => m.stage === stage.number), stage.title).toHaveLength(5);
     }
-    expect(messages).toHaveLength(40);
-    expect(new Set(messages.map((m) => m.text.japanese)).size).toBe(40);
+    expect(messages).toHaveLength(80);
+    expect(new Set(messages.map((m) => m.text.japanese)).size).toBe(80);
     for (const m of messages) expect(new Set([m.natural.japanese, m.stiff.japanese, m.wrong.japanese]).size, m.text.japanese).toBe(3);
   });
 

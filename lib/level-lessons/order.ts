@@ -1,7 +1,7 @@
 // Which levels a learner still has words and kanji to meet in. Pure functions.
 import { passedLevel } from "@/lib/level";
 
-/** The levels after the 24 stages and the N5 words. */
+/** The levels after the path's stages and the N5 words. */
 export const BEYOND = ["N4", "N3", "N2", "N1"] as const;
 export type BeyondLevel = (typeof BEYOND)[number];
 
