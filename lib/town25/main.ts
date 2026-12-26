@@ -33,7 +33,7 @@ import { speaker } from "./speaking";
 import { jobTalk } from "./jobs";
 import { meetBoss } from "./boss";
 import { icon, type IconName } from "./pixicons";
-import { calmWays, lanes, onLane, wander } from "./lanes";
+import { calmWays, keepClear, lanes, onLane, wander } from "./lanes";
 import { EXTRA } from "./areas";
 import { AIRPORT_SIGN, airportTerminal, facade } from "./facades";
 import { hasTalks, openTalk } from "./friends";
@@ -213,28 +213,50 @@ const look = (i: number, style: Style, sign: string, wide = 72, floors?: number)
 
 const post = () => make(20, 22, (_, r) => { r(8, 10, 4, 12, INK); r(9, 10, 2, 11, WOOD); r(0, 1, 20, 11, INK); r(1, 2, 18, 9, GOLD); r(3, 4, 14, 1, DARK_WOOD); r(3, 7, 10, 1, DARK_WOOD); });
 
+/** The houses of one row, each moved along only as far as it takes to stand clear of its neighbour and of the ways north and south. */
+function row(wanted: number[], widths: number[]) {
+  let last = -Infinity;
+  return wanted.map((x, i) => {
+    const w = widths[i];
+    let left = Math.max(x - w / 2, last + 6);
+    for (const way of [420, 1140, 1622]) {
+      if (left + w <= way - 18 || left >= way + 18) continue;
+      left = way - 18 - w >= Math.max(last + 6, x - w / 2 - 36) ? way - 18 - w : way + 18;
+    }
+    last = left + w;
+    return left + w / 2;
+  });
+}
 function buildMap() {
   // Hiragana Street and Katakana City: two rows each.
-  STREETS.street.forEach((shop, i) => place(look(i, "tiled", shop.sign), i < 8 ? 70 + i * 92 : 116 + (i - 8) * 92, i < 8 ? 610 : 790,
+  const eight = Array<number>(8).fill(72), seven = eight.slice(1);
+  const hira = [...row(eight.map((_, i) => 70 + i * 92), eight), ...row(seven.map((_, i) => 116 + i * 92), seven)];
+  const kata = [...row(eight.map((_, i) => 1256 + i * 92), eight), ...row(seven.map((_, i) => 1302 + i * 92), seven)];
+  STREETS.street.forEach((shop, i) => place(look(i, "tiled", shop.sign), hira[i], i < 8 ? 610 : 790,
     { room: shop.id, title: shop.place, romaji: shop.romaji, note: `It means ${shop.meaning}.` }, shop.sign === "かき" ? 1 : undefined));
-  STREETS.katakana.forEach((shop, i) => place(look(i + 3, "city", shop.sign, 72, 1 + ((i * 5) % 3)), i < 8 ? 1256 + i * 92 : 1302 + (i - 8) * 92, i < 8 ? 610 : 800,
+  STREETS.katakana.forEach((shop, i) => place(look(i + 3, "city", shop.sign, 72, 1 + ((i * 5) % 3)), kata[i], i < 8 ? 610 : 800,
     { room: shop.id, title: shop.place, romaji: shop.romaji, note: `It means ${shop.meaning}.` }, shop.sign === "アイス" ? 2 : undefined));
-  STREETS.kanji.forEach((shop, i) => place(look(i + 1, "old", shop.sign, 80), i < 9 ? 56 + i * 98 : 105 + (i - 9) * 98, i < 9 ? 170 : 350,
+  const nine = Array<number>(9).fill(80);
+  const kanji = [...row(nine.map((_, i) => 56 + i * 98), nine), ...row(nine.map((_, i) => 105 + i * 98), nine)];
+  STREETS.kanji.forEach((shop, i) => place(look(i + 1, "old", shop.sign, 80), kanji[i], i < 9 ? 170 : 350,
     { room: shop.id === "school" ? "old-school" : shop.id, title: shop.place, romaji: shop.romaji, note: `${shop.reading} means ${shop.meaning}.` }, shop.sign === "山" ? 3 : undefined));
   // Shop Town and the seaside places.
-  PLACES.filter((p) => p.area === "town").forEach((p, i) => {
+  const townPlaces = PLACES.filter((p) => p.area === "town"), wideOf = townPlaces.map((p) => (p.sign.length > 4 ? 100 : 84));
+  const inTown = row(townPlaces.map((_, i) => 80 + i * 128), wideOf);
+  townPlaces.forEach((p, i) => {
     const [wall, roof] = p.walls;
-    place({ ...look(i + 2, "shop", p.sign, p.sign.length > 4 ? 100 : 84), wall, noren: PALETTES[(i + 4) % 6][4], roof: i % 2 ? roof : PALETTES[i % 6][1] }, 80 + i * 128 + (i > 2 ? 0 : 0), 970,
+    place({ ...look(i + 2, "shop", p.sign, wideOf[i]), wall, noren: PALETTES[(i + 4) % 6][4], roof: i % 2 ? roof : PALETTES[i % 6][1] }, inTown[i], 970,
       { room: p.id, title: `The ${p.meaning}`, romaji: p.romaji, note: p.detail }, p.sign === "パンや" ? 5 : undefined);
   });
-  PLACES.filter((p) => p.area === "seaside").forEach((p, i) => {
-    place({ ...look(i + 1, p.id === "shrine" || p.id === "onsen" ? "old" : "hut", p.sign, 92), wall: p.walls[0] }, [130, 270, 430, 590, 760][i] ?? 760 + (i - 4) * 150, 1130,
+  const shore = PLACES.filter((p) => p.area === "seaside"), atShore = row(shore.map((_, i) => [130, 270, 430, 590, 760][i] ?? 760 + (i - 4) * 150), shore.map(() => 92));
+  shore.forEach((p, i) => {
+    place({ ...look(i + 1, p.id === "shrine" || p.id === "onsen" ? "old" : "hut", p.sign, 92), wall: p.walls[0] }, atShore[i], 1130,
       { room: p.id, title: `The ${p.meaning}`, romaji: p.romaji, note: p.detail }, p.id === "beach" ? 6 : undefined);
   });
   // The station, and the park's tea house.
   place({ ...look(4, "tiled", "えき", 150), wall: CREAM }, 985, 610, { room: "station-square", title: "The station", romaji: "eki", note: "Trains leave from here." }, 0);
   place({ ...look(0, "old", "ちゃや", 90), wall: "#FFF6E6" }, 1840, 190, { room: "teahouse", title: "The tea house", romaji: "chaya", note: "Tea under the blossoms." });
-  place({ ...look(3, "tiled", "たま"), wall: CREAM }, 752, 790, { room: "tama-home", title: "Tama's house", romaji: "Tama no ie", note: "Your own house." });
+  place({ ...look(3, "tiled", "たま"), wall: CREAM }, 786, 790, { room: "tama-home", title: "Tama's house", romaji: "Tama no ie", note: "Your own house." });
   // A small station for each other stop of the train.
   for (const [stop, x, base] of STATIONS) place({ ...look(5, "hut", "えき", 80), wall: CREAM }, x, base, { room: `station-${stop}`, title: "The station", romaji: "eki", note: "Trains leave from here." });
 
@@ -354,6 +376,8 @@ const POND = { x: 1420, y: 150, rx: 150, ry: 64 };
 const inPond = (x: number, y: number, by = 0) => ((x - POND.x) / (POND.rx + by)) ** 2 + ((y - POND.y) / (POND.ry + by)) ** 2 < 1;
 const RIVER = { top: 450, bottom: 484 };
 const PIER = { x: 1548, w: 40, end: 1290 };
+// Past a row of houses the ways north and south run straight, between the walls.
+for (const way of [420, 1140, 1622]) for (const base of [170, 350, 610, 790, 970, 1130]) calmWays([way - 16, base - 96, 32, 110]);
 // The ways meet the river's bridges dead on, and the tarred streets only curve a little.
 calmWays([0, RIVER.top - 14, OLD, RIVER.bottom - RIVER.top + 28]);
 calmWays([1215, 600, 785, 260], 0.4);
@@ -372,6 +396,12 @@ const grounds: { x: number; wide: number; img: HTMLCanvasElement }[] = [];
 function paint() {
   // The first region, painted as one picture.
   const W = REGIONS[0].wide;
+  // Everything with a door, and anything as big as a stall, is something no way may run under.
+  for (const t of things) {
+    const k = Number(t.img.dataset.scale ?? 1), w = t.img.width / k, h = t.img.height / k;
+    const door = doors.some((d) => Math.abs(d.x - t.x) < w / 2 && d.y >= t.base - 2 && d.y <= t.base + 12);
+    if (!t.flat && h >= 24 && !(w > 150 && h < 60) && (w >= 56 || (w >= 44 && door))) keepClear([Math.round(t.x - w / 2), Math.round(t.base - h), Math.round(w), Math.round(h)]);
+  }
   grounds.push({ x: 0, wide: W, img: make(W, H, (g, r) => {
     const n = rand(7);
     r(0, 0, W, H, "#C6B0F8");
@@ -1255,7 +1285,7 @@ function fly(to: number) {
   setTimeout(() => { if (!room && $("menu").hidden && $("talk").hidden) story.guide(); }, 5000);
 }
 /** Where each region's airport stands, picked by eye on open ground: its middle and its foot. */
-const AIRPORTS: [number, number][] = [[1710, 200], [3930, 650], [5270, 268], [6914, 290], [7700, 1298]];
+const AIRPORTS: [number, number][] = [[1730, 200], [3930, 650], [5270, 268], [6914, 290], [7700, 1298]];
 function buildAirports() {
   const half = 82, high = 112;
   AIRPORTS.forEach(([x, y], i) => {

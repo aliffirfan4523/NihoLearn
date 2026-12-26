@@ -12,6 +12,10 @@ export const EARTH: Ground = { edge: "#A58BD8", base: "#DCC3AA", light: "#EDDCC6
 const CALM: { at: Rect; least: number }[] = [];
 export const calmWays = (at: Rect, least = 0) => void CALM.push({ at, least });
 
+/** Where shops and houses stand: a way squeezes or steps aside to pass them, and never runs under them. */
+const BUILT: Rect[] = [];
+export const keepClear = (at: Rect) => void BUILT.push(at);
+
 const hash = (n: number) => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s); };
 /** Smooth noise from -1 to 1. */
 const noise = (t: number, seed: number) => {
@@ -34,7 +38,23 @@ export function wander([x, y, w, h]: Rect, at: number) {
   // Now and then a way spreads out where many feet have stood, and pinches where few have.
   const swell = Math.min(5, thick / 6) * still, ragged = Math.min(2.5, thick / 8) * still;
   const side = (s: number) => noise(at / 61, s) * swell + noise(at / 13, s + 7) * ragged;
-  return { off, near: side(seed + 80), far: side(seed + 120) };
+  let near = side(seed + 80), far = side(seed + 120);
+  // The two sides of the way here, drawn in from anything built beside it; further off, it eases back.
+  const start = along ? y : x, lo = start + off - near, hi = start + thick + off + far;
+  let from = lo, to = hi;
+  for (const [bx, by, bw, bh] of BUILT) {
+    const [a0, a1, b0, b1] = along ? [bx, bx + bw, by, by + bh] : [by, by + bh, bx, bx + bw];
+    const ease = Math.max(0, a0 - at, at - a1) * 0.7;
+    if (ease > 48 || b1 + 3 <= lo - 3 || b0 - 3 >= hi + 3) continue;
+    if (b0 + b1 < line * 2) from = Math.max(from, b1 + 3 - ease);
+    else to = Math.min(to, b0 - 3 + ease);
+  }
+  // Never thinner than a path: where there is less room than that, keep to the freer side.
+  const least = Math.min(14, thick);
+  if (to - from < least) { if (from > lo) to = from + least; else from = to - least; }
+  near += lo - from;
+  far += to - hi;
+  return { off, near, far };
 }
 
 export function onLane(rect: Rect, px: number, py: number, by = 0) {
@@ -66,8 +86,8 @@ function strew(r: Draw, rect: Rect, ground: Ground) {
   const count = Math.round((long * thick) / 150);
   for (let i = 0; i < count; i++) {
     const seed = x * 3 + y * 5 + i * 11;
-    const at = Math.round(from + 3 + hash(seed) * (long - 12)), { off } = wander(rect, at);
-    const across = Math.round(side + off + 2 + hash(seed + 1) * Math.max(0, thick - 9));
+    const at = Math.round(from + 3 + hash(seed) * (long - 12)), { off, near, far } = wander(rect, at);
+    const across = Math.round(side + off - near + 2 + hash(seed + 1) * Math.max(0, thick + near + far - 9));
     const kind = i % 4;
     if (kind === 0) { put(at + 1, across, 5, 1, ground.light); put(at, across + 1, 7, 3, ground.light); put(at + 1, across + 4, 6, 1, ground.dark); }
     else put(at, across, kind === 1 ? 3 : 2, kind === 1 ? 2 : 1, kind === 2 ? ground.light : ground.dark);

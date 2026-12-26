@@ -30,7 +30,7 @@ export interface FestivalTown {
 }
 
 /** Where things stand in the square. */
-const HOST = { x: 1066, y: 672 }, STAND = { x: 1092, y: 670 }, BOARD = { x: 884, y: 668 };
+const HOST = { x: 1066, y: 712 }, STAND = { x: 1092, y: 710 }, BOARD = { x: 884, y: 708 };
 const FLAGS: [number, number][] = [[848, 636], [930, 636], [1040, 636], [1126, 636], [852, 804], [1124, 804]];
 
 const today = () => {
