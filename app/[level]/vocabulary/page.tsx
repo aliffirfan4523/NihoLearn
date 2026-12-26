@@ -107,7 +107,7 @@ export default async function WordsPage({ params, searchParams }: Props) {
           <span>Also in other levels:</span>
           {elsewhere.map(({ level, _count }) => (
             <Link key={level} href={`/${level.toLowerCase()}/vocabulary?q=${encodeURIComponent(search)}`} className="inline-flex min-h-11 items-center font-bold text-main underline underline-offset-4">
-              {level}, {_count._all}
+              {level} ({_count._all})
             </Link>
           ))}
         </p>

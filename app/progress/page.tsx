@@ -90,6 +90,11 @@ function ComingUp({ days }: { days: ComingDay[] }) {
               </li>
             ))}
           </ul>
+          {days[0].count > 0 && (
+            <Link href="/lesson" className="inline-flex min-h-11 items-center self-start font-bold text-main underline underline-offset-4">
+              Do today&apos;s reviews
+            </Link>
+          )}
           <p className="text-[15px] text-muted">A lesson takes up to 20 at a time. Missing a day costs nothing.</p>
         </>
       )}

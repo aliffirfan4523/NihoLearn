@@ -13,6 +13,7 @@ export const releases: Release[] = [
   {
     date: "2026-12-27",
     changes: [
+      { title: "Listen to a whole story", text: "Play all reads a story from the first line to the last, with the English kept shut. Progress also links straight to today's reviews." },
       { title: "Answer with the number keys", text: "On a computer, press 1 to 4 to answer a quiz question, then Enter to go on." },
       { title: "Word search across levels", text: "When you search a JLPT word list, it now says which other levels have the word too." },
       { title: "See the reviews coming up", text: "Progress now shows how many reviews fall due on each of the next seven days." },

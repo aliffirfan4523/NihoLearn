@@ -13,4 +13,5 @@ test("the progress page shows the reviews of the week ahead", async ({ page }) =
   await page.reload();
   const list = page.getByRole("region", { name: "Reviews coming up" });
   await expect(list.getByRole("listitem")).toHaveText(["Today2", "Tomorrow3", /0$/, /2$/, /0$/, /0$/, /1$/]);
+  await expect(list.getByRole("link", { name: "Do today's reviews" })).toHaveAttribute("href", "/lesson");
 });

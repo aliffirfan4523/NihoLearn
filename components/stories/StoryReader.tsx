@@ -36,6 +36,8 @@ export function StoryReader({
   const [speed, setSpeed] = useState<Speed>("Slow");
   const [playing, setPlaying] = useState<number | null>(null);
   const [soundFailed, setSoundFailed] = useState(false);
+  /** Playing the whole story through. */
+  const [all, setAll] = useState(false);
   const [repeat, setRepeat] = useState<{ line: number; phase: "listen" | "speak" } | null>(null);
   const lineRefs = useRef<(HTMLLIElement | null)[]>([]);
 
@@ -89,20 +91,19 @@ export function StoryReader({
 
   const openLine = (i: number) => setOpenLines((lines) => new Set(lines).add(i));
 
-  function play(i: number, done?: () => void) {
-    openLine(i);
+  function play(i: number, done?: () => void, failed = done) {
     setSoundFailed(false);
     setPlaying(i);
-    const finish = () => {
+    const finish = (then?: () => void) => {
       setPlaying(null);
-      done?.();
+      then?.();
     };
     playJapaneseAudio(lineAudioText(story.lines[i]), {
       rate: SPEEDS[speed],
-      onEnd: finish,
+      onEnd: () => finish(done),
       onError: () => {
         setSoundFailed(true);
-        finish();
+        finish(failed);
       },
     });
   }
@@ -111,9 +112,21 @@ export function StoryReader({
     stopJapaneseAudio();
     setPlaying(null);
     setRepeat(null);
+    setAll(false);
+  }
+
+  // To listen to, so the English stays shut.
+  function playAll(line: number) {
+    setRepeat(null);
+    setAll(true);
+    lineRefs.current[line]?.scrollIntoView({ block: "nearest" });
+    const next = () => (line + 1 < story.lines.length ? playAll(line + 1) : setAll(false));
+    play(line, next, () => setAll(false));
   }
 
   function repeatLine(line: number) {
+    setAll(false);
+    openLine(line);
     setRepeat({ line, phase: "listen" });
     lineRefs.current[line]?.scrollIntoView({ block: "center" });
     play(line, () => setRepeat({ line, phase: "speak" }));
@@ -159,6 +172,9 @@ export function StoryReader({
 
           <div className="flex flex-wrap items-center gap-3">
             <Segmented label="Voice speed" options={SPEED_OPTIONS} value={speed} onChange={setSpeed} />
+            <Button variant="second" className="min-h-12 px-[18px] py-2" onClick={() => (all ? stop() : playAll(0))}>
+              {all ? "Stop" : "Play all"}
+            </Button>
             <Button variant="second" className="min-h-12 px-[18px] py-2" onClick={() => (repeat ? stop() : repeatLine(0))}>
               {repeat ? "Stop repeating" : "Repeat after me"}
             </Button>
@@ -190,6 +206,8 @@ export function StoryReader({
                     onClick={() => {
                       if (isPlaying) return stop();
                       setRepeat(null);
+                      setAll(false);
+                      openLine(i);
                       play(i);
                     }}
                     className={`mt-2 flex h-11 w-11 flex-none cursor-pointer items-center justify-center px-key pb-1 ${
