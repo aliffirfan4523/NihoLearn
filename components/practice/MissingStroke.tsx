@@ -37,6 +37,7 @@ export function MissingStroke({ letters, best, back }: { letters: { character: s
 function Run({ back, round, best, onResult, onEnd }: { back: Back; round: Puzzle[]; best: number; onResult: (found: number) => void; onEnd: () => void }) {
   const top = useScrollHere<HTMLDivElement>();
   const strictness = useStore((state) => state.strokeChecking);
+  const anyOrder = useStore((state) => state.anyOrder);
   const [startedAt] = useState(() => Date.now());
   const [record] = useState(best);
   const [left, setLeft] = useState(SECONDS);
@@ -58,7 +59,7 @@ function Run({ back, round, best, onResult, onEnd }: { back: Back; round: Puzzle
   }
 
   const pen = usePen(state === "drawing" && !over, (stroke) => {
-    const wrong = checkStroke(puzzle, stroke, strictness);
+    const wrong = checkStroke(puzzle, stroke, strictness, anyOrder);
     if (wrong === "slip") return false;
     if (wrong === null) {
       setFound(found + 1);
