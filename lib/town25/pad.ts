@@ -43,6 +43,10 @@ function strictness(): Strictness | undefined {
   try { return JSON.parse(localStorage.getItem("niholearn-storage") ?? "{}").state?.strokeChecking; } catch { return undefined; }
 }
 
+function anyOrder(): boolean {
+  try { return JSON.parse(localStorage.getItem("niholearn-storage") ?? "{}").state?.anyOrder === true; } catch { return false; }
+}
+
 export function openPad(characters: string | string[], options: PadOptions): () => void {
   closePad();
   const { mode = "trace", strokes, speak } = options;
@@ -66,7 +70,7 @@ export function openPad(characters: string | string[], options: PadOptions): () 
   let live: Point[] = [], pen: number | null = null;
   const start = () => {
     const c = all[at];
-    session = startSession(c, mode, kanaToRomaji(c) || undefined, strokes?.[c], strictness());
+    session = startSession(c, mode, kanaToRomaji(c) || undefined, strokes?.[c], strictness(), anyOrder());
     live = []; showing = false; pen = null;
   };
 

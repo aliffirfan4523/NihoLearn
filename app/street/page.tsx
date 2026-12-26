@@ -23,7 +23,7 @@ export default async function StreetPage() {
   // For the town's own way to the lessons: the usual street lists these beside each row of houses.
   const next = STREET_IDS.flatMap((id) => {
     const house = streets[id].next;
-    return house ? [{ label: `${house.shop.sign} opens in ${house.missing.length}: write ${house.missing[0]}`, path: lessonOf(house) }] : [];
+    return house ? [{ id: house.shop.id, sign: house.shop.sign, missing: house.missing, path: lessonOf(house) }] : [];
   });
 
   // The street is the whole page, so it takes back the room the page keeps under its last line, except for the menu on phones.

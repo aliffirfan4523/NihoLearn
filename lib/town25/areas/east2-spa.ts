@@ -1,4 +1,5 @@
 /** The hot spring town: wooden inns, a small stream with red bridges, steam everywhere, and the hot water field. */
+import { lanes } from "../lanes";
 import { CORAL, COCOA, CREAM, DARK_WOOD, GOLD, INK, LIGHT_BLUE, PINK, STONE, WHITE, WOOD, make, type Draw } from "../rooms/api";
 import type { Area, World } from "./api";
 import { X0, barrel, block, board, crates, lantern, noren, oval, pic, redBench, start, steam, words } from "./east2-art";
@@ -15,15 +16,8 @@ function paint(g: CanvasRenderingContext2D, r: Draw) {
   const rand = () => (n = (n * 16807) % 2147483647) / 2147483647;
   for (let i = 0; i < 2600; i++) r(X0 + (rand() * 598 | 0), 620 + (rand() * 698 | 0), 2, 1, rand() > 0.5 ? "#D4C0B0" : "#F6ECE0");
   // Flagstone lanes along the fronts.
-  const lane = (x: number, y: number, w: number, h: number) => {
-    r(x, y, w, h, "#B8A09A");
-    for (let j = 0; j * 10 < h; j++) for (let i = x - (j % 2) * 8; i < x + w; i += 17) { const a = Math.max(x, i), b = Math.min(x + w, i + 16); if (b - a > 2) r(a, y + j * 10, b - a, Math.min(9, h - j * 10), rand() > 0.5 ? "#CDB8AE" : "#C3ABA2"); }
-  };
-  lane(X0, 778, 600, 40);
-  lane(X0, 960, 600, 28);
-  lane(X0, 1028, 600, 34);
-  lane(X0 + 14, 1206, 572, 30);
-  lane(X0 + 272, 1060, 56, 146);
+  const FLAGSTONES = { edge: "#B8A09A", base: "#CDB8AE", light: "#DCCBC2", dark: "#C3ABA2" };
+  lanes(r, [[X0, 778, 600, 40], [X0, 960, 600, 28], [X0, 1028, 600, 34], [X0 + 14, 1206, 572, 30], [X0 + 272, 1060, 56, 146]], FLAGSTONES);
   // The stream: it comes from a spring in the rocks and runs under a grate.
   const { top, bottom, left, right } = STREAM;
   r(left - 3, top - 4, right - left + 6, bottom - top + 8, INK);

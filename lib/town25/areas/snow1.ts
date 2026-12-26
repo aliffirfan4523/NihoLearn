@@ -2,6 +2,7 @@
  * Snow Country, first column (x 3800 to 4400). Above: しらゆき こうえん, a park holding its winter festival.
  * Below: ともしび みなと, an old canal port of brick warehouses and gas lamps. All names are made up.
  */
+import { lanes } from "../lanes";
 import { BLUE, CORAL, GOLD, INK, STONE, WHITE, type RoomMaker } from "../rooms/api";
 import type { Area, Line, World } from "./api";
 import { BRICK, DARK_BRICK, FOLK_LOOKS, ICE, SHADE, SNOW, barrels, bareTree, bench, boat, crates, fishStall, garland, gasLamp, iceCastle, iceLamp, iceWork, snowCat, snowHouse, snowPine, snowman, steamClock, tent, warehouse } from "./snow1-art";
@@ -24,11 +25,8 @@ function snowfield(g: CanvasRenderingContext2D, r: Parameters<Paint>[1], y0: num
   for (let i = 0; i < h * 2; i++) r(X + roll(598), y0 + roll(h), 2, 1, i % 3 ? "#FFFFFF" : "#C3D4F0");
   g.restore();
 }
-/** A trodden way through the snow. */
-function trail(r: Parameters<Paint>[1], x: number, y: number, w: number, h: number) {
-  r(x, y, w, h, "#D3E0F4");
-  for (let j = y + 3, i = 0; j < y + h - 4; j += 9, i++) for (let k = x + 4 + (i % 2) * 6; k < x + w - 5; k += 14) r(k, j, 4, 3, "#B9CCEA");
-}
+/** Ways trodden through the snow. */
+const TRODDEN = { edge: "#FFFFFF", base: "#D3E0F4", light: "#E8EEFD", dark: "#B9CCEA" };
 
 const put = (w: World, img: HTMLCanvasElement, x: number, y: number, deep = 8, fade = false) => w.add(img, X + x, y, [Math.max(6, img.width - 8), deep], fade);
 const pine = (w: World, x: number, y: number, tall?: number) => w.add(snowPine(tall), X + x, y, [10, 5], true);
@@ -64,7 +62,7 @@ const festival: Area = {
     g.fillStyle = ICE; g.beginPath(); g.ellipse(X + 150, 122, 90, 20, 0, 0, Math.PI * 2); g.fill();
     g.strokeStyle = WHITE; g.beginPath(); g.ellipse(X + 130, 122, 40, 9, 0, 0, Math.PI * 2); g.ellipse(X + 182, 118, 30, 8, 0.2, 0, Math.PI * 2); g.stroke();
     // Ways trodden to the doors and through the festival.
-    trail(r, X + 10, 224, 580, 12); trail(r, X + 286, 260, 28, 360); trail(r, X + 20, 446, 560, 26); trail(r, X + 326, 546, 262, 24); trail(r, X + 20, 586, 250, 20);
+    lanes(r, [[X + 10, 224, 580, 12], [X + 286, 260, 28, 360], [X + 20, 446, 560, 26], [X + 326, 546, 262, 24], [X + 20, 586, 250, 20]], TRODDEN);
     // A round square of packed snow before the ice castle.
     g.fillStyle = "#CFE0F6"; g.beginPath(); g.ellipse(X + 142, 430, 122, 34, 0, 0, Math.PI * 2); g.fill();
   },

@@ -2,6 +2,7 @@
  * The first newer column (x 2000 to 2600). Above: こねこ どおり, a little shopping street full of cats.
  * Below: すずね まち, an old merchant town of white and black storehouses, with a tall bell tower.
  */
+import { lanes, type Rect } from "../lanes";
 import { firstTown } from "./first-town";
 import { meadow } from "./meadow";
 import { streetLamp, stoneLantern } from "@/lib/street/town-art";
@@ -10,6 +11,9 @@ import { box, oval } from "../rooms/places-kit";
 import type { Area, World } from "./api";
 import { catArt, CATS, type Coat } from "./east1-art";
 import { rooms } from "./east1-rooms";
+
+const PAVED = { edge: "#C9B2A4", base: "#D8C5B8", light: "#E4D5CA", dark: "#C9B2A4" };
+const COBBLED = { edge: "#A89FA4", base: "#B8ADB0", light: "#CFC5C8", dark: "#A89FA4" };
 
 const X = 2000;
 const pick = (all: typeof rooms, ids: string[]) => Object.fromEntries(ids.map((id) => [id, all[id]]));
@@ -149,10 +153,9 @@ const nekomachi: Area = {
     // Warm paving under the whole street, and a darker lane along each row of doors.
     r(X, 160, 600, 452, "#F0E0D0");
     for (let y = 160, i = 0; y < 612; y += 14, i++) for (let x = X + (i % 2) * 14; x < X + 600; x += 28) r(x, y, 14, 14, "#E9D5C4");
-    for (const y of [226, 372, 490]) { r(X, y, 600, 24, "#D8C5B8"); for (let x = X + 4; x < X + 600; x += 16) { r(x, y + 3, 12, 8, "#E4D5CA"); r(x + 6, y + 13, 12, 8, "#C9B2A4"); } }
+    lanes(r, [226, 372, 490].map((y): Rect => [X, y, 600, 24]), PAVED);
     // The street itself, down the middle.
-    r(X + 262, 258, 76, 354, "#D8C5B8");
-    for (let y = 262; y < 610; y += 12) { r(X + 266, y, 16, 9, "#E4D5CA"); r(X + 318, y + 6, 16, 9, "#E4D5CA"); }
+    lanes(r, [[X + 262, 258, 76, 354]], PAVED);
     // Paw prints wandering down it.
     for (let y = 280, i = 0; y < 600; y += 26, i++) for (const x of [X + 270 + (i % 2) * 6, X + 322 + (i % 2) * 6]) { r(x, y, 5, 4, "#B8879A"); for (const [dx, dy] of [[-2, -3], [1, -4], [4, -3]]) r(x + dx, y + dy, 2, 2, "#B8879A"); }
     // The plaza round the big cat.
@@ -237,8 +240,7 @@ const kurumachi: Area = {
     for (let i = 0, n = 5; i < 1700; i++) { n = (n * 16807) % 2147483647; const x = X + (n % 598); n = (n * 16807) % 2147483647; r(x, 642 + (n % (CANAL.top - 646)), 2, 1, i % 2 ? "#D9BE9E" : "#F3E2CC"); }
     const flags = (y: number, h: number) => { r(X, y, 600, h, "#B8ADB0"); for (let x = X, i = 0; x < X + 600; x += 20, i++) { r(x, y + 1, 19, h / 2 - 2, i % 2 ? "#CFC5C8" : "#C4B9BD"); r(x + 8, y + h / 2, Math.min(19, X + 600 - x - 8), h / 2 - 1, i % 2 ? "#C4B9BD" : "#CFC5C8"); } };
     flags(740, 26); flags(872, 26); flags(1118, 26);
-    r(X + 270, 640, 60, CANAL.top - 640, "#B8ADB0");
-    for (let y = 642; y < CANAL.top - 8; y += 10) { r(X + 272, y, 13, 9, "#CFC5C8"); r(X + 315, y + 3, 13, 9, "#CFC5C8"); }
+    lanes(r, [[X + 270, 640, 60, CANAL.top - 640]], COBBLED);
     // The canal, its stone banks and two arched wooden bridges.
     r(X, CANAL.top - 6, 600, 6, "#857A80"); r(X, CANAL.top, 600, CANAL.bottom - CANAL.top, BLUE); r(X, CANAL.top, 600, 6, "#3D5FB0"); r(X, CANAL.bottom, 600, 6, "#857A80");
     for (let x = X; x < X + 600; x += 16) { r(x, CANAL.top - 6, 1, 6, INK); r(x + 8, CANAL.bottom, 1, 6, INK); }

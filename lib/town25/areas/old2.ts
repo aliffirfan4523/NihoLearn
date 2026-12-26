@@ -1,4 +1,5 @@
 /** The merchant side of the Old Capital: Goldstar Castle to the north and Harapeko food street to the south. All names are made up. */
+import { lanes } from "../lanes";
 import type { Area, World } from "./api";
 import { BLUE, COCOA, CORAL, CREAM, DARK_CORAL, DARK_WISTERIA, DARK_WOOD, DEEP_PINK, GOLD, INK, LIGHT_BLUE, LILAC, PINK, RED, STONE, WHITE, WISTERIA, WOOD, art, type Draw } from "../rooms/api";
 import { oval } from "../rooms/places-kit";
@@ -36,9 +37,8 @@ function paintCastle(g: CanvasRenderingContext2D, r: Draw) {
   r(MID - 22, 186, 44, 50, DARK_WOOD); for (let y = 188; y < 232; y += 6) r(MID - 18, y, 36, 5, WOOD);
   for (const x of [MID - 22, MID + 18]) { r(x, 186, 4, 50, RED); for (let y = 186; y < 234; y += 15) { r(x - 1, y, 6, 6, INK); r(x, y + 1, 4, 3, GOLD); } }
   // The park: paths, the boat pond and fallen petals.
-  const path = (x: number, y: number, w: number, h: number) => specks(r, x, y, w, h, "#E4D5CA", "#D8C5B8", "#F0E6DE");
-  path(5626, 372, 262, 20); path(5856, 390, 30, 190); path(5626, 566, 262, 20);
-  path(5912, 360, 274, 20); path(5912, 540, 274, 20); path(6150, 380, 22, 160);
+  lanes(r, [[5626, 372, 262, 20], [5856, 390, 30, 190], [5626, 566, 262, 20]], { edge: "#D8C5B8", base: "#E4D5CA", light: "#F0E6DE", dark: "#D8C5B8", tuft: "#A98BEB" });
+  lanes(r, [[5912, 360, 274, 20], [5912, 540, 274, 20], [6150, 380, 22, 160]], { edge: "#D8C5B8", base: "#E4D5CA", light: "#F0E6DE", dark: "#D8C5B8", tuft: "#A98BEB" });
   oval(g, POND.x, POND.y, POND.rx + 7, POND.ry + 7, "#6E6070"); oval(g, POND.x, POND.y, POND.rx + 3, POND.ry + 3, STONE); oval(g, POND.x, POND.y, POND.rx - 2, POND.ry - 2, BLUE); oval(g, POND.x + 10, POND.y + 8, POND.rx - 36, POND.ry - 22, "#3D5FB0");
   for (let i = 0; i < 40; i++) r(POND.x - 80 + ((i * 71) % 160), POND.y - 34 + ((i * 29) % 68), 6, 1, i % 2 ? LIGHT_BLUE : PINK);
   r(5660, 374, 26, 40, DARK_WOOD); for (let y = 376; y < 412; y += 6) r(5663, y, 20, 5, WOOD);
