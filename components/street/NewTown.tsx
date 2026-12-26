@@ -47,7 +47,7 @@ interface Learned {
   /** How much help the story holds back (helpLevel). */
   level: number;
   /** The next house of each street and the lesson that opens it. */
-  next: { label: string; path: string }[];
+  next: { id: string; sign: string; missing: string[]; path: string }[];
 }
 
 export function NewTown({ children, ...learned }: Learned & { children: ReactNode }) {

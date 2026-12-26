@@ -109,8 +109,12 @@ export interface Row {
   label: string;
   /** A reply that can also be said out loud, and whether it answers what was asked. */
   reply?: boolean;
+  /** A letter in a practice square beside the words. */
+  square?: string;
+  /** Letters in a line of small squares under the words; the first is the next one. */
+  tiles?: string[];
   /** What the row is in a quest list or the bag, when that changes how it looks. */
-  kind?: "now" | "quest" | "locked" | "done" | "tool" | "book" | "thing";
+  kind?: "now" | "quest" | "locked" | "done" | "tool" | "book" | "thing" | "house" | "tile";
   /** A smaller second line: the reading and meaning. */
   sub?: string;
   /** Shown at the end of the row, such as a price. */
@@ -134,7 +138,7 @@ export interface Game {
   /** A speech box. `ja` is read aloud. `romaji` "" means a plain message, `en` may hold it. */
   say(who: string, ja: string, romaji: string, en: string, face?: HTMLCanvasElement): void;
   /** A list to choose from, over the room. Calling it again replaces the list. `note` is a line under the title. */
-  menu(title: string, rows: Row[], note?: string, look?: "journal" | "bag" | "album" | "cats" | "tickets" | "coins" | "prices" | "calendar"): void;
+  menu(title: string, rows: Row[], note?: string, look?: "journal" | "bag" | "album" | "cats" | "tickets" | "coins" | "prices" | "calendar" | "pages" | "choices"): void;
   closeMenu(): void;
   /** Read it freely; change it through the methods below, or call keep() after changing flags. */
   save: Save;

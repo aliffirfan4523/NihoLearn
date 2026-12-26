@@ -34,7 +34,7 @@ test("the town leads to the next lesson, and the lesson leads back", async ({ pa
   await page.goto("/street?town=new");
   await closeWelcome(page);
   await frame(page).getByRole("button", { name: "Lessons", exact: true }).click();
-  await frame(page).getByRole("button", { name: /opens in/ }).first().click();
+  await frame(page).getByRole("button", { name: /to open/ }).first().click();
   await expect(page).toHaveURL(/\/lesson\?row=/);
   await page.goto("/progress");
   await page.getByRole("link", { name: /Back to the street/ }).click();

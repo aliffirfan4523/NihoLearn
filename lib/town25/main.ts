@@ -32,6 +32,7 @@ import { appPref, setAppPref } from "./apppref";
 import { speaker } from "./speaking";
 import { jobTalk } from "./jobs";
 import { meetBoss } from "./boss";
+import { icon, type IconName } from "./pixicons";
 import { EXTRA } from "./areas";
 import { hasTalks, openTalk } from "./friends";
 import { openFishing } from "./fishing";
@@ -921,9 +922,24 @@ const japanese = (text: string) => (text.match(/[\u3040-\u30ff\u4e00-\u9fff]/g)?
  * Lays a list out as a conversation: who, what they say, then the help under it. A list is given a title and a note,
  * where either of them may hold the line, so the line is looked for in both.
  */
+const NERVE_LINE = /^(You) (■*□*)\s+(\S+) (■*□*)$/;
+function nerve(found: RegExpExecArray | null) {
+  const meter = $("menu-nerve");
+  meter.hidden = !found;
+  if (!found) return;
+  const [, me_, mine, them, his] = found;
+  meter.replaceChildren(...[[me_, mine], [them, his]].flatMap(([name, left], i) => {
+    const bar = Object.assign(document.createElement("span"), { className: i ? "his" : "", role: "img", ariaLabel: `${name}: ${[...left].filter((c) => c === "■").length} of ${left.length}` });
+    bar.append(...[...left].map((c) => Object.assign(document.createElement("i"), { className: c === "■" ? "on" : "" })));
+    return [Object.assign(document.createElement("b"), { textContent: name }), bar];
+  }));
+}
 function speech(title: string, said?: string) {
   const sentence = /[。？！]|(です|ます|ません|ましょう)(か|ね|よ)?$|ください$/.test(title);
   const lines = (said ?? "").split("\n").filter(Boolean);
+  // How much nerve is left in an argument is drawn as two bars, not written out.
+  const bars = lines.findIndex((line) => NERVE_LINE.test(line));
+  nerve(bars < 0 ? null : NERVE_LINE.exec(lines.splice(bars, 1)[0]));
   let who = sentence ? "" : title, status = "", ja = sentence ? title : "";
   if (sentence) {
     if (lines[0] && (faces.has(lines[0]) || people.some((p) => p.name === lines[0]))) who = lines.shift()!;
@@ -1000,10 +1016,16 @@ function menu(title: string, rows: Row[], said?: string, look?: Look25) {
     // The album shows a square for each letter of a set.
     if (kind === "album") name.replaceChildren(...row.label.split(" ").map((c) => Object.assign(document.createElement("i"), { textContent: c === "・" ? "" : c, className: c === "・" ? "" : "got" })));
     words.append(name);
+    if (row.square) b.prepend(Object.assign(document.createElement("span"), { className: "square", lang: "ja", textContent: row.square, ariaHidden: "true" }));
     const part = row.end?.match(/^(\d+)\/(\d+)$/);
     if (part) b.style.setProperty("--done", `${(100 * Number(part[1])) / Number(part[2])}%`);
-    const sub = row.sub && words_.second(row.sub, settings.romaji === "On", settings.english === "On");
+    const sub = row.sub && (row.kind === "house" ? row.sub : words_.second(row.sub, settings.romaji === "On", settings.english === "On"));
     if (sub) words.append(Object.assign(document.createElement("small"), { textContent: sub }));
+    if (row.tiles) {
+      const line = Object.assign(document.createElement("span"), { className: "tiles", lang: "ja" });
+      line.append(...row.tiles.map((letter) => Object.assign(document.createElement("i"), { textContent: letter })));
+      words.append(line);
+    }
     b.append(words);
     if (row.end) b.append(Object.assign(document.createElement("em"), { textContent: row.end }));
     b.addEventListener("click", () => row.pick());
@@ -1925,15 +1947,17 @@ async function start() {
 }
 /** The next house of each street with the lesson that opens it, then the app's own pages. */
 function openPages() {
-  let next: { label: string; path: string }[] = [];
+  let next: { id: string; sign: string; missing: string[]; path: string }[] = [];
   try { next = JSON.parse(new URLSearchParams(location.hash.slice(1)).get("next") ?? "[]"); } catch { /* Only the pages, then. */ }
   const to = (path: string) => () => window.parent.postMessage({ type: "town25:open", path, from: room ? roomId : "" }, location.origin);
-  const page = (label: string, path: string): Row => ({ label, pick: to(path) });
+  const page = (label: string, path: string, picture: IconName): Row => ({ label, kind: "tile", icon: icon(picture), pick: to(path) });
+  // "The flower shop" reads as "the flower shop" inside a sentence.
+  const named = (id: string, sign: string) => doors.find((d) => d.room === id)?.title?.replace(/^The /, "the ") ?? `the ${sign} house`;
   menu("NihoLearn", [
-    ...next.map((n): Row => ({ label: n.label, kind: "now", pick: to(n.path) })),
-    page("Today", "/"), page("Learn", "/path"), page("Stories", "/stories"), page("Practice", "/practice"),
-    page("Progress", "/progress"), page("Friends", "/friends"), page("Profile", "/profile"), page("Settings", "/settings"),
-  ], "Go to a lesson or another page of the app. The town waits here.");
+    ...next.map((n): Row => ({ label: `Write ${n.missing[0]}`, sub: `to open ${named(n.id, n.sign)}`, kind: "house", square: n.missing[0], tiles: n.missing, pick: to(n.path) })),
+    page("Today", "/", "today"), page("Learn", "/path", "learn"), page("Stories", "/stories", "stories"), page("Practice", "/practice", "practice"),
+    page("Progress", "/progress", "progress"), page("Friends", "/friends", "friends"), page("Profile", "/profile", "profile"), page("Settings", "/settings", "settings"),
+  ], next.length ? "A new house opens when you can write all its letters. The town waits here." : "The town waits here while you are away.", "pages");
 }
 /** A link from the app to a house (`?house=`, `?place=`, `?home=tama`) or a street (`?at=`) opens the town there. */
 function followLink() {
