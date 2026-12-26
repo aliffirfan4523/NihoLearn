@@ -1,3 +1,5 @@
+> **Historical.** This is the plan from before NihoLearn was built, under its first name. The app has changed a lot since. See [README.md](README.md) and [docs/](docs/) for how it works now.
+
 # Full Build Prompt — Nihongo Tracker
 ## Pass this entire prompt to Hermes (or any capable coding LLM)
 
