@@ -1,4 +1,5 @@
 /** Coral Isles, east side: the Shiosai market street to the north and Whale Cape to the south. All names are made up. */
+import { lanes } from "../lanes";
 import type { Area, World } from "./api";
 import { COCOA, CORAL, DARK_WOOD, DEEP_PINK, GOLD, PINK, WHITE, WOOD, art, type Draw } from "../rooms/api";
 import { oval } from "../rooms/places-kit";
@@ -20,10 +21,8 @@ function sand(r: Draw, y0: number, y1: number) {
   for (let i = 0; i < (y1 - y0) * 4; i++) r(X + ((i * 193) % 598), y0 + ((i * 89 + (i >> 3)) % (y1 - y0 - 1)), 2, 1, i % 3 ? SAND_DOT : WHITE);
 }
 /** A lane of pale coral stone. */
-function lane(r: Draw, x: number, y: number, w: number, h: number) {
-  r(x, y - 1, w, h + 2, "#E4BFA8"); r(x, y, w, h, "#F6DFCB");
-  for (let row = 0; row < h; row += 10) for (let i = (row / 10) % 2 ? 9 : 0; i < w - 4; i += 18) { r(x + i, y + row, 1, Math.min(9, h - row), "#E4BFA8"); r(x + i, y + row, Math.min(17, w - i), 1, "#FFEEDD"); }
-}
+/** Sandy ways between the stalls. */
+const BOARDED = { edge: "#E4BFA8", base: "#F6DFCB", light: "#FFEEDD", dark: "#E4BFA8" };
 /** Small things lying on the sand: shells, starfish and flowers. */
 function scatter(r: Draw, x0: number, y0: number, w: number, h: number, many: number) {
   for (let i = 0; i < many; i++) {
@@ -40,18 +39,14 @@ function paintMarket(r: Draw) {
   r(X, 0, 600, 34, SEA); r(X, 0, 600, 14, SEA_DEEP); for (let x = X + 4; x < X + 590; x += 23) r(x, 16 + (x % 11), 10, 1, SEA_PALE);
   r(X, 34, 600, 4, WHITE); r(X, 38, 600, 3, SAND_DOT);
   // The market floor.
-  lane(r, X + 8, 122, 584, 108);
-  lane(r, X, 392, 600, 36);
-  lane(r, X, 556, 600, 34);
-  lane(r, X + 286, 258, 28, 8);
+  lanes(r, [[X + 8, 122, 584, 108], [X, 392, 600, 36], [X, 556, 600, 34], [X + 286, 258, 28, 8]], BOARDED);
   scatter(r, X + 8, 268, 270, 30, 14); scatter(r, X + 322, 268, 270, 30, 14); scatter(r, X + 8, 446, 270, 70, 30); scatter(r, X + 322, 446, 270, 70, 30); scatter(r, X + 8, 598, 580, 20, 18);
 }
 
 function paintCape(g: CanvasRenderingContext2D, r: Draw) {
   sand(r, 620, 1320);
   // The square before the aquarium.
-  lane(r, X + 12, 902, 270, 84); lane(r, X + 130, 902, 30, 84);
-  lane(r, X + 316, 832, 276, 34); lane(r, X + 316, 866, 30, 122);
+  lanes(r, [[X + 12, 902, 270, 84], [X + 130, 902, 30, 84], [X + 316, 832, 276, 34], [X + 316, 866, 30, 122]], BOARDED);
   scatter(r, X + 8, 640, 270, 100, 30); scatter(r, X + 322, 640, 270, 110, 34); scatter(r, X + 322, 890, 270, 90, 26); scatter(r, X + 8, 1040, 590, 140, 60);
   // The sea.
   r(X, SHORE - 6, 600, 6, "#E8CFA8"); r(X, SHORE, 600, 1320 - SHORE, SEA);
@@ -64,7 +59,7 @@ function paintCape(g: CanvasRenderingContext2D, r: Draw) {
   r(CAPE.x0, SHORE - 6, X + 600 - CAPE.x0, CAPE.end - SHORE + 6, "#EFE2D0");
   for (let x = CAPE.x0 + 4; x < X + 590; x += 13) r(x, CAPE.end + 1, 2, 8, "#857A80");
   r(CAPE.x0, CAPE.end - 2, X + 600 - CAPE.x0, 3, "#C9BCC0"); r(CAPE.x0 - 8, CAPE.end + 11, 210, 3, WHITE);
-  lane(r, X + 476, 1196, 28, 60); lane(r, X + 476, 1028, 28, 170);
+  lanes(r, [[X + 476, 1196, 28, 60], [X + 476, 1028, 28, 170]], BOARDED);
   // The pier.
   r(PIER.x0, SHORE - 30, PIER.x1 - PIER.x0, PIER.end - SHORE + 30, DARK_WOOD);
   for (let y = SHORE - 29; y < PIER.end - 4; y += 7) { r(PIER.x0 + 2, y, PIER.x1 - PIER.x0 - 4, 6, WOOD); r(PIER.x0 + 2, y, PIER.x1 - PIER.x0 - 4, 1, "#D9A875"); }
