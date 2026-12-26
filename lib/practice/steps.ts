@@ -44,7 +44,33 @@ export interface OrderStep {
   reveal: string;
 }
 
-export type Step = WriteStep | ChoiceStep | OrderStep;
+/** See a letter and type its sound. */
+export interface TypeStep {
+  type: "type";
+  character: string;
+  romaji: string;
+  reveal: string;
+}
+
+/** See a letter, say it, then hear it and say how it went. */
+export interface SayStep {
+  type: "say";
+  character: string;
+  romaji: string;
+  reveal: string;
+}
+
+/** A word to put together from letter tiles. */
+export interface BuildStep {
+  type: "build";
+  /** The word in kana. */
+  answer: string;
+  meaning: string;
+  tiles: string[];
+  reveal: string;
+}
+
+export type Step = WriteStep | ChoiceStep | OrderStep | TypeStep | SayStep | BuildStep;
 
 export function shuffle<T>(items: readonly T[], random = Math.random): T[] {
   const result = [...items];

@@ -6,6 +6,7 @@ import { logPractice } from "@/components/practice/log-practice";
 import { TamaAsks, Verdict } from "@/components/street/TamaAsks";
 import { OrderQuestion } from "@/components/practice/OrderQuestion";
 import { RoundSummary } from "@/components/practice/RoundSummary";
+import { WayQuestion } from "@/components/practice/WayQuestions";
 import { TraceSquare } from "@/components/trace/TraceSquare";
 import { ActionBar } from "@/components/ui/ActionBar";
 import { Button } from "@/components/ui/Button";
@@ -54,7 +55,7 @@ export function Round({ steps, userId, activity, onAgain, onFinish, actions, end
   function record(correct: boolean, trace?: TraceResult) {
     const next = [...results, correct];
     setResults(next);
-    if (step.type !== "order" && step.save) {
+    if ((step.type === "write" || step.type === "choice") && step.save) {
       const { kind, itemId } = step.save;
       outbox.add(
         trace
@@ -91,8 +92,10 @@ export function Round({ steps, userId, activity, onAgain, onFinish, actions, end
         <WriteQuestion key={index} step={step} answered={answered} onDone={(result) => record(result.passed, result)} next={next} />
       ) : step.type === "order" ? (
         <OrderQuestion key={index} step={step} onDone={(correct) => record(correct)} next={next} />
-      ) : (
+      ) : step.type === "choice" ? (
         <ChoiceQuestion key={index} step={step} onDone={(correct) => record(correct)} next={next} />
+      ) : (
+        <WayQuestion key={index} step={step} onDone={(correct) => record(correct)} next={next} />
       )}
     </div>
   );
@@ -145,7 +148,7 @@ function WriteQuestion({ step, answered, onDone, next }: { step: WriteStep; answ
   );
 }
 
-function ChoiceQuestion({ step, onDone, next }: { step: ChoiceStep; onDone: (correct: boolean) => void; next: ReactNode }) {
+export function ChoiceQuestion({ step, onDone, next }: { step: ChoiceStep; onDone: (correct: boolean) => void; next: ReactNode }) {
   const [picked, setPicked] = useState<string | null>(null);
   useEffect(() => {
     if (step.sound) playJapaneseAudio(step.sound);

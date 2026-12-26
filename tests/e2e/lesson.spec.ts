@@ -4,6 +4,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { referenceStrokes } from "@/lib/strokes/judge";
 import strokes from "@/lib/data/kanji-strokes/n5.json";
 import { signUp } from "../support/account";
+import { passDrills } from "../support/drills";
 import { drawWithFinger, drawWithMouse } from "../support/handwriting";
 
 const VOWELS = [["a", "あ"], ["i", "い"], ["u", "う"], ["e", "え"], ["o", "お"]] as const;
@@ -91,6 +92,7 @@ test("a new learner reaches the first letter after the start questions, and fini
     await draw(page, character);
     await page.getByRole("button", { name: "Next", exact: true }).click();
   }
+  await passDrills(page);
   for (const [romaji, character] of VOWELS.slice(0, 4)) await writeFromMemory(page, romaji, character);
   await expect(page.getByText("Write from memory, in hiragana")).toBeVisible();
   await page.getByRole("button", { name: "I don't remember" }).click();
@@ -294,6 +296,7 @@ test("a hardcore learner meets hiragana, katakana and a kanji on the first day",
   await draw(page, "一", strokes["一"]);
   await picture(page, "kanji-trace");
   await page.getByRole("button", { name: "Next", exact: true }).click();
+  await passDrills(page);
   for (let i = 0; i < 4; i++) {
     await page.getByRole("button", { name: "I don't remember" }).click();
     await page.getByRole("button", { name: "Skip tracing" }).click();

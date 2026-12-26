@@ -3,10 +3,12 @@ import { BackLink } from "@/components/learn/BackLink";
 import { SavedKanaWriter } from "@/components/learn/SavedKanaWriter";
 import { StrokeOrder } from "@/components/learn/StrokeOrder";
 import { Ja } from "@/components/path/Ja";
+import { Button } from "@/components/ui/Button";
 import { KanaSquare } from "@/components/ui/KanaSquare";
 import { RedCircle } from "@/components/ui/Marks";
 import { SoundButton } from "@/components/ui/SoundButton";
 import { requireUser } from "@/lib/auth";
+import { BASIC_ROWS, DAKUTEN_ROWS } from "@/lib/kana-groups";
 import { kanaMnemonicMap } from "@/lib/data/kana-mnemonics";
 import { prisma } from "@/lib/db";
 import { getStatusLookup } from "@/lib/learn/server";
@@ -36,6 +38,9 @@ export default async function LetterPage({ params }: Props) {
       <BackLink href={isKatakana ? "/kana/katakana" : "/kana"}>Back to {kana.type}</BackLink>
       <div className="flex flex-col gap-8 lg:flex-row lg:gap-14">
         <div className="flex w-full max-w-[380px] shrink-0 flex-col gap-5 self-center lg:self-start">
+          {BASIC_ROWS.concat(DAKUTEN_ROWS).includes(kana.row) && (
+            <Button variant="second" href={`/kana/ways?script=${kana.type}&row=${kana.row}`} full>Six ways to learn this row</Button>
+          )}
           {canTrace(character) ? (
             <SavedKanaWriter key={character} userId={user.id} kanaId={kana.id} character={character} romaji={kana.romaji} />
           ) : (

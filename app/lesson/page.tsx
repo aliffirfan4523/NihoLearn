@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { Lesson } from "@/components/lesson/Lesson";
 import { NothingDue } from "@/components/lesson/NothingDue";
 import { requireUser } from "@/lib/auth";
+import { loadDrills } from "@/lib/learn/ways-server";
 import { STAGES, getStage, type Stage } from "@/lib/path/stages";
 import type { LessonPlan } from "@/lib/reviews/lesson";
 import { localDay } from "@/lib/reviews/schedule";
@@ -32,7 +33,8 @@ export default async function LessonPage({ searchParams }: PageProps<"/lesson">)
       </main>
     );
   }
-  return <Lesson userId={user.id} plan={plan} today={today} dueTomorrow={dueTomorrow} stage={stage && { number: stage.number, title: stage.title }} />;
+  const drills = await loadDrills(plan);
+  return <Lesson userId={user.id} plan={{ ...plan, drills }} today={today} dueTomorrow={dueTomorrow} stage={stage && { number: stage.number, title: stage.title }} />;
 
   async function loadPlan(): Promise<{ plan: LessonPlan; stage?: Stage } | null> {
     if (typeof params.letter === "string") {
