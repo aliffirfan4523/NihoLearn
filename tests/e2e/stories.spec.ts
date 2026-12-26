@@ -100,6 +100,18 @@ test("a line plays slowly, then waits for the learner to repeat it", async ({ pa
   await expect(page.getByText("Your turn. Say it out loud.")).toBeHidden();
 });
 
+test("the whole story can be listened to, one line after another", async ({ page }) => {
+  await page.goto("/stories/story_morning_routine");
+  const heard: string[] = [];
+  page.on("request", (request) => { if (/\/voices\/|\/api\/tts/.test(request.url())) heard.push(request.url()); });
+  const lines = await page.getByRole("button", { name: /^Play line/ }).count();
+  await page.getByRole("button", { name: "Play all" }).click();
+  await expect.poll(() => new Set(heard).size).toBe(lines);
+  await expect(page.getByRole("button", { name: "Play all" })).toBeVisible();
+  // Listening does not give the English away.
+  await expect(page.getByRole("button", { name: /^Show English/ })).toHaveCount(lines - 1);
+});
+
 test("a voice that cannot play says so and leaves the story readable", async ({ page }) => {
   await page.unroute(SOUNDS);
   await page.route(SOUNDS, (route) => route.fulfill({ status: 502, body: "{}" }));

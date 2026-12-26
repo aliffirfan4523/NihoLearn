@@ -11,7 +11,7 @@ test("a word search points to the other levels that have the word", async ({ pag
   const other = found.find((f) => f.level !== "N5");
   test.skip(!other, "This copy of the word list has no such word past N5");
   await page.goto("/n5/vocabulary?q=water");
-  await page.getByRole("link", { name: `${other!.level}, ${other!._count._all}`, exact: true }).click();
+  await page.getByRole("link", { name: `${other!.level} (${other!._count._all})`, exact: true }).click();
   await expect(page.getByRole("heading", { level: 1, name: `${other!.level} words` })).toBeVisible();
   await expect(page.getByRole("status").filter({ hasText: "for “water”" })).toContainText(String(other!._count._all));
 });
