@@ -154,6 +154,26 @@ export function ChoiceQuestion({ step, onDone, next }: { step: ChoiceStep; onDon
     if (step.sound) playJapaneseAudio(step.sound);
   }, [step.sound]);
 
+  function choose(option: string) {
+    setPicked(option);
+    onDone(option === step.answer);
+  }
+
+  // With a keyboard, 1 to 4 answer. Next then takes the focus, so Enter carries on.
+  useEffect(() => {
+    if (picked !== null) return;
+    function onKey(event: KeyboardEvent) {
+      if (event.ctrlKey || event.metaKey || event.altKey || event.repeat) return;
+      if ((event.target as Element).closest("input, textarea, select")) return;
+      const option = step.options[Number(event.key) - 1];
+      if (option === undefined) return;
+      event.preventDefault();
+      choose(option);
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
+
   return (
     <section className="flex flex-col gap-4 playing:gap-3">
       <TamaAsks right={picked === null ? null : picked === step.answer}>
@@ -172,7 +192,7 @@ export function ChoiceQuestion({ step, onDone, next }: { step: ChoiceStep; onDon
       {step.clue && <p className="text-[17px]"><Ja>{step.clue}</Ja></p>}
       </TamaAsks>
       <div className={cn("flex flex-col gap-4 pt-1 playing:gap-3", step.options.every((o) => o.length <= (step.optionsAreJapanese ? 4 : 8)) && "sm:grid sm:grid-cols-2 playing:grid playing:grid-cols-2")}>
-        {step.options.map((option) => {
+        {step.options.map((option, i) => {
           const right = picked !== null && option === step.answer;
           const wrong = picked === option && option !== step.answer;
           return (
@@ -181,12 +201,10 @@ export function ChoiceQuestion({ step, onDone, next }: { step: ChoiceStep; onDon
               type="button"
               disabled={picked !== null}
               lang={step.optionsAreJapanese ? "ja" : undefined}
-              onClick={() => {
-                setPicked(option);
-                onDone(option === step.answer);
-              }}
+              data-key={i + 1}
+              onClick={() => choose(option)}
               className={cn(
-                "flex min-h-14 items-center justify-between gap-3 px-key bg-sheet px-4 pt-2.5 pb-3.5 text-left text-lg font-bold playing:min-h-13 playing:pt-1.5 playing:pb-3 playing:text-[17px] playing:leading-tight",
+                "numbered flex min-h-14 items-center gap-3 [&>*]:ml-auto px-key bg-sheet px-4 pt-2.5 pb-3.5 text-left text-lg font-bold playing:min-h-13 playing:pt-1.5 playing:pb-3 playing:text-[17px] playing:leading-tight",
                 step.optionsAreJapanese && "font-kana text-2xl font-semibold playing:text-xl",
                 right && "bg-gold text-cocoa",
                 wrong && "bg-mark-soft",
