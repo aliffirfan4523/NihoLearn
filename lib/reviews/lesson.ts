@@ -1,4 +1,5 @@
 // What goes into one day's lesson, and in what order. Pure functions.
+import type { Drill } from "@/lib/learn/ways";
 import { BASIC_ROWS, DAKUTEN_ROWS } from "@/lib/kana-groups";
 import type { Day } from "./schedule";
 
@@ -59,11 +60,13 @@ export type StepType =
   | "write" // from memory
   | "check" // from memory, before being taught
   | "learn" // a new word with its meaning
-  | "card"; // recall a word, then say whether it was known
+  | "card" // recall a word, then say whether it was known
+  | "drill"; // another way to practise a new letter; nothing is saved
 
 export interface Step {
   type: StepType;
   item: LessonItem;
+  drill?: Drill["step"];
 }
 
 export interface PlanInput {
@@ -87,6 +90,8 @@ export interface LessonPlan {
   check: boolean;
   /** Due items left for the next lesson. */
   waiting: number;
+  /** Practice between tracing the new letters and writing them from memory. */
+  drills?: Drill[];
 }
 
 export function planLesson(input: PlanInput): LessonPlan {
@@ -120,6 +125,10 @@ export function startSteps(plan: LessonPlan): Step[] {
     ...taught.flatMap((item): Step[] =>
       item.kind === "word" ? [{ type: "learn", item }] : [{ type: "meet", item }, { type: "trace", item }]
     ),
+    ...(plan.drills ?? []).flatMap((drill): Step[] => {
+      const item = taught.find((t) => t.itemId === drill.itemId);
+      return item ? [{ type: "drill", item, drill: drill.step }] : [];
+    }),
     ...taught.map(ask),
   ];
 }

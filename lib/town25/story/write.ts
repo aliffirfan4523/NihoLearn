@@ -33,6 +33,10 @@ function strictness(): Strictness | undefined {
   try { return JSON.parse(localStorage.getItem("niholearn-storage") ?? "{}").state?.strokeChecking; } catch { return undefined; }
 }
 
+function anyOrder(): boolean {
+  try { return JSON.parse(localStorage.getItem("niholearn-storage") ?? "{}").state?.anyOrder === true; } catch { return false; }
+}
+
 const BOX = 109, NS = "http://www.w3.org/2000/svg";
 const CSS = `#write{position:fixed;inset:0;background:#2a1c1899;display:flex;align-items:center;justify-content:center;z-index:7}
 #write .sheet{text-align:center;width:min(360px,calc(100% - 20px))}
@@ -87,7 +91,7 @@ export function openWriter(chars: string, why: string, done: () => void, sound?:
   const told = new Set<number>();
   const begin = () => {
     const c = letters[at];
-    session = startSession(c, memory ? "memory" : "trace", READINGS[c] ?? (kanaToRomaji(c) || undefined), pathsOf(c), strictness());
+    session = startSession(c, memory ? "memory" : "trace", READINGS[c] ?? (kanaToRomaji(c) || undefined), pathsOf(c), strictness(), anyOrder());
     live = []; showing = false;
     // From memory, the line under the square must not show the letters being asked for.
     note.textContent = memory ? letters.reduce((text, letter) => text.replaceAll(letter, "？"), why) : why;
@@ -102,15 +106,15 @@ export function openWriter(chars: string, why: string, done: () => void, sound?:
     const stroke = (d: string, colour: string, width = 4.5) => svg.append(draw("path", { d, stroke: colour, "stroke-width": width, fill: "none", "stroke-linecap": "round", "stroke-linejoin": "round" }));
     const guided = session.mode === "trace" || session.revealed;
     if (guided && !finished) {
-      if (session.mode === "trace") session.paths.forEach((d) => stroke(d, "#EADCF8", 7));
-      stroke(session.paths[session.index], "#C9B6EF", 7);
-      const [x, y] = session.references[session.index][0];
+      if (session.mode === "trace") session.left.forEach((i) => stroke(session.paths[i], "#EADCF8", 7));
+      stroke(session.paths[session.left[0]], "#C9B6EF", 7);
+      const [x, y] = session.references[session.left[0]][0];
       svg.append(draw("circle", { cx: x, cy: y, r: 4.5, fill: "#FF7F5C" }));
     }
     for (const ink of session.ink) stroke(inkToPath(ink), "#4B2A20");
     if (showing && !finished) {
       // "Show me": the stroke draws itself once, from its start to its end.
-      stroke(session.paths[session.index], "#7657B8", 7);
+      stroke(session.paths[session.left[0]], "#7657B8", 7);
       svg.lastElementChild!.setAttribute("pathLength", "1");
       svg.lastElementChild!.classList.add("show");
     }

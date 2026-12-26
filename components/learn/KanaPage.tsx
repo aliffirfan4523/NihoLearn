@@ -59,6 +59,7 @@ export async function KanaPage({ type }: { type: "hiragana" | "katakana" }) {
           </div>
         </div>
         <div className="flex flex-col gap-6 lg:w-[300px] lg:shrink-0 lg:pt-8">
+          <Button variant="second" href={`/kana/ways?script=${type}${nextRow ? `&row=${nextRow}` : ""}`} full>Six ways to learn</Button>
           <StatusKey known="Written from memory on 3 different days" />
           {nextRow && (
             <Button ahead variant="start" href={`/lesson?row=${nextRow}&script=${type}`} full>

@@ -122,10 +122,10 @@ function VoiceSetting() {
 
 /** Kept on this device. */
 export function DeviceSettings() {
-  const { strokeChecking, showRomaji, listening, music, appearance, movement, speaking, setPreference } = useStore();
+  const { strokeChecking, anyOrder, showRomaji, listening, music, appearance, movement, speaking, setPreference } = useStore();
   return (
     <>
-      <SettingRow title="Stroke checking" detail="Relaxed forgives shaky lines. Order and direction always count.">
+      <SettingRow title="Stroke checking" detail="Relaxed forgives shaky lines.">
         <Segmented
           label="Stroke checking"
           options={[
@@ -135,6 +135,17 @@ export function DeviceSettings() {
           ]}
           value={strokeChecking}
           onChange={(value) => setPreference({ strokeChecking: value })}
+        />
+      </SettingRow>
+      <SettingRow title="Stroke order" detail="Any order lets you write the strokes your own way round. The letter still has to look right.">
+        <Segmented
+          label="Stroke order"
+          options={[
+            { label: "Follow it", value: "follow" },
+            { label: "Any order", value: "any" },
+          ]}
+          value={anyOrder ? "any" : "follow"}
+          onChange={(value) => setPreference({ anyOrder: value === "any" })}
         />
       </SettingRow>
       <SettingRow title="Show romaji" detail="Turn off once you can read kana.">

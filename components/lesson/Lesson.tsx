@@ -10,6 +10,9 @@ import { LearnWord, RecallWord } from "@/components/lesson/WordSteps";
 import { TownFoot } from "@/components/street/TownScene";
 import { Rails } from "@/components/ui/ProgressBar";
 import { useOutbox } from "@/components/lesson/useOutbox";
+import { ChoiceQuestion } from "@/components/practice/Round";
+import { WayQuestion } from "@/components/practice/WayQuestions";
+import { Button } from "@/components/ui/Button";
 import { afterStep, startSteps, type LessonPlan, type Letter, type Step } from "@/lib/reviews/lesson";
 import type { Day } from "@/lib/reviews/schedule";
 import type { TraceResult } from "@/lib/strokes";
@@ -135,6 +138,7 @@ function CurrentStep({ step, again, today, onAnswer, onTrace, onNext }: {
   onNext: () => void;
 }) {
   const { type, item } = step;
+  if (step.drill) return <DrillStep drill={step.drill} onNext={onNext} />;
   if (item.kind === "word") {
     return type === "learn"
       ? <LearnWord word={item} onNext={onNext} />
@@ -150,9 +154,23 @@ function CurrentStep({ step, again, today, onAnswer, onTrace, onNext }: {
   return <WriteLetter letter={item} today={today} isCheck={type === "check"} onResult={onAnswer} onNext={onNext} />;
 }
 
+/** Another way to practise a new letter. The answer is shown and not saved. */
+function DrillStep({ drill, onNext }: { drill: NonNullable<Step["drill"]>; onNext: () => void }) {
+  const next = <Button full onClick={onNext}>Next</Button>;
+  return (
+    <div className="mx-auto flex max-w-[560px] flex-col gap-4 pt-2">
+      {drill.type === "choice" ? <ChoiceQuestion step={drill} onDone={() => {}} next={next} /> : <WayQuestion step={drill} onDone={() => {}} next={next} />}
+    </div>
+  );
+}
+
 /** "Review 3 of 12", "New letter 1 of 5". */
 function label(steps: Step[], index: number, plan: LessonPlan): string {
   const { type, item } = steps[index];
+  if (type === "drill") {
+    const drills = steps.filter((s) => s.type === "drill");
+    return `Practice ${drills.indexOf(steps[index]) + 1} of ${drills.length}`;
+  }
   const place = (list: { itemId: string }[]) => `${list.findIndex((x) => x.itemId === item.itemId) + 1} of ${list.length}`;
   if (plan.reviews.some((r) => r.itemId === item.itemId)) return `Review ${place(plan.reviews)}`;
   if (type === "check") return `Letter ${place(plan.fresh)}`;

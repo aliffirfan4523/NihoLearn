@@ -34,20 +34,22 @@ type Props = {
  */
 export function TraceSquare(props: Props) {
   const chosen = useStore((state) => state.strokeChecking);
+  const anyOrder = useStore((state) => state.anyOrder);
   const strictness = props.strictness ?? chosen;
-  // The square reads the level when it starts, so another level is a new square.
-  return <Square key={strictness} {...props} strictness={strictness} />;
+  // The square reads these when it starts, so another choice is a new square.
+  return <Square key={`${strictness} ${anyOrder}`} {...props} strictness={strictness} anyOrder={anyOrder} />;
 }
 
-function Square({ character, mode = "trace", romaji, strokes, strictness, onComplete, panel }: Props) {
-  const [session, setSession] = useState(() => startSession(character, mode, romaji, strokes, strictness));
+function Square({ character, mode = "trace", romaji, strokes, strictness, anyOrder, onComplete, panel }: Props & { anyOrder: boolean }) {
+  const [session, setSession] = useState(() => startSession(character, mode, romaji, strokes, strictness, anyOrder));
   const [showing, setShowing] = useState(0);
 
-  const { index, status, message, ink, paths, references } = session;
+  const { left, status, message, ink, paths, references } = session;
   const done = status === "done";
   const guided = isGuided(session) && !done;
   const wrongWay = status === "mistake" && guided && session.mistakes.at(-1)?.kind === "direction";
-  const start = done ? null : references[index][0];
+  const next = left[0];
+  const start = done ? null : references[next][0];
 
   const pen = usePen(!done, (stroke) => {
     const next = addStroke(session, stroke);
@@ -65,7 +67,7 @@ function Square({ character, mode = "trace", romaji, strokes, strictness, onComp
   }
 
   function startAgain() {
-    setSession(startSession(character, mode, romaji, strokes, strictness));
+    setSession(startSession(character, mode, romaji, strokes, strictness, anyOrder));
     pen.clear();
     setShowing(0);
   }
@@ -90,11 +92,11 @@ function Square({ character, mode = "trace", romaji, strokes, strictness, onComp
 
       {mode === "trace" &&
         !done &&
-        paths.map((d, i) => i > index && <path key={i} d={d} className="stroke-guide" strokeWidth={6.5} />)}
+        paths.map((d, i) => i !== next && left.includes(i) && <path key={i} d={d} className="stroke-guide" strokeWidth={6.5} />)}
       {guided && (
         <path
           data-testid="guide"
-          d={paths[index]}
+          d={paths[next]}
           className={cn("stroke-stroke-right", !mistake && "opacity-50")}
           strokeWidth={6.5}
         />
@@ -107,7 +109,7 @@ function Square({ character, mode = "trace", romaji, strokes, strictness, onComp
       {showing > 0 && !done && (
         <path
           key={showing}
-          d={paths[index]}
+          d={paths[next]}
           pathLength={1}
           className={cn("stroke-stroke-right", styles.showMe)}
           strokeWidth={6.5}
@@ -117,7 +119,7 @@ function Square({ character, mode = "trace", romaji, strokes, strictness, onComp
       {guided && start && (
         <circle cx={start[0]} cy={start[1]} r={3.8} className="fill-start stroke-on-start" strokeWidth={0.9} />
       )}
-      {wrongWay && <DirectionArrow stroke={references[index]} />}
+      {wrongWay && <DirectionArrow stroke={references[next]} />}
 
       {pen.live.length > 0 && (
         <path
