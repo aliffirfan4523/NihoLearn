@@ -13,6 +13,8 @@ export const releases: Release[] = [
   {
     date: "2026-12-27",
     changes: [
+      { title: "See the reviews coming up", text: "Progress now shows how many reviews fall due on each of the next seven days." },
+      { title: "Take your words to Anki", text: "Download the words and kanji in your reviews from Settings, under Your data." },
       { title: "Six ways, easier to reach on phones", text: "The rows now sit on one line, so the ways to learn show without scrolling past them." },
       { title: "Clearer word building", text: "Build a word no longer offers a spare letter that sounds the same as one in the word, such as を beside お." },
       { title: "Eight new stages: talk like people really do", text: "Stages 25 to 32 of your path teach short replies, fillers, shop phrases, friends' words and gentle ways to ask or say no, with new conversations and Quick reply messages. A fluent speaker has not checked them yet." },

@@ -1,10 +1,21 @@
 import { prisma } from "@/lib/db";
 import { getKnownIds } from "@/lib/learn/server";
 import { monthAfter, type Month } from "@/lib/progress/calendar";
+import { comingEnd, comingUp } from "@/lib/progress/coming";
 import { dayStart, localDay, type Day } from "@/lib/reviews/schedule";
 import type { Clock } from "@/lib/reviews/server";
+import type { ReviewKind } from "@/lib/reviews/types";
+import { readStudyWay } from "@/lib/settings";
 import { formatLevel, jlptLevels } from "@/lib/routes";
 import { canTrace, type MistakeKind } from "@/lib/strokes";
+
+/** What the lessons will ask for over the next week. */
+export async function getComingReviews(userId: string, clock: Clock, studyWay?: string | null) {
+  // The same kinds a lesson asks: kanji only once a way of studying them is chosen.
+  const kinds: ReviewKind[] = readStudyWay(studyWay) ? ["kana", "word", "kanji"] : ["kana", "word"];
+  const items = await prisma.reviewItem.findMany({ where: { userId, kind: { in: kinds }, dueAt: { lt: comingEnd(clock) } }, select: { dueAt: true } });
+  return comingUp(items.map((i) => i.dueAt), clock);
+}
 
 /** The days of a month with at least one answer or finished practice round. */
 export async function getStudyDays(userId: string, month: Month, { offset }: Clock): Promise<Set<Day>> {
