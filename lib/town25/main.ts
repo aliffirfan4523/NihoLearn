@@ -299,7 +299,7 @@ function buildMap() {
   add(fountain, 985, 752, { w: 66, h: 26 });
 
   // Market stalls east of the shops.
-  [1300, 1400, 1500, 1680, 1780, 1880].forEach((x, i) => {
+  [1400, 1460, 1540, 1690, 1770, 1850].forEach((x, i) => {
     const [, roof, , light] = PALETTES[i % 6];
     const stall = make(48, 42, (_, r) => {
       r(3, 12, 3, 30, INK); r(42, 12, 3, 30, INK); r(1, 1, 46, 14, INK);
@@ -396,11 +396,10 @@ const grounds: { x: number; wide: number; img: HTMLCanvasElement }[] = [];
 function paint() {
   // The first region, painted as one picture.
   const W = REGIONS[0].wide;
-  // Everything with a door, and anything as big as a stall, is something no way may run under.
+  // Anything as big as a market stall is something no way may run under (strings of lanterns hang over it).
   for (const t of things) {
     const k = Number(t.img.dataset.scale ?? 1), w = t.img.width / k, h = t.img.height / k;
-    const door = doors.some((d) => Math.abs(d.x - t.x) < w / 2 && d.y >= t.base - 2 && d.y <= t.base + 12);
-    if (!t.flat && h >= 24 && !(w > 150 && h < 60) && (w >= 56 || (w >= 44 && door))) keepClear([Math.round(t.x - w / 2), Math.round(t.base - h), Math.round(w), Math.round(h)]);
+    if (!t.flat && w >= 44 && h >= 40 && !(w > 150 && h < 60)) keepClear([Math.round(t.x - w / 2), Math.round(t.base - h), Math.round(w), Math.round(h)]);
   }
   grounds.push({ x: 0, wide: W, img: make(W, H, (g, r) => {
     const n = rand(7);
