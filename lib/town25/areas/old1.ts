@@ -2,6 +2,7 @@
  * Old Capital, first column. Above: こうようやま, a temple with a wide wooden stage on a hill and a golden pavilion on a
  * pond. Below: はなあかり こうじ, a lane of wooden townhouses with lanterns, a five-floored tower and a little river.
  */
+import { lanes } from "../lanes";
 import { streetLamp, stoneLantern } from "@/lib/street/town-art";
 import { art, BLUE, CORAL, DARK_CORAL, DARK_WOOD, GOLD, INK, LIGHT_BLUE, STONE, WHITE, WOOD, type Draw } from "../rooms/api";
 import type { Area, World } from "./api";
@@ -28,11 +29,8 @@ function scatter(r: Draw, x: number, y: number, wide: number, high: number, coun
   }
 }
 const LEAVES = [CORAL, DARK_CORAL, "#D63A4F", GOLD];
-/** A stone-flagged way. */
-function flags(r: Draw, x: number, y: number, wide: number, high: number) {
-  r(x, y, wide, high, "#A89DB0");
-  for (let j = 0; j * 9 < high; j++) for (let i = (j % 2) * -9; i < wide; i += 18) r(x + Math.max(0, i), y + j * 9 + 1, Math.min(17, wide - Math.max(0, i), i < 0 ? 8 : 17), Math.min(8, high - j * 9 - 1), (i + j) % 4 ? "#C9BEDD" : "#BDB0CC");
-}
+/** Stone-flagged ways. */
+const FLAGGED = { edge: "#A89DB0", base: "#C9BEDD", light: "#DDD5EC", dark: "#BDB0CC", tuft: "#8D70D6" };
 
 const kouyou: Area = {
   name: "Maple Hill",
@@ -65,7 +63,7 @@ const kouyou: Area = {
     // Stone steps down from the stage.
     for (let y = 450, i = 0; y < 532; y += 8, i++) { r(X + 253, y, 28, 8, INK); r(X + 254, y + 1, 26, 5, i % 2 ? "#D9D0E8" : "#C9BEDD"); r(X + 254, y + 6, 26, 1, "#8D70D6"); }
     for (const x of [6, 14, 22]) for (let y = 380; y < 520; y += 12) r(X + x - (y % 24 ? 0 : 3), y, 9, 9, y % 36 ? "#A89DB0" : "#C9BEDD");
-    flags(r, X + 26, 546, 260, 28); flags(r, X + 254, 530, 28, 18); flags(r, X + 314, 576, 286, 24);
+    lanes(r, [[X + 26, 546, 260, 28], [X + 254, 530, 28, 18], [X + 314, 576, 286, 24]], FLAGGED);
     // The pond.
     const oval = (grow: number, c: string) => { g.fillStyle = c; g.beginPath(); g.ellipse(POND.x, POND.y, POND.rx + grow, POND.ry + grow, 0, 0, Math.PI * 2); g.fill(); };
     oval(9, "#857A80"); oval(7, "#C9BEDD"); oval(1, INK); oval(0, "#4F7BD9"); oval(-24, "#5A86E0");
@@ -158,8 +156,8 @@ const hanaakari: Area = {
   paint(g, r) {
     r(X, 620, 600, 700, "#E3CBB8");
     scatter(r, X, 620, 600, 700, 1300, ["#D3B7A4", "#F1DECB"], 2, 31);
-    flags(r, X, 748, 600, 38); flags(r, X, 898, 600, 34); flags(r, X, 1122, 600, 40);
-    flags(r, X + 270, 640, 60, 350); flags(r, X + 270, 1026, 60, 160);
+    
+    lanes(r, [[X, 748, 600, 38], [X, 898, 600, 34], [X, 1122, 600, 40], [X + 270, 640, 60, 350], [X + 270, 1026, 60, 160]], FLAGGED);
     scatter(r, X, 624, 600, 560, 260, LEAVES, 3, 41);
     // The little river, its stone banks and two red bridges.
     r(X, CANAL.top - 6, 600, 6, "#857A80"); r(X, CANAL.top, 600, CANAL.bottom - CANAL.top, BLUE); r(X, CANAL.top, 600, 6, "#3D5FB0"); r(X, CANAL.bottom, 600, 6, "#857A80");

@@ -1,5 +1,6 @@
 // The radar in the corner and the full map, in the manner of a big open-world game: a flat dark map drawn from
 // shapes, a route to the place you mark, and blips that stay on the edge of the radar when they are off it.
+import { onLane, wander } from "./lanes";
 import { COAST } from "./japan";
 import { isLandmark, kindOf, logo } from "./mapicons";
 import { REGIONS, ZONES, regionAt } from "./zones";
@@ -135,7 +136,7 @@ export function createMap(data: MapData) {
     // The streets and roofs, with their corners rounded off.
     const block = (x: number, y: number, w: number, h: number, round: number) => { g.beginPath(); g.roundRect(x - left, y, w, h, round); g.fill(); };
     const mine = (x: number) => x >= left && x < left + span;
-    // A street on the ground is straight; on the map it winds a little, as streets do.
+    // Streets wind on the map exactly as they do underfoot.
     g.strokeStyle = "#B7ABD1";
     for (const [x, y, w, h] of data.roads) {
       if (!mine(x)) continue;
@@ -143,7 +144,7 @@ export function createMap(data: MapData) {
       g.lineWidth = Math.min(w, h) * 0.8;
       g.beginPath();
       for (let at = 0; ; at += 24) {
-        const d = Math.min(at, length), bend = Math.sin(((along ? x : y) + d) / 75 + (along ? y : x)) * 7;
+        const d = Math.min(at, length), bend = wander([x, y, w, h], (along ? x : y) + d).off;
         const px = x - left + (along ? d : w / 2 + bend), py = y + (along ? h / 2 + bend : d);
         if (at) g.lineTo(px, py);
         else g.moveTo(px, py);
@@ -164,7 +165,7 @@ export function createMap(data: MapData) {
   const costOf = (cell: number) => {
     if (cost[cell] !== UNKNOWN) return cost[cell];
     const x = (cell % cols) * CELL + CELL / 2, y = Math.floor(cell / cols) * CELL + CELL / 2;
-    return (cost[cell] = data.solid(x, y) ? 0 : data.roads.some(([rx, ry, w, h]) => x >= rx && x < rx + w && y >= ry && y < ry + h) ? 2 : 5);
+    return (cost[cell] = data.solid(x, y) ? 0 : data.roads.some((road) => onLane(road, x, y)) ? 2 : 5);
   };
   const dist = new Int32Array(size), next = new Int32Array(size), seen = new Uint32Array(size), done = new Uint32Array(size);
   let search = 0;

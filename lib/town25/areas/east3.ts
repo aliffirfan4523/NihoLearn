@@ -1,4 +1,5 @@
 /** The easternmost column: Komorebi Hill to the north and Salt Cat Bay to the south. All names are made up. */
+import { lanes } from "../lanes";
 import { meadow } from "./meadow";
 import type { Area, World } from "./api";
 import { BLUE, COCOA, CORAL, CREAM, DARK_CORAL, DARK_GOLD, DARK_WISTERIA, DARK_WOOD, DEEP_PINK, GOLD, INK, LIGHT_BLUE, LILAC, PINK, RED, STONE, WHITE, WISTERIA, WOOD, art, make, type Draw } from "../rooms/api";
@@ -137,18 +138,18 @@ function paintHill(g: CanvasRenderingContext2D, r: Draw) {
   for (let x = 3204; x < 3486; x += 17) { r(x, 143, 1, 8, "#857A80"); r(x + 8, 150, 1, 7, "#857A80"); }
   // Stairs.
   for (let y = 140; y < 160; y += 4) { r(TUNNEL - 16, y, 32, 4, "#E4D5CA"); r(TUNNEL - 16, y + 3, 32, 1, "#857A80"); }
-  const path = (x: number, y: number, w: number, h: number) => { r(x, y, w, h, "#E4D5CA"); for (let i = 0; i < (w * h) / 40; i++) r(x + ((i * 37) % (w - 3)), y + ((i * 23) % (h - 2)), 3, 2, i % 2 ? "#D8C5B8" : "#F0E6DE"); };
-  path(TUNNEL - 13, 118, 26, 22); path(TUNNEL - 13, 112, 92, 20); path(TUNNEL - 13, 158, 26, 78);
-  path(TUNNEL - 13, 258, 26, 352); path(TUNNEL - 13, 590, 260, 22);
+  const path = (...ways: [number, number, number, number][]) => lanes(r, ways, { edge: "#D8C5B8", base: "#E4D5CA", light: "#F0E6DE", dark: "#D8C5B8", tuft: "#A98BEB" });
+  path([TUNNEL - 13, 118, 26, 22], [TUNNEL - 13, 112, 92, 20], [TUNNEL - 13, 158, 26, 78]);
+  path([TUNNEL - 13, 258, 26, 352], [TUNNEL - 13, 590, 260, 22]);
   // Fallen maple leaves along the gates.
   for (let i = 0; i < 260; i++) r(3206 + ((i * 29) % 72), 270 + ((i * 61) % 320), 2, 2, i % 3 ? CORAL : GOLD);
   // The deer park: bare, trodden ground.
   r(3282, 288, 190, 264, "#E8D3A0");
   for (let i = 0; i < 700; i++) r(3284 + ((i * 71) % 184), 290 + ((i * 43) % 258), 2, 1, i % 2 ? "#D8BF88" : "#F4E4BC");
-  path(3440, 430, 46, 22);
+  path([3440, 430, 46, 22]);
   oval(g, 3330, 510, 26, 12, "#8D70D6"); oval(g, 3330, 510, 23, 10, BLUE); r(3318, 507, 12, 2, LIGHT_BLUE);
   // The farm yard and the flower fields.
-  r(3522, 372, 190, 34, "#E8D3A0"); path(3514, 396, 280, 18);
+  r(3522, 372, 190, 34, "#E8D3A0"); path([3514, 396, 280, 18]);
   const field = (x0: number, y0: number, w: number, h: number, petal: string, light: string) => {
     r(x0 - 2, y0 - 2, w + 4, h + 4, "#A87F56"); r(x0, y0, w, h, "#B98E64");
     for (let y = y0 + 3, row = 0; y < y0 + h - 3; y += 8, row++) {
@@ -161,7 +162,7 @@ function paintHill(g: CanvasRenderingContext2D, r: Draw) {
   // The viewing place in the north-east.
   r(3526, 138, 260, 70, "#F0E6DE");
   for (let y = 138; y < 208; y += 10) for (let x = 3526 + ((y / 10) % 2) * 5; x < 3776; x += 20) r(x, y, 10, 10, "#E4D5CA");
-  path(3600, 206, 30, 30);
+  path([3600, 206, 30, 30]);
 }
 
 function buildHill(w: World) {

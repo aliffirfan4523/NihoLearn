@@ -1,4 +1,5 @@
 /** Coral Isles, the western column: an old village with red roofs to the north and a white beach to the south. All names are made up. */
+import { lanes, type Rect } from "../lanes";
 import type { Area, World } from "./api";
 import { BLUE, CORAL, GOLD, PINK, RED, WHITE, type Draw } from "../rooms/api";
 import { oval } from "../rooms/places-kit";
@@ -20,11 +21,8 @@ const sandy = (r: Draw, y0: number, y1: number) => {
   r(X, y0, 600, y1 - y0, SAND);
   for (let i = 0; i < (y1 - y0) * 3; i++) r(X + ((i * 97) % 597), y0 + ((i * 41) % (y1 - y0 - 2)), 2, 1, i % 3 ? SAND_DARK : WHITE);
 };
-/** A path of crushed coral. */
-const lane = (r: Draw, x: number, y: number, w: number, h: number) => {
-  r(x, y, w, h, "#FFF8EA");
-  for (let i = 0; i < (w * h) / 30; i++) r(x + ((i * 37) % (w - 2)), y + ((i * 23) % (h - 2)), 2, 2, i % 3 ? CORAL_STONE : "#FFFFFF");
-};
+/** Paths of crushed coral. */
+const CRUSHED = { edge: CORAL_STONE, base: "#FFF8EA", light: "#FFFFFF", dark: CORAL_STONE };
 const water = (r: Draw, x: number, y: number, w: number, h: number) => {
   r(x, y, w, h, SEA);
   for (let i = 0; i < (w * h) / 500; i++) r(x + ((i * 101) % (w - 8)), y + ((i * 47) % (h - 1)), 7, 1, i % 3 ? SEA_LIGHT : FOAM);
@@ -37,9 +35,7 @@ function paintVillage(g: CanvasRenderingContext2D, r: Draw) {
   for (let x = X; x < X + 600; x += 24) { oval(g, x + 12, NORTH - 10, 15, 6, SEA_LIGHT); oval(g, x + 12, NORTH - 7, 15, 5, FOAM); }
   r(X, NORTH - 6, 600, 8, SAND);
   // Lanes to every door.
-  lane(r, X + 60, 196, 190, 16); lane(r, X + 374, 196, 60, 16); for (const x of [76, 190, 404]) lane(r, X + x - 10, 186, 20, 50);
-  lane(r, X + 74, 258, 22, 100); lane(r, X + 40, 340, 250, 18);
-  lane(r, X + 314, 392, 260, 18); lane(r, X + 40, 560, 250, 16); lane(r, X + 314, 560, 260, 16); lane(r, X + 150, 358, 20, 204);
+  lanes(r, [[X + 60, 196, 190, 16], [X + 374, 196, 60, 16], ...[76, 190, 404].map((x): Rect => [X + x - 10, 186, 20, 50]), [X + 74, 258, 22, 100], [X + 40, 340, 250, 18], [X + 314, 392, 260, 18], [X + 40, 560, 250, 16], [X + 314, 560, 260, 16], [X + 150, 358, 20, 204]], CRUSHED);
   // The village square round the great tree.
   oval(g, X + 420, 372, 82, 44, CORAL_SHADE); oval(g, X + 420, 370, 80, 42, "#FFF8EA");
   // The shallow pool where the buffalo cools off.
@@ -53,9 +49,7 @@ function paintVillage(g: CanvasRenderingContext2D, r: Draw) {
 function paintBeach(g: CanvasRenderingContext2D, r: Draw) {
   sandy(r, 620, 1320);
   // Grass-free garden earth and the lanes of the fishing corner.
-  lane(r, X + 40, 900, 246, 18); lane(r, X + 314, 900, 250, 18); lane(r, X + 110, 900, 22, 90); lane(r, X + 434, 900, 22, 90);
-  lane(r, X + 110, 1026, 22, 90); lane(r, X + 434, 1026, 22, 90); lane(r, X + 289, 1026, 22, 130);
-  lane(r, X + 40, 700, 246, 14); lane(r, X + 314, 700, 250, 14);
+  lanes(r, [[X + 40, 900, 246, 18], [X + 314, 900, 250, 18], [X + 110, 900, 22, 90], [X + 434, 900, 22, 90], [X + 110, 1026, 22, 90], [X + 434, 1026, 22, 90], [X + 289, 1026, 22, 130], [X + 40, 700, 246, 14], [X + 314, 700, 250, 14]], CRUSHED);
   // Wet sand, foam and the sea, turquoise near the shore and blue further out.
   r(X, SHORE - 12, 600, 12, SAND_DARK);
   water(r, X, SHORE, 600, 1320 - SHORE); r(X, 1240, 600, 80, SEA_DEEP);
