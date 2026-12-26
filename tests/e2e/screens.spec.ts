@@ -27,6 +27,13 @@ for (const colorScheme of ["light", "dark"] as const) {
         expect.soft(await axeFailures(page), path).toEqual([]);
         const spill = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
         expect.soft(spill, `${path} spills sideways`).toBeLessThanOrEqual(0);
+        // The picture behind the heading runs from edge to edge, never short of it or over the menu.
+        const out = await page.evaluate(() => {
+          const band = document.querySelector("main .bleed")?.getBoundingClientRect();
+          const main = document.querySelector("main")!;
+          return band ? Math.round(Math.max(Math.abs(band.left - main.getBoundingClientRect().left), Math.abs(band.width - main.clientWidth))) : 0;
+        });
+        expect.soft(out, `${path} heading picture is off the page`).toBeLessThanOrEqual(1);
       }
     });
   }

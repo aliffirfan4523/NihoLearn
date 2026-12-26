@@ -202,7 +202,7 @@ export function StoryReader({
                   ref={(el) => {
                     lineRefs.current[i] = el;
                   }}
-                  className={`flex items-start gap-4 py-4 transition-colors ${isPlaying ? "bg-pink" : ""}`}
+                  className={`flex scroll-mb-[calc(var(--under-bar,0px)+8px)] items-start gap-4 py-4 transition-colors ${isPlaying ? "bg-pink" : ""}`}
                 >
                   <button
                     type="button"
