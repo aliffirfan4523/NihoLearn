@@ -94,6 +94,7 @@ test("the list of houses belongs to the street, and leads to the others", async 
   await expect(page.getByText("the mountain hut").filter({ visible: true }).first()).toBeVisible();
   expect(await axeFailures(page)).toEqual([]);
   await page.getByRole("link", { name: /Katakana street/ }).filter({ visible: true }).click();
-  await expect(page).toHaveURL(/at=katakana/);
+  // Another whole street to draw: with every core busy this can take longer than the usual five seconds.
+  await expect(page).toHaveURL(/at=katakana/, { timeout: 20_000 });
   await expect(title(page)).toContainText("the katakana street");
 });

@@ -26,7 +26,7 @@ export function Lesson({ userId, plan, today, dueTomorrow, stage }: {
   const [steps, setSteps] = useState<Step[]>(() => startSteps(plan));
   const [index, setIndex] = useState(0);
   const [outcomes, setOutcomes] = useState<Outcome[]>([]);
-  const { save, unsaved } = useOutbox(userId);
+  const { save, flush, unsaved } = useOutbox(userId);
   // The last step answered: only its first attempt changes the lesson.
   const answeredStep = useRef(-1);
   const top = useRef<HTMLElement>(null);
@@ -108,6 +108,10 @@ export function Lesson({ userId, plan, today, dueTomorrow, stage }: {
             waiting={plan.waiting}
             unsaved={unsaved}
             onPractise={practise}
+            onReviewMore={async () => {
+              // The next lesson is made from what the server has, so save first. A full load starts it afresh.
+              if ((await flush()) === "saved") window.location.assign("/lesson");
+            }}
             stage={stage}
           />
         )}

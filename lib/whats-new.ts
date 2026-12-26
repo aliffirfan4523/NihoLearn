@@ -11,6 +11,13 @@ export interface Release {
 /** Newest first, both the dates and the changes inside one date. */
 export const releases: Release[] = [
   {
+    date: "2026-12-26",
+    changes: [
+      { title: "Catching up on reviews", text: "When more than 20 reviews are waiting, Today now says how many are left after the first 20, and the end of a lesson offers to carry on with them." },
+      { title: "Buttons that stay put", text: "On the street, the buttons at the top right no longer shift while the page loads, so a tap lands on the one you meant." },
+    ],
+  },
+  {
     date: "2026-12-25",
     changes: [
       { title: "A closer check of your writing", text: "Each line now has to reach the end of its stroke, so ぬ needs its last loop, and lines that stop halfway are refused. On a blank square, the two dots on a letter such as ぐ can be written in either order." },

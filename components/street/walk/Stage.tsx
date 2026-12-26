@@ -56,7 +56,7 @@ interface Walking { cat: Cat; camera: number; keys: Set<Pad>; jump: boolean; dro
 
 const KEYS: Record<string, Pad> = { ArrowLeft: "left", KeyA: "left", ArrowRight: "right", KeyD: "right", ArrowUp: "jump", KeyW: "jump", Space: "jump", ArrowDown: "drop", KeyS: "drop" };
 
-export function Stage({ address, resume, ground, view, tallView, depth, startX, spots, act, arrived, label, title, sky, distance, world, play, did, houses, inside, goal, carry, worn, area, cat: as, now: today, purse, more, talk, busy, overlay, pastStart = 0, children }: {
+export function Stage({ address, resume, ground, view, tallView, depth, startX, spots, act, arrived, label, title, sky, distance, world, play, did, houses, inside, goal, carry, worn, area, cat: as, now: today, purse, more, talk, busy, settled, overlay, pastStart = 0, children }: {
   /** Where this place is, for finding the way back to it. */
   address: string;
   /** The page has only just opened, so Tama may still belong where she was left. */
@@ -107,6 +107,8 @@ export function Stage({ address, resume, ground, view, tallView, depth, startX, 
   talk: (spot: Spot) => void;
   /** A game is open over the room, so nothing else takes a press. */
   busy: boolean;
+  /** Everything for the top corner has arrived, so its buttons will stay where they are. */
+  settled: boolean;
   overlay?: ReactNode;
   /** How much of the left end the thumb of a phone player covers, in scene units: the picture goes on that far. */
   pastStart?: number;
@@ -457,7 +459,7 @@ export function Stage({ address, resume, ground, view, tallView, depth, startX, 
           </div>
         </div>
       )}
-      {!busy && <div data-corner className="absolute top-3 right-3 flex items-start gap-3 lg:top-5 lg:right-5">
+      {!busy && <div data-corner className={`${settled ? "" : "invisible "}absolute top-3 right-3 flex items-start gap-3 lg:top-5 lg:right-5`}>
         {children}
         <div data-column className="flex flex-col items-end gap-2">
           {/* The note keeps clear of each of these, and a drawing has no box of its own to measure. */}

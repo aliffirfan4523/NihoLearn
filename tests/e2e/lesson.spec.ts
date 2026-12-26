@@ -317,3 +317,27 @@ test("a hardcore learner meets hiragana, katakana and a kanji on the first day",
   expect((await saved).ok()).toBe(true);
   expect((await page.request.patch("/api/user/settings", { data: { studyWay: "extreme" } })).status()).toBe(400);
 });
+
+test("a backlog is named on Today, and the rest can be reviewed straight after", async ({ page }) => {
+  test.setTimeout(150_000);
+  const sounds = ["a", "i", "u", "e", "o", "ka", "ki", "ku", "ke", "ko", "sa", "shi", "su", "se", "so", "ta", "chi", "tsu", "te", "to", "na", "ni"];
+  await learnerWithDue(page, sounds.map((r) => `hira_${r}`), { stage: 2, daysAgo: 9 });
+  await page.reload();
+  await expect(page.getByRole("heading", { level: 1, name: "20 letters are due" })).toBeVisible();
+  await expect(page.getByText("2 more are waiting after these.")).toBeVisible();
+  await expectAccessible(page);
+
+  await page.getByRole("link", { name: "Start today's lesson" }).click();
+  const characters = [..."あいうえおかきくけこさしすせそたちつてとなに"];
+  for (let i = 1; i <= 20; i++) {
+    await expect(page.getByText(`Review ${i} of 20`)).toBeVisible();
+    // The order of letters due at the same moment is not fixed.
+    const sound = await page.getByRole("heading", { level: 1 }).innerText();
+    await writeFromMemory(page, sound, characters[sounds.indexOf(sound)]);
+  }
+  await expect(page.getByText("2 more items are still due.")).toBeVisible();
+  await expectAccessible(page);
+  await picture(page, "done-backlog");
+  await page.getByRole("button", { name: "Review 2 more" }).click();
+  await expect(page.getByText("Review 1 of 2")).toBeVisible();
+});

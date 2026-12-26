@@ -47,7 +47,8 @@ export async function Today({ user }: { user: AuthedUser }) {
         {hasLesson ? (
           <LessonHero plan={plan} stage={data.stage?.stage} level={data.level} />
         ) : (
-          <div className="px relative z-10 -mt-8 bg-sheet p-5 lg:mx-auto lg:max-w-[760px] lg:p-9">
+          // NothingDue draws its own panel.
+          <div className="relative z-10 -mt-8 lg:mx-auto lg:max-w-[760px]">
             <NothingDue headingLevel="h1" nextDue={nextDue} today={today} noun={startingPoint(user) === "all" || upcoming.length === 0 ? "words" : "letters"} />
           </div>
         )}
@@ -69,7 +70,7 @@ export async function Today({ user }: { user: AuthedUser }) {
 const letters = (items: LessonPlan["fresh"]) => items.filter((i): i is Letter => i.kind === "kana");
 
 function LessonHero({ plan, stage, level }: { plan: LessonPlan; stage?: Stage; level?: string }) {
-  const { reviews, fresh, check } = plan;
+  const { reviews, fresh, check, waiting } = plan;
   const how =
     [...reviews, ...fresh].every((i) => i.kind === "word") ? "You will recall each one before you see the answer."
     : reviews.length > 0 || check ? "You will write each one from memory."
@@ -79,6 +80,7 @@ function LessonHero({ plan, stage, level }: { plan: LessonPlan; stage?: Stage; l
       <BigTama className="absolute -top-[92px] right-1 w-[112px] lg:-top-[148px] lg:right-8 lg:w-[180px]" />
       <h1 className="font-sign text-[32px] leading-[1.1] text-balance lg:text-[52px]">{lessonTitle(plan)}</h1>
       <p className="text-[17px] leading-relaxed lg:text-xl">About {plural(estimateMinutes(plan), "minute")}. {how}</p>
+      {waiting > 0 && <p className="text-[17px] leading-relaxed">{waiting} more {waiting === 1 ? "is" : "are"} waiting after these. New ones start once you have caught up.</p>}
       <Button ahead variant="start" href="/lesson" className="min-h-16 text-xl lg:self-start lg:px-12">Start today&apos;s lesson</Button>
       {stage && (
         <Link href={`/path/${stage.number}`} className="inline-flex min-h-11 items-center self-center font-bold underline underline-offset-4 hover:no-underline lg:self-start">
