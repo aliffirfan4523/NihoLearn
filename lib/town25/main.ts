@@ -35,6 +35,7 @@ import { meetBoss } from "./boss";
 import { icon, type IconName } from "./pixicons";
 import { calmWays, lanes, onLane, wander } from "./lanes";
 import { EXTRA } from "./areas";
+import { AIRPORT_SIGN, airportTerminal, facade } from "./facades";
 import { hasTalks, openTalk } from "./friends";
 import { openFishing } from "./fishing";
 import { WALL, cast, sizeOf, type Game, type Item, type Room, type Row, type Save, type Spot, type StopId, type Thing as RoomThing } from "./rooms/api";
@@ -184,7 +185,8 @@ const doors: Door[] = [];
 const lights: [number, number, number][] = [];
 
 function place(look: Look, x: number, base: number, door: { title: string; romaji: string; note: string; room: string }, greyArea?: number) {
-  const img = building(look);
+  const usual = building(look), tall = look.style === "city" ? 28 + (look.floors ?? 1) * 14 : 28;
+  const img = facade(usual, door.room, tall) ?? usual;
   const t = add(img, x, base, { w: look.wide - 10, h: 28 }, true);
   t.sign = { text: look.sign, dy: img.height - (look.style === "city" ? 28 + (look.floors ?? 1) * 14 : 28) - 10, size: Math.min(11, (boardWidth(look) - 4) / look.sign.length) };
   t.room = door.room;
@@ -1252,25 +1254,22 @@ function fly(to: number) {
   // The way on the map was to the airport bus; now point at the place itself.
   setTimeout(() => { if (!room && $("menu").hidden && $("talk").hidden) story.guide(); }, 5000);
 }
-const busArt = () => make(30, 40, (_, r) => { r(13, 16, 4, 24, INK); r(14, 17, 2, 22, "#9A93B0"); r(1, 0, 28, 18, INK); r(2, 1, 26, 16, "#4F7BD9"); r(14, 2, 2, 1, WHITE); r(13, 3, 4, 12, WHITE); r(10, 7, 10, 1, WHITE); r(6, 8, 18, 2, WHITE); r(4, 10, 5, 1, WHITE); r(21, 10, 5, 1, WHITE); r(10, 13, 10, 2, WHITE); });
-/** Puts the airport bus stop on open ground as near the wanted spot as there is. */
-function busStops() {
-  for (const at of arrival) {
-    // Only what is near is worth asking about, and the cheap questions come first.
-    const near = things.filter((t) => Math.abs(t.x - at.x) < 420 + t.img.width);
-    const free = (x: number, y: number) =>
-      !near.some((t) => Math.abs(t.x - x) < t.img.width / 2 + 14 && y > t.base - t.img.height - 4 && y - 40 < t.base) &&
-      !onPath(x, y, 14) &&
-      [-12, 0, 12].every((dx) => [-4, 4, 14].every((dy) => !solid(x + dx, y + dy)));
-    let best: { x: number; y: number } | null = null;
-    for (let d = 20; !best && d < 400; d += 8) for (let a = 0; a < 40; a++) {
-      const x = Math.round(at.x + Math.cos((a / 40) * 7) * d), y = Math.round(at.y + Math.sin((a / 40) * 7) * d);
-      if (free(x, y)) { best = { x, y }; break; }
-    }
-    const { x, y } = best ?? at;
-    add(busArt(), x, y, { w: 6, h: 4 });
-    doors.push({ x, y: y + 8, ja: "くうこう", title: "Airport bus", romaji: "kuukou", note: "To the airport, to fly to another region.", room: "airport" });
-  }
+/** Where each region's airport stands, picked by eye on open ground: its middle and its foot. */
+const AIRPORTS: [number, number][] = [[1710, 200], [3930, 650], [5270, 268], [6914, 290], [7700, 1298]];
+function buildAirports() {
+  const half = 82, high = 112;
+  AIRPORTS.forEach(([x, y], i) => {
+    // The ground is cleared first: trees and the like give way, and so does what they would have stopped her with.
+    const under = (tx: number, ty: number) => Math.abs(tx - x) < half && ty > y - high + 30 && ty < y + 24;
+    for (let n = things.length - 1; n >= 0; n--) if (under(things[n].x, things[n].base)) things.splice(n, 1);
+    for (const block of blocks) if (under((block[0] + block[2]) / 2, block[3])) block.fill(0);
+    const t = add(airportTerminal(), x, y, { w: half * 2, h: 30 }, true);
+    t.sign = { text: "くうこう", dy: AIRPORT_SIGN, size: 10 };
+    doors.push({ x, y: y + 8, ja: "くうこう", title: "Airport", romaji: "kuukou", note: "To fly to another region.", room: "airport" });
+    lights.push([x, y - 8, 40], [x - 56, y - 14, 24], [x + 56, y - 14, 24]);
+    // A flight sets her down just outside.
+    arrival[i] = { x, y: y + 14 };
+  });
 }
 
 /* ── Zones: walking off one goes to the next ── */
@@ -1908,7 +1907,7 @@ async function start() {
     write: (word, title, done) => void openPad(word, { title, speak, onDone: done }),
     shows: () => ({ romaji: settings.romaji === "On", english: settings.english === "On" }),
   });
-  busStops();
+  buildAirports();
   outdoor = outdoorSpots(game, menuOpen);
   paint();
   cats = createCats(game, save, solid, () => volume.effects);
