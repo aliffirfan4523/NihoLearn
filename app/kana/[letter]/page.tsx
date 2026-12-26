@@ -38,9 +38,6 @@ export default async function LetterPage({ params }: Props) {
       <BackLink href={isKatakana ? "/kana/katakana" : "/kana"}>Back to {kana.type}</BackLink>
       <div className="flex flex-col gap-8 lg:flex-row lg:gap-14">
         <div className="flex w-full max-w-[380px] shrink-0 flex-col gap-5 self-center lg:self-start">
-          {BASIC_ROWS.concat(DAKUTEN_ROWS).includes(kana.row) && (
-            <Button variant="second" href={`/kana/ways?script=${kana.type}&row=${kana.row}`} full>Six ways to learn this row</Button>
-          )}
           {canTrace(character) ? (
             <SavedKanaWriter key={character} userId={user.id} kanaId={kana.id} character={character} romaji={kana.romaji} />
           ) : (
@@ -49,6 +46,9 @@ export default async function LetterPage({ params }: Props) {
                 <KanaSquare key={part} character={part} className={i > 0 ? "border-l-0" : undefined} />
               ))}
             </div>
+          )}
+          {BASIC_ROWS.concat(DAKUTEN_ROWS).includes(kana.row) && (
+            <Button variant="second" href={`/kana/ways?script=${kana.type}&row=${kana.row}`} full>Six ways to learn this row</Button>
           )}
         </div>
 

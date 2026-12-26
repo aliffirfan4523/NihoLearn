@@ -1,6 +1,5 @@
-import { BackLink } from "@/components/learn/BackLink";
 import { WaysToLearn } from "@/components/learn/WaysToLearn";
-import { PageHeading } from "@/components/ui/PageHeading";
+import { PracticeFrame } from "@/components/practice/PracticeFrame";
 import { requireUser } from "@/lib/auth";
 import { getKanaWords } from "@/lib/learn/ways-server";
 import { pick, type Query } from "@/lib/practice/links";
@@ -17,10 +16,8 @@ export default async function WaysPage({ searchParams }: { searchParams: Promise
   const all = letterOrder(kana).map(({ character, romaji, type, row }) => ({ character, romaji, type, row }));
 
   return (
-    <div className="flex flex-col gap-6">
-      <BackLink href={script === "katakana" ? "/kana/katakana" : "/kana"}>Back to {script}</BackLink>
-      <PageHeading>Six ways to learn</PageHeading>
+    <PracticeFrame art="brush" title="Six ways to learn" back={{ href: script === "katakana" ? "/kana/katakana" : "/kana", label: `Back to ${script}` }}>
       <WaysToLearn userId={user.id} kana={all} words={words} script={script} startRow={typeof params.row === "string" ? params.row : "a"} />
-    </div>
+    </PracticeFrame>
   );
 }

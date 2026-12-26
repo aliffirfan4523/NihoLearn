@@ -158,7 +158,7 @@ function CurrentStep({ step, again, today, onAnswer, onTrace, onNext }: {
 function DrillStep({ drill, onNext }: { drill: NonNullable<Step["drill"]>; onNext: () => void }) {
   const next = <Button full onClick={onNext}>Next</Button>;
   return (
-    <div className="mx-auto flex max-w-[560px] flex-col gap-4">
+    <div className="mx-auto flex max-w-[560px] flex-col gap-4 pt-2">
       {drill.type === "choice" ? <ChoiceQuestion step={drill} onDone={() => {}} next={next} /> : <WayQuestion step={drill} onDone={() => {}} next={next} />}
     </div>
   );

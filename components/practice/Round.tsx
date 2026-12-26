@@ -159,7 +159,7 @@ export function ChoiceQuestion({ step, onDone, next }: { step: ChoiceStep; onDon
       <TamaAsks right={picked === null ? null : picked === step.answer}>
       <h2 className="text-xl leading-snug font-black break-keep playing:text-[17px] sm:text-2xl"><Ja>{step.question}</Ja></h2>
       {step.sound && (
-        <div className="flex items-center gap-4">
+        <div className="mt-3 flex items-center gap-4">
           <SoundButton text={step.sound} label="Play it again" />
           <span className="text-muted">Play it again</span>
         </div>
@@ -171,7 +171,7 @@ export function ChoiceQuestion({ step, onDone, next }: { step: ChoiceStep; onDon
       )}
       {step.clue && <p className="text-[17px]"><Ja>{step.clue}</Ja></p>}
       </TamaAsks>
-      <div className={cn("flex flex-col gap-4 pt-1 playing:gap-3", step.options.every((o) => o.length <= (step.optionsAreJapanese ? 4 : 8)) && "playing:grid playing:grid-cols-2")}>
+      <div className={cn("flex flex-col gap-4 pt-1 playing:gap-3", step.options.every((o) => o.length <= (step.optionsAreJapanese ? 4 : 8)) && "sm:grid sm:grid-cols-2 playing:grid playing:grid-cols-2")}>
         {step.options.map((option) => {
           const right = picked !== null && option === step.answer;
           const wrong = picked === option && option !== step.answer;
