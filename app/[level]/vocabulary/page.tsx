@@ -1,5 +1,6 @@
 import type { Prisma } from "@prisma/client";
 import Form from "next/form";
+import Link from "next/link";
 import { Pages } from "@/components/learn/Pages";
 import { SourcesLink } from "@/components/learn/SourcesLink";
 import { StatusPicker } from "@/components/learn/StatusPicker";
@@ -40,11 +41,16 @@ export default async function WordsPage({ params, searchParams }: Props) {
   const search = one(query.q).trim().slice(0, 60);
   const show = FILTERS.some((filter) => filter.value === one(query.show)) ? one(query.show) : "all";
 
+  const matches: Prisma.VocabularyWhereInput = search
+    ? { OR: [{ word: { contains: search } }, { reading: { contains: search } }, { meaning: { contains: search, mode: "insensitive" } }] }
+    : {};
+  // A learner looking a word up rarely knows which level it belongs to.
+  const elsewhere = search
+    ? await prisma.vocabulary.groupBy({ by: ["level"], where: { ...matches, level: { not: label } }, _count: { _all: true }, orderBy: { level: "desc" } })
+    : [];
   const where: Prisma.VocabularyWhereInput = {
     level: label,
-    ...(search && {
-      OR: [{ word: { contains: search } }, { reading: { contains: search } }, { meaning: { contains: search, mode: "insensitive" } }],
-    }),
+    ...matches,
     ...(show === "unlearned" && { progress: { none: { userId: user.id, status: { not: "unlearned" } } } }),
     ...((show === "reviewing" || show === "mastered") && { progress: { some: { userId: user.id, status: show } } }),
   };
@@ -96,6 +102,16 @@ export default async function WordsPage({ params, searchParams }: Props) {
         {total} {total === 1 ? "word" : "words"}
         {search && ` for “${search}”`}
       </p>
+      {elsewhere.length > 0 && (
+        <p className="-mt-3 flex flex-wrap items-center gap-x-4">
+          <span>Also in other levels:</span>
+          {elsewhere.map(({ level, _count }) => (
+            <Link key={level} href={`/${level.toLowerCase()}/vocabulary?q=${encodeURIComponent(search)}`} className="inline-flex min-h-11 items-center font-bold text-main underline underline-offset-4">
+              {level}, {_count._all}
+            </Link>
+          ))}
+        </p>
+      )}
       {words.length > 0 ? (
         <ul className="board">
           {words.map((word) => (
