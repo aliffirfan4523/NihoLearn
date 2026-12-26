@@ -10,6 +10,12 @@ import { cn } from "@/lib/utils";
 
 const WORDS_A_ROUND = 5;
 
+/** Brings the row that was asked for into sight along its line, without moving the page. */
+function showInLine(button: HTMLButtonElement | null) {
+  const line = button?.parentElement;
+  if (line) line.scrollLeft = button.offsetLeft - line.offsetLeft - (line.clientWidth - button.offsetWidth) / 2;
+}
+
 /** Pick a row, then any of the six ways. Writing is the lesson's own, which saves; the rest are free practice. */
 export function WaysToLearn({ userId, kana, words, script, startRow }: {
   userId: string;
@@ -50,14 +56,16 @@ export function WaysToLearn({ userId, kana, words, script, startRow }: {
   const tile = "flex min-h-24 flex-col items-start justify-center gap-1 px-key bg-sheet px-4 pt-3 pb-4 text-left";
   return (
     <div className="flex max-w-[640px] flex-col gap-6">
-      <div role="group" aria-label="Row" className="flex flex-wrap gap-3">
+      {/* One line on a phone, so the six ways are on the first screen. */}
+      <div role="group" aria-label="Row" className="-m-1.5 flex gap-3 overflow-x-auto p-1.5 sm:flex-wrap sm:overflow-visible">
         {rows.map((r) => (
           <button
             key={r}
             type="button"
             aria-pressed={r === row}
+            ref={r === startRow ? showInLine : undefined}
             onClick={() => setRow(r)}
-            className={cn("min-h-12 min-w-14 px-key px-3 pb-1 font-kana text-2xl font-semibold", r === row ? "bg-gold text-cocoa" : "bg-sheet")}
+            className={cn("min-h-12 min-w-16 shrink-0 px-key px-3 pb-1 font-kana text-2xl font-semibold", r === row ? "bg-gold text-cocoa" : "bg-sheet")}
             lang="ja"
             aria-label={`${r} row`}
           >

@@ -64,6 +64,10 @@ export function apartSteps(letters: QuizKana[], all: QuizKana[], random = Math.r
 
 const WORD_TILES = 6;
 
+/** A word is built by ear, so a spare tile must not sound like one that belongs in it. */
+const SAME_SOUND: Record<string, string> = { を: "お", ぢ: "じ", づ: "ず" };
+const soundOf = (character: string) => SAME_SOUND[character] ?? character;
+
 /**
  * Words that use one of the letters and nothing the learner has not reached.
  * `reached` is every letter up to and including these.
@@ -77,7 +81,8 @@ export function buildSteps(letters: QuizKana[], reached: QuizKana[], words: Kana
   });
   return shuffle(fits, random).slice(0, count).map((word) => {
     const parts = [...word.reading];
-    const spare = shuffle([...known].filter((c) => !parts.includes(c)), random).slice(0, Math.max(1, WORD_TILES - parts.length));
+    const heard = new Set(parts.map(soundOf));
+    const spare = shuffle([...known].filter((c) => !heard.has(soundOf(c))), random).slice(0, Math.max(1, WORD_TILES - parts.length));
     return { type: "build", answer: word.reading, meaning: word.meaning, tiles: shuffle([...parts, ...spare], random), reveal: `${word.reading}: ${word.meaning}.` };
   });
 }

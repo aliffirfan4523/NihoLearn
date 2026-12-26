@@ -13,6 +13,15 @@ describe("the ways to learn", () => {
     expect(steps[0].tiles.length).toBeGreaterThan(2);
   });
 
+  it("never offers a tile that sounds like one in the word", () => {
+    const reached = [k("お", "o", "a"), k("を", "wo", "w"), k("じ", "ji", "z"), k("ぢ", "dji", "d"), k("か", "ka", "k")];
+    for (let go = 0; go < 30; go++) {
+      const [step] = buildSteps(reached, reached, [{ reading: "おじ", meaning: "uncle" }], 1);
+      expect(step.tiles).not.toContain("を");
+      expect(step.tiles).not.toContain("ぢ");
+    }
+  });
+
   it("sets a letter against its look-alikes, with four choices", () => {
     const steps = apartSteps([vowels[0]], vowels);
     expect(steps.map((s) => s.answer).sort()).toEqual(["あ", "お"]);
