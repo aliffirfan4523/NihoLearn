@@ -851,7 +851,9 @@ const shut = () => {
   $("talk").hidden = true;
   talking = false;
 };
-const press = () => (talking ? shut() : near?.act());
+/** A train does not wait while a speech box is read: its doors come before closing the box. */
+const doorsFirst = () => near?.label === "Board" || near?.label === "Get off";
+const press = () => (talking && !doorsFirst() ? shut() : near?.act());
 function jump() {
   if (me.air || covered()) return;
   shut();
@@ -1048,6 +1050,7 @@ const game: Game = {
   toast,
   enter: (id) => void show(id),
   alight(stop) { const [x, y] = STOPPED[stop]; comeOut({ x, y }); },
+  closed(stop) { const [x, y] = STOPPED[stop]; return shutAt(x, y); },
 };
 function restoreItems() {
   for (const [id, it] of Object.entries((save.flags["main.items"] ?? {}) as Record<string, { ja: string; romaji: string; en: string; icon?: string }>)) {
@@ -1539,7 +1542,9 @@ function update(dt: number) {
   }
   const long = Math.hypot(dx, dy);
   me.moving = false;
-  if (long > 0.05 && !covered()) {
+  if (long > 0.05 && !covered() && room?.seated) {
+    if (settled <= 0) room.seated();
+  } else if (long > 0.05 && !covered()) {
     // Shift runs.
     const step = (sprint || keys.has("Run") ? RUN : SPEED) * dt * (tapped ? 1 : Math.min(1, long));
     const bx = me.x, by = me.y;
@@ -1589,12 +1594,12 @@ function update(dt: number) {
   if (wanted && near && Math.hypot(near.x - wanted.x, near.y - wanted.y) < 20) { wanted = null; me.target = null; near.act(); }
   if (!me.target) wanted = null;
   const act = $<HTMLButtonElement>("act");
-  const label = talking ? "Close" : near?.label ?? "Talk";
+  const label = talking && !doorsFirst() ? "Close" : near?.label ?? "Talk";
   // Written only when they change: this runs every frame, and writing the same words again makes the browser lay the page out again.
   if (act.dataset.kind !== label) act.dataset.kind = label;
   write($("act-is"), label);
   if (act.disabled !== (!talking && !near)) act.disabled = !talking && !near;
-  hide($("hint"), !near || talking);
+  hide($("hint"), !near || (talking && !doorsFirst()));
   write($("hint"), near ? `${near.label}: press E` : "");
 }
 const hide = (el: HTMLElement, away: boolean) => { if (el.hidden !== away) el.hidden = away; };
@@ -1686,7 +1691,7 @@ function drawRoom(r: Room, t: number) {
     g.fillStyle = "rgba(58,42,120,.3)"; g.beginPath(); g.ellipse(p.x, p.y - 1, 7, 2.5, 0, 0, Math.PI * 2); g.fill();
     g.drawImage(p.img, Math.round(p.x - 7), Math.round(p.y - 24 - (!reduce() && Math.floor(t * 1.4 + p.x) % 4 === 0 ? 1 : 0)));
   } });
-  scene.push({ base: me.y, draw: () => cat3(g, t) });
+  if (!r.seated) scene.push({ base: me.y, draw: () => cat3(g, t) });
   scene.sort((a, b) => a.base - b.base).forEach((s) => s.draw());
   r.draw?.(g, t);
   markers(g, t);
