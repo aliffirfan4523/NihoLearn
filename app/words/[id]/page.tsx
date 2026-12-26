@@ -30,57 +30,59 @@ export default async function ListPage({ params, searchParams }: { params: Promi
   const listed = new Set(list.words.map((w) => w.id));
 
   return (
-    <div className="flex max-w-[640px] flex-col gap-6">
+    <div className="flex flex-col gap-6">
       <PageHeading place="corner" back={{ label: "All your lists", href: "/words" }}>{list.name}</PageHeading>
-      <Form action={`/words/${list.id}`} className="flex flex-wrap items-end gap-3">
-        <label className="flex min-w-0 flex-1 basis-56 flex-col gap-1.5 font-bold">
-          Find a word to add
-          <input type="search" name="q" defaultValue={search} placeholder="みず, 水 or water" className="min-h-13 px-field bg-sheet px-3.5 text-[17px] font-medium placeholder:text-muted" />
-        </label>
-        <Button type="submit" variant="second">
-          Search
-        </Button>
-      </Form>
-      {search && (
-        <section aria-label="Found" className="flex flex-col gap-3">
-          <p role="status">
-            {found.length === 0 ? `No words match “${search}”.` : found.length === FOUND ? `The first ${FOUND} words for “${search}”.` : `${plural(found.length, "word")} for “${search}”.`}
-          </p>
-          {found.length > 0 && (
-            <ul className="board">
-              {found.map((word) => (
-                <WordRow key={word.id} word={word}>
-                  <span className="text-[15px] text-muted">{word.level}</span>
-                  <WordButton listId={list.id} wordId={word.id} word={word.word.split(/;\s*/)[0]} on={listed.has(word.id)} />
-                </WordRow>
-              ))}
-            </ul>
+      <div className="flex max-w-[640px] flex-col gap-6">
+        <Form action={`/words/${list.id}`} className="flex flex-wrap items-end gap-3">
+          <label className="flex min-w-0 flex-1 basis-56 flex-col gap-1.5 font-bold">
+            Find a word to add
+            <input type="search" name="q" defaultValue={search} placeholder="みず, 水 or water" className="min-h-13 px-field bg-sheet px-3.5 text-[17px] font-medium placeholder:text-muted" />
+          </label>
+          <Button type="submit" variant="second">
+            Search
+          </Button>
+        </Form>
+        {search && (
+          <section aria-label="Found" className="flex flex-col gap-3">
+            <p role="status">
+              {found.length === 0 ? `No words match “${search}”.` : found.length === FOUND ? `The first ${FOUND} words for “${search}”.` : `${plural(found.length, "word")} for “${search}”.`}
+            </p>
+            {found.length > 0 && (
+              <ul className="board">
+                {found.map((word) => (
+                  <WordRow key={word.id} word={word}>
+                    <span className="text-[15px] text-muted">{word.level}</span>
+                    <WordButton listId={list.id} wordId={word.id} word={word.word.split(/;\s*/)[0]} on={listed.has(word.id)} />
+                  </WordRow>
+                ))}
+              </ul>
+            )}
+          </section>
+        )}
+        <section aria-label="On this list" className="flex flex-col gap-3">
+          <h2 className="font-sign text-[22px] leading-tight">On this list: {plural(list.words.length, "word")}</h2>
+          {list.words.length > 0 ? (
+            <>
+              <div className="flex flex-wrap gap-3">
+                <Button href={`/words/${list.id}/practise`}>Practise these</Button>
+                <a href={`/api/user/words?list=${list.id}`} download className="inline-flex min-h-13 items-center px-key bg-sheet px-5 pt-3 pb-4 text-[17px] font-black">
+                  Download for Anki
+                </a>
+              </div>
+              <ul className="board">
+                {list.words.map((word) => (
+                  <WordRow key={word.id} word={word}>
+                    <WordButton listId={list.id} wordId={word.id} word={word.word.split(/;\s*/)[0]} on />
+                  </WordRow>
+                ))}
+              </ul>
+            </>
+          ) : (
+            <p>Nothing yet. Search for a word above and add it.</p>
           )}
         </section>
-      )}
-      <section aria-label="On this list" className="flex flex-col gap-3">
-        <h2 className="font-sign text-[22px] leading-tight">On this list: {plural(list.words.length, "word")}</h2>
-        {list.words.length > 0 ? (
-          <>
-            <div className="flex flex-wrap gap-3">
-              <Button href={`/words/${list.id}/practise`}>Practise these</Button>
-              <a href={`/api/user/words?list=${list.id}`} download className="inline-flex min-h-13 items-center px-key bg-sheet px-5 pt-3 pb-4 text-[17px] font-black">
-                Download for Anki
-              </a>
-            </div>
-            <ul className="board">
-              {list.words.map((word) => (
-                <WordRow key={word.id} word={word}>
-                  <WordButton listId={list.id} wordId={word.id} word={word.word.split(/;\s*/)[0]} on />
-                </WordRow>
-              ))}
-            </ul>
-          </>
-        ) : (
-          <p>Nothing yet. Search for a word above and add it.</p>
-        )}
-      </section>
-      <DeleteList id={list.id} />
+        <DeleteList id={list.id} />
+      </div>
     </div>
   );
 }

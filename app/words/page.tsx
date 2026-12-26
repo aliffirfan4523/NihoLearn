@@ -11,25 +11,27 @@ export default async function ListsPage() {
   const user = await requireUser();
   const lists = await getLists(user.id);
   return (
-    <div className="flex max-w-[640px] flex-col gap-6">
+    <div className="flex flex-col gap-6">
       <PageHeading place="corner" back={{ label: "Back to practice", href: "/practice?show=drills" }} intro="Keep the words you want together, such as food or the words from a trip.">
         Your word lists
       </PageHeading>
-      <NewList most={NAME_LENGTH} />
-      {lists.length > 0 ? (
-        <ul className="board">
-          {lists.map((list) => (
-            <li key={list.id}>
-              <Link href={`/words/${list.id}`} className="flex min-h-14 items-center justify-between gap-4 py-3">
-                <strong className="min-w-0 break-words text-[19px]">{list.name}</strong>
-                <span className="shrink-0 text-muted">{plural(list._count.words, "word")}</span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p>You have no lists yet.</p>
-      )}
+      <div className="flex max-w-[640px] flex-col gap-6">
+        <NewList most={NAME_LENGTH} />
+        {lists.length > 0 ? (
+          <ul className="board">
+            {lists.map((list) => (
+              <li key={list.id}>
+                <Link href={`/words/${list.id}`} className="flex min-h-14 items-center justify-between gap-4 py-3">
+                  <strong className="min-w-0 break-words text-[19px]">{list.name}</strong>
+                  <span className="shrink-0 text-muted">{plural(list._count.words, "word")}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p>You have no lists yet.</p>
+        )}
+      </div>
     </div>
   );
 }

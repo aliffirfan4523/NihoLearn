@@ -20,6 +20,7 @@ test("a learner makes a list, adds words, practises them and takes them away", a
   await expect(found.getByRole("button", { name: /^Remove / })).toHaveCount(1);
   expect(await axeFailures(page)).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  await expect(page.locator(".bleed")).toHaveJSProperty("offsetWidth", await page.locator("main").evaluate((main) => (main as HTMLElement).clientWidth));
   await page.screenshot({ path: `test-results/pictures/list-${test.info().project.name}.png`, fullPage: true });
 
   const id = list.split("/words/")[1].split("?")[0];
