@@ -22,6 +22,7 @@ export async function GET() {
       kanjiProgress: true,
       grammarProgress: true,
       studySessions: true,
+      wordLists: { include: { words: true } },
       pushSubscriptions: { select: { hour: true, timeZone: true, createdAt: true } },
     },
   });

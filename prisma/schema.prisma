@@ -26,6 +26,7 @@ model User {
   kanaWritings    KanaWriting[]
   townSave        TownSave?
   town25Save Town25Save?
+  wordLists WordList[]
   pushSubscriptions PushSubscription[]
   socialProfile   SocialProfile?
   friendsAsked    Friendship[]      @relation("friendsAsked")
@@ -505,4 +506,27 @@ model Video {
   seconds   Int
   lines     Json
   createdAt DateTime @default(now())
+}
+
+// A learner's own list of words.
+model WordList {
+  id        String   @id @default(cuid())
+  userId    String
+  name      String
+  createdAt DateTime @default(now())
+
+  user  User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  words WordListWord[]
+
+  @@index([userId])
+}
+
+model WordListWord {
+  listId  String
+  wordId  String // Vocabulary.id
+  addedAt DateTime @default(now())
+
+  list WordList @relation(fields: [listId], references: [id], onDelete: Cascade)
+
+  @@id([listId, wordId])
 }
