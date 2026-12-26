@@ -7,7 +7,7 @@ Sample: https://claude.ai/artifact/ALGZ52KKRQ2zfZaxswPuKj (build with THEME=them
 Done: 13 areas with rooms, zones, GTA-style radar and map, app switch, regions engine with airport (zones.ts, airport.ts).
 Done: Snow Country, Old Capital, Coral Isles with rooms, 28 new characters with recorded voices (public/voices/town).
 Checked: tsc, the checks scripts, tests/e2e/town25.spec.ts and walk.spec.ts on phone and desktop sizes.
-Before go-live: the town page loads Google Fonts (the app hosts its own); its progress is saved with the account (Town25Save), apart from the street's; nobody fluent has checked the Japanese or voices.
+Its progress is saved with the account (Town25Save), apart from the street's. Nobody fluent has checked the Japanese or voices.
 
 ## Cats and hidden letters (branch town25/cats-letters)
 - cats.ts: the eight cats stand near their old homes, Talk opens a list (meow, coat word, Play as). The bag lists them.
