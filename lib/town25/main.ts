@@ -33,6 +33,7 @@ import { speaker } from "./speaking";
 import { jobTalk } from "./jobs";
 import { meetBoss } from "./boss";
 import { icon, type IconName } from "./pixicons";
+import { glossed } from "./gloss";
 import { calmWays, keepClear, lanes, onLane, wander } from "./lanes";
 import { EXTRA } from "./areas";
 import { AIRPORT_SIGN, airportTerminal, facade } from "./facades";
@@ -763,7 +764,7 @@ function say(who: string, ja: string, romaji: string, en: string, who_is?: HTMLC
   if (who_is) faces.set(who, who_is);
   portrait("face", who_is ?? faceOf(who));
   $("who").textContent = who;
-  $("ja").textContent = ja;
+  if (romaji) glossed($("ja"), ja); else $("ja").textContent = ja;
   $("romaji").textContent = romaji;
   $("en").textContent = en;
   const local = dialectNote(ja, settings.english === "On");
@@ -990,7 +991,8 @@ function speech(title: string, said?: string) {
   const help = !ja ? lines : lines.flatMap((line, i) => {
     // A quest's question is not a translation, so Meaning leaves it.
     if (i > 1 || japanese(line) || /^(Question|Your turn):/.test(line)) return [line];
-    const kept = words_.second(line, romaji, english);
+    // The reading stands under each word of the line, so below it only the meaning of the whole is left.
+    const kept = words_.second(line, romaji && !japanese(ja), english);
     return kept ? [kept] : [];
   });
   const local = ja ? dialectNote(ja, english) : "";
@@ -1001,7 +1003,7 @@ function speech(title: string, said?: string) {
   $("menu-status").classList.remove("calm");
   $("menu-status").textContent = status;
   $("menu-status").hidden = !status;
-  $("menu-ja").textContent = ja;
+  if (japanese(ja)) glossed($("menu-ja"), ja); else $("menu-ja").textContent = ja;
   $("menu-speech").hidden = !ja;
   $("menu-note").textContent = help.join("\n");
   $("menu-note").hidden = !help.length;
