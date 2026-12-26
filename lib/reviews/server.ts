@@ -177,7 +177,7 @@ export async function loadLesson(user: Learner, clock: Clock, options: { more?: 
   const start = startingPoint(user);
   const path = await loadPath(user, items);
   const stage = currentStage(path);
-  const waiting = newItems(path, { letters: kana, wordIds, way }, started, kanjiOrder);
+  const waiting = newItems(path, { letters: kana, wordIds, way, allDone: pastN5(user.japaneseLevel) }, started, kanjiOrder);
   const dailyIds = new Set((await findDailyWordIds()).values());
   // Words saved from a story but not studied yet do not use up today's new ones,
   // and neither does the word of the day while letters are being learned.

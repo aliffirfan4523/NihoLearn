@@ -16,6 +16,7 @@ const LOOKS: { ground: string; props: Picture[]; size: number[] }[] = [
   { ground: "var(--ground-1)", props: [tree("blossom"), postbox(), tree("wisteria"), tree("blossom"), tree("ginkgo")], size: [88, 40, 88, 104, 88] },
   { ground: "var(--ground-2)", props: [tree("maple"), vending(), tree("ginkgo"), lantern(), tree("maple")], size: [96, 56, 88, 44, 88] },
   { ground: "var(--ground-3)", props: [lantern(), torii(), tree("blossom"), lantern(), tree("wisteria")], size: [48, 128, 88, 48, 88] },
+  { ground: "var(--ground-1)", props: [vending(), tree("maple"), lantern(), postbox(), tree("ginkgo")], size: [56, 96, 44, 40, 88] },
 ];
 
 /** The stages, on one road that winds through three parts of town. It starts at stage `from`. */

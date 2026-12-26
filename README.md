@@ -27,12 +27,12 @@ Each row of kana you can write from memory opens a shop, with its sign in your o
 
 ## A short lesson each day
 
-Reviews come first, then a few new letters or words. A 24-stage path leads from your first five letters to telling a story, and short stories let you tap any word you don't know.
+Reviews come first, then a few new letters or words. A 32-stage path leads from your first five letters to chatting the way people really talk, and short stories let you tap any word you don't know.
 
 <p align="center">
   <img src="docs/screenshots/today.png" width="165" alt="Today: five new letters, about three minutes">
   <img src="docs/screenshots/lesson.png" width="165" alt="A new letter, あ, drawn stroke by stroke with a way to remember it">
-  <img src="docs/screenshots/path.png" width="165" alt="The path, starting at stage 1 of 24">
+  <img src="docs/screenshots/path.png" width="165" alt="The path, starting at stage 1">
   <img src="docs/screenshots/stories.png" width="165" alt="Stories, filtered by JLPT level">
 </p>
 

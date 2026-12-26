@@ -2,7 +2,7 @@
 import type { Marked } from "@/lib/learn/status";
 import { getPoint } from "./points";
 import type { StudyWay } from "@/lib/settings";
-import { LAST_LETTER_STAGE, STAGES, type Stage } from "./stages";
+import { LAST_LETTER_STAGE, LAST_SKIPPED_STAGE, STAGES, type Stage } from "./stages";
 
 export const CHECK_QUESTIONS = 10;
 export const CHECK_PASS = 8;
@@ -43,7 +43,7 @@ export interface PathInput {
   marks: ReadonlyMap<string, Marked>;
   /** Medium and hardcore learn both kana scripts side by side. */
   way?: StudyWay | null;
-  /** The learner passed N5 or higher in the skip test: every stage is behind them. */
+  /** The learner passed N5 or higher in the skip test: the stages up to LAST_SKIPPED_STAGE are behind them. */
   allDone?: boolean;
 }
 
@@ -95,7 +95,8 @@ function lessonsOf(stage: Stage, input: PathInput): PathLesson[] {
     detail: `${group.slice(0, 3).map((word) => word.split("/")[1]).join(", ")}…`,
     japanese: "detail",
     href: `/lesson?stage=${stage.number}&words=${i + 1}`,
-    done: group.every((word) => {
+    // Someone who passed N5 knows these words already.
+    done: input.allDone === true || group.every((word) => {
       const id = input.wordIds.get(word);
       return !id || input.studied.has(id);
     }),
@@ -117,7 +118,7 @@ function lessonsOf(stage: Stage, input: PathInput): PathLesson[] {
  * letters before the path existed are not sent back for a few words.
  */
 export function buildPath(input: PathInput): StageProgress[] {
-  const passed = input.allDone ? STAGES.length : Math.max(input.knowsKana ? LAST_LETTER_STAGE : 0, ...STAGES.filter((s) => input.marks.get(stageMark(s.number)) === "mastered").map((s) => s.number));
+  const passed = Math.max(input.allDone ? LAST_SKIPPED_STAGE : 0, input.knowsKana ? LAST_LETTER_STAGE : 0, ...STAGES.filter((s) => input.marks.get(stageMark(s.number)) === "mastered").map((s) => s.number));
   const together = sideBySide(input.way);
   const furthest = Math.max(0, ...input.letters.filter((l) => input.written.has(l.id)).map((l) => turn(l, together)));
   const withLessons = STAGES.map((stage) => {
@@ -149,7 +150,7 @@ const KANJI_EVERY = 4;
  */
 export function newItems(
   path: StageProgress[],
-  input: Pick<PathInput, "letters" | "wordIds" | "way">,
+  input: Pick<PathInput, "letters" | "wordIds" | "way" | "allDone">,
   started: ReadonlySet<string>,
   kanji: readonly string[] = [],
 ): NewItem[] {
@@ -180,7 +181,7 @@ export function newItems(
       } else if (!together) {
         letters = rows.flatMap((row) => toLearn(script, row));
       }
-      return [...letters, ...(state === "done" ? [] : wordsOf(stage))];
+      return [...letters, ...(state === "done" || input.allDone ? [] : wordsOf(stage))];
     })
     .filter((item) => !started.has(item.itemId));
 

@@ -24,7 +24,7 @@ describe.skipIf(!local)("N4 to N1 in the daily lesson", () => {
     await prisma.user.deleteMany({ where: { id: { in: ids } } });
   });
 
-  /** A learner who finished the 24 stages and has met every N5 word and kanji, none of them due. */
+  /** A learner who finished the path's stages and has met every N5 word and kanji, none of them due. */
   async function finished(studyWay: string | null) {
     const { id } = await prisma.user.create({ data: { email: `${crypto.randomUUID()}@example.test`, knowsKana: true, studyWay } });
     ids.push(id);
@@ -36,7 +36,7 @@ describe.skipIf(!local)("N4 to N1 in the daily lesson", () => {
     await prisma.reviewItem.createMany({
       data: met.map(([kind, itemId]) => ({ userId: id, kind, itemId, stage: 3, dueAt: LATER, lastReviewedAt: new Date(0), createdAt: new Date(0) })),
     });
-    await prisma.grammarProgress.create({ data: { userId: id, grammarId: "path_24", level: "Path", status: "mastered" } });
+    await prisma.grammarProgress.create({ data: { userId: id, grammarId: "path_32", level: "Path", status: "mastered" } });
     return { id, knowsKana: true, japaneseLevel: "Complete Beginner", dailyVocabGoal: 10, studyWay };
   }
 

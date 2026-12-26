@@ -55,6 +55,12 @@ export default async function EverydayPage() {
         <p>
           In <Out href="https://openscholar.uga.edu/record/4022/files/ankirskiy_rachel_a_202205_ma.pdf">recordings of local speech from four regions</Out>, <Ja>speakers left out を 62% of the time, が 29% and は 23%.</Ja>
         </p>
+        <p>
+          In a <Out href="https://repository.ninjal.ac.jp/record/2605/files/LRW2019_41_P-4-7.pdf">corpus of recorded daily conversation</Out>, <Ja>うん was by far the most common interjection,</Ja> which is why the path teaches short replies.
+        </p>
+        <p>
+          A <Out href="https://www.kknews.co.jp/news/20261007o01">2026 government survey</Out> found that <Ja>most people in their 50s and younger say forms such as 見れた and 出れる.</Ja>
+        </p>
         <p className="text-muted">The studies back up the forms they name. The rest of the list, and every sentence here, was chosen and written for NihoLearn.</p>
       </section>
     </div>

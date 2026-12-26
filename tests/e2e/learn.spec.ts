@@ -26,21 +26,21 @@ for (const passed of [8, 11, 19]) {
     // Not under the menu at the bottom of a phone either.
     await go.click({ trial: true });
     expect(await page.evaluate(() => scrollY)).toBe(0);
-    await expect(page.getByRole("heading", { level: 3 })).toHaveCount(24 - passed);
+    await expect(page.getByRole("heading", { level: 3 })).toHaveCount(32 - passed);
     expect(await axeFailures(page)).toEqual([]);
 
     await page.getByRole("link", { name: "Show finished stages" }).click();
-    await expect(page.getByRole("heading", { level: 3 })).toHaveCount(24);
+    await expect(page.getByRole("heading", { level: 3 })).toHaveCount(32);
     expect(await axeFailures(page)).toEqual([]);
     await page.getByRole("link", { name: "Hide finished stages" }).click();
-    await expect(page.getByRole("heading", { level: 3 })).toHaveCount(24 - passed);
+    await expect(page.getByRole("heading", { level: 3 })).toHaveCount(32 - passed);
   });
 }
 
 test("with every stage finished, the whole road shows", async ({ page }) => {
-  await learner(page, [{ grammarId: "path_24", level: "Path" }]);
+  await learner(page, [{ grammarId: "path_32", level: "Path" }]);
   await page.goto("/path");
-  await expect(page.getByRole("heading", { level: 3 })).toHaveCount(24);
+  await expect(page.getByRole("heading", { level: 3 })).toHaveCount(32);
 });
 
 test("Everyday opens at the next point, and goes on from there", async ({ page }) => {

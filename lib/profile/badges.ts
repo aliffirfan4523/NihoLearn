@@ -41,7 +41,7 @@ export const BADGES: Rule[] = [
   { id: "stories", name: "Bookworm", how: "Finish the quiz of 5 stories", counts: "stories", goal: 5 },
   { id: "friends", name: "Good neighbour", how: "Make 3 friends in the town", counts: "friends", goal: 3 },
   { id: "halfway", name: "Halfway up", how: "Finish 12 stages", counts: "stages", goal: 12 },
-  { id: "path", name: "The summit", how: "Finish all 24 stages", counts: "stages", goal: 24 },
+  { id: "path", name: "The summit", how: "Finish all 32 stages", counts: "stages", goal: 32 },
 ];
 
 export interface Badge extends Rule {

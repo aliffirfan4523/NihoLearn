@@ -11,6 +11,12 @@ export interface Release {
 /** Newest first, both the dates and the changes inside one date. */
 export const releases: Release[] = [
   {
+    date: "2026-12-27",
+    changes: [
+      { title: "Eight new stages: talk like people really do", text: "Stages 25 to 32 of your path teach short replies, fillers, shop phrases, friends' words and gentle ways to ask or say no, with new conversations and Quick reply messages. A fluent speaker has not checked them yet." },
+    ],
+  },
+  {
     date: "2026-12-26",
     changes: [
       { title: "Six ways to learn a letter", text: "New letters are now read, heard, said aloud, told apart from look-alikes and built into words, not only traced. Open Six ways to learn on the Kana pages to pick one yourself." },
