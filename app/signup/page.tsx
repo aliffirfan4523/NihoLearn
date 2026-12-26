@@ -7,7 +7,7 @@ export const metadata = { title: "Create an account | NihoLearn" };
 export default async function SignupPage({ searchParams }: PageProps<"/signup">) {
   const { error } = await searchParams;
   return (
-    <AuthPage title="Save your first letter" intro="Create an account and carry on from here. Your lesson takes about five minutes.">
+    <AuthPage title="Create your account" intro="Carry on from here. Your first lesson takes about five minutes.">
       <AuthForm kind="signup" next="/start" problem={error ? "google" : undefined} />
       <p className="text-[15px] leading-relaxed text-muted">
         By creating an account you accept the <Link href="/terms" className="text-main underline">terms</Link> and{" "}

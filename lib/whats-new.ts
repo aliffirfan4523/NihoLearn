@@ -11,6 +11,13 @@ export interface Release {
 /** Newest first, both the dates and the changes inside one date. */
 export const releases: Release[] = [
   {
+    date: "2026-12-27",
+    changes: [
+      { title: "Six ways, easier to reach on phones", text: "The rows now sit on one line, so the ways to learn show without scrolling past them." },
+      { title: "Clearer word building", text: "Build a word no longer offers a spare letter that sounds the same as one in the word, such as を beside お." },
+    ],
+  },
+  {
     date: "2026-12-26",
     changes: [
       { title: "Six ways to learn a letter", text: "New letters are now read, heard, said aloud, told apart from look-alikes and built into words, not only traced. Open Six ways to learn on the Kana pages to pick one yourself." },
