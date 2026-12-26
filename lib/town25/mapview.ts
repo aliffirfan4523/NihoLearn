@@ -23,6 +23,9 @@ const rgb = ([r, g, b]: number[]) => `rgb(${r},${g},${b})`;
 const WHERE: Record<string, [number, number]> = { capital: [139.75, 35.68], snow: [141.35, 43.06], old: [135.75, 35.01], isles: [127.68, 26.21], lake: [137.9, 36.9] };
 /** A flat projection true enough at Japan's latitude. */
 const flat = (lon: number, lat: number) => ({ x: (lon - 134.5) * 0.81, y: 34.8 - lat });
+/** Where each region's card hangs, as parts of the screen: held upright, and sideways or on a computer. */
+const TALL: Record<string, [number, number]> = { snow: [0.25, 0.2], lake: [0.25, 0.39], old: [0.27, 0.58], capital: [0.75, 0.66], isles: [0.66, 0.86] };
+const FLAT_SLOTS: Record<string, [number, number]> = { snow: [0.84, 0.3], lake: [0.34, 0.24], old: [0.17, 0.55], capital: [0.82, 0.7], isles: [0.57, 0.82] };
 const FONT = "'Zen Kaku Gothic New','Noto Sans JP',sans-serif";
 
 export function createMap(data: MapData) {
@@ -307,8 +310,18 @@ export function createMap(data: MapData) {
     }
     islands.closePath();
   }
-  /** `view` is the point of the map in the middle, in the map's own units, and screen pixels to one of them. */
-  function country(c: CanvasRenderingContext2D, w: number, h: number, view: { x: number; y: number; k: number }, here: number, dot: number) {
+  /* Every region also has a picture card out at sea, tied to its pin, so all of them are seen at once. */
+  function cards(w: number, h: number, dot: number) {
+    const cw = Math.min(w * 0.4, h * (h > w ? 0.26 : 0.36), dot * 44), ch = cw * 0.56 + dot * 7.4;
+    const slots = h > w ? TALL : FLAT_SLOTS;
+    return REGIONS.map((r) => {
+      const [fx, fy] = slots[r.id];
+      // Kept clear of the bar along the top and of the screen's edges.
+      return { x: Math.max(dot, Math.min(w - cw - dot, fx * w - cw / 2)), y: Math.max(dot * 13, Math.min(h - ch - dot, fy * h - ch / 2)), w: cw, h: ch };
+    });
+  }
+  /** `view` is the point of the map in the middle, in the map's own units, and screen pixels to one of them. `shut` says which regions the story has not opened. */
+  function country(c: CanvasRenderingContext2D, w: number, h: number, view: { x: number; y: number; k: number }, here: number, dot: number, shut: boolean[]) {
     c.fillStyle = rgb(SEA);
     c.fillRect(0, 0, w, h);
     c.save();
@@ -330,23 +343,40 @@ export function createMap(data: MapData) {
       c.beginPath(); c.moveTo(from.x, from.y); c.quadraticCurveTo((from.x + to.x) / 2 - (to.y - from.y) * 0.18, (from.y + to.y) / 2 + (to.x - from.x) * 0.18, to.x, to.y); c.stroke();
     });
     c.setLineDash([]);
-    c.textAlign = "center"; c.textBaseline = "middle"; c.strokeStyle = "#1B1230"; c.lineWidth = dot * 0.9;
-    REGIONS.forEach((r, i) => {
-      const at = on(r.id);
-      blip(c, at.x, at.y, i === here ? ROUTE : "#FFB938", dot * (i === here ? 1.7 : 1.3));
-      // Three regions sit close together on the main island, so their names fan out.
-      const up = r.id === "lake", x = at.x + dot * (r.id === "old" ? -6 : r.id === "capital" ? 6 : 0);
-      for (const [text, size, dy, fill] of [[r.ja, dot * 2.6, up ? -6.6 : 3.6, "#fff"], [r.name, dot * 2, up ? -3.8 : 6.4, "#FFD98A"]] as const) {
-        c.font = `900 ${size}px ${FONT}`;
-        c.strokeText(text, x, at.y + dot * dy);
-        c.fillStyle = fill;
-        c.fillText(text, x, at.y + dot * dy);
+    const boxes = cards(w, h, dot);
+    // The ties first, so no card is crossed by another one's.
+    boxes.forEach((box, i) => {
+      const pin = on(REGIONS[i].id);
+      c.strokeStyle = i === here ? ROUTE : "#FFF3DC"; c.lineWidth = dot * 0.4;
+      c.beginPath(); c.moveTo(pin.x, pin.y); c.lineTo(Math.max(box.x, Math.min(box.x + box.w, pin.x)), Math.max(box.y, Math.min(box.y + box.h, pin.y))); c.stroke();
+    });
+    REGIONS.forEach((r, i) => { const at = on(r.id); blip(c, at.x, at.y, i === here ? ROUTE : shut[i] ? "#B8ADB0" : "#FFB938", dot * (i === here ? 1.7 : 1.3)); });
+    c.textAlign = "center"; c.textBaseline = "middle";
+    boxes.forEach((box, i) => {
+      const r = REGIONS[i], pad = dot * 0.8, inside = { x: box.x + pad, y: box.y + pad, w: box.w - 2 * pad, h: box.w * 0.56 };
+      c.fillStyle = "#2A1C18"; c.beginPath(); c.roundRect(box.x - dot * 0.5, box.y - dot * 0.5, box.w + dot, box.h + dot * 1.3, dot * 2); c.fill();
+      c.fillStyle = i === here ? "#FFD98A" : "#FFF3DC"; c.beginPath(); c.roundRect(box.x, box.y, box.w, box.h, dot * 1.5); c.fill();
+      // The region as the town map draws it, with a little of the country round it.
+      const picture = drawRegion(i), edge = 60, sw = (r.wide + 2 * edge) / 2, sh = (high + 2 * edge) / 2, off = (ROUND - edge) / 2;
+      const scale = Math.min(inside.w / sw, inside.h / sh);
+      c.fillStyle = rgb(SEA); c.fillRect(inside.x, inside.y, inside.w, inside.h);
+      c.drawImage(picture, off, off, sw, sh, inside.x + (inside.w - sw * scale) / 2, inside.y + (inside.h - sh * scale) / 2, sw * scale, sh * scale);
+      if (shut[i]) {
+        c.fillStyle = "rgba(27,18,48,.38)"; c.fillRect(inside.x, inside.y, inside.w, inside.h);
+        const x = inside.x + inside.w / 2, y = inside.y + inside.h / 2, u = dot * 0.9;
+        c.strokeStyle = "#FFF3DC"; c.lineWidth = u; c.beginPath(); c.arc(x, y - u, u * 1.8, Math.PI, 0); c.lineTo(x + u * 1.8, y + u); c.moveTo(x - u * 1.8, y - u); c.lineTo(x - u * 1.8, y + u); c.stroke();
+        c.fillStyle = "#FFB938"; c.fillRect(x - u * 3, y, u * 6, u * 4.4);
+        c.fillStyle = "#2A1C18"; c.fillRect(x - u * 0.5, y + u * 1.2, u, u * 2);
       }
+      const under = inside.y + inside.h, mid = box.x + box.w / 2;
+      c.fillStyle = "#2A1C18"; c.font = `900 ${dot * 2.5}px ${FONT}`; c.fillText(r.ja, mid, under + dot * 2, box.w - pad * 2);
+      c.font = `700 ${dot * 1.9}px ${FONT}`; c.fillText(i === here ? `${r.name}: you are here` : shut[i] ? `${r.name}: shut` : r.name, mid, under + dot * 4.8, box.w - pad * 2);
     });
   }
-  /** The region whose pin is under this point of the screen, if any. */
+  /** The region whose pin or card is under this point of the screen, if any. */
   function pinAt(px: number, py: number, w: number, h: number, view: { x: number; y: number; k: number }) {
-    return REGIONS.findIndex((r) => { const at = flat(...WHERE[r.id]); return Math.hypot((at.x - view.x) * view.k + w / 2 - px, (at.y - view.y) * view.k + h / 2 - py) < 30; });
+    const card = cards(w, h, 5).findIndex((b) => px >= b.x && px <= b.x + b.w && py >= b.y && py <= b.y + b.h);
+    return card >= 0 ? card : REGIONS.findIndex((r) => { const at = flat(...WHERE[r.id]); return Math.hypot((at.x - view.x) * view.k + w / 2 - px, (at.y - view.y) * view.k + h / 2 - py) < 30; });
   }
 
   return { paint, country, pinAt, setMark, follow, metres, get mark() { return mark; } };

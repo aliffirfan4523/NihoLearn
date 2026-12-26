@@ -1155,7 +1155,7 @@ function drawBig() {
   drawn = now;
   if (c.width !== w || c.height !== h) Object.assign(c, { width: w, height: h });
   const g = c.getContext("2d", { alpha: false })!;
-  if (japan) town.country(g, w, h, { x: far_.x, y: far_.y, k: far_.k * fine }, regionAt(me.x), 5 * fine);
+  if (japan) town.country(g, w, h, { x: far_.x, y: far_.y, k: far_.k * fine }, regionAt(me.x), 5 * fine, REGIONS.map((r) => !!story.blocked(r.id)));
   else town.paint(g, w, h, view.x, view.y, view.zoom * fine, me, heading, 5 * fine, true);
   hide($("unmark"), japan || !town.mark);
 }
@@ -1226,7 +1226,7 @@ function buildMapControls() {
     if (japan) {
       const pin = town.pinAt(e.clientX - at.left, e.clientY - at.top, at.width, at.height, far_);
       if (pin === regionAt(me.x)) showJapan(false);
-      else if (pin >= 0) toast(`${REGIONS[pin].ja}: fly there from the airport bus.`);
+      else if (pin >= 0) toast(story.blocked(REGIONS[pin].id) || `${REGIONS[pin].ja}: fly there from the airport bus.`);
       return;
     }
     const to = { x: view.x + (e.clientX - at.left - at.width / 2) / view.zoom, y: view.y + (e.clientY - at.top - at.height / 2) / view.zoom };
