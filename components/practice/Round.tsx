@@ -6,6 +6,7 @@ import { logPractice } from "@/components/practice/log-practice";
 import { TamaAsks, Verdict } from "@/components/street/TamaAsks";
 import { OrderQuestion } from "@/components/practice/OrderQuestion";
 import { RoundSummary } from "@/components/practice/RoundSummary";
+import { WayQuestion } from "@/components/practice/WayQuestions";
 import { TraceSquare } from "@/components/trace/TraceSquare";
 import { ActionBar } from "@/components/ui/ActionBar";
 import { Button } from "@/components/ui/Button";
@@ -54,7 +55,7 @@ export function Round({ steps, userId, activity, onAgain, onFinish, actions, end
   function record(correct: boolean, trace?: TraceResult) {
     const next = [...results, correct];
     setResults(next);
-    if (step.type !== "order" && step.save) {
+    if ((step.type === "write" || step.type === "choice") && step.save) {
       const { kind, itemId } = step.save;
       outbox.add(
         trace
@@ -91,8 +92,10 @@ export function Round({ steps, userId, activity, onAgain, onFinish, actions, end
         <WriteQuestion key={index} step={step} answered={answered} onDone={(result) => record(result.passed, result)} next={next} />
       ) : step.type === "order" ? (
         <OrderQuestion key={index} step={step} onDone={(correct) => record(correct)} next={next} />
-      ) : (
+      ) : step.type === "choice" ? (
         <ChoiceQuestion key={index} step={step} onDone={(correct) => record(correct)} next={next} />
+      ) : (
+        <WayQuestion key={index} step={step} onDone={(correct) => record(correct)} next={next} />
       )}
     </div>
   );
@@ -145,7 +148,7 @@ function WriteQuestion({ step, answered, onDone, next }: { step: WriteStep; answ
   );
 }
 
-function ChoiceQuestion({ step, onDone, next }: { step: ChoiceStep; onDone: (correct: boolean) => void; next: ReactNode }) {
+export function ChoiceQuestion({ step, onDone, next }: { step: ChoiceStep; onDone: (correct: boolean) => void; next: ReactNode }) {
   const [picked, setPicked] = useState<string | null>(null);
   useEffect(() => {
     if (step.sound) playJapaneseAudio(step.sound);
@@ -156,7 +159,7 @@ function ChoiceQuestion({ step, onDone, next }: { step: ChoiceStep; onDone: (cor
       <TamaAsks right={picked === null ? null : picked === step.answer}>
       <h2 className="text-xl leading-snug font-black break-keep playing:text-[17px] sm:text-2xl"><Ja>{step.question}</Ja></h2>
       {step.sound && (
-        <div className="flex items-center gap-4">
+        <div className="mt-3 flex items-center gap-4">
           <SoundButton text={step.sound} label="Play it again" />
           <span className="text-muted">Play it again</span>
         </div>
@@ -168,7 +171,7 @@ function ChoiceQuestion({ step, onDone, next }: { step: ChoiceStep; onDone: (cor
       )}
       {step.clue && <p className="text-[17px]"><Ja>{step.clue}</Ja></p>}
       </TamaAsks>
-      <div className={cn("flex flex-col gap-4 pt-1 playing:gap-3", step.options.every((o) => o.length <= (step.optionsAreJapanese ? 4 : 8)) && "playing:grid playing:grid-cols-2")}>
+      <div className={cn("flex flex-col gap-4 pt-1 playing:gap-3", step.options.every((o) => o.length <= (step.optionsAreJapanese ? 4 : 8)) && "sm:grid sm:grid-cols-2 playing:grid playing:grid-cols-2")}>
         {step.options.map((option) => {
           const right = picked !== null && option === step.answer;
           const wrong = picked === option && option !== step.answer;

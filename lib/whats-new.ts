@@ -13,6 +13,7 @@ export const releases: Release[] = [
   {
     date: "2026-12-26",
     changes: [
+      { title: "Six ways to learn a letter", text: "New letters are now read, heard, said aloud, told apart from look-alikes and built into words, not only traced. Open Six ways to learn on the Kana pages to pick one yourself." },
       { title: "Write strokes in your own order", text: "In Settings, set Stroke order to Any order to write a letter's strokes in any order and either direction. Each stroke still needs the right shape and place." },
       { title: "Catching up on reviews", text: "When more than 20 reviews are waiting, Today now says how many are left after the first 20, and the end of a lesson offers to carry on with them." },
       { title: "Buttons that stay put", text: "On the street, the buttons at the top right no longer shift while the page loads, so a tap lands on the one you meant." },
