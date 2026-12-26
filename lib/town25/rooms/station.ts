@@ -81,7 +81,7 @@ function tickets(game: Game, here: number) {
 
 function fareMap(game: Game, here: number) {
   game.menu("うんちんひょう (fare map)", STOPS.map((s, i): Row => ({
-    label: `T${i + 1}  ${s.ja}`, sub: `${s.romaji}, ${s.name}`, end: i === here ? "ここ" : `¥${fare(here, i)}`,
+    label: `T${i + 1}  ${s.ja}`, sub: `${s.romaji}, ${s.name}`, end: i === here ? "ここ" : game.closed(s.id) ? "shut" : `¥${fare(here, i)}`,
     pick: () => (i === here
       ? game.say("Fare map", "ここです。", "Koko desu.", "You are here.")
       : game.say("Fare map", `${s.ja}まで ${fare(here, i)}えん です。`, `${s.romaji} made ${fare(here, i)}-en desu.`, `It is ¥${fare(here, i)} to ${s.name}, from platform ${platformNo(wayTo(here, i))}.`)),
@@ -264,6 +264,8 @@ function hall(here: number): RoomMaker {
     };
     const goOut = () => {
       if (passing || !inside) return;
+      const why = game.closed(stop.id);
+      if (why) return refuse("この まちでは まだ でられません。", "Kono machi de wa mada deraremasen.", `This town is not open yet. Take the train back. Nothing has been taken. ${why}`);
       const need = fare(inside.from, here);
       if (!need) return refuse("かかりいんに おしらせ ください。", "Kakariin ni oshirase kudasai.", "You got in at this station. Please tell the station worker at the window.");
       if (inside.by === "ticket") {
