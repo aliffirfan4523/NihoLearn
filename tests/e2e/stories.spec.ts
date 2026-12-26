@@ -131,7 +131,10 @@ test("answers are checked against the story", async ({ page }) => {
   await page.goto("/stories/story_tama_me");
   await page.getByRole("radio", { name: "7:00" }).check();
   await page.getByRole("radio", { name: "Bread" }).check();
+  // The score is saved behind the page, and the list only knows it once that has arrived.
+  const saved = page.waitForResponse("**/api/sessions");
   await page.getByRole("button", { name: "Check answers" }).click();
+  await saved;
   await expect(page.getByText("1 of 2 correct")).toBeVisible();
   await expect(page.getByText(/Line 4 says/)).toBeVisible();
 
