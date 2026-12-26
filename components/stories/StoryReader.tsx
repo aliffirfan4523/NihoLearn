@@ -38,6 +38,7 @@ export function StoryReader({
   const [soundFailed, setSoundFailed] = useState(false);
   /** Playing the whole story through. */
   const [all, setAll] = useState(false);
+  const player = useRef<HTMLAudioElement | undefined>(undefined);
   const [repeat, setRepeat] = useState<{ line: number; phase: "listen" | "speak" } | null>(null);
   const lineRefs = useRef<(HTMLLIElement | null)[]>([]);
 
@@ -100,6 +101,7 @@ export function StoryReader({
     };
     playJapaneseAudio(lineAudioText(story.lines[i]), {
       rate: SPEEDS[speed],
+      player: player.current,
       onEnd: () => finish(done),
       onError: () => {
         setSoundFailed(true);
@@ -117,6 +119,7 @@ export function StoryReader({
 
   // To listen to, so the English stays shut.
   function playAll(line: number) {
+    if (line === 0) player.current = new Audio();
     setRepeat(null);
     setAll(true);
     lineRefs.current[line]?.scrollIntoView({ block: "nearest" });
@@ -126,6 +129,7 @@ export function StoryReader({
 
   function repeatLine(line: number) {
     setAll(false);
+    player.current = undefined;
     openLine(line);
     setRepeat({ line, phase: "listen" });
     lineRefs.current[line]?.scrollIntoView({ block: "center" });
@@ -207,6 +211,7 @@ export function StoryReader({
                       if (isPlaying) return stop();
                       setRepeat(null);
                       setAll(false);
+                      player.current = undefined;
                       openLine(i);
                       play(i);
                     }}

@@ -98,6 +98,11 @@ export interface PlayOptions {
   speaker?: Speaker;
   /** The word that `text` is the reading of, for words that are read alike but stressed differently. */
   word?: string;
+  /**
+   * The player to use, for lines that follow one another by themselves: an iPhone lets a player
+   * that a tap once started carry on, and refuses a new one.
+   */
+  player?: HTMLAudioElement;
   /** A voice to try out, instead of the one in the settings. */
   voice?: VoiceChoice;
 }
@@ -138,7 +143,8 @@ export function playJapaneseAudio(
       return;
     }
 
-    const audio = new Audio(source);
+    const audio = options?.player ?? new Audio();
+    audio.src = source;
     activeAudioElement = audio;
     audio.volume = 1.0;
     audio.playbackRate = options?.rate ?? 1;

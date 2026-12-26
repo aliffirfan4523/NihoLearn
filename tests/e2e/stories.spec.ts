@@ -101,6 +101,18 @@ test("a line plays slowly, then waits for the learner to repeat it", async ({ pa
 });
 
 test("the whole story can be listened to, one line after another", async ({ page }) => {
+  // iPhones only let a player that a tap started carry on by itself, so one player does the whole story.
+  await page.addInitScript(() => {
+    const Real = window.Audio;
+    const made = { players: 0 };
+    Object.assign(window, { made });
+    window.Audio = class extends Real {
+      constructor(src?: string) {
+        super(src);
+        made.players++;
+      }
+    };
+  });
   await page.goto("/stories/story_morning_routine");
   const heard: string[] = [];
   page.on("request", (request) => { if (/\/voices\/|\/api\/tts/.test(request.url())) heard.push(request.url()); });
@@ -108,6 +120,7 @@ test("the whole story can be listened to, one line after another", async ({ page
   await page.getByRole("button", { name: "Play all" }).click();
   await expect.poll(() => new Set(heard).size).toBe(lines);
   await expect(page.getByRole("button", { name: "Play all" })).toBeVisible();
+  expect(await page.evaluate(() => (window as unknown as { made: { players: number } }).made.players)).toBe(1);
   // Listening does not give the English away.
   await expect(page.getByRole("button", { name: /^Show English/ })).toHaveCount(lines - 1);
 });
