@@ -7,6 +7,7 @@ import { isAngry, levelOf } from "@/lib/street/save";
 import { APOLOGY, ARGUMENTS, BOSS_BEATEN, BOSS_WINS, helloOf, NERVE } from "@/lib/street/townsfolk";
 import { shuffle } from "@/lib/practice/steps";
 import { argued, greeted, openTalk, standingWith } from "./friends";
+import { icon } from "./pixicons";
 import type { Game } from "./rooms/api";
 
 const BOSS = "Mr Kuroda";
@@ -19,10 +20,10 @@ export function meetBoss(game: Game, quest?: () => void) {
   const hello = angry ? APOLOGY.text : helloOf(levelOf(save, "kuroda"), { rough: true });
   game.menu(BOSS, [
     // What he has for a quest is why they came, so it is first.
-    ...(quest ? [{ label: "Something for your quest", kind: "quest" as const, pick: () => { game.closeMenu(); quest(); } }] : []),
-    { label: angry ? "Say sorry" : "Greet him politely", pick: () => (angry ? sorry(game) : openTalk(game, "kuroda", BOSS)) },
-    { label: "Argue with him", pick: () => argue(game) },
-  ], `${under(hello)}\n${angry ? "He is still angry with you." : "People here are careful around him."}`);
+    ...(quest ? [{ label: "Something for your quest", kind: "quest" as const, icon: icon("quest"), pick: () => { game.closeMenu(); quest(); } }] : []),
+    { label: angry ? "Say sorry" : "Greet him politely", icon: icon("bow"), pick: () => (angry ? sorry(game) : openTalk(game, "kuroda", BOSS)) },
+    { label: "Argue with him", icon: icon("anger"), pick: () => argue(game) },
+  ], `${under(hello)}\n${angry ? "He is still angry with you." : "People here are careful around him."}`, "choices");
   game.speak(hello.spoken ?? hello.japanese, BOSS);
 }
 

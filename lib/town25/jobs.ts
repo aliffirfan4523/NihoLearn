@@ -8,6 +8,7 @@ import { STREETS } from "@/lib/street/shops";
 import { isFriend } from "@/lib/street/save";
 import { jobDone, standingWith } from "./friends";
 import { known } from "./written";
+import { icon } from "./pixicons";
 import type { Game } from "./rooms/api";
 
 const KEY = "jobs";
@@ -71,17 +72,17 @@ export function jobTalk(game: Game, look: string, name: string, chat: () => void
   const ask = say(word), { thing, place } = findThing(word)!;
   const help = `${ask.romaji}\nIt is in ${place}.`;
   game.menu(name, job ? [
-    { label: "はい、まだです", sub: "hai, mada desu / Still looking", pick: () => game.closeMenu() },
-    { label: "Hint", sub: "What the word means", pick: () => game.toast(`${thing.word} means ${thing.meaning}.`) },
-    { label: "Drop this job", pick: () => { write(game, { ...jobs, now: null }); declined.add(person.id); game.closeMenu(); } },
+    { label: "はい、まだです", icon: icon("search"), sub: "hai, mada desu / Still looking", pick: () => game.closeMenu() },
+    { label: "Hint", icon: icon("hint"), sub: "What the word means", pick: () => game.toast(`${thing.word} means ${thing.meaning}.`) },
+    { label: "Drop this job", icon: icon("drop"), pick: () => { write(game, { ...jobs, now: null }); declined.add(person.id); game.closeMenu(); } },
   ] : [
-    { label: "はい、さがします", sub: "hai, sagashimasu / Yes, I'll find it", pick: () => {
+    { label: "はい、さがします", icon: icon("search"), sub: "hai, sagashimasu / Yes, I'll find it", pick: () => {
       write(game, { ...jobs, now: { who: person.id, word, carrying: null } });
       game.closeMenu();
       game.toast(`Find ${thing.word} in ${place}, then bring it back.`);
     } },
-    { label: "おしゃべり", sub: "oshaberi / Just talk", pick: () => { declined.add(person.id); game.closeMenu(); chat(); } },
-  ], `${ask.japanese}\n${help}`);
+    { label: "おしゃべり", icon: icon("chat"), sub: "oshaberi / Just talk", pick: () => { declined.add(person.id); game.closeMenu(); chat(); } },
+  ], `${ask.japanese}\n${help}`, "choices");
   game.speak(ask.spoken, name, false, ask.japanese);
   return true;
 }
@@ -93,14 +94,14 @@ export function jobThing(game: Game, word: string, look: () => void): boolean {
   const found = findThing(word);
   if (!found) return false;
   game.menu(word, [
-    { label: "もっていく", sub: "motte iku / Take it", pick: () => {
+    { label: "もっていく", icon: icon("take"), sub: "motte iku / Take it", pick: () => {
       write(game, { ...jobs, now: { ...job, carrying: word } });
       game.chime("pickup");
       game.closeMenu();
       game.toast(`You have ${word}. Take it back.`);
     } },
-    { label: "みるだけ", sub: "miru dake / Just look", pick: () => { game.closeMenu(); look(); } },
-  ], found.thing.reading ? `${found.thing.reading} (${found.thing.romaji})` : found.thing.romaji);
+    { label: "みるだけ", icon: icon("look"), sub: "miru dake / Just look", pick: () => { game.closeMenu(); look(); } },
+  ], found.thing.reading ? `${found.thing.reading} (${found.thing.romaji})` : found.thing.romaji, "choices");
   game.speak(word);
   return true;
 }
