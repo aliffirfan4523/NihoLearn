@@ -22,7 +22,7 @@ import { useStudyTimer } from "@/lib/use-study-timer";
 import { cn } from "@/lib/utils";
 
 /** Asks the steps one at a time, saves the answers and shows how it went. */
-export function Round({ steps, userId, activity, onAgain, onFinish, actions, ending, play = true }: {
+export function Round({ steps: round, userId, activity, onAgain, onFinish, actions, ending, play = true }: {
   steps: Step[];
   userId: string;
   activity: string;
@@ -40,6 +40,9 @@ export function Round({ steps, userId, activity, onAgain, onFinish, actions, end
   const [index, setIndex] = useState(0);
   const [results, setResults] = useState<boolean[]>([]);
   const studiedMinutes = useStudyTimer();
+  // The questions being asked again after a miss, if any.
+  const [again, setAgain] = useState<Step[] | null>(null);
+  const steps = again ?? round;
   const outbox = useMemo(() => openOutbox(userId), [userId]);
   useEffect(() => void outbox.flush(), [outbox]);
 
@@ -64,7 +67,7 @@ export function Round({ steps, userId, activity, onAgain, onFinish, actions, end
       );
       void outbox.flush();
     }
-    if (next.length === steps.length) {
+    if (next.length === steps.length && !again) {
       const right = next.filter(Boolean).length;
       logPractice({ activity, minutes: studiedMinutes(), right, total: steps.length });
       onFinish?.(right, next);
@@ -78,6 +81,12 @@ export function Round({ steps, userId, activity, onAgain, onFinish, actions, end
         total={steps.length}
         onAgain={onAgain}
         actions={actions}
+        onRetry={() => {
+          // Practice only: the first answer is the one that counts towards reviews.
+          setAgain(steps.filter((_, i) => !results[i]).map((s) => (s.type === "write" || s.type === "choice" ? { ...s, save: undefined } : s)));
+          setIndex(0);
+          setResults([]);
+        }}
         toAdd={steps.flatMap((s, i) => (!results[i] && s.type === "choice" && s.offer ? [s.offer] : []))}
         toReview={steps.filter((_, i) => !results[i]).map((s) => (s.type === "write" ? `${s.character} is ${s.prompt}.` : s.reveal))}
       />

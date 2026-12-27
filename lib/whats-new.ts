@@ -13,6 +13,7 @@ export const releases: Release[] = [
   {
     date: "2026-12-27",
     changes: [
+      { title: "Try the missed ones again", text: "At the end of a quiz you can ask just the questions you missed one more time, straight away." },
       { title: "Practise your lists both ways", text: "A word list can now be practised from English to Japanese as well as from Japanese to English." },
       { title: "Typing di and du", text: "Where you type how a letter sounds, di is now accepted for ぢ and du for づ, the keys that type them." },
       { title: "Which ji, which zu", text: "When you are asked to write ji or zu, the question now says which letter it means, such as the one made from し or from ち." },

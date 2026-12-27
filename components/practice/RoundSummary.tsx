@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/Button";
 import { RedCircle } from "@/components/ui/Marks";
 
 /** The end of a round: how many were right, what to look at again. */
-export function RoundSummary({ right, total, toReview, toAdd = [], onAgain, back = DRILLS, actions, heading, best, reviewTitle = "Look at these again" }: {
+export function RoundSummary({ right, total, toReview, toAdd = [], onAgain, onRetry, back = DRILLS, actions, heading, best, reviewTitle = "Look at these again" }: {
   right: number;
   total: number;
   /** What was missed, each as one line. */
@@ -21,6 +21,8 @@ export function RoundSummary({ right, total, toReview, toAdd = [], onAgain, back
   toAdd?: { itemId: string; text: string }[];
   /** Starts again in the page. Without it, a new round is loaded. */
   onAgain?: () => void;
+  /** Asks only what was missed, one more time. */
+  onRetry?: () => void;
   /** Where the second button leads. */
   back?: Back;
   /** Says how it went, when "3 of 5 right" does not fit the game. */
@@ -63,6 +65,11 @@ export function RoundSummary({ right, total, toReview, toAdd = [], onAgain, back
       {toReview.length > 0 && (
         <div className="flex flex-col gap-2">
           <h3 className="font-sign text-xl">{reviewTitle}</h3>
+          {onRetry && (
+            <Button variant="second" className="self-start" onClick={onRetry}>
+              Try these again now
+            </Button>
+          )}
           <ul className="board">
             {toReview.map((line, i) => (
               <li key={i} className="py-2.5">
