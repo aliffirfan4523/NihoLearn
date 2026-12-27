@@ -13,6 +13,7 @@ export const releases: Release[] = [
   {
     date: "2026-12-27",
     changes: [
+      { title: "Look before you are quizzed", text: "Numbers and time has a fold, How they are said, with a table for each kind." },
       { title: "More counting words", text: "Numbers and time now also counts small things (個), cups (杯), books (冊), ages (歳) and times (回)." },
       { title: "From your text to your list", text: "In Read your own text, the box for a word can now put it on one of your word lists." },
       { title: "Better word search", text: "Searching a word list or a level now shows the word that means what you typed first: eat finds 食べる before theater." },

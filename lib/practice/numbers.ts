@@ -73,6 +73,36 @@ interface Item {
   note?: string;
 }
 
+export interface Table {
+  title: string;
+  rows: { shown: string; said: string }[];
+}
+
+/** How the things of one kind are said, to look over before being asked. */
+export function tables(kind: Kind): Table[] {
+  const table = (title: string, items: Item[]): Table => ({ title, rows: items.map(({ shown, said }) => ({ shown, said })) });
+  const upTo = (n: number) => Array.from({ length: n }, (_, i) => i + 1);
+  if (kind === "numbers")
+    return [
+      table("1 to 10", upTo(10).map(number)),
+      table("Tens", [20, 30, 40, 70, 90].map(number)),
+      table("Hundreds", upTo(9).map((n) => number(n * 100))),
+      table("Thousands and more", [...upTo(9).map((n) => number(n * 1000)), number(10_000)]),
+    ];
+  if (kind === "time")
+    return [
+      table("Hours", upTo(12).map((hour) => time(hour, 0))),
+      // The minutes on their own, without the hour in front of them.
+      table("Minutes", [...upTo(10), 15, 30, 45].map((minute) => ({ shown: `${minute}分`, said: sayTime(1, minute).slice(HOURS[1].length) }))),
+    ];
+  if (kind === "dates")
+    return [
+      table("Months", upTo(12).map((month) => ({ shown: `${month}月`, said: MONTHS[month] }))),
+      table("Days of the month", [...upTo(10), 14, 17, 19, 20, 24, 27, 29].map((day) => ({ shown: `${day}日`, said: DAYS[day] }))),
+    ];
+  return (Object.keys(COUNTERS) as Counter[]).map((counter) => table(`${counter}: ${COUNTERS[counter].things}`, upTo(10).map((n) => count(counter, n))));
+}
+
 type Random = () => number;
 const from = (low: number, high: number, random: Random) => low + Math.floor(random() * (high - low + 1));
 const one = <T>(list: readonly T[], random: Random) => list[Math.floor(random() * list.length)];

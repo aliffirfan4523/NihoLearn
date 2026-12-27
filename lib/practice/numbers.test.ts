@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { countRound, KINDS, sayCount, sayDate, sayNumber, sayTime, WAYS } from "./numbers";
+import { countRound, KINDS, sayCount, sayDate, sayNumber, sayTime, tables, WAYS } from "./numbers";
 
 describe("numbers, time, dates and counting", () => {
   it("says numbers with their sound changes", () => {
@@ -19,6 +19,13 @@ describe("numbers, time, dates and counting", () => {
     expect([sayCount("人", 2), sayCount("人", 4), sayCount("本", 3), sayCount("匹", 6), sayCount("つ", 8), sayCount("枚", 4)]).toEqual(["ふたり", "よにん", "さんぼん", "ろっぴき", "やっつ", "よんまい"]);
     expect([sayCount("個", 6), sayCount("杯", 3), sayCount("冊", 8), sayCount("歳", 1), sayCount("回", 10)]).toEqual(["ろっこ", "さんばい", "はっさつ", "いっさい", "じゅっかい"]);
   });
+  it("lays out how each kind is said", () => {
+    for (const kind of KINDS) for (const table of tables(kind.value)) for (const row of table.rows) expect(row.said, `${table.title} ${row.shown}`).toBeTruthy();
+    expect(tables("time")[1].rows.slice(-3).map((row) => row.said)).toEqual(["じゅうごふん", "さんじゅっぷん", "よんじゅうごふん"]);
+    expect(tables("counting")).toHaveLength(10);
+    expect(tables("dates")[1].rows.find((row) => row.shown === "20日")?.said).toBe("はつか");
+  });
+
   it("makes ten questions, each with four different choices holding the answer", () => {
     for (const kind of KINDS)
       for (const way of WAYS)
