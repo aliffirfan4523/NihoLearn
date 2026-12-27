@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/Button";
+import { patience } from "@/lib/patience";
 
 /** Sends a change and shows the page again, or says what went wrong. */
 function useChange() {
@@ -14,7 +15,7 @@ function useChange() {
   async function change(url: string, method: "POST" | "DELETE" | "PATCH", body?: object, then?: (data: { id?: string }) => void) {
     setSending(true);
     setFailed("");
-    const response = await fetch(url, { method, headers: { "Content-Type": "application/json" }, body: body && JSON.stringify(body) }).catch(() => null);
+    const response = await fetch(url, { signal: patience(), method, headers: { "Content-Type": "application/json" }, body: body && JSON.stringify(body) }).catch(() => null);
     const answer = (await response?.json().catch(() => null)) as { data: { id?: string } | null; error: string | null } | null;
     setSending(false);
     if (!response?.ok || !answer?.data) return setFailed(answer?.error ?? "That was not saved. Please try again.");

@@ -4,6 +4,7 @@ import { useState, type SubmitEvent } from "react";
 import { Field } from "@/components/auth/AuthForm";
 import { Button } from "@/components/ui/Button";
 import { SHORTEST_PASSWORD } from "@/lib/settings";
+import { patience } from "@/lib/patience";
 
 type State = { step: "idle" | "working" | "done"; error?: string };
 
@@ -14,7 +15,7 @@ function usePost(url: string) {
     event.preventDefault();
     const body = JSON.stringify(Object.fromEntries(new FormData(event.currentTarget)));
     setState({ step: "working" });
-    const response = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body }).catch(() => null);
+    const response = await fetch(url, { signal: patience(), method: "POST", headers: { "Content-Type": "application/json" }, body }).catch(() => null);
     if (response?.ok) return setState({ step: "done" });
     const data = (await response?.json().catch(() => null)) as { error?: string } | null;
     setState({ step: "idle", error: data?.error ?? "We could not reach the server. Check your connection and try again." });

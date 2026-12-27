@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/Button";
 import { KanaSquare } from "@/components/ui/KanaSquare";
 import { LEVELS, LEVEL_NAMES, type Level } from "@/lib/level";
 import { cn } from "@/lib/utils";
+import { patience } from "@/lib/patience";
 
 const BEGINNER = { title: "Beginner", text: "Start from あ, no test", character: "あ" };
 
@@ -24,7 +25,7 @@ export function LevelChoice({ passed }: { passed: Level | null }) {
     setSaving(true);
     setError("");
     try {
-      const response = await fetch("/api/level", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ level: null }) });
+      const response = await fetch("/api/level", { signal: patience(), method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ level: null }) });
       if (!response.ok) throw new Error(String(response.status));
       openPage("/lesson");
     } catch {

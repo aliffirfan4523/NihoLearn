@@ -11,6 +11,7 @@ import { Segmented } from "@/components/ui/Segmented";
 import { playJapaneseAudio, stopJapaneseAudio } from "@/lib/audio";
 import { lineAudioText, newWords, textOf, usageKey, type Story, type StoryWord } from "@/lib/stories/model";
 import type { StoryProgress } from "@/lib/stories/progress";
+import { patience } from "@/lib/patience";
 
 const SPEEDS = { Slow: 0.6, Normal: 0.95 } as const;
 type Speed = keyof typeof SPEEDS;
@@ -78,7 +79,7 @@ export function StoryReader({
     setSaves((s) => ({ ...s, [key]: "saving" }));
     let state: SaveState = "failed";
     try {
-      const response = await fetch("/api/reviews", {
+      const response = await fetch("/api/reviews", { signal: patience(),
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ kind: "word", itemId: progress.itemIds[key] }),

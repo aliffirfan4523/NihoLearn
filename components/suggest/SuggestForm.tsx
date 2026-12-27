@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/Button";
 import { MAX_LENGTH, MIN_LENGTH } from "@/lib/suggest/shared";
+import { patience } from "@/lib/patience";
 
 export function SuggestForm() {
   const [text, setText] = useState("");
@@ -17,7 +18,7 @@ export function SuggestForm() {
     setSending(true);
     setError("");
     try {
-      const response = await fetch("/api/suggest", {
+      const response = await fetch("/api/suggest", { signal: patience(),
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ text, website }),

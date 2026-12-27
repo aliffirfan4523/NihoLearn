@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "rea
 import { Avatar } from "@/components/profile/Avatar";
 import { Button } from "@/components/ui/Button";
 import { cleanName, LONGEST_NAME, PICTURE_IDS, PICTURES, type PictureId } from "@/lib/profile/pictures";
+import { patience } from "@/lib/patience";
 
 /** Who the learner is, and a form to change it. */
 export function ProfileCard({ name, picture, children }: { name: string | null; picture: PictureId; /** Lines under the name. */ children: ReactNode }) {
@@ -50,7 +51,7 @@ function EditForm({ name: savedName, picture: savedPicture, onClose }: { name: s
     }
     setSaving(true);
     setMessage("");
-    const response = await fetch("/api/user/profile", {
+    const response = await fetch("/api/user/profile", { signal: patience(),
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ name, picture }),

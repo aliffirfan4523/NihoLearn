@@ -12,6 +12,7 @@ import { useStore } from "@/lib/store";
 import { WHERE_VOICE_GOES } from "@/lib/speech/notice";
 import { unsubscribeThisDevice } from "@/lib/reminders/client";
 import { NARRATORS, type NarratorId, type VoiceChoice } from "@/lib/voices/cast";
+import { patience } from "@/lib/patience";
 
 /** Saved with the account, so it is the same on every device. */
 export function DailyAmountSetting({ initial }: { initial: number }) {
@@ -22,7 +23,7 @@ export function DailyAmountSetting({ initial }: { initial: number }) {
     const before = amount;
     setAmount(next);
     setMessage("");
-    const response = await fetch("/api/user/settings", {
+    const response = await fetch("/api/user/settings", { signal: patience(),
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ dailyVocabGoal: next }),
@@ -60,7 +61,7 @@ export function StudyWaySetting({ initial }: { initial: StudyWay | null }) {
     const before = way;
     setWay(next);
     setMessage("");
-    const response = await fetch("/api/user/settings", {
+    const response = await fetch("/api/user/settings", { signal: patience(),
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ studyWay: next }),
@@ -195,7 +196,7 @@ export function LogOut() {
     setState("working");
     // Never keeps anyone from logging out.
     await unsubscribeThisDevice().catch(() => {});
-    const response = await fetch("/api/auth/logout", { method: "POST" }).catch(() => null);
+    const response = await fetch("/api/auth/logout", { signal: patience(), method: "POST" }).catch(() => null);
     if (!response?.ok) return setState("failed");
     // A full load, so nothing of this account stays in memory.
     window.location.assign("/login");

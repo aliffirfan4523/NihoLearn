@@ -11,6 +11,7 @@ import { textOf, usageKey, type StoryWord } from "@/lib/stories/model";
 import type { StoryProgress } from "@/lib/stories/progress";
 import { lineAt, minutes, type Video } from "@/lib/videos/model";
 import { useYouTube } from "./use-youtube";
+import { patience } from "@/lib/patience";
 
 export function VideoWatcher({
   video,
@@ -76,7 +77,7 @@ export function VideoWatcher({
     setSaves((s) => ({ ...s, [key]: "saving" }));
     let state: SaveState = "failed";
     try {
-      const response = await fetch("/api/reviews", {
+      const response = await fetch("/api/reviews", { signal: patience(),
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ kind: "word", itemId: progress.itemIds[key] }),

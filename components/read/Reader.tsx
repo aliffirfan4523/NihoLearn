@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/Button";
 import { SoundButton } from "@/components/ui/SoundButton";
 import type { Meaning } from "@/lib/read/meanings";
 import { rubyOf, TEXT_LENGTH, type Piece } from "@/lib/read/read-client";
+import { patience } from "@/lib/patience";
 
 type Result = { lines: Piece[][]; meanings: Record<string, Meaning> };
 type Saved = "saving" | "saved" | "failed";
@@ -24,7 +25,7 @@ export function Reader({ lists }: { lists: { id: string; name: string }[] }) {
   async function putOn(listId: string, wordId: string) {
     const list = lists.find((one) => one.id === listId);
     if (!list) return;
-    const response = await fetch(`/api/lists/${list.id}/words`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ wordId }) }).catch(() => null);
+    const response = await fetch(`/api/lists/${list.id}/words`, { signal: patience(), method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ wordId }) }).catch(() => null);
     const answer = (await response?.json().catch(() => null)) as { error: string | null } | null;
     setListed((all) => ({ ...all, [wordId]: response?.ok ? `On ${list.name}.` : (answer?.error ?? "That was not saved. Please try again.") }));
   }
@@ -35,7 +36,7 @@ export function Reader({ lists }: { lists: { id: string; name: string }[] }) {
   async function read() {
     setBusy(true);
     setFailed("");
-    const response = await fetch("/api/read", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text }) }).catch(() => null);
+    const response = await fetch("/api/read", { signal: patience(45_000), method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text }) }).catch(() => null);
     const answer = (await response?.json().catch(() => null)) as { data: Result | null; error: string | null } | null;
     setBusy(false);
     if (!answer?.data) return setFailed(answer?.error ?? "That could not be read. Please try again.");
@@ -45,7 +46,7 @@ export function Reader({ lists }: { lists: { id: string; name: string }[] }) {
 
   async function save(id: string) {
     setSaved((all) => ({ ...all, [id]: "saving" }));
-    const response = await fetch("/api/reviews", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind: "word", itemId: id }) }).catch(() => null);
+    const response = await fetch("/api/reviews", { signal: patience(), method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind: "word", itemId: id }) }).catch(() => null);
     setSaved((all) => ({ ...all, [id]: response?.ok ? "saved" : "failed" }));
   }
 
