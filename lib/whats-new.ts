@@ -13,6 +13,7 @@ export const releases: Release[] = [
   {
     date: "2026-12-27",
     changes: [
+      { title: "Numbers and time", text: "A new drill under Practice: hear or say prices, clock times, dates and how to count people, pens, paper and cats." },
       { title: "Rename a word list", text: "Open one of your lists and choose Rename at the bottom." },
       { title: "Try the missed ones again", text: "At the end of a quiz you can ask just the questions you missed one more time, straight away." },
       { title: "Practise your lists both ways", text: "A word list can now be practised from English to Japanese as well as from Japanese to English." },
