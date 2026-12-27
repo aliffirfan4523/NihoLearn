@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
+import type { Unsaved } from "@/components/lesson/useOutbox";
 import { Ja } from "@/components/path/Ja";
 import { DRILLS, type Back } from "@/components/practice/PracticeFrame";
 import { BigTama } from "@/components/street/BigTama";
@@ -12,7 +13,7 @@ import { Button } from "@/components/ui/Button";
 import { RedCircle } from "@/components/ui/Marks";
 
 /** The end of a round: how many were right, what to look at again. */
-export function RoundSummary({ right, total, toReview, toAdd = [], onAgain, onRetry, back = DRILLS, actions, heading, best, reviewTitle = "Look at these again" }: {
+export function RoundSummary({ right, total, toReview, toAdd = [], onAgain, onRetry, back = DRILLS, actions, heading, best, reviewTitle = "Look at these again", unsaved }: {
   right: number;
   total: number;
   /** What was missed, each as one line. */
@@ -33,6 +34,8 @@ export function RoundSummary({ right, total, toReview, toAdd = [], onAgain, onRe
   reviewTitle?: string;
   /** Replaces the two buttons at the end. */
   actions?: ReactNode;
+  /** Why answers from this round are still waiting to be saved. */
+  unsaved?: Unsaved;
 }) {
   const router = useRouter();
   const [loading, startLoading] = useTransition();
@@ -44,6 +47,13 @@ export function RoundSummary({ right, total, toReview, toAdd = [], onAgain, onRe
     top.current?.scrollIntoView({ block: "start" });
   }, []);
   const good = right > 0 && right * 2 >= total;
+  // A new round comes from the server. Asking without a connection would swap the result for the offline page.
+  const [noLine, setNoLine] = useState(false);
+  const again = () => {
+    if (!navigator.onLine) return setNoLine(true);
+    setNoLine(false);
+    startLoading(() => router.refresh());
+  };
 
   return (
     <section ref={top} className="flex max-w-[560px] scroll-mt-3 flex-col gap-5">
@@ -85,8 +95,11 @@ export function RoundSummary({ right, total, toReview, toAdd = [], onAgain, onRe
         </div>
       )}
       {toAdd.length > 0 && <AddToLessons words={toAdd} />}
+      {/* Offline has its own notice over every page. */}
+      {unsaved === "server" && <p role="status" className="px bg-sheet p-4">We can't reach our server. Your answers are kept on this device and will be sent again.</p>}
+      {noLine && <p role="alert">You are offline. A new round needs a connection.</p>}
       <ActionBar>{actions ?? <div className="flex flex-wrap gap-3 max-sm:[&>*]:flex-1 max-sm:[&>*]:px-3">
-        <Button disabled={loading} onClick={onAgain ?? (() => startLoading(() => router.refresh()))}>
+        <Button disabled={loading} onClick={onAgain ?? again}>
           {loading ? "Loading" : "Go again"}
         </Button>
         <Button variant="second" href={back.href}>
