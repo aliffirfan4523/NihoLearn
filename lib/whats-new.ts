@@ -13,6 +13,7 @@ export const releases: Release[] = [
   {
     date: "2026-12-27",
     changes: [
+      { title: "Stuck on a dictation?", text: "Show me gives you the sentence, so one you can't make out no longer stops the round." },
       { title: "Search by sound", text: "Word search also takes Latin letters: taberu finds 食べる." },
       { title: "Look before you are quizzed", text: "Numbers and time has a fold, How they are said, with a table for each kind." },
       { title: "More counting words", text: "Numbers and time now also counts small things (個), cups (杯), books (冊), ages (歳) and times (回)." },
