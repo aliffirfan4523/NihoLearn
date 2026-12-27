@@ -11,7 +11,7 @@ export type FormSet = "basic" | "next" | "spoken";
 export const FORM_SETS: Record<FormSet, { label: string; forms: FormKey[] }> = {
   spoken: { label: "Spoken", forms: ["doing", "done", "must", "ahead"] },
   basic: { label: "Basic", forms: ["polite", "negative", "past", "negativePast", "te"] },
-  next: { label: "Next", forms: ["want", "can", "lets", "if", "passive", "causative"] },
+  next: { label: "More", forms: ["want", "can", "lets", "if", "passive", "causative"] },
 };
 
 /** What each form is for, and how it is made. */

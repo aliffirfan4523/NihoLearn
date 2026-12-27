@@ -72,12 +72,15 @@ function Sentence({ sentence, last, onAnswer, onNext }: {
     if (correct !== null) nextButton.current?.querySelector("button")?.focus();
   }, [correct]);
 
-  function submit(event: SubmitEvent) {
-    event.preventDefault();
-    if (!typed.trim() || correct !== null) return;
-    const result = matchesSentence(typed, sentence);
+  function answer(result: boolean) {
+    if (correct !== null) return;
     setCorrect(result);
     onAnswer(result);
+  }
+
+  function submit(event: SubmitEvent) {
+    event.preventDefault();
+    if (typed.trim()) answer(matchesSentence(typed, sentence));
   }
 
   return (
@@ -108,12 +111,18 @@ function Sentence({ sentence, last, onAnswer, onNext }: {
         Use a Japanese keyboard. Kana is fine, and spaces and punctuation do not count.
       </p>
       {correct === null ? (
-        <ActionBar><Button type="submit">Check</Button></ActionBar>
+        <ActionBar>
+          <Button type="submit">Check</Button>
+          {/* A sentence that can't be made out must not end the round. */}
+          <Button variant="quiet" onClick={() => answer(false)}>
+            Show me
+          </Button>
+        </ActionBar>
       ) : (
         <>
           <div role="status" className={`px slip flex flex-col gap-2 p-4 ${correct ? "bg-gold text-cocoa" : "bg-mark-soft"}`}>
             <p className="flex items-center gap-2 text-xl font-bold">
-              {correct ? "Every sound is right" : "Compare it with the sentence"}
+              {correct ? "Every sound is right" : typed.trim() ? "Compare it with the sentence" : "Here is the sentence"}
               {correct && <RedCircle label="" animate className="size-7" />}
             </p>
             <p lang="ja" className="font-kana text-2xl leading-snug font-semibold">
