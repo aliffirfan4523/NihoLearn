@@ -138,3 +138,17 @@ function borrowed(stroke: Point[], reference: Point[]) {
   });
   return { stroke, distinct: Math.max(...gap) > 35 };
 }
+
+describe("the first line on a blank square", () => {
+  const references = referenceStrokes("ま");
+  const low = (by: number) => references[0].map(([x, y]): Point => [x, y + by]);
+  const first = (ink: Point[]) => judgeStroke({ ink, references, index: 0, mode: "memory", accepted: [] });
+
+  test("written rather low is still the first line", () => {
+    expect(first(low(13.5))).toEqual({ kind: "ok" });
+  });
+
+  test("written where the second bar goes is named as the second stroke", () => {
+    expect(first(references[1])).toEqual({ kind: "order", drawn: 1 });
+  });
+});
