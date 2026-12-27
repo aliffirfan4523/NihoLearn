@@ -1,8 +1,9 @@
 /** A short meaning for each word said in the town: "word:meaning|". Not yet checked by a native speaker. */
 export default `
+くれないの:won't you|まんが:comic|つけないんだ:can't ring|
 ほしね:Hoshine (name)|たいを:bream|いきを:breath|きたに:north|おおきに:thank you|
 こんにちは:hello|こんばんは:good evening|
-ひと:person|この:this|おかね:money|なに:what|ふね:boat|かに:crab|か:(question)|まだ:not yet|あと:after, left|でも:but|その:that|そうか:I see|かね:bell|こや:hut|きもの:kimono|なか:inside|もの:thing|まだまだ:still|しか:deer|いか:squid|いかが:how about|いつも:always|いつでも:any time|どうも:thanks|どうや:how about|みなと:harbour|そと:outside|やね:roof|おと:sound|こも:straw mat|なにか:something|なにも:nothing|おか:hill|いと:thread|どれも:every one|いくら:how much|なんの:what|あの:that|たなか:Tanaka|へや:room|ひも:string|ゆか:floor|ろ:oar|かや:thatch|あか:red|いきもの:creature|たべもの:food|のみもの:drink|たてもの:building|くだもの:fruit|のりもの:vehicle|かいもの:shopping|おきもの:ornament|われもの:breakable|しなもの:goods|おとしもの:lost item|おわすれもの:forgotten item|おのみもの:drink|おとどけもの:delivery|ほんもの:real thing|うめ:plum|むね:chest|れんが:brick|さか:slope|にがて:not good at|とも:friend|くも:cloud|おや:oh|もも:peach|はは:mother|まど:window|かど:corner|とりや:bird shop|ゆきのや:Yukinoya inn|つくね:meatball|やがに:crab|おかし:sweets|なあに:what is it|くに:country|うに:sea urchin|たに:valley|ひで:with fire|にくや:butcher|くすりや:chemist|よんで:call, read|こい:carp, come|こと:koto, thing|きね:pestle|わに:crocodile|ひとで:starfish|しおから:salted squid|あおに:blue|
+ひと:person|この:this|おかね:money|なに:what|ふね:boat|かに:crab|か:(question)|まだ:not yet|あと:after, left|でも:but|その:that|そうか:I see|かね:bell|こや:hut|きもの:kimono|なか:inside|もの:thing|まだまだ:still|しか:deer|いか:squid|いかが:how about|いつも:always|いつでも:any time|どうも:thanks|どうや:how about|みなと:harbour|そと:outside|やね:roof|おと:sound|こも:straw mat|なにか:something|なにも:nothing|おか:hill|いと:thread|どれも:every one|いくら:how much|なんの:what|あの:that|たなか:Tanaka|へや:room|ひも:string|ゆか:floor|ろ:oar|かや:thatch|あか:red|いきもの:creature|たべもの:food|のみもの:drink|たてもの:building|くだもの:fruit|のりもの:vehicle|かいもの:shopping|おきもの:ornament|われもの:breakable|しなもの:goods|おとしもの:lost item|おわすれもの:forgotten item|おのみもの:drink|おとどけもの:delivery|ほんもの:real thing|うめ:plum|むね:chest|れんが:brick|さか:slope|にがて:not good at|とも:friend|くも:cloud|おや:oh|もも:peach|はは:mother|まど:window|かど:corner|とりや:bird shop|ゆきのや:Yukinoya inn|つくね:meatball|やがに:crab|おかし:sweets|なあに:what is it|くに:country|うに:sea urchin|たに:valley|ひで:with fire|にくや:butcher|くすりや:chemist|よんで:call, read|こい:carp, come|こと:thing|きね:pestle|わに:crocodile|ひとで:starfish|しおから:salted squid|あおに:blue|
 二人:two people|二人で:the two of us|二人に:to us two|二人は:we two|足では:on these legs|円:yen|まい:(flat things)|いるんだよ:is here|つくったんだよ:I made it|さんかく_の:triangular|
 ください:please|タマ:Tama|はい:yes|どうぞ:here you go|おねがいします:please|さき:first|ひ:day, fire|もう:already, more|ありがとう:thank you|います:is there|また:again|いらっしゃい:welcome|
 いらっしゃいませ:welcome|いい:good|よく:well, often|くつ:shoes|です:is|します:do|どう:how|みて:look|の:one, of|を:(object)|あります:there is|こ:child|
@@ -18,14 +19,14 @@ export default `
 もって:hold, bring|だいじょうぶ:all right|おきゃくさま:customer|おちゃ:tea|たこやき:octopus balls|あつい:hot|おきゃくさん:customer|きます:come|きいろい:yellow|たまご:egg|いれて:put in|ございました:was|
 で:at, by|はこ:box|こちら:this way|けんばいき:ticket machine|まえ:front, before|チーズ:cheese|か:(question)|どちら:which|かい:shell, floor|ガラス:glass|こおり:ice|たま:Tama|
 のって:get on|まち:town|い:is|のん:drink|げんぞう:Genzo|どうしますか:what will you do|おみず:water|きっぷうりば:ticket counter|ふつう:ordinary|はきます:put on|おでん:oden stew|はな:flower|
-さかなやさん:fishmonger|てんしゅ:shopkeeper|おまもり:lucky charm|おばさん:aunty|たりません:not enough|ジュース:juice|ポスト:post box|たいやき:fish-shaped cake|きました:came|つり:fishing, change|かいて:write|おわり:the end|
+さかなやさん:fishmonger|てんしゅ:shopkeeper|おまもり:lucky charm|おばさん:aunty|たりません:not enough|ジュース:juice|ポスト:post box|たいやき:fish-shaped cake|きました:came|つり:fishing|かいて:write|おわり:the end|
 じぶん:oneself|まあ:oh my, well|みそラーメン:miso ramen|しずか:quiet|木:tree|火:fire|やま:mountain|ほん:book|いちにち:one day|ゆ:hot water|かぎ:key|ぎゅうにゅう:milk|
 わがし:Japanese sweets|しょっけん:meal ticket|でました:came out|がっこう:school|おまわりさん:police officer|えらん:choose|できます:can do|みせ:shop|つける:put on|かいがら:seashell|いちば:market|せんどうさん:boatman|
 なみさん:Nami|いっぽん:one (long thing)|まって:wait|が:(subject), but|なまら:very (Hokkaido)|山:mountain|ふるい:old|そう:so, like that|うしろ:behind|えび:shrimp|いました:was there|いれます:put in|
 きる:wear, cut|いれました:put in|まどぐち:counter window|つくって:make|ぎょうざ:dumplings|おかし:sweets|しおり:bookmark|ここ:here|よみます:read|せいかい:correct|ふく:clothes, wipe|のみも:drink too|
 じんじゃ:shrine|しょうゆ:soy sauce|しお:salt|しょくにんさん:craftsman|かねつき:bell ringing|まるあげ:fried whole|じょうず:good at it|いけ:pond|よる:night|へい:sure!|つめたい:cold|いちばん:most, number one|
 あした:tomorrow|どおり:street|あら:oh|わたし:I, me|川:river|友:friend|月:moon|かわ:river, skin|そ:that|いる:be, need|とうだい:lighthouse|げんじい:Grandpa Gen|
-なぎちゃん:Nagi|さん:Mr/Ms, three|きた:north, came|七:seven|八:eight|みぎ:right|いつ:when|おまち:waiting|にかい:upstairs, twice|なります:becomes|さんぼん:three (long things)|いります:need|
+なぎちゃん:Nagi|さん:three|きた:north, came|七:seven|八:eight|みぎ:right|いつ:when|おまち:waiting|にかい:upstairs, twice|なります:becomes|さんぼん:three (long things)|いります:need|
 からだ:body|おふろ:bath|おはよう:good morning|ねて:sleep|ろくじ:six o'clock|こども:child|もどす:put back|ピッ:beep|のせる:put on|おあがり:come in, eat|ごちゅうもん:your order|やいて:grill|
 テーブル:table|つくえ:desk|しましょう:let's do|ひとり:one person|レンタル:rental|おかえりなさい:welcome back|のうか:farmer|ぶどう:grapes|とうだいもり:lighthouse keeper|おぼうさん:monk|まんじゅう:sweet bun|かしこまりました:certainly|
 いきます:go|とりい:shrine gate|それ:that|つる:crane, vine|ええ:yes|いきなさい:go|すごい:amazing|も:too|ちゃや:tea house|すぐ:right away|おなか:stomach|人:person|
@@ -35,7 +36,7 @@ export default `
 れいぞうこ:fridge|うみのさん:Umino|てみず:hand washing water|おまいり:shrine visit|あらって:wash|ごひゃくえん:500 yen|おんせん:hot spring|おんなゆ:women's bath|てんちょう:manager|あじ:flavour|さんびゃくえん:300 yen|だいこん:radish|
 とれました:caught, came off|たけ:bamboo|せんちょう:captain|わあ:wow|ボート:boat|みます:look|ぶたそば:pork noodles|おばちゃん:aunty|おしろ:castle|へんしん:change form|おねがい:please|とみこさん:Tomiko|
 じゅよじょ:charm counter|こがね:gold|はなやさん:florist|りんさん:Rin|おもち:rice cake|のる:get on|コーヒー:coffee|てがみ:letter|あげる:give, raise|いわし:sardine|ひく:pull, play|おしゃべり:chat|
-ことば:words|ふとん:futon bedding|にどづけ:dipping twice|めっちゃ:super|うまいぞ:tasty!|さむい:cold|ねえねえ:hey|かんじ:kanji, feeling|もどる:go back|こうえん:park|かき:persimmon, write|かわいい:cute|
+ことば:words|ふとん:futon bedding|にどづけ:dipping twice|めっちゃ:super|うまいぞ:tasty!|さむい:cold|ねえねえ:hey|かんじ:kanji, feeling|もどる:go back|こうえん:park|かき:persimmon|かわいい:cute|
 ピンク:pink|つきました:arrived|ー:(long sound)|水:water|はるさん:Haru|ひがし:east|おぼえて:remember|スキー:ski|げんき:well, lively|オルゴール:music box|とり:bird|心:heart|
 かける:hang, pour|りく:land|三:three|女:woman|四:four|よん:four|ろく:six|なな:seven|はち:eight|きゅう:nine|でます:leave|たべました:ate|
 いくら:how much|いちじ:one o'clock|さんじ:three o'clock|さんかい:three times|みず:water|ながい:long|いろ:colour|もち:rice cake|ばんだい:bath attendant|あらいます:wash|おきます:put, get up|はいる:go in|
@@ -53,19 +54,19 @@ export default `
 そら:sky|まるい:round|じゃんけん:rock-paper-scissors|ぼうし:hat|かさ:umbrella|ぷりん:pudding|コーン:cone, corn|カップ:cup|ショップ:shop|かたち:shape|てつだう:help|でんしゃ:train|
 しめる:close, tie|いいました:said|バナナ:banana|あまくて:sweet and|ない:not, none|おあずかりします:I'll take it|におい:smell|だま:(sound)|まちましょう:let's wait|みましょう:let's see|めん:noodles|かため:firm|
 のみました:drank|でて:go out|まっすぐ:straight|おき:wake, put|あー:ah|さかみち:slope|きいろ:yellow|ミルク:milk|学校:school|もうすぐ:soon|なんまい:how many|だれ:who|
-のみます:drink|く:nine|ま:pause|ろ:(sound)|ざんねん:too bad|おはようございます:good morning|けん:ticket|かえします:return|おつけしますか:shall I add|ゆうせんせき:priority seat|まつ:wait, pine|じぶんよう:for myself|
+のみます:drink|く:nine|ま:pause|ろ:(sound)|ざんねん:too bad|おはようございます:good morning|けん:ticket|かえします:return|おつけしますか:shall I add|ゆうせんせき:priority seat|まつ:wait|じぶんよう:for myself|
 あなた:you|くまのみ:clownfish|くらげ:jellyfish|うみがめ:sea turtle|いちまい:one (flat)|むっつ:six|むすびます:tie|かぞくぶろ:family bath|おゆ:hot water|ごくらく:bliss|ほんやさん:bookshop|あし:foot|
 ぬいぐるみ:soft toy|やります:do|リフト:ski lift|ロッジ:lodge|げんさん:Gen|はきました:put on|こえ:voice|ちいさく:small|かぼちゃ:pumpkin|むすぶ:tie|すみれさん:Sumire|むらさき:purple|
 おまたせ:sorry to wait|ふたふさ:two bunches|かいてるん:it says|こはる:Koharu|やぐら:tower|しま:island|700えん:700 yen|のぼります:climb|くじらみさき:Whale Cape|シークヮーサー:shikuwasa lime|うめこ:Umeko|はま:beach|
 しおさい:sound of waves|えはがき:picture postcard|おほり:moat|ぶね:boat|さくら:cherry blossom|かん:can|ひっくりかえす:turn over|おび:sash|アルバイト:part-time job|わらいぼし:Laughing Star|げきじょう:theatre|くれないでら:Crimson Temple|
 ごしゅいん:temple stamp|かいさん:seafood|かいせんどん:seafood bowl|あかり:light|つきのやど:Moon Inn|ゆかた:summer kimono|ふうりん:wind chime|くうこう:airport|チェックイン:check-in|ココア:cocoa|あいましょう:let's meet|はがき:postcard|
-やきそば:fried noodles|にほんご:Japanese|ふんすい:fountain|ごえん:5 yen, a bond|さんびき:three (animals)|ごひき:five (animals)|たい:want to, bream|たこ:octopus, kite|つれました:caught|さがします:look for|やってみる:try it|そば:noodles, beside|
+やきそば:fried noodles|にほんご:Japanese|ふんすい:fountain|ごえん:5 yen, a bond|さんびき:three (animals)|ごひき:five (animals)|たい:bream|たこ:octopus, kite|つれました:caught|さがします:look for|やってみる:try it|そば:noodles, beside|
 へんしんかん:dress-up studio|うめ:plum|ふうふうして:blow on it|まんざい:comedy duo|もみじ:maple|のぼって:climb|ちょうちん:lantern|ほんま:really (Osaka)|ほんとう:really|でっかい:huge|うう:ugh|しずかですねえ:so quiet|
 ふろあがり:after a bath|かった:bought, won|おく:put, back|くろざとう:brown sugar|てんき:weather|だめ:no good|ねころんだ:lay down|はなす:talk|すみません:excuse me|まいあさ:every morning|だいすき:love|え:picture|
 ヒント:hint|おつかれさま:well done|なまえ:name|はる:spring|わかりますか:do you know|いう:say|くじら:whale|よかった:good, glad|音:sound|のこって:remain|おどって:dance|見て:look|
 こおりし:ice, freeze|れん:row|子:child|車:car|ひゃく:hundred|六:six|九:nine|父:father|母:mother|上:above|下:below|中:inside|
 100えん:100 yen|よっつ:four|まぐろ:tuna|かぞえて:count|たべおわりました:finished eating|よじ:four o'clock|コロッケ:croquette|じゅっぽん:ten (long things)|もらいました:received|ただいま:I'm home|こんばん:this evening|よろこん:gladly|
-えさ:bait, feed|きく:listen|ぽん:pop|あけて:open|ほし:star, want|かばん:bag|しちゃく:try on|おめでとう:congratulations|ダブル:double|はやく:quickly, early|ステーキ:steak|おかわり:seconds|
+えさ:bait, feed|きく:listen|ぽん:pop|あけて:open|ほし:star|かばん:bag|しちゃく:try on|おめでとう:congratulations|ダブル:double|はやく:quickly, early|ステーキ:steak|おかわり:seconds|
 スマホ:phone|タイヤ:tyre|フロント:front desk|はちじ:eight o'clock|ねる:sleep|ベッド:bed|まいります:coming|ソ:so (note)|おします:push|あける:open|たすかりました:that helped|にほん:Japan, two|
 よんほん:four (long things)|リボン:ribbon|おまんじゅう:sweet bun|やめます:stop|つかいます:use|ポイント:points|1000えん:1,000 yen|さつ:banknote|おとりください:please take|うんちんひょう:fare chart|ばいてん:kiosk|どうやって:how|
 おかえし:change back|どうされましたか:what's wrong|かいさつ:ticket gate|かけじく:hanging scroll|じ:o'clock, letter|おだんご:dumplings|ほうじちゃ:roasted tea|まわす:turn|おさほう:manners|おして:push|ずるずる:slurp|かたさ:firmness|
@@ -113,7 +114,7 @@ export default `
 ざっし:magazine|ごえんりょ:please refrain|しまります:closing|ごちゅうい:careful|のりました:got on|ろせんず:route map|ぐう:rock|しちゃくしつ:fitting room|マフラー:scarf|このま:as is|せんべい:rice cracker|えんぎも:lucky thing|
 ししょく:free taste|まねきねこ:lucky cat|よびだし:call|ゆうびんきょく:post office|はなしましょう:let's talk|およぎます:swim|エイ:ray (fish)|いそぎんちゃくと:with anemones|くらします:live|ほね:bone|もらえますよ:you can get|みぎて:right hand|
 すすぐ:rinse|おさいせん:offering coin|すず:bell|ちゅうきち:middle luck|凶:bad luck|ありますよう:may there be|かえります:go home|かけました:hung, poured|そちら:that way|コーヒーぎゅうにゅう:coffee milk|マッサージいす:massage chair|かみ:paper, hair|
-いれない:don't put in|あたま:head|いっさつね:one book, then|それじゃない:not that one|コレクターがい:collectors' street|かにめし:crab rice|ろっぴき:six (animals)|なんめいさま:how many people|あたためる:warm up|ふた:lid, two|たべかた:how to eat|いけす:fish tank|
+いれない:don't put in|あたま:head|いっさつね:one book, then|それじゃない:not that one|コレクターがい:collectors' street|かにめし:crab rice|ろっぴき:six (animals)|なんめいさま:how many people|あたためる:warm up|ふた:lid|たべかた:how to eat|いけす:fish tank|
 なんびき:how many|かぞえます:count|蟹:crab|やきます:grill|ぬる:paint, spread|もうすこし:a bit more|こげました:it burnt|かんぺき:perfect|はふはふ:huff huff|8こ:eight pieces|でんち:battery|かいちゅうでんとう:torch|
 ガチャガチャ:capsule toys|おまちどおさま:here you are|鳥:bird|こんにゃく:konjac|ちくわ:fish cake tube|あたたかくて:warm and|からし:mustard|おなべ:hotpot|酒:sake|うしごや:cowshed|ゆきはな:snow flower|てつ:iron|
 あげて:raise, fry|タンク:tank|はこん:carry|ちちしぼり:milking|こうし:calf|チーズづくり:cheese making|てづくりチーズ:homemade cheese|つめたくて:cold and|ふって:shake|いて:be there|ぐつぐつ:bubbling|にる:simmer|
@@ -142,7 +143,7 @@ export default `
 かいています:am drawing|えのぐ:paints|あるかない:won't walk|ひろい:wide|ベンチ:bench|やすみませんか:shall we rest|きてますよ:has come|いそがしい:busy|おすすめ:recommended|すきましたか:hungry?|ぜんぜん:not at all|つれないなあ:no bites|
 してください:please do|ひろいですねえ:so wide|ベトナム:Vietnam|いやー:wow|たべたい:want to eat|ものがたり:story|いけません:not allowed|じゅうしょ:address|わかりません:don't know|でかけて:go out|ことか:koto song|たなかさん:Mr Tanaka|
 すきでした:liked|らっしゃい:welcome|ならいました:learned|山川:mountain river|さむらいも:samurai too|はるど:Harudo|いく:go|よい:good|うら:back|ちかくへ:nearby|ひっこします:move house|しょうてんがい:shopping street|
-ゆうびんやさん:postman|くわしいですよ:know it well|りょう:dorm, fee|れんしゅうしましょう:let's practise|あい:love, indigo|じょうずでした:did well|水火:water and fire|くうこうバス:airport bus|ふゆ:winter|いた:was there, board|スキーじょう:ski resort|リン:Rin, ting|
+ゆうびんやさん:postman|くわしいですよ:know it well|りょう:dorm, fee|れんしゅうしましょう:let's practise|あい:love, indigo|じょうずでした:did well|水火:water and fire|くうこうバス:airport bus|ふゆ:winter|いた:was there|スキーじょう:ski resort|リン:Rin, ting|
 ならうと:once learned|いっていました:was saying|まいこ:apprentice geisha|ちよかさん:Chiyoka|たずねて:visit, ask|はるさんなら:as for Haru|おともだちどすえ:is a friend|かけます:hang, call|いきさき:destination|ごぞんじどす:you know|おる:fold, be|かきなさい:write|
 おちつく:calming|月人:Tsukito|はるお:Haruo|はたらいて:work|みさき:cape|よばれる:is called|ひさしぶりじゃ:long time no see|へんじ:reply|おくりたい:want to send|たのんだぞ:counting on you|はるちゃん:Haru|はるおさん:Haruo|
 手紙:letter|来たのよ:came|むかし:long ago|いますかって:asking if there|とったら:if taken|見ようって:"let's see"|約束した:promised|わすれる:forget|わけ:reason|ないでしょう:surely not|わるくて:bad and|旅は:journey|
@@ -169,7 +170,7 @@ export default `
 おなまえ:your name|なんぱく:how many nights|ちょうしょく:breakfast|から:from, because|くらい:about, dark|おきたい:want to get up|ねむれましたか:did you sleep|エレベーター:lift|タワーへ:to the tower|タワー:tower|たても:building too|ビル:building|
 ギタリスト:guitarist|ギター:guitar|ロック:rock music|しずかな:quiet|きょく:tune|かっこいい:cool|ピック:pick|アンプ:amp|ジャーン:strum!|アナウンサー:announcer|ラジオ:radio|ときどき:sometimes|
 ばんぐみ:programme|てんきよほう:forecast|てんぷら:tempura|はれ:sunny|くもり:cloudy|あさって:day after tomorrow|でしょう:probably|ききとり:listening|かんたんですね:that's easy|げんかん:entrance hall|おおいですよ:there are many|とどけました:delivered|
-おもい:heavy, thought|やすいよ:cheap!|でる:come out|ぴったりだよ:fits perfectly|さむくて:cold and|はっぽん:eight (long things)|かぞえる:count|さくさくですよ:nice and crisp|おもう:think|ごにん:five people|ひゃくごじゅうえん:150 yen|ふるまち:old town|
+おもい:heavy|やすいよ:cheap!|でる:come out|ぴったりだよ:fits perfectly|さむくて:cold and|はっぽん:eight (long things)|かぞえる:count|さくさくですよ:nice and crisp|おもう:think|ごにん:five people|ひゃくごじゅうえん:150 yen|ふるまち:old town|
 とかい:big city|うみべ:seaside|とうふ:tofu|にんじん:carrot|たまねぎ:onion|にくまん:pork bun|チャーシューメン:roast pork ramen|さんぜん:three thousand|はっせん:eight thousand|さんびゃく:three hundred|ろっぴゃく:six hundred|はっぴゃく:eight hundred|
 えんさつ:yen note|えんだま:yen coin|すくない:few|コンビニ:corner store|やりなおす:start again|ごうけい:total|レジぶくろ:carrier bag|つくりたい:want to make|しょうけい:subtotal|もどします:put back|ためます:save up|おかえしと:change and|
 よう:for, like|もどして:put back|ひとくち:one bite|10えん:10 yen|もどりました:went back|チャージする:top up|チャージしました:topped up|うんちん:fare|サンドイッチ:sandwich|それじゃ:well then|ホーム:platform|ほうめん:direction|
@@ -192,7 +193,7 @@ export default `
 五百円:500 yen|ぴったり:exact|とうろう:lantern|つけよ:put on|あっぱれ:splendid|ついたぞ:we're here|めいれい:order|おそばと:soba and|おうどん:udon|どっち:which|じまんだよ:is our pride|うどん:udon|
 かけそば:soba in broth|てんぷらそば:tempura soba|ざるそば:cold soba|なんにん:how many people|たべっぷりだね:good appetite|そろばん:abacus|かぞえましょう:let's count|なんさい:how old|さんさい:three years old|げんきな:lively|ひみつ:secret|たす:plus|
 ごめいさん:correct!|けいさん:sums|おともだち:friend|かぞく:family|あそび:play|おかあさん:mum|おとうさん:dad|かぞくみたいだね:like family|おはし:chopsticks|なんぜん:how many sets|おみそしる:miso soup|こたつ:warm table|
-だいどころ:kitchen|とけいばん:clock face|とう:ten, tower|三時半:half past three|さんじはん:half past three|九時:nine o'clock|九時半:half past nine|くじはん:half past nine|十二時:twelve o'clock|じゅうにじ:twelve o'clock|七時半:half past seven|しちじはん:half past seven|
+だいどころ:kitchen|とけいばん:clock face|とう:tower|三時半:half past three|さんじはん:half past three|九時:nine o'clock|九時半:half past nine|くじはん:half past nine|十二時:twelve o'clock|じゅうにじ:twelve o'clock|七時半:half past seven|しちじはん:half past seven|
 ただしく:correctly|一時:one o'clock|二時:two o'clock|四時:four o'clock|五時:five o'clock|六時:six o'clock|みはり:keeping watch|ねこだからね:being a cat|やすいですね:cheap, isn't it|小さい:small|め:eye|小さく:small|
 とおめがね:spyglass|くらべる:compare|おい:hey|おもちします:I'll carry it|スリッパ:slippers|りょかん:inn|しょくどう:dining room|おゆうしょく:dinner|あいさつ:greeting|おやすみでしたね:you slept|ふかふかだね:so fluffy|とまる:stay, stop|
 後ろ:behind|どうして:why|すてき:lovely|はなしたい:want to talk|りゆうですね:that's the reason|読書:reading|国語:Japanese class|のります:get on|こんや:tonight|さ:(softener)|す:vinegar|つ:(sound)|
