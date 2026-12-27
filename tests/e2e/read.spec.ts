@@ -27,3 +27,21 @@ test("a learner pastes Japanese, taps a word and adds it to their reviews", asyn
 test("a visitor cannot use it", async ({ request }) => {
   expect((await request.post("/api/read", { data: { text: "水" } })).status()).toBe(401);
 });
+
+test("a word can be put on a list from the word box", async ({ page }) => {
+  await signUp(page.request);
+  const { data } = (await (await page.request.post("/api/lists", { data: { name: "Drinks" } })).json()) as { data: { id: string } };
+  await page.goto("/read");
+  await page.getByLabel("Japanese to read").fill("水を飲みます。");
+  await page.getByRole("button", { name: "Read it" }).click();
+  await page.getByRole("button", { name: "水", exact: true }).click();
+  const card = page.getByRole("region", { name: "Word" });
+  await card.getByLabel("Put it on a list").selectOption({ label: "Drinks" });
+  await expect(card.getByText("On Drinks.")).toBeVisible();
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.screenshot({ path: `test-results/pictures/read-list-${test.info().project.name}.png` });
+  expect(await axeFailures(page)).toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  await page.goto(`/words/${data.id}`);
+  await expect(page.getByRole("region", { name: "On this list" }).getByRole("listitem")).toContainText("みず");
+});
