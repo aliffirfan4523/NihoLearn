@@ -6,6 +6,7 @@ import { useOutbox } from "@/components/lesson/useOutbox";
 import { Button } from "@/components/ui/Button";
 import { isWrote, type LessonWord, type StartedLetter } from "@/lib/town25-learning";
 import { keepSpot } from "@/lib/street/back";
+import { TOWN_COOKIE } from "@/lib/town-choice";
 import { useStore } from "@/lib/store";
 import { adopt, saveKey, syncTown } from "./town25-sync";
 
@@ -14,7 +15,6 @@ import { adopt, saveKey, syncTown } from "./town25-sync";
  * the button in the town or /street?town=old goes there, the button under that street or ?town=new comes back.
  * The town is its own page, built from lib/town25, with its own money and bag, kept with the account.
  */
-const KEY = "niholearn-new-town";
 const listeners = new Set<() => void>();
 const subscribe = (listener: () => void) => {
   listeners.add(listener);
@@ -22,21 +22,11 @@ const subscribe = (listener: () => void) => {
 };
 /** Kept here too, for a browser that will not remember anything. */
 let asked: boolean | null = null;
-const chosen = () => {
-  if (asked !== null) return asked;
-  try {
-    return localStorage.getItem(KEY) !== "off";
-  } catch {
-    return true;
-  }
-};
+// In a cookie, so that the server draws the right one of the two from the start.
+const chosen = () => asked ?? !document.cookie.includes(`${TOWN_COOKIE}=off`);
 function chooseTown(on: boolean) {
   asked = on;
-  try {
-    localStorage.setItem(KEY, on ? "on" : "off");
-  } catch {
-    // Then the choice lasts until the page is closed.
-  }
+  document.cookie = `${TOWN_COOKIE}=${on ? "on" : "off"}; path=/; max-age=34560000; samesite=lax`;
   listeners.forEach((listener) => listener());
 }
 
@@ -63,9 +53,8 @@ interface Learned {
   next: { id: string; sign: string; missing: string[]; path: string }[];
 }
 
-export function NewTown({ children, ...learned }: Learned & { children: ReactNode }) {
-  // The server cannot know which this device wants, so neither is drawn until the browser says.
-  const on = useSyncExternalStore(subscribe, chosen, () => null);
+export function NewTown({ children, initial, ...learned }: Learned & { children: ReactNode; /** What the server read from the cookie. */ initial: boolean }) {
+  const on = useSyncExternalStore(subscribe, chosen, () => initial);
 
   useEffect(() => {
     const address = new URL(window.location.href);
@@ -76,20 +65,11 @@ export function NewTown({ children, ...learned }: Learned & { children: ReactNod
     window.history.replaceState(window.history.state, "", address);
   }, []);
 
-  if (on === null) return <Loading />;
   // The older street is not drawn underneath, so only one of the two plays music.
   return on ? <Town {...learned} /> : children;
 }
 
 const frame = "fixed inset-0 z-[100] h-dvh w-full border-0";
-
-function Loading() {
-  return (
-    <div role="status" className={`${frame} grid place-items-center bg-paper text-ink`}>
-      よみこみ ちゅう… Loading
-    </div>
-  );
-}
 
 /** The longest the town waits for the account before opening with what this device has. */
 const WAIT = 4000;
@@ -177,6 +157,6 @@ function Town({ owner, known, kanji, started, words, level, next }: Learned) {
     return () => window.removeEventListener("message", wrote);
   }, [started, save]);
 
-  if (!opening) return <Loading />;
+  if (!opening) return <div className={`${frame} grid place-items-center bg-paper text-ink`}>よみこみ ちゅう… Loading</div>;
   return <iframe key={opening} title="Your town" src={`/town25/index.html?app#known=${encodeURIComponent(known)}&owner=${encodeURIComponent(owner)}&kanji=${encodeURIComponent(kanji)}&words=${encodeURIComponent(JSON.stringify(words.map((w) => [w.word, w.meaning])))}&level=${level}&next=${encodeURIComponent(JSON.stringify(next))}${go ? `&go=${encodeURIComponent(go)}` : ""}`} allow="autoplay; fullscreen; microphone" className={frame} />;
 }
