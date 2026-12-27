@@ -8,12 +8,12 @@ const ENDINGS = ["からは", "までは", "ですか", "ですね", "ですよ"
 /** Endings that change what the word means, as far as English can say it in one small word. */
 const ADDED: Record<string, [before: string, after: string]> = { から: ["from ", ""], まで: ["until ", ""], も: ["", " too"], の: ["", "’s"], へ: ["to ", ""], と: ["", " and"] };
 const SPOKEN: Record<string, string> = { は: "wa", へ: "e", を: "o", では: "dewa", には: "niwa", とは: "towa", へは: "ewa", からは: "karawa", までは: "madewa" };
-/** Words whose last は is said "wa". */
-const WHOLE: Record<string, string> = { こんにちは: "konnichiwa", こんばんは: "konbanwa" };
+/** Words the kana table gets wrong: a last は said "wa", and the small ヮ. */
+const WHOLE: Record<string, string> = { こんにちは: "konnichiwa", こんばんは: "konbanwa", シークヮーサー: "shiikwaasaa" };
 const KANA = /^[\u3040-\u30ffー]+$/;
 const EDGE = /^([\s。、！？!?…「」『』（）()・:：,.〜~♪]*)(.*?)([\s。、！？!?…「」『』（）()・:：,.〜~♪]*)$/;
 
-const reading = (kana: string) => WHOLE[kana] ?? (KANA.test(kana) ? kanaToRomaji(kana).replace(/([aiueo])-/g, "$1$1") : "");
+const reading = (kana: string) => WHOLE[kana] ?? (KANA.test(kana) ? kanaToRomaji(kana).replace(/([aiueo])-/g, "$1$1").replace(/cch/g, "tch") : "");
 
 /**
  * Words written the same that mean different things, told apart by the line they are said in: the first that fits wins,
@@ -63,6 +63,7 @@ const BY_LINE: Record<string, [line: RegExp, meaning: string][]> = {
   たび: [[/たびを/, "split-toe socks"]],
   み: [[/みに き/, "see"], [/./, "flesh"]],
   あげて: [[/いま あげて/, "fry"], [/./, "give"]],
+  りょう: [[/ごはんの りょう/, "amount"]],
 };
 
 export function gloss(word: string, line = ""): { romaji: string; meaning: string } {
