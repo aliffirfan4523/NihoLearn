@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useState } from "react";
+import { Fragment, useState, useRef } from "react";
 import { Button } from "@/components/ui/Button";
 import { SoundButton } from "@/components/ui/SoundButton";
 import type { Meaning } from "@/lib/read/meanings";
@@ -28,6 +28,9 @@ export function Reader({ lists }: { lists: { id: string; name: string }[] }) {
     const answer = (await response?.json().catch(() => null)) as { error: string | null } | null;
     setListed((all) => ({ ...all, [wordId]: response?.ok ? `On ${list.name}.` : (answer?.error ?? "That was not saved. Please try again.") }));
   }
+
+  const box = useRef<HTMLElement>(null);
+  const opener = useRef<HTMLButtonElement>(null);
 
   async function read() {
     setBusy(true);
@@ -103,7 +106,14 @@ export function Reader({ lists }: { lists: { id: string; name: string }[] }) {
                         setPicked(piece);
                         // The word's box opens over the bottom of the screen.
                         const word = event.currentTarget;
-                        requestAnimationFrame(() => word.scrollIntoView({ block: "nearest" }));
+                        opener.current = word;
+                        // A keyboard or screen reader "click" has no pointer: take them to the box,
+                        // which would otherwise lie beyond every word that follows.
+                        const byKey = event.detail === 0;
+                        requestAnimationFrame(() => {
+                          word.scrollIntoView({ block: "nearest" });
+                          if (byKey) box.current?.focus({ preventScroll: true });
+                        });
                       }}
                       className={`scroll-mb-72 cursor-pointer border-b-[3px] px-0.5 ${picked === piece ? "border-main bg-start text-on-start" : "border-transparent hover:bg-tint"}`}
                     >
@@ -122,7 +132,18 @@ export function Reader({ lists }: { lists: { id: string; name: string }[] }) {
       )}
 
       {picked?.base && (
-        <section aria-label="Word" className="action-bar flex flex-col gap-2 px bg-sheet p-4">
+        <section
+          ref={box}
+          tabIndex={-1}
+          aria-label="Word"
+          // Escape closes it and goes back to the word.
+          onKeyDown={(event) => {
+            if (event.key !== "Escape") return;
+            setPicked(null);
+            opener.current?.focus();
+          }}
+          className="action-bar flex flex-col gap-2 px bg-sheet p-4 outline-none"
+        >
           <div className="flex items-center justify-between gap-3">
             <p className="min-w-0">
               <span lang="ja" className="mr-3 font-kana text-[28px] font-semibold">{meaning?.word ?? picked.base}</span>

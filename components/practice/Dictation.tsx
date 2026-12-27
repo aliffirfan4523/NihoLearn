@@ -38,6 +38,7 @@ export function Dictation({ sentences, userId }: { sentences: DictationSentence[
         key={sentence.id}
         sentence={sentence}
         last={index + 1 === sentences.length}
+        follows={index > 0}
         onAnswer={(correct) => {
           const next = [...results, correct];
           setResults(next);
@@ -53,9 +54,11 @@ export function Dictation({ sentences, userId }: { sentences: DictationSentence[
   );
 }
 
-function Sentence({ sentence, last, onAnswer, onNext }: {
+function Sentence({ sentence, last, follows, onAnswer, onNext }: {
   sentence: DictationSentence;
   last: boolean;
+  /** Came from "Next sentence", whose button has gone and taken the focus with it. */
+  follows: boolean;
   onAnswer: (correct: boolean) => void;
   onNext: () => void;
 }) {
@@ -63,6 +66,10 @@ function Sentence({ sentence, last, onAnswer, onNext }: {
   const [correct, setCorrect] = useState<boolean | null>(null);
   const nextButton = useRef<HTMLDivElement>(null);
   const sound = sentence.sound ?? sentence.reading;
+  const box = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => {
+    if (follows) box.current?.focus({ preventScroll: true });
+  }, [follows]);
   useEffect(() => playJapaneseAudio(sound), [sound]);
   useEffect(() => {
     if (correct !== null) nextButton.current?.querySelector("button")?.focus();
@@ -94,6 +101,7 @@ function Sentence({ sentence, last, onAnswer, onNext }: {
       <label className="flex flex-col gap-1.5 font-bold">
         What did you hear?
         <textarea
+          ref={box}
           lang="ja"
           autoCapitalize="none"
           autoCorrect="off"
