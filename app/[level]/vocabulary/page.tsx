@@ -7,11 +7,14 @@ import { StatusPicker } from "@/components/learn/StatusPicker";
 import { WordRow } from "@/components/learn/WordRow";
 import { BigTama } from "@/components/street/BigTama";
 import { Button } from "@/components/ui/Button";
+import { AddingTo } from "@/components/words/AddingTo";
+import { WordButton } from "@/components/words/ListControls";
 import { Notice } from "@/components/ui/Notice";
 import { PageHeading } from "@/components/ui/PageHeading";
 import { SegmentedLinks } from "@/components/ui/Segmented";
 import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
+import { getLists } from "@/lib/lists";
 import { readLevel } from "@/lib/learn/levels";
 import type { Marked } from "@/lib/learn/status";
 
@@ -25,7 +28,7 @@ const FILTERS = [
 
 type Props = {
   params: Promise<{ level: string }>;
-  searchParams: Promise<{ q?: string | string[]; show?: string | string[]; page?: string | string[] }>;
+  searchParams: Promise<{ q?: string | string[]; show?: string | string[]; page?: string | string[]; list?: string | string[] }>;
 };
 
 const one = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value) ?? "";
@@ -65,11 +68,20 @@ export default async function WordsPage({ params, searchParams }: Props) {
     include: { progress: { where: { userId: user.id }, select: { status: true } } },
   });
 
-  const link = (change: { show?: string; page?: number }) => {
+  const lists = await getLists(user.id);
+  // Only one of their own lists can be chosen.
+  const chosen = lists.find((list) => list.id === one(query.list))?.id ?? "";
+  const listed = new Set(
+    chosen ? (await prisma.wordListWord.findMany({ where: { listId: chosen, wordId: { in: words.map((w) => w.id) } }, select: { wordId: true } })).map((w) => w.wordId) : [],
+  );
+
+  const link = (change: { show?: string; page?: number; list?: string }) => {
     const next = new URLSearchParams();
     if (search) next.set("q", search);
     if ((change.show ?? show) !== "all") next.set("show", change.show ?? show);
     if (change.page && change.page > 1) next.set("page", String(change.page));
+    const list = change.list ?? chosen;
+    if (list) next.set("list", list);
     const text = next.toString();
     return `/${slug}/vocabulary${text ? `?${text}` : ""}`;
   };
@@ -89,10 +101,18 @@ export default async function WordsPage({ params, searchParams }: Props) {
           />
         </label>
         {show !== "all" && <input type="hidden" name="show" value={show} />}
+        {chosen && <input type="hidden" name="list" value={chosen} />}
         <Button type="submit" variant="second">
           Search
         </Button>
       </Form>
+      {lists.length > 0 && (
+        <AddingTo
+          value={chosen}
+          // Changing the list keeps the page of words the learner is on.
+          choices={[{ id: "", name: "No list" }, ...lists].map(({ id, name }) => ({ id, name, href: link({ list: id, page }) }))}
+        />
+      )}
       <SegmentedLinks
         label="Which words to show"
         items={FILTERS.map((filter) => ({ label: filter.label, href: link({ show: filter.value }) }))}
@@ -116,6 +136,7 @@ export default async function WordsPage({ params, searchParams }: Props) {
         <ul className="board">
           {words.map((word) => (
             <WordRow key={word.id} word={word}>
+              {chosen && <WordButton listId={chosen} wordId={word.id} word={word.word.split(/;\s*/)[0]} on={listed.has(word.id)} />}
               <StatusPicker
                 compact
                 target={{ kind: "vocab", id: word.id, level: label }}

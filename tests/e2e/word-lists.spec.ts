@@ -51,3 +51,32 @@ test("a learner makes a list, adds words, practises them and takes them away", a
   await page.getByRole("button", { name: "Yes, delete it" }).click();
   await expect(page.getByText("You have no lists yet.")).toBeVisible();
 });
+
+test("words can be put on a list straight from a level's word page", async ({ page }) => {
+  await signUp(page.request);
+  await page.goto("/n5/vocabulary");
+  await expect(page.getByLabel("Add words to")).toHaveCount(0);
+  const { data } = (await (await page.request.post("/api/lists", { data: { name: "Trip" } })).json()) as { data: { id: string } };
+  await page.goto("/n5/vocabulary");
+  const rows = page.locator("main ul.board li");
+  await expect(rows.first()).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Add / })).toHaveCount(0);
+
+  await page.getByLabel("Add words to").selectOption({ label: "Trip" });
+  await rows.first().getByRole("button", { name: /^Add / }).click();
+  await expect(rows.first().getByRole("button", { name: /^Remove / })).toBeVisible();
+  expect(await axeFailures(page)).toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  await page.screenshot({ path: `test-results/pictures/level-list-${test.info().project.name}.png` });
+
+  // The chosen list stays chosen while searching and filtering.
+  await page.getByRole("searchbox").fill("a");
+  await page.getByRole("button", { name: "Search", exact: true }).click();
+  await expect(page).toHaveURL(new RegExp(`q=a.*list=${data.id}|list=${data.id}.*q=a`));
+  await page.getByRole("link", { name: "Not started" }).click();
+  await expect(page).toHaveURL(new RegExp(`list=${data.id}`));
+  await expect(page.getByLabel("Add words to")).toHaveValue(data.id);
+
+  await page.goto(`/words/${data.id}`);
+  await expect(page.getByRole("region", { name: "On this list" }).getByRole("listitem")).toHaveCount(1);
+});
