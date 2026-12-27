@@ -76,7 +76,9 @@ async function openPage(event) {
     if (!isPrivate(url.pathname) && keepable(response)) event.waitUntil(keepPage(url.href, response.clone()));
     return response;
   } catch {
-    const kept = await caches.match(url.href, { cacheName: PAGES, ignoreVary: true });
+    // The street is one page whatever house a link asks for, so any kept copy of it will do.
+    const kept = (await caches.match(url.href, { cacheName: PAGES, ignoreVary: true })) ||
+      (url.pathname === "/street" && (await caches.match(url.href, { cacheName: PAGES, ignoreVary: true, ignoreSearch: true })));
     return kept || (await caches.match("/offline.html")) || Response.error();
   }
 }

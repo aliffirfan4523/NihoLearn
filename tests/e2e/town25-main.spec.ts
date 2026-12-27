@@ -148,3 +148,21 @@ test("the town's boxes are easy enough to read", async ({ page }) => {
     await page.keyboard.press("Escape");
   }
 });
+
+// Most learners get to the town by tapping, which never asks the server for the street as a whole page.
+test("the town opens with no connection after being reached by a tap", async ({ page, context }) => {
+  // The other tests ask for the older street; this one is about what everyone gets.
+  await context.clearCookies({ name: "niholearn-new-town" });
+  await page.goto("/");
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
+  await page.locator('a[href="/street"]:visible').first().click();
+  await expect(frame(page).locator("#yen")).toBeVisible();
+  await expect.poll(() => page.evaluate(async () => !!(await caches.match("/street")) && !!(await caches.match("/town25/index.html?app")))).toBe(true);
+  await context.setOffline(true);
+  // As the app would be opened again, and as a link to one house.
+  await page.goto("/street");
+  await expect(frame(page).locator("#yen")).toBeVisible({ timeout: 20_000 });
+  await page.goto("/street?house=bath");
+  await expect(frame(page).locator("#yen")).toBeVisible({ timeout: 20_000 });
+});

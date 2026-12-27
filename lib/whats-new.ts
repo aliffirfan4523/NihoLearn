@@ -13,6 +13,7 @@ export const releases: Release[] = [
   {
     date: "2026-12-27",
     changes: [
+      { title: "The town opens without a connection", text: "Once you have been to the town, it now opens offline even if you reached it by tapping the Street tab." },
       { title: "My mistakes covers grammar and listening", text: "Grammar gaps and sentences you miss in listening or dictation now show up under My mistakes, to practise again." },
       { title: "Better word meanings in town", text: "Fixed several wrong meanings under Japanese words, such as the coin, the room at the inn and the castle, and one line that named the wrong instrument." },
       { title: "The town opens sooner", text: "A phone now builds the town about a third faster, with the same map." },
