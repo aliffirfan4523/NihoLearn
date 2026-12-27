@@ -36,13 +36,18 @@ const DAYS: Record<number, string> = {
 
 export const sayDate = (month: number, day: number) => MONTHS[month] + (DAYS[day] ?? `${sayNumber(day)}にち`);
 
-export type Counter = "つ" | "人" | "本" | "枚" | "匹";
+export type Counter = "つ" | "人" | "本" | "枚" | "匹" | "個" | "杯" | "冊" | "歳" | "回";
 const COUNTERS: Record<Counter, { things: string; said: string[] }> = {
   つ: { things: "things in general", said: ["ひとつ", "ふたつ", "みっつ", "よっつ", "いつつ", "むっつ", "ななつ", "やっつ", "ここのつ", "とお"] },
   人: { things: "people", said: ["ひとり", "ふたり", "さんにん", "よにん", "ごにん", "ろくにん", "ななにん", "はちにん", "きゅうにん", "じゅうにん"] },
   本: { things: "long things, such as pens and bottles", said: ["いっぽん", "にほん", "さんぼん", "よんほん", "ごほん", "ろっぽん", "ななほん", "はっぽん", "きゅうほん", "じゅっぽん"] },
   枚: { things: "flat things, such as paper and shirts", said: ["いちまい", "にまい", "さんまい", "よんまい", "ごまい", "ろくまい", "ななまい", "はちまい", "きゅうまい", "じゅうまい"] },
   匹: { things: "small animals, such as cats and fish", said: ["いっぴき", "にひき", "さんびき", "よんひき", "ごひき", "ろっぴき", "ななひき", "はっぴき", "きゅうひき", "じゅっぴき"] },
+  個: { things: "small things, such as eggs and apples", said: ["いっこ", "にこ", "さんこ", "よんこ", "ごこ", "ろっこ", "ななこ", "はっこ", "きゅうこ", "じゅっこ"] },
+  杯: { things: "cups, glasses and bowls of something", said: ["いっぱい", "にはい", "さんばい", "よんはい", "ごはい", "ろっぱい", "ななはい", "はっぱい", "きゅうはい", "じゅっぱい"] },
+  冊: { things: "books and magazines", said: ["いっさつ", "にさつ", "さんさつ", "よんさつ", "ごさつ", "ろくさつ", "ななさつ", "はっさつ", "きゅうさつ", "じゅっさつ"] },
+  歳: { things: "years of age", said: ["いっさい", "にさい", "さんさい", "よんさい", "ごさい", "ろくさい", "ななさい", "はっさい", "きゅうさい", "じゅっさい"] },
+  回: { things: "how many times something happens", said: ["いっかい", "にかい", "さんかい", "よんかい", "ごかい", "ろっかい", "ななかい", "はっかい", "きゅうかい", "じゅっかい"] },
 };
 
 /** One to ten of something. */

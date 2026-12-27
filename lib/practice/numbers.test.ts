@@ -17,6 +17,7 @@ describe("numbers, time, dates and counting", () => {
   });
   it("counts things", () => {
     expect([sayCount("人", 2), sayCount("人", 4), sayCount("本", 3), sayCount("匹", 6), sayCount("つ", 8), sayCount("枚", 4)]).toEqual(["ふたり", "よにん", "さんぼん", "ろっぴき", "やっつ", "よんまい"]);
+    expect([sayCount("個", 6), sayCount("杯", 3), sayCount("冊", 8), sayCount("歳", 1), sayCount("回", 10)]).toEqual(["ろっこ", "さんばい", "はっさつ", "いっさい", "じゅっかい"]);
   });
   it("makes ten questions, each with four different choices holding the answer", () => {
     for (const kind of KINDS)
