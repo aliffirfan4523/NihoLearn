@@ -13,6 +13,7 @@ export const releases: Release[] = [
   {
     date: "2026-12-27",
     changes: [
+      { title: "A word of the day at your level", text: "Past N5, the daily word now comes from the stories at your level, with the sentence it appears in." },
       { title: "Easier with a keyboard or screen reader", text: "The town takes the arrow keys at once and says what is in reach. Drills and the reader keep your place from one question or word to the next." },
       { title: "Tested out? The app now starts where you are", text: "Progress counts what your skip test passed over, drills open at your next level, and kana can be practised from memory." },
       { title: "Something to do after your lesson", text: "When nothing is due, Today now offers one practice: your mistakes first, then one that suits the letters you know." },

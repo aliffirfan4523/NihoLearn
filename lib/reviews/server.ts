@@ -5,7 +5,7 @@ import { prisma } from "@/lib/db";
 import kanjiReadings from "@/lib/data/kanji-readings.json";
 import { findKanjiStrokes, listReadings } from "@/lib/learn/kanji";
 import { fitsFish, type LessonWord, type StartedLetter } from "@/lib/town25-learning";
-import { passedLevel, pastN5 } from "@/lib/level";
+import { passedLevel, pastN5, studyLevel } from "@/lib/level";
 import { levelsToTeach, type BeyondLevel } from "@/lib/level-lessons/order";
 import { loadLevelItems } from "@/lib/level-lessons/server";
 import { readStudyWay } from "@/lib/settings";
@@ -22,6 +22,7 @@ import { KNOWN_STAGE, addDays, applyAnswer, dayStart, localDay, type Day, type R
 import { findSentences } from "@/lib/practice/heard";
 import { GAPS } from "@/lib/practice/n5-points";
 import type { IncomingAnswer, ReviewKind } from "./types";
+import { levelWords, type LevelWord } from "./level-words";
 import { DAILY_WORDS, findDailyWord, pickDailyWord, type DailyWord } from "./word-of-the-day";
 
 export interface Clock {
@@ -605,17 +606,36 @@ export interface DailyWordState {
   answered: boolean | null;
 }
 
-export async function getDailyWord(userId: string, clock: Clock): Promise<DailyWordState> {
+/** The ids of story words in the Vocabulary table, by written form. */
+async function findLevelWordIds(words: LevelWord[]): Promise<Map<string, string>> {
+  const rows = await prisma.vocabulary.findMany({
+    where: { level: { in: [...new Set(words.map((w) => w.level))] }, OR: words.map((w) => ({ word: { startsWith: w.word } })) },
+    select: { id: true, word: true, reading: true },
+    orderBy: { id: "asc" },
+  });
+  const ids = new Map<string, string>();
+  for (const word of words) {
+    const row = rows.find((r) => r.word.split(/;\s*/).includes(word.word) && r.reading.split(/;\s*/).includes(word.reading));
+    if (row) ids.set(word.word, row.id);
+  }
+  return ids;
+}
+
+export async function getDailyWord(userId: string, clock: Clock, japaneseLevel = ""): Promise<DailyWordState> {
   const today = localDay(clock.now, clock.offset);
   const startOfDay = dayStart(today, clock.offset);
-  const ids = await findDailyWordIds();
+  // Past N5 the beginner words are behind them.
+  const harder = pastN5(japaneseLevel) ? levelWords(studyLevel(japaneseLevel)) : null;
+  const ids = harder ? await findLevelWordIds(harder) : await findDailyWordIds();
+  // A story word the list does not have could not be kept for review.
+  const words = harder ? harder.filter((w) => ids.has(w.word)) : DAILY_WORDS;
   const met = await prisma.reviewItem.findMany({
     where: { userId, kind: "word", itemId: { in: [...ids.values()] }, createdAt: { lt: startOfDay } },
     select: { itemId: true },
   });
   const metIds = new Set(met.map((m) => m.itemId));
   const metBefore = new Set([...ids].filter(([, id]) => metIds.has(id)).map(([word]) => word));
-  const word = pickDailyWord(today, metBefore);
+  const word = pickDailyWord(today, metBefore, words);
   const itemId = ids.get(word.word) ?? null;
   const answer = itemId && (await prisma.answer.findFirst({
     where: { userId, kind: "word", itemId, createdAt: { gte: startOfDay } },
@@ -667,7 +687,7 @@ export async function getToday(user: Learner, clock: Clock) {
   const [lesson, rows, word, slipping, answers, nextDue] = await Promise.all([
     loadLesson(user, clock),
     getWrittenRows(user.id, BASIC_ROWS, user.japaneseLevel),
-    getDailyWord(user.id, clock),
+    getDailyWord(user.id, clock, user.japaneseLevel),
     findSlipping(user.id),
     prisma.answer.findMany({ where: { userId: user.id, createdAt: { gte: dayStart(days[0], clock.offset) } }, select: { createdAt: true } }),
     getNextDue(user.id, clock, user.studyWay),
