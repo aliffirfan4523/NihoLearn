@@ -113,3 +113,37 @@ test("an everyday point can be marked", async ({ page }) => {
   await point.getByRole("button").first().click();
   await expect(point.getByRole("button", { name: "Known", exact: true })).toHaveAttribute("aria-pressed", "true");
 });
+
+test("the missed questions can be tried again, without counting twice", async ({ page }) => {
+  await signUp(page.request);
+  await page.goto("/practice/particles");
+  const sent: string[] = [];
+  page.on("request", (request) => { if (/\/api\/(reviews|sessions)/.test(request.url()) && request.method() === "POST") sent.push(request.url()); });
+  const progress = page.getByRole("progressbar", { name: "Question" });
+  const playRound = async () => {
+    const total = Number(await progress.getAttribute("aria-valuemax"));
+    let missed = 0;
+    for (let question = 1; question <= total; question++) {
+      await expect(progress).toHaveAttribute("aria-valuenow", String(question));
+      await page.locator("button[data-key='1']").click();
+      const next = page.getByRole("button", { name: question === total ? "See how it went" : "Next", exact: true });
+      await expect(next).toBeVisible();
+      if (await page.getByRole("img", { name: "Your answer, not right" }).isVisible()) missed++;
+      await next.click();
+    }
+    return { total, missed };
+  };
+  const first = await playRound();
+  expect(first.missed).toBeGreaterThan(0);
+  await expect.poll(() => sent.length).toBeGreaterThan(0);
+  await page.waitForLoadState("networkidle");
+  sent.length = 0;
+
+  await page.screenshot({ path: `test-results/pictures/again-${test.info().project.name}.png`, fullPage: true });
+  await page.getByRole("button", { name: "Try these again now" }).click();
+  await expect(progress).toHaveAttribute("aria-valuemax", String(first.missed));
+  const second = await playRound();
+  await expect(page.getByRole("heading", { name: `${second.total - second.missed} of ${second.total} right` })).toBeVisible();
+  expect(await axeFailures(page)).toEqual([]);
+  expect(sent).toEqual([]);
+});
