@@ -17,12 +17,12 @@ Write a stroke out of order or backwards and NihoLearn stops you there and says 
 
 Trace over the pale line first, then write the letter from memory on a blank square. If correct order is not your goal yet, Settings lets you write strokes in any order.
 
-## What you write builds a street
+## What you write builds a town
 
-Each row of kana you can write from memory opens a shop, with its sign in your own handwriting. Walk there with your cat Tama, take the train to a town and the seaside, do small jobs, make friends and follow story quests. People talk in recorded voices, and you answer by tapping or speaking. Street opens it as a town seen from above (2.5D); the older side-on street is still there behind "Old street".
+Street opens a town seen from above (2.5D). A shop stays grey until you can write its row of kana from memory, then gets its colours. Walk there with your cat Tama, travel to other regions, do small jobs, make friends and follow a story. Much of the talk is recorded, and you can answer by tapping or speaking. The older side-on street, with shop signs in your own handwriting, is still there behind "Old street".
 
 <p align="center">
-  <img src="docs/screenshots/street-wide.jpg" width="100%" alt="Tama on the street between shops and townspeople, with a card for the house that teaches あいうえお">
+  <img src="docs/screenshots/town.png" width="100%" alt="The town: a sushi shop in colour between shops that are still grey">
 </p>
 
 ## A short lesson each day
@@ -41,9 +41,9 @@ Reviews come first, then a few new letters or words. A 32-stage path leads from 
 - **Six ways to learn a letter:** write, read, listen, say it, tell it apart from look-alikes, and build a word.
 - **Look things up:** 7,972 words and 2,136 kanji from N5 to N1, N5 grammar, and 42 things people say when they talk, such as ～ちゃった and ～なきゃ.
 - **Read and watch:** 45 stories from N5 to N1, and 121 Japanese videos on YouTube with subtitle words you can tap.
-- **Practise:** shiritori, missing stroke, falling words, pairs, the shop till, and a page of your own mistakes.
+- **Practise:** shiritori, missing stroke, falling words, pairs, the shop till, and a page of your own mistakes, from letters to grammar and listening.
 - **Share:** add friends with a code, or turn on a public profile.
-- **Install it:** it works like an app on a phone, opens today's pages offline and can remind you daily.
+- **Install it:** it works like an app on a phone, opens today's pages and a town you have visited without a connection, and can remind you daily.
 
 Know some Japanese already? A short test skips what you pass. New changes are listed on [What's new](https://niholearn.chiai.my/whats-new).
 

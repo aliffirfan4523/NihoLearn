@@ -7,8 +7,12 @@ import "./latin-fonts.css";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "NihoLearn | 日本語トラッカー",
-  description: "Japanese learning progress tracker for kana and JLPT study.",
+  // Shared links need the whole address of the preview picture, app/opengraph-image.png.
+  metadataBase: new URL("https://niholearn.chiai.my"),
+  title: "NihoLearn | Write Japanese. Build your street.",
+  description: "Learn to write kana stroke by stroke and build a town from what you know, then words, stories and JLPT study.",
+  openGraph: { type: "website", siteName: "NihoLearn" },
+  twitter: { card: "summary_large_image" },
   appleWebApp: { capable: true, title: "NihoLearn" },
 };
 

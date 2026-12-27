@@ -1,14 +1,12 @@
+import Image from "next/image";
 import Link from "next/link";
 import { TryTracing } from "@/components/landing/TryTracing";
 import { Logo } from "@/components/layout/Logo";
 import { BigTama } from "@/components/street/BigTama";
 import { MovementNote } from "@/components/street/MovementNote";
-import { StreetTerrace } from "@/components/street/StreetTerrace";
 import { TownPicture } from "@/components/street/TownPicture";
 import { Button } from "@/components/ui/Button";
 import { KanaSquare } from "@/components/ui/KanaSquare";
-import { buildStreet } from "@/lib/street/progress";
-import { HIRAGANA_SHOPS } from "@/lib/street/shops";
 
 const STEPS = [
   { title: "Watch", text: "See the strokes drawn in order, one at a time.", drawn: 1 },
@@ -23,13 +21,6 @@ const FIRST_LETTERS = [
   ["え", "e"],
   ["お", "o"],
 ];
-
-/** An example street, so the picture shows what writing does: two shops open, one half built, one not started. */
-const WRITTEN = [5, 5, 3, 0, 0];
-const EXAMPLE = buildStreet(
-  HIRAGANA_SHOPS.slice(0, 5).map((shop, i) => ({ type: "hiragana", letters: shop.letters.map((character, at) => ({ character, written: at < WRITTEN[i], strokes: null })) })),
-  HIRAGANA_SHOPS.slice(0, 5),
-).shops;
 
 /** The signed-out home page: try the tracing square before making an account. */
 export function Landing() {
@@ -48,8 +39,8 @@ export function Landing() {
                 <span className="block">Write Japanese.</span> <span className="block">Build your street.</span>
               </h1>
               <p className="px max-w-[32em] bg-sheet px-5 py-3.5 text-[17px] leading-relaxed md:text-xl">
-                Every letter you can write from memory colours in part of a shop. Trace this one: NihoLearn checks each
-                stroke and tells you what to fix.
+                Write a row of letters from memory and its shop in your town gets its colours. Trace this one: NihoLearn
+                checks each stroke and tells you what to fix.
               </p>
               {/* On a phone this waits until after the tracing square, which is what a first visitor came to try. */}
               <Button href="/whats-new" variant="second" className="min-h-12 px-4 max-md:hidden">
@@ -84,7 +75,7 @@ export function Landing() {
             <div className="flex flex-col items-start gap-4">
               <h2 className="font-sign text-[28px] leading-[1.12] md:text-[42px]">Your first lesson is five letters</h2>
               <p className="text-[17px] leading-relaxed">
-                They open your first shop. Then come the rest of the kana, short stories you can already read, and JLPT
+                They open your first house. Then come the rest of the kana, short stories you can already read, and JLPT
                 N5 kanji, words and grammar.
               </p>
               <div className="flex items-end gap-2">
@@ -101,8 +92,19 @@ export function Landing() {
               ))}
             </div>
           </div>
-          <div className="md:hidden"><StreetTerrace shops={EXAMPLE.slice(1, 4)} width={88} at={0} cat /></div>
-          <div className="hidden md:block"><StreetTerrace shops={EXAMPLE} width={180} at={0} cat /></div>
+          <figure className="mx-auto flex max-w-[1100px] flex-col gap-3 px-5 pb-12 md:pb-20">
+            <Image
+              src="/landing/town.png"
+              width={1200}
+              height={630}
+              sizes="(min-width: 1140px) 1100px, 100vw"
+              alt="The town seen from above: a sushi shop in colour between shops that are still grey."
+              className="px h-auto w-full [image-rendering:pixelated] max-sm:aspect-[4/3] max-sm:object-cover max-sm:object-left"
+            />
+            <figcaption className="px self-start bg-sheet px-4 py-2.5 leading-relaxed">
+              Your town. The sushi shop has its colours because さしすせそ are written; the others are waiting.
+            </figcaption>
+          </figure>
         </section>
       </main>
 

@@ -5,8 +5,8 @@ import Loading from "@/components/ui/Loading";
 import { getCurrentUser, requireUser } from "@/lib/auth";
 
 export const metadata = {
-  title: "NihoLearn",
-  description: "Learn to write Japanese kana, one stroke at a time.",
+  title: "NihoLearn | Write Japanese. Build your street.",
+  description: "Learn to write Japanese kana, one stroke at a time, and build a town from what you know.",
 };
 
 export default async function HomePage() {
