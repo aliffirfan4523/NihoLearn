@@ -69,8 +69,15 @@ export function NewTown({ children, initial, ...learned }: Learned & { children:
     window.history.replaceState(window.history.state, "", address);
   }, []);
 
-  // The older street is not drawn underneath, so only one of the two plays music.
-  return on ? <Town {...learned} /> : children;
+  // The server leaves the older street out while the town is chosen, so ask it again after a change.
+  const router = useRouter();
+  const missing = !on && !children;
+  useEffect(() => {
+    if (missing) router.refresh();
+  }, [missing, router]);
+
+  if (on) return <Town {...learned} />;
+  return missing ? <div role="status" className="grid min-h-[60dvh] place-items-center">よみこみ ちゅう… Loading</div> : children;
 }
 
 const frame = "fixed inset-0 z-[100] h-dvh w-full border-0";

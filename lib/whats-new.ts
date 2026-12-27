@@ -13,6 +13,7 @@ export const releases: Release[] = [
   {
     date: "2026-12-27",
     changes: [
+      { title: "Lighter street page", text: "Coming back to the town now downloads less than half as much for the page around it, and the bag's small print is easier to read." },
       { title: "Clearer arrival notes", text: "In the town, a note such as You have arrived no longer covers the name of the area." },
       { title: "Lessons and stories indoors", text: "Inside a lesson house in the town, one button starts its lesson, or opens its story once you have written all its letters." },
       { title: "Your letters colour the town", text: "A house on the three lesson streets stays grey until you can write all its letters from memory, then gets its colours." },
