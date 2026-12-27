@@ -6,6 +6,7 @@ import { PageHeading } from "@/components/ui/PageHeading";
 import { DeleteList, RenameList, WordButton } from "@/components/words/ListControls";
 import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
+import { bestFirst } from "@/lib/learn/search";
 import { getList, NAME_LENGTH } from "@/lib/lists";
 import { plural } from "@/lib/reviews/copy";
 
@@ -19,14 +20,14 @@ export default async function ListPage({ params, searchParams }: { params: Promi
   if (!list) notFound();
   const { q } = await searchParams;
   const search = (typeof q === "string" ? q : "").trim().slice(0, 60);
-  const found = search
+  const matched = search
     ? await prisma.vocabulary.findMany({
         where: { OR: [{ word: { contains: search } }, { reading: { contains: search } }, { meaning: { contains: search, mode: "insensitive" } }] },
         // The easiest level first.
         orderBy: [{ level: "desc" }, { id: "asc" }],
-        take: FOUND,
       })
     : [];
+  const found = bestFirst(matched, search).slice(0, FOUND);
   const listed = new Set(list.words.map((w) => w.id));
 
   return (

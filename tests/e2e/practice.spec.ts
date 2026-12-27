@@ -147,3 +147,12 @@ test("the missed questions can be tried again, without counting twice", async ({
   expect(await axeFailures(page)).toEqual([]);
   expect(sent).toEqual([]);
 });
+
+test("on a small phone the score is on screen when a quiz ends", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.goto("/practice/vocabulary");
+  await finishRound(page, 10);
+  await expect(page.getByRole("heading", { name: /of 10 right$/ })).toBeInViewport({ ratio: 1 });
+  const score = (await page.getByRole("heading", { name: /of 10 right$/ }).boundingBox())!;
+  expect(score.y).toBeLessThan(320);
+});
