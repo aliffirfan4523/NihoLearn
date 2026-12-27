@@ -574,6 +574,7 @@ function show(id: string) {
   // A quest talking comes first: the room's own note would only muddle it.
   if (menuOpen()) $("toast").hidden = true;
   nextUp();
+  houseButton();
   return true;
 }
 /** The person who runs a place can be talked with, from the nearest clear bit of floor. */
@@ -605,6 +606,19 @@ function comeOut(to = outside) {
   settled = 0.4;
   wanted = null;
   game.chime("door");
+  houseButton();
+}
+/** Inside a lesson house: the lesson that brings its colours, or once it has them the story kept there. */
+function houseButton() {
+  const button = document.getElementById("house");
+  if (!button) return;
+  let inside: Record<string, [string, string]> = {};
+  try { inside = JSON.parse(new URLSearchParams(location.hash.slice(1)).get("inside") ?? "{}"); } catch { /* No button, then. */ }
+  const found = room ? inside[roomId === "old-school" ? "school" : roomId] : undefined;
+  button.hidden = !found;
+  if (!found) return;
+  button.textContent = found[0];
+  button.onclick = () => window.parent.postMessage({ type: "town25:open", path: found[1], from: roomId }, location.origin);
 }
 function leave() {
   if (!room || room.shut) return;
@@ -1558,7 +1572,8 @@ if (window.parent !== window && new URLSearchParams(location.search).has("app"))
   // The town covers the app's menu, so the rest of the app is reached from here.
   const pages = Object.assign(document.createElement("button"), { type: "button", id: "pages", className: "px", textContent: "Lessons" });
   pages.addEventListener("click", openPages);
-  $("side").append(pages, leave);
+  const house = Object.assign(document.createElement("button"), { type: "button", id: "house", className: "px", hidden: true });
+  $("side").append(house, pages, leave);
 }
 $("close-menu").addEventListener("click", closeMenu);
 for (const button of document.querySelectorAll("[data-show]")) button.addEventListener("click", reveal);

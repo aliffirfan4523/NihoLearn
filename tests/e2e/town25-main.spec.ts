@@ -128,3 +128,10 @@ test("music and romaji are one setting for the town and the app", async ({ page 
   await page.goto("/settings");
   await expect(page.getByRole("switch", { name: "Music" })).toBeChecked();
 });
+
+test("inside a lesson house, its lesson is one press away", async ({ page }) => {
+  await page.goto("/street?town=new&house=bath");
+  const town = frame(page);
+  await town.getByRole("button", { name: "Write や" }).click();
+  await expect(page).toHaveURL(/\/lesson\?row=ya/);
+});
