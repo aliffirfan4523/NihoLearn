@@ -649,17 +649,16 @@ const LOUD: Record<Volume, number> = { music: 30, effects: 60, voice: 100 };
 const settings = { ...USUAL };
 const volume = { ...LOUD };
 const STORE = "niholearn-2.5d-settings";
-// Until something is chosen here, romaji and music follow what was chosen in the app.
-try {
-  const app = JSON.parse(localStorage.getItem("niholearn-storage") ?? "{}").state ?? {};
-  if (app.showRomaji === false) settings.romaji = "Off";
-  if (app.music === false) volume.music = 0;
-} catch { /* Nothing chosen there. */ }
 try {
   const kept = JSON.parse(localStorage.getItem(STORE) ?? "{}");
   for (const k of Object.keys(CHOICES) as Setting[]) if ((CHOICES[k] as readonly string[]).includes(kept[k])) settings[k] = kept[k];
   for (const k of VOLUMES) if (typeof kept[k] === "number" && kept[k] >= 0 && kept[k] <= 100) volume[k] = kept[k];
 } catch { /* A browser that keeps nothing starts as above. */ }
+// Romaji and music are too: how loud is the town's own, whether there is any is the app's.
+const app = appPref();
+if (app.showRomaji !== undefined) settings.romaji = app.showRomaji ? "On" : "Off";
+if (app.music === false) volume.music = 0;
+else if (app.music && !volume.music) volume.music = LOUD.music;
 // Listening mode is one setting for the whole app.
 if (appPref().listening !== undefined) settings.listening = appPref().listening ? "On" : "Off";
 /** How much help the story holds back for this learner, as the app says after the # of the address. */
@@ -1434,14 +1433,19 @@ function buildSettings() {
   $("story-row").hidden = !LEVEL;
   for (const k of VOLUMES) {
     const slider = $<HTMLInputElement>(`vol-${k}`);
-    slider.addEventListener("input", () => { volume[k] = Number(slider.value); hear(); apply(); keep(); });
+    slider.addEventListener("input", () => {
+      volume[k] = Number(slider.value);
+      if (k === "music") setAppPref({ music: volume.music > 0 });
+      hear(); apply(); keep();
+    });
     // A sample of how loud it now is.
     slider.addEventListener("change", () => (k === "effects" ? chime([520, 780], 0.09) : k === "voice" ? speak("こんにちは") : undefined));
   }
-  $("reset").addEventListener("click", () => { Object.assign(settings, USUAL); Object.assign(volume, LOUD); apply(); keep(); });
+  $("reset").addEventListener("click", () => { Object.assign(settings, USUAL); Object.assign(volume, LOUD); setAppPref({ music: true, showRomaji: true }); apply(); keep(); });
   for (const b of document.querySelectorAll<HTMLButtonElement>("#settings [data-set]")) {
     b.addEventListener("click", () => {
       settings[b.dataset.set as Setting] = b.textContent!;
+      if (b.dataset.set === "romaji") setAppPref({ showRomaji: b.textContent === "On" });
       if (b.dataset.set === "listening") {
         setAppPref({ listening: b.textContent === "On" });
         if (b.textContent === "Off") reveal();
