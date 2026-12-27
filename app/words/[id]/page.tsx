@@ -6,7 +6,7 @@ import { PageHeading } from "@/components/ui/PageHeading";
 import { DeleteList, RenameList, WordButton } from "@/components/words/ListControls";
 import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
-import { bestFirst } from "@/lib/learn/search";
+import { bestFirst, searchWhere } from "@/lib/learn/search";
 import { getList, NAME_LENGTH } from "@/lib/lists";
 import { plural } from "@/lib/reviews/copy";
 
@@ -22,7 +22,7 @@ export default async function ListPage({ params, searchParams }: { params: Promi
   const search = (typeof q === "string" ? q : "").trim().slice(0, 60);
   const matched = search
     ? await prisma.vocabulary.findMany({
-        where: { OR: [{ word: { contains: search } }, { reading: { contains: search } }, { meaning: { contains: search, mode: "insensitive" } }] },
+        where: searchWhere(search),
         // The easiest level first.
         orderBy: [{ level: "desc" }, { id: "asc" }],
       })
@@ -37,7 +37,7 @@ export default async function ListPage({ params, searchParams }: { params: Promi
         <Form action={`/words/${list.id}`} className="flex flex-wrap items-end gap-3">
           <label className="flex min-w-0 flex-1 basis-56 flex-col gap-1.5 font-bold">
             Find a word to add
-            <input type="search" name="q" defaultValue={search} placeholder="みず, 水 or water" className="min-h-13 px-field bg-sheet px-3.5 text-[17px] font-medium placeholder:text-muted" />
+            <input type="search" name="q" defaultValue={search} placeholder="mizu, 水 or water" className="min-h-13 px-field bg-sheet px-3.5 text-[17px] font-medium placeholder:text-muted" />
           </label>
           <Button type="submit" variant="second">
             Search

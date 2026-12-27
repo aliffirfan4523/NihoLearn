@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bestFirst } from "./search";
+import { bestFirst, kanaSpelt } from "./search";
 
 const row = (word: string, reading: string, meaning: string) => ({ word, reading, meaning });
 const rows = [
@@ -25,5 +25,22 @@ describe("the order of word search results", () => {
   it("keeps the order it was given among equals, and copes with signs in the search", () => {
     expect(words("(")).toHaveLength(6);
     expect(words("zzz")).toEqual(rows.map((r) => r.word));
+  });
+});
+
+describe("searching with Latin letters", () => {
+  it("spells the kana, and leaves English that spells none", () => {
+    expect(kanaSpelt("Taberu")).toEqual(["たべる", "タベル"]);
+    expect(kanaSpelt("eat")).toEqual([]);
+    expect(kanaSpelt("a")).toEqual([]);
+    expect(kanaSpelt("水")).toEqual([]);
+  });
+
+  it("puts the word that sounds so before words that only hold the letters", () => {
+    const rows = [
+      { word: "名前", reading: "なまえ", meaning: "name" },
+      { word: "雨", reading: "あめ", meaning: "rain" },
+    ];
+    expect(bestFirst(rows, "ame").map((row) => row.word)).toEqual(["雨", "名前"]);
   });
 });

@@ -125,3 +125,9 @@ test("a search shows the word that means it first", async ({ page }) => {
   await page.goto("/n5/vocabulary?q=eat");
   await expect(page.locator("main ul.board li").first()).toContainText("to eat");
 });
+
+test("a word is found by how it sounds in Latin letters", async ({ page }) => {
+  await signUp(page.request);
+  await page.goto("/n5/vocabulary?q=taberu");
+  await expect(page.getByText("食べる").first()).toBeVisible();
+});

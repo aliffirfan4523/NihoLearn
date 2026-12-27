@@ -16,7 +16,7 @@ import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { getLists } from "@/lib/lists";
 import { readLevel } from "@/lib/learn/levels";
-import { bestFirst } from "@/lib/learn/search";
+import { bestFirst, searchWhere } from "@/lib/learn/search";
 import type { Marked } from "@/lib/learn/status";
 
 const PAGE_SIZE = 40;
@@ -46,7 +46,7 @@ export default async function WordsPage({ params, searchParams }: Props) {
   const show = FILTERS.some((filter) => filter.value === one(query.show)) ? one(query.show) : "all";
 
   const matches: Prisma.VocabularyWhereInput = search
-    ? { OR: [{ word: { contains: search } }, { reading: { contains: search } }, { meaning: { contains: search, mode: "insensitive" } }] }
+    ? searchWhere(search)
     : {};
   // A learner looking a word up rarely knows which level it belongs to.
   const elsewhere = search
@@ -96,7 +96,7 @@ export default async function WordsPage({ params, searchParams }: Props) {
             type="search"
             name="q"
             defaultValue={search}
-            placeholder="みず, 水 or water"
+            placeholder="mizu, 水 or water"
             className="min-h-13 px-field bg-sheet px-3.5 text-[17px] font-medium placeholder:text-muted"
           />
         </label>
