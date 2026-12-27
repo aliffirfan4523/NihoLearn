@@ -8,6 +8,7 @@ import { FarStreetWorld, StreetDistance, StreetSky, StreetWorld } from "@/compon
 import { SeasideWorld, TownWorld } from "@/components/street/walk/TownWorld";
 import { Walk } from "@/components/street/walk/Walk";
 import { Button } from "@/components/ui/Button";
+import { NewTownButton } from "@/components/street/NewTown";
 import { addressOf, stopOf } from "@/lib/street/line";
 import type { TownSave } from "@/lib/street/save";
 import { STREET_IDS, type StreetId } from "@/lib/street/shops";
@@ -85,6 +86,7 @@ function HouseList({ id, street: { next, openCount, shops } }: { id: StreetId; s
         <div className="flex flex-wrap gap-3">
           <Button variant="second" href="/street?home=tama">Tama&apos;s house</Button>
           <Button variant="second" href="/progress">Progress</Button>
+          <NewTownButton />
         </div>
       </div>
       <nav aria-label="Other streets" className="flex flex-wrap gap-x-6">

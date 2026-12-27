@@ -21,7 +21,7 @@ test("a letter and a word from lessons reach the town, and writing there counts"
   expect((await saved.json()).data.saved).toBe(2);
 
   await page.goto("/street?town=new");
-  const frame = page.locator("iframe[title='The new town (trial)']");
+  const frame = page.locator("iframe[title='Your town']");
   const address = new URL((await frame.getAttribute("src"))!, page.url());
   const handed = new URLSearchParams(address.hash.slice(1));
   expect(handed.get("known")).toBe("は");
@@ -30,7 +30,7 @@ test("a letter and a word from lessons reach the town, and writing there counts"
   expect(JSON.parse(handed.get("words")!)).toContainEqual(["ねこ", expect.any(String)]);
 
   // Granny's first chapter asks for はる. は is known, so it is asked from memory at once.
-  const town = page.frameLocator("iframe[title='The new town (trial)']");
+  const town = page.frameLocator("iframe[title='Your town']");
   // The usual street may have paid pocket money for は already; if so it has been copied in.
   await expect(town.locator("#yen")).toHaveText(/^¥3,(000|350)$/);
   // A new player is welcomed first.

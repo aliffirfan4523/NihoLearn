@@ -3,15 +3,16 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useOutbox } from "@/components/lesson/useOutbox";
+import { Button } from "@/components/ui/Button";
 import { isWrote, type LessonWord, type StartedLetter } from "@/lib/town25-learning";
 import { keepSpot } from "@/lib/street/back";
 import { useStore } from "@/lib/store";
 import { adopt, saveKey, syncTown } from "./town25-sync";
 
 /*
- * The town seen from above (2.5D), still a trial. Nobody sees it unless this device asked for it:
- * /street?town=new turns it on, /street?town=old or the button in the town turns it off.
- * The game is its own page, built from lib/town25, with its own money and bag, kept with the account.
+ * The town seen from above (2.5D) is the street. A device that asked for the older walking street keeps it:
+ * the button in the town or /street?town=old goes there, the button under that street or ?town=new comes back.
+ * The town is its own page, built from lib/town25, with its own money and bag, kept with the account.
  */
 const KEY = "niholearn-new-town";
 const listeners = new Set<() => void>();
@@ -19,21 +20,33 @@ const subscribe = (listener: () => void) => {
   listeners.add(listener);
   return () => void listeners.delete(listener);
 };
+/** Kept here too, for a browser that will not remember anything. */
+let asked: boolean | null = null;
 const chosen = () => {
+  if (asked !== null) return asked;
   try {
-    return localStorage.getItem(KEY) === "on";
+    return localStorage.getItem(KEY) !== "off";
   } catch {
-    return false;
+    return true;
   }
 };
-function choose(on: boolean) {
+function chooseTown(on: boolean) {
+  asked = on;
   try {
-    if (on) localStorage.setItem(KEY, "on");
-    else localStorage.removeItem(KEY);
+    localStorage.setItem(KEY, on ? "on" : "off");
   } catch {
-    // A browser that keeps nothing stays on the usual street.
+    // Then the choice lasts until the page is closed.
   }
   listeners.forEach((listener) => listener());
+}
+
+/** Under the older street, the way back to the town. */
+export function NewTownButton() {
+  return (
+    <Button variant="second" onClick={() => chooseTown(true)}>
+      New town
+    </Button>
+  );
 }
 
 interface Learned {
@@ -51,19 +64,31 @@ interface Learned {
 }
 
 export function NewTown({ children, ...learned }: Learned & { children: ReactNode }) {
-  const on = useSyncExternalStore(subscribe, chosen, () => false);
+  // The server cannot know which this device wants, so neither is drawn until the browser says.
+  const on = useSyncExternalStore(subscribe, chosen, () => null);
 
   useEffect(() => {
     const address = new URL(window.location.href);
     const asked = address.searchParams.get("town");
     if (asked !== "new" && asked !== "old") return;
-    choose(asked === "new");
+    chooseTown(asked === "new");
     address.searchParams.delete("town");
     window.history.replaceState(window.history.state, "", address);
   }, []);
 
-  // The usual street is not drawn underneath, so only one of the two plays music.
+  if (on === null) return <Loading />;
+  // The older street is not drawn underneath, so only one of the two plays music.
   return on ? <Town {...learned} /> : children;
+}
+
+const frame = "fixed inset-0 z-[100] h-dvh w-full border-0";
+
+function Loading() {
+  return (
+    <div role="status" className={`${frame} grid place-items-center bg-paper text-ink`}>
+      よみこみ ちゅう… Loading
+    </div>
+  );
 }
 
 /** The longest the town waits for the account before opening with what this device has. */
@@ -114,7 +139,7 @@ function Town({ owner, known, kanji, started, words, level, next }: Learned) {
     };
     const leave = (event: MessageEvent) => {
       if (event.origin !== window.location.origin) return;
-      if (event.data === "town25:leave") choose(false);
+      if (event.data === "town25:leave") chooseTown(false);
       else if (event.data?.type === "town25:pref") {
         const { listening, speaking } = (event.data.change ?? {}) as { listening?: unknown; speaking?: unknown };
         if (typeof listening === "boolean") useStore.getState().setPreference({ listening });
@@ -152,7 +177,6 @@ function Town({ owner, known, kanji, started, words, level, next }: Learned) {
     return () => window.removeEventListener("message", wrote);
   }, [started, save]);
 
-  const frame = "fixed inset-0 z-[100] h-dvh w-full border-0";
-  if (!opening) return <div className={`${frame} grid place-items-center bg-paper text-ink`}>よみこみ ちゅう… Loading</div>;
-  return <iframe key={opening} title="The new town (trial)" src={`/town25/index.html?app#known=${encodeURIComponent(known)}&owner=${encodeURIComponent(owner)}&kanji=${encodeURIComponent(kanji)}&words=${encodeURIComponent(JSON.stringify(words.map((w) => [w.word, w.meaning])))}&level=${level}&next=${encodeURIComponent(JSON.stringify(next))}${go ? `&go=${encodeURIComponent(go)}` : ""}`} allow="autoplay; fullscreen; microphone" className={frame} />;
+  if (!opening) return <Loading />;
+  return <iframe key={opening} title="Your town" src={`/town25/index.html?app#known=${encodeURIComponent(known)}&owner=${encodeURIComponent(owner)}&kanji=${encodeURIComponent(kanji)}&words=${encodeURIComponent(JSON.stringify(words.map((w) => [w.word, w.meaning])))}&level=${level}&next=${encodeURIComponent(JSON.stringify(next))}${go ? `&go=${encodeURIComponent(go)}` : ""}`} allow="autoplay; fullscreen; microphone" className={frame} />;
 }

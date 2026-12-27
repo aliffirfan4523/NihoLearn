@@ -1,8 +1,8 @@
 # 2.5D town: where the work stands
 
-In the app, but hidden: the walking street is still the main one.
+In the app, and the main street since 2026-12-28 (Aliff's choice). The older walking street stays behind "Old street" (components/street/NewTown.tsx).
 
-Source lib/town25, build `npm run build:town` (public/town25, served behind /street?town=new), checks scripts/town25/checks.
+Source lib/town25, build `npm run build:town` (public/town25, served at /street), checks scripts/town25/checks.
 Sample: https://claude.ai/artifact/ALGZ52KKRQ2zfZaxswPuKj (build with THEME=theme.mp3).
 Done: 13 areas with rooms, zones, GTA-style radar and map, app switch, regions engine with airport (zones.ts, airport.ts).
 Done: Snow Country, Old Capital, Coral Isles with rooms, 28 new characters with recorded voices (public/voices/town).

@@ -18,6 +18,8 @@ export default defineConfig({
     baseURL: `http://localhost:${port}`,
     launchOptions: chrome ? { executablePath: chrome, args: ["--no-sandbox"] } : {},
     trace: "retain-on-failure",
+    // Most tests are about the older walking street, which a device has to ask for.
+    storageState: { cookies: [], origins: [{ origin: `http://localhost:${port}`, localStorage: [{ name: "niholearn-new-town", value: "off" }] }] },
   },
   projects: [
     { name: "phone", use: { ...devices["Pixel 7"], viewport: { width: 390, height: 844 } } },

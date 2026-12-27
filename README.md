@@ -19,7 +19,7 @@ Trace over the pale line first, then write the letter from memory on a blank squ
 
 ## What you write builds a street
 
-Each row of kana you can write from memory opens a shop, with its sign in your own handwriting. Walk there with your cat Tama, take the train to a town and the seaside, do small jobs, make friends and follow story quests. People talk in recorded voices, and you answer by tapping or speaking.
+Each row of kana you can write from memory opens a shop, with its sign in your own handwriting. Walk there with your cat Tama, take the train to a town and the seaside, do small jobs, make friends and follow story quests. People talk in recorded voices, and you answer by tapping or speaking. Street opens it as a town seen from above (2.5D); the older side-on street is still there behind "Old street".
 
 <p align="center">
   <img src="docs/screenshots/street-wide.jpg" width="100%" alt="Tama on the street between shops and townspeople, with a card for the house that teaches あいうえお">

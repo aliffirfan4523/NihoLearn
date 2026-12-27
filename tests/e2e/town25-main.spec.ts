@@ -6,7 +6,7 @@ test.beforeEach(async ({ page }) => {
   await signUp(page.request);
 });
 
-const frame = (page: Page) => page.frameLocator("iframe[title='The new town (trial)']");
+const frame = (page: Page) => page.frameLocator("iframe[title='Your town']");
 /** The building she is in, as the town says it. Empty out of doors and while it loads. */
 const roomId = async (page: Page) => (await page.frames().find((f) => f.url().includes("/town25/"))?.evaluate(() => {
   const town = (window as unknown as { sample?: { roomId: string; room: unknown } }).sample;

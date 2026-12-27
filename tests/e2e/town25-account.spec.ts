@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { START } from "@/lib/street/save";
 import { signUp } from "../support/account";
 
-const town = (page: Page) => page.frameLocator("iframe[title='The new town (trial)']");
+const town = (page: Page) => page.frameLocator("iframe[title='Your town']");
 const account = async (page: Page) => (await (await page.request.get("/api/town25")).json()).data;
 
 /** Earns money the way the town does: by writing its own save in this browser. */
