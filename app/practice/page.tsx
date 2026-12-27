@@ -58,6 +58,7 @@ export default async function PracticePage({ searchParams }: { searchParams: Pro
       awning: "#FF7F5C",
       modes: [
         { name: "Everyday Japanese", detail: "How people really say it", href: "/practice/everyday", art: "chat" },
+        { name: "N5 grammar", detail: "Fill the gap in 15 points", href: "/practice/grammar", art: "particle" },
         { name: "Particles", detail: "は, が, を, に, で and more", href: "/practice/particles", art: "particle" },
         { name: "Sentence order", detail: "Build it from pieces", href: "/practice/sentence-scramble", art: "order" },
         { name: "Verb forms", detail: "～てる, ～ちゃった, ～なきゃ and more", href: "/practice/conjugation", art: "verbs" },

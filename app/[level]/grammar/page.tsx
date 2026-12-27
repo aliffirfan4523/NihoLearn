@@ -46,6 +46,11 @@ export default async function GrammarPage({ params }: Props) {
       <PageHeading place="market" back={{ label: "Back to N5", href: "/n5" }} intro={`${n5Grammar.length} points, each with sentences you can hear.`}>N5 grammar</PageHeading>
       <PointList
         level={label}
+        action={
+          <Button variant="second" href="/practice/grammar">
+            Quiz me on these
+          </Button>
+        }
         groups={[{
           id: "points",
           name: "Grammar",
