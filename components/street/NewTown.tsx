@@ -51,6 +51,8 @@ interface Learned {
   level: number;
   /** The lesson houses whose letters are all written, by shop id. */
   open: string[];
+  /** What each lesson house offers indoors, by shop id: the button's words and the page it leads to. */
+  inside: Record<string, [string, string]>;
   /** The next house of each street and the lesson that opens it. */
   next: { id: string; sign: string; missing: string[]; path: string }[];
 }
@@ -86,7 +88,7 @@ function linked(search: string) {
 /** Only a page of this app, never another site. */
 const ownPage = (path: unknown): path is string => typeof path === "string" && /^\/(?![\/\\])/.test(path);
 
-function Town({ owner, known, kanji, started, words, level, next, open }: Learned) {
+function Town({ owner, known, kanji, started, words, level, next, open, inside }: Learned) {
   const { save } = useOutbox(owner);
   /** 0 while the account is being read. It goes up when another device's progress arrives, and the town opens afresh. */
   const [opening, setOpening] = useState(0);
@@ -165,7 +167,7 @@ function Town({ owner, known, kanji, started, words, level, next, open }: Learne
 
   return (
     <>
-      {opening > 0 && <iframe key={opening} onLoad={() => setArrived(opening)} title="Your town" src={`/town25/index.html?app#known=${encodeURIComponent(known)}&owner=${encodeURIComponent(owner)}&kanji=${encodeURIComponent(kanji)}&words=${encodeURIComponent(JSON.stringify(words.map((w) => [w.word, w.meaning])))}&level=${level}&open=${open.join(",")}&next=${encodeURIComponent(JSON.stringify(next))}${go ? `&go=${encodeURIComponent(go)}` : ""}`} allow="autoplay; fullscreen; microphone" className={frame} />}
+      {opening > 0 && <iframe key={opening} onLoad={() => setArrived(opening)} title="Your town" src={`/town25/index.html?app#known=${encodeURIComponent(known)}&owner=${encodeURIComponent(owner)}&kanji=${encodeURIComponent(kanji)}&words=${encodeURIComponent(JSON.stringify(words.map((w) => [w.word, w.meaning])))}&level=${level}&open=${open.join(",")}&inside=${encodeURIComponent(JSON.stringify(inside))}&next=${encodeURIComponent(JSON.stringify(next))}${go ? `&go=${encodeURIComponent(go)}` : ""}`} allow="autoplay; fullscreen; microphone" className={frame} />}
       {arrived !== opening || !opening ? (
         <div role="status" className={`${frame} z-[101] grid place-items-center bg-paper text-ink`}>
           よみこみ ちゅう… Loading
