@@ -13,6 +13,7 @@ export const releases: Release[] = [
   {
     date: "2026-12-27",
     changes: [
+      { title: "Better word meanings in town", text: "Fixed several wrong meanings under Japanese words, such as the coin, the room at the inn and the castle, and one line that named the wrong instrument." },
       { title: "The town opens sooner", text: "A phone now builds the town about a third faster, with the same map." },
       { title: "Lighter street page", text: "Coming back to the town now downloads less than half as much for the page around it, and the bag's small print is easier to read." },
       { title: "Clearer arrival notes", text: "In the town, a note such as You have arrived no longer covers the name of the area." },

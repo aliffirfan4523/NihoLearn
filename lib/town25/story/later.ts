@@ -63,7 +63,7 @@ export const LATER: Quest[] = [
         say: [["げんじいね、さいきん ずっと とうだいに こもってるの。", "Genjii ne, saikin zutto toudai ni komotteru no.", "Gramps Gen has been shutting himself in the lighthouse lately."],
           ["ごはんも、あんまり 食べてないみたい。", "Gohan mo, anmari tabetenai mitai.", "He does not seem to be eating much either."]],
         tasks: [ask(["ごはんも、あんまり 食べてないみたい。", "Gohan mo, anmari tabetenai mitai.", "What has なぎちゃん noticed?"], "He does not seem to be eating much.", ["He will not stop eating.", "He wants to eat with her.", "He has just finished a big meal."], true)],
-        after: [["しゃみせんの 先生なら、わけを 知って いるかも。", "Shamisen no sensei nara, wake o shitte iru kamo.", "The sanshin teacher may know why."]] },
+        after: [["さんしんの 先生なら、わけを 知って いるかも。", "Sanshin no sensei nara, wake o shitte iru kamo.", "The sanshin teacher may know why."]] },
       { at: { person: "げんぞう せんせい" }, goal: "Ask the sanshin teacher why.",
         say: [["はるおは こわいんじゃよ。年を とった 自分を 見られるのが。", "Haruo wa kowai n ja yo. Toshi o totta jibun o mirareru no ga.", "Haruo is afraid of being seen now that he is old."],
           ["むりに つれて いこうと しても、だめだぞ。", "Muri ni tsurete ikou to shite mo, dame da zo.", "Trying to drag him there will not work."]],
