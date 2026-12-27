@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, type SubmitEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type SubmitEvent } from "react";
 import { logPractice } from "@/components/practice/log-practice";
 import { RoundSummary } from "@/components/practice/RoundSummary";
 import { TamaAsks } from "@/components/street/TamaAsks";
@@ -12,9 +12,12 @@ import { ProgressBar } from "@/components/ui/ProgressBar";
 import { playJapaneseAudio } from "@/lib/audio";
 import type { DictationSentence } from "@/lib/practice/dictation";
 import { matchesSentence } from "@/lib/practice/typing";
+import { openOutbox } from "@/lib/reviews/outbox";
 import { useStudyTimer } from "@/lib/use-study-timer";
 
-export function Dictation({ sentences }: { sentences: DictationSentence[] }) {
+export function Dictation({ sentences, userId }: { sentences: DictationSentence[]; userId: string }) {
+  const outbox = useMemo(() => openOutbox(userId), [userId]);
+  useEffect(() => void outbox.flush(), [outbox]);
   const studiedMinutes = useStudyTimer();
   const [index, setIndex] = useState(0);
   const [results, setResults] = useState<boolean[]>([]);
@@ -42,6 +45,9 @@ export function Dictation({ sentences }: { sentences: DictationSentence[] }) {
         onAnswer={(correct) => {
           const next = [...results, correct];
           setResults(next);
+          // So that a missed sentence comes back under "My mistakes".
+          outbox.add({ clientId: crypto.randomUUID(), kind: "sentence", itemId: sentence.id, mode: "read", correct, answeredAt: new Date().toISOString() });
+          void outbox.flush();
           if (next.length === sentences.length) {
             logPractice({ activity: "dictation", minutes: studiedMinutes(), right: next.filter(Boolean).length, total: next.length });
           }
