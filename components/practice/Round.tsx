@@ -50,9 +50,17 @@ export function Round({ steps: round, userId, activity, onAgain, onFinish, actio
 
   // A question starts at its top, also when "Start" or the last answer was further down.
   const top = useRef<HTMLDivElement>(null);
+  const first = useRef(true);
   useEffect(() => {
     if (top.current && top.current.getBoundingClientRect().top < 0) top.current.scrollIntoView({ block: "start" });
-  }, [index]);
+    // The Next button has gone, and the focus with it: go to the new question, so that it is read out
+    // and Tab carries on from there. A question with a box to type in has already taken it.
+    if (first.current) {
+      first.current = false;
+    } else {
+      focusQuestion(top.current);
+    }
+  }, [index, again]);
 
   function record(correct: boolean, trace?: TraceResult) {
     const next = [...results, correct];
@@ -103,6 +111,15 @@ export function Round({ steps: round, userId, activity, onAgain, onFinish, actio
       )}
     </div>
   );
+}
+
+function focusQuestion(within: HTMLElement | null) {
+  if (document.activeElement !== document.body) return;
+  const question = within?.querySelector("h2");
+  if (!question) return;
+  question.tabIndex = -1;
+  question.classList.add("outline-none");
+  question.focus({ preventScroll: true });
 }
 
 function NextButton({ last, onClick }: { last: boolean; onClick: () => void }) {

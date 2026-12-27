@@ -1682,6 +1682,8 @@ function update(dt: number) {
   if (act.disabled !== (!talking && !near)) act.disabled = !talking && !near;
   hide($("hint"), !near || (talking && !doorsFirst()));
   write($("hint"), near ? `${near.label}: press E` : "");
+  // The hint comes and goes, so a screen reader may miss it. This one is always there.
+  write($("near-said"), near && !talking ? `${near.label}. Press E.` : "");
 }
 const hide = (el: HTMLElement, away: boolean) => { if (el.hidden !== away) el.hidden = away; };
 const write = (el: HTMLElement, text: string) => { if (el.textContent !== text) el.textContent = text; };

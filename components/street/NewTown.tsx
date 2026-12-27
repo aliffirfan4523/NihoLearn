@@ -102,6 +102,13 @@ function keepTown(town: HTMLIFrameElement) {
   if (navigator.onLine) void keepOffline(["/street", "/town25/index.html?app"], used.filter((name) => /\/(_next\/static|town25\/fonts)\//.test(name)));
 }
 
+/** So that the arrow keys walk as soon as the town is there, without a click first. */
+function takeKeys(town: HTMLIFrameElement) {
+  if (document.activeElement !== document.body) return;
+  town.focus({ preventScroll: true });
+  town.contentDocument?.getElementById("view")?.focus({ preventScroll: true });
+}
+
 /** Only a page of this app, never another site. */
 const ownPage = (path: unknown): path is string => typeof path === "string" && /^\/(?![\/\\])/.test(path);
 
@@ -182,9 +189,16 @@ function Town({ owner, known, kanji, started, words, level, next, open, inside }
     return () => window.removeEventListener("message", wrote);
   }, [started, save]);
 
+  // The town lies over the app's menus, so they are taken out of reach of the keyboard and screen readers too.
+  useEffect(() => {
+    const covered = [...document.querySelectorAll<HTMLElement>('nav, a[href="#content"]')];
+    covered.forEach((one) => (one.inert = true));
+    return () => covered.forEach((one) => (one.inert = false));
+  }, []);
+
   return (
     <>
-      {opening > 0 && <iframe key={opening} onLoad={(event) => { setArrived(opening); keepTown(event.currentTarget); }} title="Your town" src={`/town25/index.html?app#known=${encodeURIComponent(known)}&owner=${encodeURIComponent(owner)}&kanji=${encodeURIComponent(kanji)}&words=${encodeURIComponent(JSON.stringify(words.map((w) => [w.word, w.meaning])))}&level=${level}&open=${open.join(",")}&inside=${encodeURIComponent(JSON.stringify(inside))}&next=${encodeURIComponent(JSON.stringify(next))}${go ? `&go=${encodeURIComponent(go)}` : ""}`} allow="autoplay; fullscreen; microphone" className={frame} />}
+      {opening > 0 && <iframe key={opening} onLoad={(event) => { setArrived(opening); keepTown(event.currentTarget); takeKeys(event.currentTarget); }} title="Your town" src={`/town25/index.html?app#known=${encodeURIComponent(known)}&owner=${encodeURIComponent(owner)}&kanji=${encodeURIComponent(kanji)}&words=${encodeURIComponent(JSON.stringify(words.map((w) => [w.word, w.meaning])))}&level=${level}&open=${open.join(",")}&inside=${encodeURIComponent(JSON.stringify(inside))}&next=${encodeURIComponent(JSON.stringify(next))}${go ? `&go=${encodeURIComponent(go)}` : ""}`} allow="autoplay; fullscreen; microphone" className={frame} />}
       {arrived !== opening || !opening ? (
         <div role="status" className={`${frame} z-[101] grid place-items-center bg-paper text-ink`}>
           よみこみ ちゅう… Loading
