@@ -158,7 +158,7 @@ function building(look: Look) {
 }
 
 /* ── Where things stand. A thing is drawn with its foot on `base`, and nearer things cover farther ones. ── */
-interface Thing { img: HTMLCanvasElement; x: number; base: number; fade?: boolean; grey?: HTMLCanvasElement; area?: number; sign?: { text: string; dy: number; size: number }; flat?: boolean; room?: string; city?: boolean }
+interface Thing { img: HTMLCanvasElement; x: number; base: number; fade?: boolean; grey?: HTMLCanvasElement; area?: number; sign?: { text: string; dy: number; size: number }; flat?: boolean; room?: string; city?: boolean; /** The lesson house this is: grey until its letters are written. */ house?: string }
 const things: Thing[] = [];
 const blocks: [number, number, number, number][] = [];
 function add(img: HTMLCanvasElement, x: number, base: number, block?: { w: number; h: number }, fade?: boolean) {
@@ -185,6 +185,16 @@ interface Door { x: number; y: number; title: string; ja: string; romaji: string
 const doors: Door[] = [];
 const lights: [number, number, number][] = [];
 
+/** The lesson houses the app says are open. Null outside the app, where the town has no lessons to go by. */
+const openHouses = (() => {
+  const told = new URLSearchParams(location.hash.slice(1)).get("open");
+  return told === null ? null : new Set(told.split(","));
+})();
+function lessonHouse(id: string, t: Thing) {
+  if (!openHouses) return;
+  t.house = id;
+  t.grey ??= faded(t.img);
+}
 function place(look: Look, x: number, base: number, door: { title: string; romaji: string; note: string; room: string }, greyArea?: number) {
   const usual = building(look), tall = look.style === "city" ? 28 + (look.floors ?? 1) * 14 : 28;
   const img = facade(usual, door.room, tall) ?? usual;
@@ -233,14 +243,14 @@ function buildMap() {
   const eight = Array<number>(8).fill(72), seven = eight.slice(1);
   const hira = [...row(eight.map((_, i) => 70 + i * 92), eight), ...row(seven.map((_, i) => 116 + i * 92), seven)];
   const kata = [...row(eight.map((_, i) => 1256 + i * 92), eight), ...row(seven.map((_, i) => 1302 + i * 92), seven)];
-  STREETS.street.forEach((shop, i) => place(look(i, "tiled", shop.sign), hira[i], i < 8 ? 610 : 790,
-    { room: shop.id, title: shop.place, romaji: shop.romaji, note: `It means ${shop.meaning}.` }, shop.sign === "かき" ? 1 : undefined));
-  STREETS.katakana.forEach((shop, i) => place(look(i + 3, "city", shop.sign, 72, 1 + ((i * 5) % 3)), kata[i], i < 8 ? 610 : 800,
-    { room: shop.id, title: shop.place, romaji: shop.romaji, note: `It means ${shop.meaning}.` }, shop.sign === "アイス" ? 2 : undefined));
+  STREETS.street.forEach((shop, i) => lessonHouse(shop.id, place(look(i, "tiled", shop.sign), hira[i], i < 8 ? 610 : 790,
+    { room: shop.id, title: shop.place, romaji: shop.romaji, note: `It means ${shop.meaning}.` }, shop.sign === "かき" ? 1 : undefined)));
+  STREETS.katakana.forEach((shop, i) => lessonHouse(shop.id, place(look(i + 3, "city", shop.sign, 72, 1 + ((i * 5) % 3)), kata[i], i < 8 ? 610 : 800,
+    { room: shop.id, title: shop.place, romaji: shop.romaji, note: `It means ${shop.meaning}.` }, shop.sign === "アイス" ? 2 : undefined)));
   const nine = Array<number>(9).fill(80);
   const kanji = [...row(nine.map((_, i) => 56 + i * 98), nine), ...row(nine.map((_, i) => 105 + i * 98), nine)];
-  STREETS.kanji.forEach((shop, i) => place(look(i + 1, "old", shop.sign, 80), kanji[i], i < 9 ? 170 : 350,
-    { room: shop.id === "school" ? "old-school" : shop.id, title: shop.place, romaji: shop.romaji, note: `${shop.reading} means ${shop.meaning}.` }, shop.sign === "山" ? 3 : undefined));
+  STREETS.kanji.forEach((shop, i) => lessonHouse(shop.id, place(look(i + 1, "old", shop.sign, 80), kanji[i], i < 9 ? 170 : 350,
+    { room: shop.id === "school" ? "old-school" : shop.id, title: shop.place, romaji: shop.romaji, note: `${shop.reading} means ${shop.meaning}.` }, shop.sign === "山" ? 3 : undefined)));
   // Shop Town and the seaside places.
   const townPlaces = PLACES.filter((p) => p.area === "town"), wideOf = townPlaces.map((p) => (p.sign.length > 4 ? 100 : 84));
   const inTown = row(townPlaces.map((_, i) => 80 + i * 128), wideOf);
@@ -1801,7 +1811,7 @@ function draw(t: number) {
       // Whatever Tama walks behind turns thin, so she is never lost.
       const hides = thing.fade && me.y < base - 3 && me.y > top + 6 && Math.abs(me.x - x) < img.width / 2 - 2;
       g.globalAlpha = hides ? 0.45 : 1;
-      const open = thing.area === undefined || coloured[thing.area];
+      const open = thing.house ? openHouses!.has(thing.house) : thing.area === undefined || coloured[thing.area];
       onScreen(img);
       g.drawImage(open ? img : thing.grey!, left, top);
       if (thing.sign) {
@@ -1979,7 +1989,7 @@ async function start() {
   requestAnimationFrame(frame);
   $("loading").remove();
   // For checking the sample from a script.
-  Object.assign(window, { sample: { story, picture: (g: CanvasRenderingContext2D, x: number, y: number) => {
+  Object.assign(window, { sample: { story, get greyHouses() { return things.filter((t) => t.house && !openHouses!.has(t.house)).map((t) => t.house!); }, picture: (g: CanvasRenderingContext2D, x: number, y: number) => {
     g.translate(-x, -y);
     for (const gr of grounds) g.drawImage(gr.img, gr.x, 0);
     for (const t of [...things].sort((a, b) => a.base - b.base)) g.drawImage(t.img, t.x - t.img.width / 2, t.base - t.img.height);
