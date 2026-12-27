@@ -1,7 +1,8 @@
 /** A short meaning for each word said in the town: "word:meaning|". Not yet checked by a native speaker. */
 export default `
+ほしね:Hoshine (name)|たいを:bream|いきを:breath|きたに:north|おおきに:thank you|
 こんにちは:hello|こんばんは:good evening|
-ひと:person|この:this|おかね:money|なに:what|ふね:boat|かに:crab|か:(question)|まだ:not yet|あと:after, left|でも:but|その:that|そうか:I see|かね:money, bell|こや:hut|きもの:kimono|なか:inside|もの:thing|まだまだ:still|しか:deer|いか:squid|いかが:how about|いつも:always|いつでも:any time|どうも:thanks|どうや:how about|みなと:harbour|そと:outside|やね:roof|おと:sound|こも:straw mat|なにか:something|なにも:nothing|おか:hill|いと:thread|どれも:every one|いくら:how much|なんの:what|あの:that|たなか:Tanaka|へや:room|ひも:string|ゆか:floor|ろ:oar|かや:thatch|あか:red|いきもの:creature|たべもの:food|のみもの:drink|たてもの:building|くだもの:fruit|のりもの:vehicle|かいもの:shopping|おきもの:ornament|われもの:breakable|しなもの:goods|おとしもの:lost item|おわすれもの:forgotten item|おのみもの:drink|おとどけもの:delivery|ほんもの:real thing|うめ:plum|むね:chest|れんが:brick|さか:slope|にがて:not good at|とも:friend|くも:cloud|おや:oh|もも:peach|はは:mother|まど:window|かど:corner|とりや:bird shop|ゆきのや:Yukinoya inn|つくね:meatball|やがに:crab|おかし:sweets|なあに:what is it|くに:country|うに:sea urchin|たに:valley|ひで:with fire|にくや:butcher|くすりや:chemist|よんで:call, read|こい:carp, come|こと:koto, thing|きね:pestle|わに:crocodile|ひとで:starfish|しおから:salted squid|あおに:blue|
+ひと:person|この:this|おかね:money|なに:what|ふね:boat|かに:crab|か:(question)|まだ:not yet|あと:after, left|でも:but|その:that|そうか:I see|かね:bell|こや:hut|きもの:kimono|なか:inside|もの:thing|まだまだ:still|しか:deer|いか:squid|いかが:how about|いつも:always|いつでも:any time|どうも:thanks|どうや:how about|みなと:harbour|そと:outside|やね:roof|おと:sound|こも:straw mat|なにか:something|なにも:nothing|おか:hill|いと:thread|どれも:every one|いくら:how much|なんの:what|あの:that|たなか:Tanaka|へや:room|ひも:string|ゆか:floor|ろ:oar|かや:thatch|あか:red|いきもの:creature|たべもの:food|のみもの:drink|たてもの:building|くだもの:fruit|のりもの:vehicle|かいもの:shopping|おきもの:ornament|われもの:breakable|しなもの:goods|おとしもの:lost item|おわすれもの:forgotten item|おのみもの:drink|おとどけもの:delivery|ほんもの:real thing|うめ:plum|むね:chest|れんが:brick|さか:slope|にがて:not good at|とも:friend|くも:cloud|おや:oh|もも:peach|はは:mother|まど:window|かど:corner|とりや:bird shop|ゆきのや:Yukinoya inn|つくね:meatball|やがに:crab|おかし:sweets|なあに:what is it|くに:country|うに:sea urchin|たに:valley|ひで:with fire|にくや:butcher|くすりや:chemist|よんで:call, read|こい:carp, come|こと:koto, thing|きね:pestle|わに:crocodile|ひとで:starfish|しおから:salted squid|あおに:blue|
 二人:two people|二人で:the two of us|二人に:to us two|二人は:we two|足では:on these legs|円:yen|まい:(flat things)|いるんだよ:is here|つくったんだよ:I made it|さんかく_の:triangular|
 ください:please|タマ:Tama|はい:yes|どうぞ:here you go|おねがいします:please|さき:first|ひ:day, fire|もう:already, more|ありがとう:thank you|います:is there|また:again|いらっしゃい:welcome|
 いらっしゃいませ:welcome|いい:good|よく:well, often|くつ:shoes|です:is|します:do|どう:how|みて:look|の:one, of|を:(object)|あります:there is|こ:child|
@@ -15,8 +16,8 @@ export default `
 おまちください:please wait|たべて:eat|しろい:white|てつだって:help|おとな:adult|しゃしん:photo|する:do|ライフジャケット:life jacket|まいど:thanks as ever|きいて:listen, ask|こんにち:today|うみ:sea|
 えん:yen|たべます:eat|なりました:became|あらう:wash|おみせ:shop|ふたつ:two|きれい:pretty, clean|たくさん:lots|ごちそうさまでした:thanks for the meal|いくつ:how many|あさ:morning|かう:buy|
 もって:hold, bring|だいじょうぶ:all right|おきゃくさま:customer|おちゃ:tea|たこやき:octopus balls|あつい:hot|おきゃくさん:customer|きます:come|きいろい:yellow|たまご:egg|いれて:put in|ございました:was|
-で:at, by|はこ:box|こちら:this way|けんばいき:ticket machine|まえ:front, before|チーズ:cheese|か:(question)|どちら:which|かい:shell, floor|ガラス:glass|こおり:ice|たま:ball|
-のって:get on|まち:town|い:is|のん:drink|げんぞう:Genzo|どうしますか:what will you do|おみず:water|きっぷうりば:ticket counter|ふつう:ordinary|はきます:put on|おでん:oden stew|はな:flower, nose|
+で:at, by|はこ:box|こちら:this way|けんばいき:ticket machine|まえ:front, before|チーズ:cheese|か:(question)|どちら:which|かい:shell, floor|ガラス:glass|こおり:ice|たま:Tama|
+のって:get on|まち:town|い:is|のん:drink|げんぞう:Genzo|どうしますか:what will you do|おみず:water|きっぷうりば:ticket counter|ふつう:ordinary|はきます:put on|おでん:oden stew|はな:flower|
 さかなやさん:fishmonger|てんしゅ:shopkeeper|おまもり:lucky charm|おばさん:aunty|たりません:not enough|ジュース:juice|ポスト:post box|たいやき:fish-shaped cake|きました:came|つり:fishing, change|かいて:write|おわり:the end|
 じぶん:oneself|まあ:oh my, well|みそラーメン:miso ramen|しずか:quiet|木:tree|火:fire|やま:mountain|ほん:book|いちにち:one day|ゆ:hot water|かぎ:key|ぎゅうにゅう:milk|
 わがし:Japanese sweets|しょっけん:meal ticket|でました:came out|がっこう:school|おまわりさん:police officer|えらん:choose|できます:can do|みせ:shop|つける:put on|かいがら:seashell|いちば:market|せんどうさん:boatman|
@@ -46,9 +47,9 @@ export default `
 すいぎゅうしゃ:buffalo cart|かいた:wrote|りょうりにん:cook|こがねぼし:gold star|じょう:(counter)|がいどさん:guide|まま:as it is|おやすみなさい:good night|なさいますか:will you have|くしかつ:fried skewers|ちゃしつ:tea room|たこぽん:Takopon|
 そり:sled|かしだし:lending|あしゆ:foot bath|しゃてき:shooting game|かく:write, draw|やたい:food stall|ながぐつ:boots|じはんき:vending machine|にゃあ:meow|もっと:more|し:and, four|おもろい:funny|
 みんな:everyone|ぼく:I (boy)|にんじゃ:ninja|あつあつ:piping hot|ふっとんだ:blown away|うわ:whoa|おいでやす:welcome (Kyoto)|あるいて:walk|おどり:dance|しって:know|ついて:arrive, follow|すごく:very|
-ラベンダー:lavender|やっぱり:after all|よかったら:if you like|うち:home, our|おけいこ:lesson|すき:like|した:below, did|やく:grill, about|さいご:last|あかん:no good|きのう:yesterday|はし:chopsticks, bridge|
+ラベンダー:lavender|やっぱり:after all|よかったら:if you like|うち:home, our|おけいこ:lesson|すき:like|した:below|やく:grill, about|さいご:last|あかん:no good|きのう:yesterday|はし:bridge|
 みち:road|ごらん:look|なって:become|日:day, sun|なったら:when it is|じゃあ:well then|ほら:look|うつって:appear|あんない:guidance|はるな:Haruna|あれ:that|二:two|
-あめ:rain, candy|せん:line, thousand|にし:west|みなみ:south|おやすみ:good night|いつつ:five|とけい:clock|みじかい:short|うし:cow|はなたば:bouquet|およい:swim|いってきます:I'm off|
+あめ:rain|せん:line, thousand|にし:west|みなみ:south|おやすみ:good night|いつつ:five|とけい:clock|みじかい:short|うし:cow|はなたば:bouquet|およい:swim|いってきます:I'm off|
 そら:sky|まるい:round|じゃんけん:rock-paper-scissors|ぼうし:hat|かさ:umbrella|ぷりん:pudding|コーン:cone, corn|カップ:cup|ショップ:shop|かたち:shape|てつだう:help|でんしゃ:train|
 しめる:close, tie|いいました:said|バナナ:banana|あまくて:sweet and|ない:not, none|おあずかりします:I'll take it|におい:smell|だま:(sound)|まちましょう:let's wait|みましょう:let's see|めん:noodles|かため:firm|
 のみました:drank|でて:go out|まっすぐ:straight|おき:wake, put|あー:ah|さかみち:slope|きいろ:yellow|ミルク:milk|学校:school|もうすぐ:soon|なんまい:how many|だれ:who|
