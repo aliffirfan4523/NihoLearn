@@ -10,13 +10,24 @@ type Result = { lines: Piece[][]; meanings: Record<string, Meaning> };
 type Saved = "saving" | "saved" | "failed";
 
 /** Paste Japanese, then tap a word to see how it is read and what it means. */
-export function Reader() {
+export function Reader({ lists }: { lists: { id: string; name: string }[] }) {
   const [text, setText] = useState("");
   const [result, setResult] = useState<Result | null>(null);
   const [picked, setPicked] = useState<Piece | null>(null);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState("");
   const [saved, setSaved] = useState<Record<string, Saved>>({});
+
+  // What the last choice of a list came to, by word.
+  const [listed, setListed] = useState<Record<string, string>>({});
+
+  async function putOn(listId: string, wordId: string) {
+    const list = lists.find((one) => one.id === listId);
+    if (!list) return;
+    const response = await fetch(`/api/lists/${list.id}/words`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ wordId }) }).catch(() => null);
+    const answer = (await response?.json().catch(() => null)) as { error: string | null } | null;
+    setListed((all) => ({ ...all, [wordId]: response?.ok ? `On ${list.name}.` : (answer?.error ?? "That was not saved. Please try again.") }));
+  }
 
   async function read() {
     setBusy(true);
@@ -132,6 +143,24 @@ export function Reader() {
                 </Button>
               )}
               <p role="status" className="text-mark-text">{saved[meaning.id] === "failed" && "That was not saved. Please try again."}</p>
+              {lists.length > 0 && (
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                  <label className="flex min-w-0 flex-wrap items-center gap-x-3 font-bold">
+                    Put it on a list
+                    <select key={meaning.id} defaultValue="" onChange={(event) => void putOn(event.target.value, meaning.id)} className="min-h-11 max-w-full px-field bg-sheet px-2.5 font-medium">
+                      <option value="" disabled>
+                        Choose
+                      </option>
+                      {lists.map((list) => (
+                        <option key={list.id} value={list.id}>
+                          {list.name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <p role="status">{listed[meaning.id]}</p>
+                </div>
+              )}
             </>
           ) : (
             <p className="text-muted">This one is not in NihoLearn’s word list.</p>
