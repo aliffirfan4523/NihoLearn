@@ -1100,6 +1100,8 @@ function menu(title: string, rows: Row[], said?: string, look?: Look25) {
 let toastTimer: ReturnType<typeof setTimeout>;
 function toast(said: string) {
   const text = words_.note(said, settings.romaji === "On", settings.english === "On");
+  // The two hang in the same place. The corner sign still names where she is.
+  $("banner").hidden = true;
   $("toast").textContent = text;
   $("toast").hidden = false;
   clearTimeout(toastTimer);
