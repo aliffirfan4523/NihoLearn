@@ -109,3 +109,22 @@ test("a reply can be said out loud, and listening mode is the app's own", async 
   await page.keyboard.press("KeyE");
   await expect(town.locator("#menu")).toHaveClass(/unseen/);
 });
+
+test("music and romaji are one setting for the town and the app", async ({ page }) => {
+  await page.goto("/street?town=new");
+  const town = frame(page);
+  // The town has kept settings of its own by now, with the music on.
+  await town.getByRole("button", { name: "Settings" }).click();
+  await town.locator("#vol-effects").fill("50");
+
+  await page.goto("/settings");
+  await page.getByRole("switch", { name: "Music" }).click();
+  await page.goto("/street");
+  await town.getByRole("button", { name: "Settings" }).click();
+  await expect(town.locator("#vol-music-is")).toHaveText("Off");
+
+  // And the other way round.
+  await town.locator("#vol-music").fill("40");
+  await page.goto("/settings");
+  await expect(page.getByRole("switch", { name: "Music" })).toBeChecked();
+});

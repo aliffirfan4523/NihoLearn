@@ -1,5 +1,5 @@
 /** The app's settings that the town shares: the same ones as on the usual street (lib/store.ts). */
-export interface AppPref { listening?: boolean; speaking?: "ask" | "on" | "off" }
+export interface AppPref { listening?: boolean; speaking?: "ask" | "on" | "off"; music?: boolean; showRomaji?: boolean }
 
 const KEY = "niholearn-storage";
 

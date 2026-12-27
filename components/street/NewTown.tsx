@@ -121,8 +121,10 @@ function Town({ owner, known, kanji, started, words, level, next }: Learned) {
       if (event.origin !== window.location.origin) return;
       if (event.data === "town25:leave") chooseTown(false);
       else if (event.data?.type === "town25:pref") {
-        const { listening, speaking } = (event.data.change ?? {}) as { listening?: unknown; speaking?: unknown };
+        const { listening, speaking, music, showRomaji } = (event.data.change ?? {}) as Record<string, unknown>;
         if (typeof listening === "boolean") useStore.getState().setPreference({ listening });
+        if (typeof music === "boolean") useStore.getState().setPreference({ music });
+        if (typeof showRomaji === "boolean") useStore.getState().setPreference({ showRomaji });
         if (speaking === "on") useStore.getState().setPreference({ speaking });
       }
       else if (event.data?.type === "town25:open" && ownPage(event.data.path)) {
