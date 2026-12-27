@@ -23,6 +23,11 @@ export function wordReveal(w: QuizWord): string {
   return `${text}${reading === text ? "" : ` (${reading})`} means ${w.meaning.replace(/;\s*/g, ", ")}.`;
 }
 
+export const WORD_WAYS: { value: WordWay; label: string }[] = [
+  { value: "meaning", label: "Japanese to English" },
+  { value: "japanese", label: "English to Japanese" },
+];
+
 export type WordWay = "meaning" | "japanese";
 
 export function wordStep(w: QuizWord, others: QuizWord[], way: WordWay, random = Math.random): ChoiceStep {

@@ -80,3 +80,18 @@ test("words can be put on a list straight from a level's word page", async ({ pa
   await page.goto(`/words/${data.id}`);
   await expect(page.getByRole("region", { name: "On this list" }).getByRole("listitem")).toHaveCount(1);
 });
+
+test("a list can be practised from English to Japanese", async ({ page }) => {
+  await signUp(page.request);
+  const { data } = (await (await page.request.post("/api/lists", { data: { name: "Water" } })).json()) as { data: { id: string } };
+  await page.goto(`/words/${data.id}?q=water`);
+  await page.getByRole("region", { name: "Found" }).getByRole("button", { name: /^Add / }).first().click();
+  await expect(page.getByRole("region", { name: "On this list" }).getByRole("listitem")).toHaveCount(1);
+  await page.getByRole("link", { name: "Practise these" }).click();
+  await expect(page.getByRole("heading", { name: "What does it mean?" })).toBeVisible();
+  await page.getByRole("link", { name: "English to Japanese" }).click();
+  await expect(page.getByRole("heading", { name: "How do you say it in Japanese?" })).toBeVisible();
+  await expect(page.locator("button[data-key]")).toHaveCount(4);
+  expect(await axeFailures(page)).toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+});

@@ -21,6 +21,13 @@ describe("typing", () => {
     expect(matchesKana("chi", { romaji: "shi", character: "し" })).toBe(false);
   });
 
+  it("accepts the keys that type ぢ and づ", () => {
+    expect(["di", "ji"].map((typed) => matchesKana(typed, { romaji: "ji", character: "ぢ" }))).toEqual([true, true]);
+    expect(["du", "dzu", "zu"].map((typed) => matchesKana(typed, { romaji: "zu", character: "ヅ" }))).toEqual([true, true, true]);
+    // They are not other ways to type じ and ず.
+    expect([matchesKana("di", { romaji: "ji", character: "じ" }), matchesKana("du", { romaji: "zu", character: "ず" })]).toEqual([false, false]);
+  });
+
   it("compares sentences by sound, not spacing or script", () => {
     const sentence = { japanese: "東京タワーに行きます。", reading: "とうきょう たわーに いきます。" };
     expect(matchesSentence("とうきょうタワーにいきます", sentence)).toBe(true);
