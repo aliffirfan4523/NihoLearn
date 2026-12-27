@@ -13,6 +13,7 @@ export const releases: Release[] = [
   {
     date: "2026-12-27",
     changes: [
+      { title: "Truer words in the new town", text: "The meaning under a word now follows its sentence: Tama's name is no longer a ball, and \"take care\" no longer reads as a tree." },
       { title: "Your whole friend code", text: "On narrow phones the Copy code button no longer covers part of your code." },
       { title: "Stuck on a dictation?", text: "Show me gives you the sentence, so one you can't make out no longer stops the round." },
       { title: "Search by sound", text: "Word search also takes Latin letters: taberu finds 食べる." },

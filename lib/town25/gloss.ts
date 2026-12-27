@@ -15,7 +15,27 @@ const EDGE = /^([\s。、！？!?…「」『』（）()・:：,.〜~♪]*)(.*?)
 
 const reading = (kana: string) => WHOLE[kana] ?? (KANA.test(kana) ? kanaToRomaji(kana).replace(/([aiueo])-/g, "$1$1") : "");
 
-export function gloss(word: string): { romaji: string; meaning: string } {
+/** Words written the same that mean different things, told apart by the line they are said in: the first that fits wins. */
+const BY_LINE: Record<string, [line: RegExp, meaning: string][]> = {
+  // きを つけて is "be careful", not "put on a tree".
+  き: [[/きを[ _　]?つけ/, "care"], [/./, "tree"]],
+  つけて: [[/きを[ _　]?つけ/, "take"], [/./, "put on"]],
+  かい: [[/(上|下|」)[ _　]?の[ _　]かい|さんがい/, "floor"], [/./, "shell"]],
+  ふく: [[/(そっと|つよく|くちで|いきを|かぜが)[ _　]ふく/, "blow"], [/./, "clothes"]],
+  こい: [[/こいです/, "dark"], [/かざって[ _　]こい/, "come"], [/./, "carp"]],
+  かみ: [[/かみを[ _　]あらう/, "hair"], [/./, "paper"]],
+  ひ: [[/(あめの|さむい)[ _　]ひ/, "day"], [/./, "fire"]],
+  かた: [[/かた(に|を)/, "mould"], [/./, "person"]],
+  はし: [[/みちの[ _　]はし/, "edge"]],
+  おき: [[/おきを[ _　]?つけ/, "care"]],
+  とり: [[/とりに[ _　](来|き)/, "collect"]],
+  じ: [[/かけじくの[ _　]じ/, "writing"]],
+  せん: [[/きいろい[ _　]せん/, "line"]],
+  かえる: [[/かえる[_ 　]?は/, "frog"]],
+  かんじ: [[/かんじ[ _　]の[ _　]まち|かんじを/, "kanji"], [/./, "feeling"]],
+};
+
+export function gloss(word: string, line = ""): { romaji: string; meaning: string } {
   const plain = word.replace(/_/g, "");
   const hung: string[] = [];
   let stem = plain;
@@ -25,7 +45,7 @@ export function gloss(word: string): { romaji: string; meaning: string } {
     hung.unshift(end);
     stem = stem.slice(0, -end.length);
   }
-  const found = MEANING.get(stem);
+  const found = BY_LINE[stem]?.find(([fits]) => fits.test(line))?.[1] ?? MEANING.get(stem);
   if (!found) return { romaji: reading(plain), meaning: "" };
   const [before, after] = (hung.length === 1 && ADDED[hung[0]]) || ["", ""];
   const tail = hung.map((e) => SPOKEN[e] ?? reading(e)).join(" ");
@@ -38,7 +58,7 @@ export function glossed(box: HTMLElement, line: string) {
   box.replaceChildren(...line.split(/( +|\u3000+|(?<=[、。！？…])(?![、。！？…」』）\s]))/).filter((part) => part !== undefined).map((part) => {
     const [, lead = "", word = "", tail = ""] = EDGE.exec(part) ?? [];
     if (!/[\u3040-\u30ff\u4e00-\u9fff]/.test(word)) return document.createTextNode(part);
-    const { romaji, meaning } = gloss(word);
+    const { romaji, meaning } = gloss(word, line);
     const span = document.createElement("span");
     span.className = "w";
     span.dataset.r = romaji;
