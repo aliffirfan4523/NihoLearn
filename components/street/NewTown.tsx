@@ -5,6 +5,7 @@ import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react
 import { useOutbox } from "@/components/lesson/useOutbox";
 import { Button } from "@/components/ui/Button";
 import { isWrote, type LessonWord, type StartedLetter } from "@/lib/town25-learning";
+import { keepOffline } from "@/lib/pwa";
 import { keepSpot } from "@/lib/street/back";
 import { TOWN_COOKIE } from "@/lib/town-choice";
 import { useStore } from "@/lib/store";
@@ -92,6 +93,15 @@ function linked(search: string) {
   return asked.get("house") ?? asked.get("place") ?? (asked.get("home") === "tama" ? "tama-home" : at ? `at:${at}` : "");
 }
 
+/**
+ * The town is usually reached by a tap, which the service worker does not see as opening a page.
+ * So once it has arrived, ask for it to be kept, with the scripts and fonts it used.
+ */
+function keepTown(town: HTMLIFrameElement) {
+  const used = [window, town.contentWindow!].flatMap((from) => from.performance.getEntriesByType("resource").map((entry) => entry.name));
+  if (navigator.onLine) void keepOffline(["/street", "/town25/index.html?app"], used.filter((name) => /\/(_next\/static|town25\/fonts)\//.test(name)));
+}
+
 /** Only a page of this app, never another site. */
 const ownPage = (path: unknown): path is string => typeof path === "string" && /^\/(?![\/\\])/.test(path);
 
@@ -174,7 +184,7 @@ function Town({ owner, known, kanji, started, words, level, next, open, inside }
 
   return (
     <>
-      {opening > 0 && <iframe key={opening} onLoad={() => setArrived(opening)} title="Your town" src={`/town25/index.html?app#known=${encodeURIComponent(known)}&owner=${encodeURIComponent(owner)}&kanji=${encodeURIComponent(kanji)}&words=${encodeURIComponent(JSON.stringify(words.map((w) => [w.word, w.meaning])))}&level=${level}&open=${open.join(",")}&inside=${encodeURIComponent(JSON.stringify(inside))}&next=${encodeURIComponent(JSON.stringify(next))}${go ? `&go=${encodeURIComponent(go)}` : ""}`} allow="autoplay; fullscreen; microphone" className={frame} />}
+      {opening > 0 && <iframe key={opening} onLoad={(event) => { setArrived(opening); keepTown(event.currentTarget); }} title="Your town" src={`/town25/index.html?app#known=${encodeURIComponent(known)}&owner=${encodeURIComponent(owner)}&kanji=${encodeURIComponent(kanji)}&words=${encodeURIComponent(JSON.stringify(words.map((w) => [w.word, w.meaning])))}&level=${level}&open=${open.join(",")}&inside=${encodeURIComponent(JSON.stringify(inside))}&next=${encodeURIComponent(JSON.stringify(next))}${go ? `&go=${encodeURIComponent(go)}` : ""}`} allow="autoplay; fullscreen; microphone" className={frame} />}
       {arrived !== opening || !opening ? (
         <div role="status" className={`${frame} z-[101] grid place-items-center bg-paper text-ink`}>
           よみこみ ちゅう… Loading
