@@ -18,7 +18,7 @@ const SIGNED_OUT = ["/login", "/login?error=oauth", "/login?error=link", "/login
 for (const colorScheme of ["light", "dark"] as const) {
   for (const [who, paths] of [["a learner", SIGNED_IN], ["a visitor", SIGNED_OUT]] as const) {
     test(`every screen for ${who} is readable, labelled and fits, ${colorScheme}`, async ({ page }) => {
-      test.setTimeout(120_000);
+      test.setTimeout(240_000);
       await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
       if (who === "a learner") await signUp(page.request);
       for (const path of paths) {

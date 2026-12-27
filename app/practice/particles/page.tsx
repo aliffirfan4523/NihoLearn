@@ -2,7 +2,7 @@ import { PracticeFrame } from "@/components/practice/PracticeFrame";
 import { Round } from "@/components/practice/Round";
 import { SegmentedLinks } from "@/components/ui/Segmented";
 import { requireUser } from "@/lib/auth";
-import { pick, SENTENCE_LEVELS, sentenceLevelName, type Query } from "@/lib/practice/links";
+import { SENTENCE_LEVELS, sentenceHome, sentenceLevelName, type Query } from "@/lib/practice/links";
 import { getParticleRound } from "@/lib/practice/server";
 
 export const metadata = { title: "Particles | NihoLearn" };
@@ -11,7 +11,8 @@ const link = (level: string) => `/practice/particles?level=${level}`;
 
 export default async function ParticlesPage({ searchParams }: { searchParams: Promise<{ level?: Query }> }) {
   const user = await requireUser();
-  const level = pick((await searchParams).level, SENTENCE_LEVELS);
+  const asked = (await searchParams).level;
+  const level = SENTENCE_LEVELS.find((l) => l === asked) ?? sentenceHome(user.japaneseLevel);
   const steps = await getParticleRound(sentenceLevelName(level));
 
   return (

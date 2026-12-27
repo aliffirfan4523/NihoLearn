@@ -2,6 +2,7 @@ import { GoldBand, Stall, type Mode } from "@/components/practice/Stall";
 import { Button } from "@/components/ui/Button";
 import { SegmentedLinks } from "@/components/ui/Segmented";
 import { requireUser } from "@/lib/auth";
+import { studyLevel } from "@/lib/level";
 import { pick, type Query } from "@/lib/practice/links";
 import { getMistakes } from "@/lib/practice/mistakes";
 import { getReadyCounts } from "@/lib/practice/server";
@@ -70,7 +71,7 @@ export default async function PracticePage({ searchParams }: { searchParams: Pro
       awning: "#A98BEB",
       modes: [
         { name: "Word practice", detail: "N5 to N1, both ways", href: "/practice/vocabulary", art: "cards" },
-        { name: "Fill in the word", detail: "N5", href: "/practice/vocab-cloze", art: "gap" },
+        { name: "Fill in the word", detail: studyLevel(user.japaneseLevel), href: "/practice/vocab-cloze", art: "gap" },
         { name: "Numbers and time", detail: "Prices, clocks, dates and counting", href: "/practice/numbers", art: "till" },
         { name: "Read your own text", detail: "Paste Japanese, tap any word", href: "/read", art: "gap" },
         { name: "Your word lists", detail: "Make your own and practise them", href: "/words", art: "cards" },
