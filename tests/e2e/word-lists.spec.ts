@@ -95,3 +95,24 @@ test("a list can be practised from English to Japanese", async ({ page }) => {
   expect(await axeFailures(page)).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
 });
+
+test("a list can be given another name", async ({ page, browser }) => {
+  await signUp(page.request);
+  const { data } = (await (await page.request.post("/api/lists", { data: { name: "Fod" } })).json()) as { data: { id: string } };
+  await page.goto(`/words/${data.id}`);
+  await page.getByRole("button", { name: "Rename" }).click();
+  await page.getByLabel("New name").fill("Food");
+  await page.getByRole("button", { name: "Save the name" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Food" })).toBeVisible();
+  await expect(page.getByLabel("New name")).toHaveCount(0);
+  expect(await axeFailures(page)).toEqual([]);
+
+  expect((await page.request.patch(`/api/lists/${data.id}`, { data: { name: "  " } })).status()).toBe(400);
+  const other = await browser.newContext();
+  const stranger = await other.newPage();
+  await signUp(stranger.request);
+  expect((await stranger.request.patch(`/api/lists/${data.id}`, { data: { name: "Mine" } })).status()).toBe(404);
+  await other.close();
+  await page.reload();
+  await expect(page.getByRole("heading", { level: 1, name: "Food" })).toBeVisible();
+});

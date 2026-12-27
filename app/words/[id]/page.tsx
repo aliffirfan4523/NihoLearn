@@ -3,10 +3,10 @@ import { notFound } from "next/navigation";
 import { WordRow } from "@/components/learn/WordRow";
 import { Button } from "@/components/ui/Button";
 import { PageHeading } from "@/components/ui/PageHeading";
-import { DeleteList, WordButton } from "@/components/words/ListControls";
+import { DeleteList, RenameList, WordButton } from "@/components/words/ListControls";
 import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
-import { getList } from "@/lib/lists";
+import { getList, NAME_LENGTH } from "@/lib/lists";
 import { plural } from "@/lib/reviews/copy";
 
 export const metadata = { title: "Word list | NihoLearn" };
@@ -81,7 +81,10 @@ export default async function ListPage({ params, searchParams }: { params: Promi
             <p>Nothing yet. Search for a word above and add it.</p>
           )}
         </section>
-        <DeleteList id={list.id} />
+        <div className="flex flex-wrap items-center gap-3">
+          <RenameList id={list.id} name={list.name} most={NAME_LENGTH} />
+          <DeleteList id={list.id} />
+        </div>
       </div>
     </div>
   );

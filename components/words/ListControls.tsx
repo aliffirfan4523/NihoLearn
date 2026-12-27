@@ -11,7 +11,7 @@ function useChange() {
   const [sending, setSending] = useState(false);
   const [refreshing, refresh] = useTransition();
 
-  async function change(url: string, method: "POST" | "DELETE", body?: object, then?: (data: { id?: string }) => void) {
+  async function change(url: string, method: "POST" | "DELETE" | "PATCH", body?: object, then?: (data: { id?: string }) => void) {
     setSending(true);
     setFailed("");
     const response = await fetch(url, { method, headers: { "Content-Type": "application/json" }, body: body && JSON.stringify(body) }).catch(() => null);
@@ -48,6 +48,42 @@ export function NewList({ most }: { most: number }) {
       </label>
       <Button type="submit" disabled={busy || !name.trim()}>
         Make the list
+      </Button>
+      <Failed text={failed} />
+    </form>
+  );
+}
+
+export function RenameList({ id, name, most }: { id: string; name: string; most: number }) {
+  const [next, setNext] = useState<string | null>(null);
+  const { change, failed, busy, router } = useChange();
+  if (next === null) {
+    return (
+      <Button variant="quiet" onClick={() => setNext(name)}>
+        Rename
+      </Button>
+    );
+  }
+  return (
+    <form
+      className="flex w-full flex-wrap items-end gap-3"
+      onSubmit={(event) => {
+        event.preventDefault();
+        void change(`/api/lists/${id}`, "PATCH", { name: next }, () => {
+          setNext(null);
+          router.refresh();
+        });
+      }}
+    >
+      <label className="flex min-w-0 flex-1 basis-56 flex-col gap-1.5 font-bold">
+        New name
+        <input autoFocus value={next} onChange={(event) => setNext(event.target.value)} maxLength={most} className="min-h-13 px-field bg-sheet px-3.5 text-[17px] font-medium" />
+      </label>
+      <Button type="submit" disabled={busy || !next.trim()}>
+        Save the name
+      </Button>
+      <Button variant="quiet" onClick={() => setNext(null)}>
+        Cancel
       </Button>
       <Failed text={failed} />
     </form>
