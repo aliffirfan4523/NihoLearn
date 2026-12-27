@@ -29,6 +29,8 @@ export async function createList(userId: string, name: string) {
   return prisma.wordList.create({ data: { userId, name }, select: { id: true } });
 }
 
+export const renameList = async (userId: string, id: string, name: string) => (await prisma.wordList.updateMany({ where: { id, userId }, data: { name } })).count > 0;
+
 export const deleteList = async (userId: string, id: string) => (await prisma.wordList.deleteMany({ where: { id, userId } })).count > 0;
 
 /** "missing" when the list or the word is not there. Adding a word twice is fine. */
