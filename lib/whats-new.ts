@@ -13,6 +13,7 @@ export const releases: Release[] = [
   {
     date: "2026-12-27",
     changes: [
+      { title: "Quiz on N5 grammar", text: "The N5 grammar page has Quiz me on these: ten gaps to fill from its own sentences." },
       { title: "Listen to whole sentences", text: "The listening quiz now has sentences from the stories, N5 to N1, with a slower replay." },
       { title: "Your whole friend code", text: "On narrow phones the Copy code button no longer covers part of your code." },
       { title: "Stuck on a dictation?", text: "Show me gives you the sentence, so one you can't make out no longer stops the round." },
