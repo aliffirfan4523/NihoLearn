@@ -125,6 +125,26 @@ test("the whole story can be listened to, one line after another", async ({ page
   await expect(page.getByRole("button", { name: /^Show English/ })).toHaveCount(lines - 1);
 });
 
+test("on a phone the line being read stays above the bottom bar", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.addInitScript(() => {
+    const scroll = Element.prototype.scrollIntoView;
+    const under: number[] = [];
+    Object.assign(window, { under });
+    Element.prototype.scrollIntoView = function (how) {
+      scroll.call(this, how);
+      const bar = document.querySelector(".phone-menu")?.getBoundingClientRect().top ?? innerHeight;
+      if (this.tagName === "LI") under.push(Math.round(this.getBoundingClientRect().bottom - bar));
+    };
+  });
+  await page.goto("/stories/story_morning_routine");
+  const lines = await page.getByRole("button", { name: /^Play line/ }).count();
+  await page.getByRole("button", { name: "Play all" }).click();
+  const under = () => page.evaluate(() => (window as unknown as { under: number[] }).under);
+  await expect.poll(async () => (await under()).length).toBe(lines);
+  expect((await under()).filter((by) => by > 0)).toEqual([]);
+});
+
 test("a voice that cannot play says so and leaves the story readable", async ({ page }) => {
   await page.unroute(SOUNDS);
   await page.route(SOUNDS, (route) => route.fulfill({ status: 502, body: "{}" }));
