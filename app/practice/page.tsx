@@ -70,6 +70,7 @@ export default async function PracticePage({ searchParams }: { searchParams: Pro
       modes: [
         { name: "Word practice", detail: "N5 to N1, both ways", href: "/practice/vocabulary", art: "cards" },
         { name: "Fill in the word", detail: "N5", href: "/practice/vocab-cloze", art: "gap" },
+        { name: "Numbers and time", detail: "Prices, clocks, dates and counting", href: "/practice/numbers", art: "till" },
         { name: "Your word lists", detail: "Make your own and practise them", href: "/words", art: "cards" },
       ],
     },

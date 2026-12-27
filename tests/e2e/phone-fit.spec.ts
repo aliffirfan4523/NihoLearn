@@ -36,7 +36,7 @@ async function learnerWho(page: Page, knows: string[]) {
 }
 
 for (const path of [
-  "/practice/vocabulary", "/practice/vocab-cloze", "/practice/listening", "/practice/kanji-quiz", "/practice/everyday",
+  "/practice/vocabulary", "/practice/numbers?kind=dates&way=read", "/practice/numbers?kind=counting", "/practice/vocab-cloze", "/practice/listening", "/practice/kanji-quiz", "/practice/everyday",
   "/practice/particles", "/practice/conjugation", "/path/10/check",
 ]) {
   test(`${path}: every answer and Next are on screen`, async ({ page }) => {

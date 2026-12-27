@@ -17,7 +17,7 @@ async function finishRound(page: Page, total: number) {
 
 for (const path of [
   "/practice/everyday", "/practice/everyday?group=daily", "/practice/particles", "/practice/particles?level=n5",
-  "/practice/conjugation", "/practice/conjugation?forms=basic", "/practice/kanji-quiz?level=n1", "/practice/kanji-quiz?level=n4&ask=reading", "/practice/vocabulary?level=n3&way=japanese",
+  "/practice/conjugation", "/practice/conjugation?forms=basic", "/practice/kanji-quiz?level=n1", "/practice/kanji-quiz?level=n4&ask=reading", "/practice/vocabulary?level=n3&way=japanese", "/practice/numbers?way=read", "/practice/numbers?kind=time&way=read",
 ]) {
   test(`${path} can be done from start to finish`, async ({ page }) => {
     await page.goto(path);
