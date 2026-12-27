@@ -50,7 +50,7 @@ export default async function PracticePage({ searchParams }: { searchParams: Pro
     );
   }
 
-  const counts = await getReadyCounts(user.id);
+  const counts = await getReadyCounts(user.id, user.japaneseLevel);
   const groups: { title: string; character: string; awning: string; modes: Mode[] }[] = [
     {
       title: "Talk",

@@ -4,6 +4,7 @@ import { KanaSquare } from "@/components/ui/KanaSquare";
 import { PageHeading } from "@/components/ui/PageHeading";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { requireUser } from "@/lib/auth";
+import { passedLevel } from "@/lib/level";
 import type { ComingDay } from "@/lib/progress/coming";
 import { monthAfter, monthBefore, monthGrid, monthName, monthOf, readMonth, type Month } from "@/lib/progress/calendar";
 import { getComingReviews, getKnownCounts, getStudyDays, getTroubleSpots } from "@/lib/progress/server";
@@ -21,7 +22,7 @@ export default async function ProgressPage({ searchParams }: { searchParams: Pro
   const month = readMonth((await searchParams).month, today);
   const [studied, known, trouble, coming] = await Promise.all([
     getStudyDays(user.id, month, clock),
-    getKnownCounts(user.id),
+    getKnownCounts(user.id, user.japaneseLevel),
     getTroubleSpots(user.id, clock),
     getComingReviews(user.id, clock, user.studyWay),
   ]);
@@ -40,7 +41,7 @@ export default async function ProgressPage({ searchParams }: { searchParams: Pro
             {known.map(({ label, known: value, total }) => (
               <ProgressBar key={label} label={label} value={value} total={total} />
             ))}
-            <p className="text-[15px] text-muted">Known means right from memory on three different days, or marked as known by you.</p>
+            <p className="text-[15px] text-muted">Known means right from memory on three different days, or marked as known by you.{passedLevel(user.japaneseLevel) && " What your skip test passed over counts too."}</p>
           </section>
           <section className="flex flex-col gap-3.5">
             <h2 className="font-sign text-[22px] leading-tight lg:text-[26px]">What keeps going wrong</h2>

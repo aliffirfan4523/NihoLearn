@@ -3,17 +3,18 @@ import { PracticeFrame } from "@/components/practice/PracticeFrame";
 import { LevelLine } from "@/components/ui/LevelLine";
 import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
+import { studyLevel } from "@/lib/level";
 import { dictationRound } from "@/lib/practice/dictation";
 import { HEARD_LEVELS } from "@/lib/practice/listening";
 
 export const metadata = { title: "Dictation | NihoLearn" };
 
-const link = (level: string) => (level === "N5" ? "/practice/dictation" : `/practice/dictation?level=${level}`);
-
 export default async function DictationPage({ searchParams }: { searchParams: Promise<{ level?: string | string[] }> }) {
   const user = await requireUser();
   const asked = (await searchParams).level;
-  const level = HEARD_LEVELS.find((l) => l === asked) ?? "N5";
+  const own = studyLevel(user.japaneseLevel);
+  const level = HEARD_LEVELS.find((l) => l === asked) ?? own;
+  const link = (to: string) => (to === own ? "/practice/dictation" : `/practice/dictation?level=${to}`);
   const stored = await prisma.dictationExercise.findMany({
     where: { level },
     select: { id: true, japanese: true, reading: true, translation: true },

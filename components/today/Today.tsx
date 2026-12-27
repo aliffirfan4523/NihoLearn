@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/Button";
 import { KanaSquare } from "@/components/ui/KanaSquare";
 import { RedCircle } from "@/components/ui/Marks";
 import type { AuthedUser } from "@/lib/auth";
+import { pastN5, studyLevel } from "@/lib/level";
 import { getMistakes } from "@/lib/practice/mistakes";
 import { nextPractice, type Suggestion } from "@/lib/practice/next";
 import { readPicture } from "@/lib/profile/pictures";
@@ -37,6 +38,7 @@ export async function Today({ user }: { user: AuthedUser }) {
     mistakes: (await getMistakes(user.id, clock)).length,
     written: rows.reduce((sum, row) => sum + row.written, 0),
     today,
+    level: studyLevel(user.japaneseLevel),
   });
 
   return (
@@ -64,7 +66,7 @@ export async function Today({ user }: { user: AuthedUser }) {
       </div>
       <MovementNote />
       {practice && <Suggested {...practice} />}
-      <ForYou purpose={user.purpose} />
+      <ForYou purpose={user.purpose} japaneseLevel={user.japaneseLevel} />
       <NextShop street={street} />
       <WhatsNew />
       <div className="grid gap-x-9 gap-y-10 lg:grid-cols-2">
@@ -116,8 +118,12 @@ function WhatsNew() {
 }
 
 /** One place to go next, chosen by why the learner said they are here. */
-function ForYou({ purpose }: { purpose: string | null }) {
-  const suggestion = PURPOSES.find((p) => p.value === purpose)?.suggestion;
+function ForYou({ purpose, japaneseLevel }: { purpose: string | null; japaneseLevel: string }) {
+  const level = studyLevel(japaneseLevel);
+  // Someone past N5 is pointed at the lists for their own level.
+  const suggestion = purpose === "work" && pastN5(japaneseLevel)
+    ? { title: "Keep your level in sight", text: `See the ${level} words, kanji and grammar.`, href: `/${level.toLowerCase()}`, action: `Open ${level}` }
+    : PURPOSES.find((p) => p.value === purpose)?.suggestion;
   return suggestion ? <Suggested {...suggestion} /> : null;
 }
 
