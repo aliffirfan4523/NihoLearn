@@ -16,3 +16,9 @@ test("a beginner mixes what they know, and with all the hiragana a different dri
   const week = ["2026-12-27", "2026-12-28", "2026-12-29", "2026-12-30"].map((day) => nextPractice({ mistakes: 0, written: 46, today: day })!.href);
   expect(new Set(week).size).toBe(4);
 });
+
+test("past N5 the drills are at the learner's level, without the N5 grammar quiz", () => {
+  const week = ["2026-12-27", "2026-12-28", "2026-12-29"].map((day) => nextPractice({ mistakes: 0, written: 92, today: day, level: "N3" })!.href);
+  expect(week).toContain("/practice/listening?hear=N3");
+  expect(week).not.toContain("/practice/grammar");
+});

@@ -8,7 +8,7 @@ export const metadata = { title: "Kana from memory | NihoLearn" };
 
 export default async function KanaPracticePage() {
   const user = await requireUser();
-  const steps = await getKanaRound(user.id);
+  const steps = await getKanaRound(user.id, user.japaneseLevel);
   return (
     <PracticeFrame art="brush" title="Kana from memory" intro="You see the sound and write the letter. The ones you miss most come first.">
       {steps.length > 0 ? (

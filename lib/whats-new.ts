@@ -13,6 +13,7 @@ export const releases: Release[] = [
   {
     date: "2026-12-27",
     changes: [
+      { title: "Tested out? The app now starts where you are", text: "Progress counts what your skip test passed over, drills open at your next level, and kana can be practised from memory." },
       { title: "Something to do after your lesson", text: "When nothing is due, Today now offers one practice: your mistakes first, then one that suits the letters you know." },
       { title: "A new front page and link picture", text: "Visitors and shared links now show the new town." },
       { title: "Practice without a connection", text: "If the connection drops during a round, your result stays on screen and your answers are saved when you are back online." },

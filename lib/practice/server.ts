@@ -1,5 +1,7 @@
 import { whichOne } from "@/lib/kana-twins";
 import { prisma } from "@/lib/db";
+import { passedLevel } from "@/lib/level";
+import { getSingleKana, skippedKana } from "@/lib/path/server";
 import { getKanjiStrokes } from "@/lib/learn/kanji";
 import { buildCloze, type StorySentence } from "@/lib/practice/cloze";
 import { orderSentences, type OrderSentence } from "@/lib/everyday/sentences";
@@ -40,10 +42,19 @@ async function kanaSteps(itemIds: string[]): Promise<Map<string, WriteStep>> {
   );
 }
 
-export async function getKanaRound(userId: string): Promise<Step[]> {
-  const items = await weakest(userId, ["kana"]);
-  const steps = await kanaSteps(items.map((i) => i.itemId));
-  return shuffle(items.flatMap((i) => steps.get(i.itemId) ?? []).slice(0, ROUND));
+/** Kana the skip test passed over: they have no review schedule, and can still be practised. */
+async function skippedForPractice(userId: string, japaneseLevel: string): Promise<string[]> {
+  if (!passedLevel(japaneseLevel)) return [];
+  const [kana, items] = await Promise.all([getSingleKana(), prisma.reviewItem.findMany({ where: { userId, kind: "kana" }, select: { itemId: true } })]);
+  const traceable = kana.filter((k) => canTrace(k.character));
+  return skippedKana(traceable, items);
+}
+
+export async function getKanaRound(userId: string, japaneseLevel: string): Promise<Step[]> {
+  const [items, skipped] = await Promise.all([weakest(userId, ["kana"]), skippedForPractice(userId, japaneseLevel)]);
+  const ids = [...items.map((i) => i.itemId), ...shuffle(skipped).slice(0, ROUND)];
+  const steps = await kanaSteps(ids);
+  return shuffle(ids.flatMap((id) => steps.get(id) ?? []).slice(0, ROUND));
 }
 
 /** Kanji the learner has written or marked, for "Kanji from memory". */
@@ -208,8 +219,8 @@ export async function getClozeRound(): Promise<Step[]> {
 }
 
 /** How much there is to practise, for the Practice page. */
-export async function getReadyCounts(userId: string) {
-  const [items, kanji] = await Promise.all([weakest(userId, ["kana", "word"]), startedKanji(userId)]);
-  const kana = items.filter((i) => i.kind === "kana").length;
+export async function getReadyCounts(userId: string, japaneseLevel: string) {
+  const [items, kanji, skipped] = await Promise.all([weakest(userId, ["kana", "word"]), startedKanji(userId), skippedForPractice(userId, japaneseLevel)]);
+  const kana = items.filter((i) => i.kind === "kana").length + skipped.length;
   return { kana, kanji: kanji.length, mixed: items.length };
 }

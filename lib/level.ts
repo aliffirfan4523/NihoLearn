@@ -15,6 +15,14 @@ export const pastN5 = (japaneseLevel: string): boolean => {
   return level !== null && level !== "kana";
 };
 
+/** The JLPT level to practise at: the one after the level passed, N5 for everyone else. */
+export function studyLevel(japaneseLevel: string): "N5" | "N4" | "N3" | "N2" | "N1" {
+  const passed = passedLevel(japaneseLevel);
+  if (passed === null || passed === "kana") return "N5";
+  const jlpt = ["N5", "N4", "N3", "N2", "N1"] as const;
+  return jlpt[Math.min(jlpt.indexOf(passed) + 1, jlpt.length - 1)];
+}
+
 /** The higher of two levels. A later test never takes a passed level away. */
 export const higherLevel = (a: Level | null, b: Level): Level => (a !== null && LEVELS.indexOf(a) > LEVELS.indexOf(b) ? a : b);
 

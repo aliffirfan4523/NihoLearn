@@ -3,6 +3,7 @@ import { Round } from "@/components/practice/Round";
 import { LevelLine } from "@/components/ui/LevelLine";
 import { SegmentedLinks } from "@/components/ui/Segmented";
 import { requireUser } from "@/lib/auth";
+import { studyLevel } from "@/lib/level";
 import { pick, pickLevel, type Query } from "@/lib/practice/links";
 import { getKanjiMeaningRound, getKanjiReadingRound } from "@/lib/practice/server";
 import { formatLevel, jlptLevels } from "@/lib/routes";
@@ -17,7 +18,7 @@ const ASKS = [
 export default async function KanjiQuizPage({ searchParams }: { searchParams: Promise<{ level?: Query; ask?: Query }> }) {
   const user = await requireUser();
   const query = await searchParams;
-  const level = pickLevel(query.level);
+  const level = pickLevel(query.level ?? studyLevel(user.japaneseLevel).toLowerCase());
   const ask = pick(query.ask, ASKS.map((a) => a.value));
   const link = (toLevel: string, toAsk: string) => `/practice/kanji-quiz?level=${toLevel}&ask=${toAsk}`;
   const steps = await (ask === "meaning" ? getKanjiMeaningRound : getKanjiReadingRound)(formatLevel(level));
