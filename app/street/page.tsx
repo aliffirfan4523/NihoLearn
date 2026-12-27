@@ -29,10 +29,12 @@ export default async function StreetPage() {
     return house ? [{ id: house.shop.id, sign: house.shop.sign, missing: house.missing, path: lessonOf(house) }] : [];
   });
 
+  const open = STREET_IDS.flatMap((id) => streets[id].shops.filter((s) => s.open).map((s) => s.shop.id));
+
   // The street is the whole page, so it takes back the room the page keeps under its last line, except for the menu on phones.
   return (
     <div className="-mb-[calc(62px-env(safe-area-inset-bottom,0px))] lg:-mb-14">
-      <NewTown initial={inTown} owner={user.id} kanji={knownKanji} started={started} words={words} next={next} level={helpLevel(user.japaneseLevel, user.knowsKana)} known={rows.flatMap(({ letters }) => letters.filter((l) => l.written).map((l) => l.character)).join("")}>
+      <NewTown initial={inTown} owner={user.id} kanji={knownKanji} started={started} words={words} next={next} open={open} level={helpLevel(user.japaneseLevel, user.knowsKana)} known={rows.flatMap(({ letters }) => letters.filter((l) => l.written).map((l) => l.character)).join("")}>
         <Street streets={streets} owner={user.id} town={town} title={<Sign>Your street</Sign>} />
       </NewTown>
     </div>

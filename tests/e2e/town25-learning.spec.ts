@@ -72,3 +72,26 @@ test("a letter and a word from lessons reach the town, and writing there counts"
   await expect(town.locator("#write button", { hasText: "Next letter" })).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test("a lesson house is grey until its whole row is written, then has its colours", async ({ page }) => {
+  await signUp(page.request);
+  const grey = async () => {
+    await page.goto("/street?town=new");
+    await page.frameLocator("iframe[title='Your town']").locator("#yen").waitFor();
+    const inside = page.frames().find((f) => f.url().includes("/town25/"))!;
+    await inside.waitForFunction(() => "sample" in window);
+    return inside.evaluate(() => (window as unknown as { sample: { greyHouses: string[] } }).sample.greyHouses);
+  };
+  const before = await grey();
+  expect(before).toContain("house");
+
+  const kana = (await (await page.request.get("/api/kana?type=hiragana")).json()).data as { id: string; character: string }[];
+  const answeredAt = new Date().toISOString();
+  await page.request.post("/api/reviews/answers", { data: { answers: [..."あいうえお"].map((letter) => (
+    { clientId: crypto.randomUUID(), kind: "kana", itemId: kana.find((k) => k.character === letter)!.id, mode: "write", correct: true, answeredAt }
+  )) } });
+  const after = await grey();
+  expect(after).not.toContain("house");
+  expect(after.length).toBe(before.length - 1);
+  await page.screenshot({ path: `test-results/pictures/town-house-${test.info().project.name}.png` });
+});

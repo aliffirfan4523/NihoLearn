@@ -13,6 +13,7 @@ export const releases: Release[] = [
   {
     date: "2026-12-27",
     changes: [
+      { title: "Your letters colour the town", text: "A house on the three lesson streets stays grey until you can write all its letters from memory, then gets its colours." },
       { title: "One music switch", text: "Turning music or romaji off in Settings now holds in the town too, and the other way round." },
       { title: "More dictation", text: "Ten sentences a round, new each time, from N5 to N1. You can now answer in English letters if you have no Japanese keyboard." },
       { title: "A new town", text: "Street now opens a town seen from above, with rooms to walk into, a story and trains to new places. Your money and furniture come with you. To go back, press Old street in the town; to return, open Houses on that street and press New town." },
