@@ -32,7 +32,7 @@ Letters, common words and sentences are recorded ahead with VOICEVOX. People in 
 
 ## Offline and reminders
 
-`public/sw.js` keeps recently opened pages for when there is no connection, never sign-in, settings, admin or API responses. Reminders are web push messages, sent when the GitHub workflow `.github/workflows/reminders.yml` calls the site.
+`public/sw.js` keeps recently opened pages for when there is no connection, never sign-in, settings, admin or API responses. The town is usually reached by a tap, which the worker does not see as opening a page, so the app asks for it to be kept once it has loaded. Answers given offline wait on the device and are sent later. Reminders are web push messages, sent when the GitHub workflow `.github/workflows/reminders.yml` calls the site.
 
 ## Where the code lives
 
@@ -41,8 +41,8 @@ Letters, common words and sentences are recorded ahead with VOICEVOX. People in 
 | `app/` | Pages and API routes |
 | `components/` | Interface, grouped by screen |
 | `lib/strokes`, `lib/reviews`, `lib/learn`, `lib/path` | Writing, review timing, lessons and the path |
-| `lib/street` | The walking street, town, people, quests and events |
-| `lib/town25` | An unreleased top-down version of the town, built by `npm run build:town` |
+| `lib/street` | The older side-on street, its people, quests and events |
+| `lib/town25` | The town seen from above, the main street. Built into its own page by `npm run build:town` |
 | `lib/stories`, `lib/videos`, `lib/everyday` | Stories, video subtitles and everyday Japanese |
 | `prisma/` | Database schema, migrations and seeds |
 | `scripts/` | Importing words and kanji, recording voices, building the town |

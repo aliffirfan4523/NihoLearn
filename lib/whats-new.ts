@@ -13,6 +13,8 @@ export const releases: Release[] = [
   {
     date: "2026-12-27",
     changes: [
+      { title: "Something to do after your lesson", text: "When nothing is due, Today now offers one practice: your mistakes first, then one that suits the letters you know." },
+      { title: "A new front page and link picture", text: "Visitors and shared links now show the new town." },
       { title: "Practice without a connection", text: "If the connection drops during a round, your result stays on screen and your answers are saved when you are back online." },
       { title: "The town opens without a connection", text: "Once you have been to the town, it now opens offline even if you reached it by tapping the Street tab." },
       { title: "My mistakes covers grammar and listening", text: "Grammar gaps and sentences you miss in listening or dictation now show up under My mistakes, to practise again." },

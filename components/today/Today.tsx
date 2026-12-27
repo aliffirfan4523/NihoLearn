@@ -11,6 +11,8 @@ import { Button } from "@/components/ui/Button";
 import { KanaSquare } from "@/components/ui/KanaSquare";
 import { RedCircle } from "@/components/ui/Marks";
 import type { AuthedUser } from "@/lib/auth";
+import { getMistakes } from "@/lib/practice/mistakes";
+import { nextPractice, type Suggestion } from "@/lib/practice/next";
 import { readPicture } from "@/lib/profile/pictures";
 import { PURPOSES } from "@/lib/settings";
 import { buildStreet, type StreetProgress } from "@/lib/street/progress";
@@ -22,13 +24,20 @@ import { getToday, learnerClock, startingPoint, type TodayData } from "@/lib/rev
 
 // The signed-in home page.
 export async function Today({ user }: { user: AuthedUser }) {
-  const data = await getToday(user, await learnerClock());
+  const clock = await learnerClock();
+  const data = await getToday(user, clock);
   const { plan, upcoming, rows, today, nextDue } = data;
   const hasLesson = plan.reviews.length + plan.fresh.length > 0;
   // Letters about to be asked from memory are not shown here first.
   const newLetters = plan.check ? [] : letters(plan.fresh).length > 0 ? letters(plan.fresh) : upcoming;
 
   const street = buildStreet(rows);
+  // With the lesson done, one other thing to do.
+  const practice = hasLesson ? null : nextPractice({
+    mistakes: (await getMistakes(user.id, clock)).length,
+    written: rows.reduce((sum, row) => sum + row.written, 0),
+    today,
+  });
 
   return (
     <div className="flex flex-col gap-10">
@@ -54,6 +63,7 @@ export async function Today({ user }: { user: AuthedUser }) {
         )}
       </div>
       <MovementNote />
+      {practice && <Suggested {...practice} />}
       <ForYou purpose={user.purpose} />
       <NextShop street={street} />
       <WhatsNew />
@@ -108,14 +118,17 @@ function WhatsNew() {
 /** One place to go next, chosen by why the learner said they are here. */
 function ForYou({ purpose }: { purpose: string | null }) {
   const suggestion = PURPOSES.find((p) => p.value === purpose)?.suggestion;
-  if (!suggestion) return null;
+  return suggestion ? <Suggested {...suggestion} /> : null;
+}
+
+function Suggested({ title, text, href, action }: Suggestion) {
   return (
     <section className="px flex flex-wrap items-center justify-between gap-x-6 gap-y-3 bg-sheet p-4 lg:p-6">
       <div className="min-w-0 flex-[1_1_220px]">
-        <h2 className="text-lg leading-snug font-black lg:text-2xl">{suggestion.title}</h2>
-        <p className="text-muted">{suggestion.text}</p>
+        <h2 className="text-lg leading-snug font-black lg:text-2xl">{title}</h2>
+        <p className="text-muted">{text}</p>
       </div>
-      <Button variant="second" href={suggestion.href}>{suggestion.action}</Button>
+      <Button variant="second" href={href}>{action}</Button>
     </section>
   );
 }
