@@ -8,13 +8,18 @@ export type Rect = readonly [x: number, y: number, w: number, h: number];
 export interface Ground { edge: string; base: string; light: string; dark: string; tuft?: string }
 export const EARTH: Ground = { edge: "#A58BD8", base: "#DCC3AA", light: "#EDDCC6", dark: "#C9AC98", tuft: "#8D70D6" };
 
+/** What can touch one way, worked out once for it: looking through the whole world at every step was slow. */
+const NEAR = new Map<string, { calm: number[][]; built: number[][] }>();
+/** More than a way ever strays from its line, with the room it keeps from what is beside it. */
+const REACH = 40;
+
 /** Where ways must behave: dead straight where they cross water, and only gently curved between the city's blocks. */
 const CALM: { at: Rect; least: number }[] = [];
-export const calmWays = (at: Rect, least = 0) => void CALM.push({ at, least });
+export const calmWays = (at: Rect, least = 0) => { CALM.push({ at, least }); NEAR.clear(); };
 
 /** Where shops and houses stand: a way squeezes or steps aside to pass them, and never runs under them. */
 const BUILT: Rect[] = [];
-export const keepClear = (at: Rect) => void BUILT.push(at);
+export const keepClear = (at: Rect) => { BUILT.push(at); NEAR.clear(); };
 
 const hash = (n: number) => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s); };
 /** Smooth noise from -1 to 1. */
@@ -23,16 +28,31 @@ const noise = (t: number, seed: number) => {
   return (hash(i + seed) * (1 - ease) + hash(i + 1 + seed) * ease) * 2 - 1;
 };
 
+function around([x, y, w, h]: Rect) {
+  const key = `${x},${y},${w},${h}`;
+  let near = NEAR.get(key);
+  if (near) return near;
+  const along = w >= h, [from, to, side, thick] = along ? [y, y + h, y, h] : [x, x + w, x, w];
+  near = { calm: [], built: [] };
+  for (const { at: [cx, cy, cw, ch], least } of CALM) {
+    const [a0, a1, b0, b1] = along ? [cx, cx + cw, cy, cy + ch] : [cy, cy + ch, cx, cx + cw];
+    if (to > b0 && from < b1) near.calm.push([a0, a1, least]);
+  }
+  for (const [bx, by, bw, bh] of BUILT) {
+    const [a0, a1, b0, b1] = along ? [bx, bx + bw, by, by + bh] : [by, by + bh, bx, bx + bw];
+    if (b1 > side - REACH && b0 < side + thick + REACH) near.built.push([a0, a1, b0, b1]);
+  }
+  NEAR.set(key, near);
+  return near;
+}
+
 /** How far a way has wandered from its line, and how far each of its sides, at one point along it. */
-export function wander([x, y, w, h]: Rect, at: number) {
+export function wander(rect: Rect, at: number) {
+  const [x, y, w, h] = rect, near_ = around(rect);
   const along = w >= h, long = along ? w : h, thick = along ? h : w, line = along ? y + h / 2 : x + w / 2;
   const seed = Math.round(line) * 7 + (along ? 0 : 3);
   let still = 1;
-  for (const { at: [cx, cy, cw, ch], least } of CALM) {
-    const [a0, a1, b0, b1] = along ? [cx, cx + cw, cy, cy + ch] : [cy, cy + ch, cx, cx + cw];
-    const [from, to] = along ? [y, y + h] : [x, x + w];
-    if (to > b0 && from < b1) still = Math.min(still, least + Math.max(0, a0 - at, at - a1) / 70);
-  }
+  for (const [a0, a1, least] of near_.calm) still = Math.min(still, least + Math.max(0, a0 - at, at - a1) / 70);
   const bend = Math.min(24, long / 12, thick * 0.8) * still;
   const off = (noise(at / 92, seed) * 0.8 + noise(at / 37, seed + 40) * 0.2) * bend;
   // Now and then a way spreads out where many feet have stood, and pinches where few have.
@@ -42,8 +62,7 @@ export function wander([x, y, w, h]: Rect, at: number) {
   // The two sides of the way here, drawn in from anything built beside it; further off, it eases back.
   const start = along ? y : x, lo = start + off - near, hi = start + thick + off + far;
   let from = lo, to = hi;
-  for (const [bx, by, bw, bh] of BUILT) {
-    const [a0, a1, b0, b1] = along ? [bx, bx + bw, by, by + bh] : [by, by + bh, bx, bx + bw];
+  for (const [a0, a1, b0, b1] of near_.built) {
     const ease = Math.max(0, a0 - at, at - a1) * 0.7;
     if (ease > 48 || b1 + 3 <= lo - 3 || b0 - 3 >= hi + 3) continue;
     if (b0 + b1 < line * 2) from = Math.max(from, b1 + 3 - ease);
