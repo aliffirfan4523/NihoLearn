@@ -99,7 +99,7 @@ function WhatsNew() {
     <Link href="/whats-new" className="px group flex min-h-16 flex-col justify-center gap-0.5 bg-sheet p-4">
       <span className="font-sign text-xl">What&apos;s new</span>
       <span className="leading-snug">
-        {latest.title}, {releaseDate(latest.date)}. <span className="font-bold text-main underline underline-offset-4 group-hover:no-underline">See all</span>
+        {latest.title} <span className="whitespace-nowrap">({releaseDate(latest.date)})</span> <span className="font-bold text-main underline underline-offset-4 group-hover:no-underline">See all</span>
       </span>
     </Link>
   );
