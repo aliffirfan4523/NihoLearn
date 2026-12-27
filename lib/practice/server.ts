@@ -5,6 +5,9 @@ import { buildCloze, type StorySentence } from "@/lib/practice/cloze";
 import { orderSentences, type OrderSentence } from "@/lib/everyday/sentences";
 import { everydayParticles } from "@/lib/everyday/particles";
 import type { Mistake } from "@/lib/practice/mistakes";
+import { findSentences } from "@/lib/practice/heard";
+import { heardStep, storySentences } from "@/lib/practice/listening";
+import { pointRound } from "@/lib/practice/n5-points";
 import { gapStep, orderStep, particleQuestion } from "@/lib/practice/grammar";
 import { kanjiMeaningStep, readingStep, wordReveal, wordStep, type QuizWord, type WordWay } from "@/lib/practice/words";
 import { pickOptions, shuffle, type ChoiceStep, type Step, type WriteStep } from "@/lib/practice/steps";
@@ -117,19 +120,28 @@ export async function getMixedRound(userId: string): Promise<Step[]> {
   return items.flatMap((i) => byId.get(i.itemId) ?? []).slice(0, ROUND);
 }
 
-/** The most missed letters, words and kanji, asked in a mixed order. */
+/** The most missed things of every kind, asked in a mixed order. */
 export async function getMistakeRound(mistakes: Mistake[]): Promise<Step[]> {
   const chosen = mistakes.slice(0, ROUND);
-  const [letters, others, kanji] = await Promise.all([
-    kanaSteps(chosen.filter((m) => m.kind === "kana").map((m) => m.itemId)),
+  const idsOf = (kind: Mistake["kind"]) => chosen.filter((m) => m.kind === kind).map((m) => m.itemId);
+  const [letters, others, kanji, sentences] = await Promise.all([
+    kanaSteps(idsOf("kana")),
     randomWords(40),
-    Promise.all(chosen.filter((m) => m.kind === "kanji").map((m) => kanjiStep(m.itemId, "memory"))),
+    Promise.all(idsOf("kanji").map((id) => kanjiStep(id, "memory"))),
+    findSentences(idsOf("sentence")),
   ]);
+  // Wrong meanings for a sentence come from the other story lines.
+  const meanings = [...new Set([...storySentences().values()].map((s) => s.translation))];
   const kanjiSteps = new Map(kanji.flatMap((step) => (step ? [[step.character, step] as const] : [])));
   return shuffle(chosen.flatMap((m): Step[] => {
     if (m.kind === "word") {
       const word = { id: m.itemId, word: m.text, reading: m.reading, meaning: m.meaning };
       return [meaningStep(word, others, { text: m.text, save: { kind: "word", itemId: m.itemId } })];
+    }
+    if (m.kind === "grammar") return pointRound(1, Math.random, [m.itemId]);
+    if (m.kind === "sentence") {
+      const line = sentences.get(m.itemId);
+      return line ? [heardStep(line, meanings)] : [];
     }
     const step = m.kind === "kana" ? letters.get(m.itemId) : kanjiSteps.get(m.itemId);
     return step ? [step] : [];

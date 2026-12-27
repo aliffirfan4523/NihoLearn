@@ -24,8 +24,9 @@ export const GAPS: Record<string, [answer: string, wrong: [string, string, strin
 
 export const GAP = "＿＿";
 
-export function pointRound(length = 10, random = Math.random): ChoiceStep[] {
-  const questions = n5Grammar.flatMap((point) =>
+/** A round over all the points, or only over the ones asked for. */
+export function pointRound(length = 10, random = Math.random, only?: string[]): ChoiceStep[] {
+  const questions = n5Grammar.filter((point) => !only || only.includes(point.id)).flatMap((point) =>
     (GAPS[point.id] ?? []).map(([answer, wrong], i) => ({ point, example: point.examples[i], answer, wrong })),
   );
   return shuffle(questions, random)
@@ -39,5 +40,6 @@ export function pointRound(length = 10, random = Math.random): ChoiceStep[] {
       optionsAreJapanese: true,
       answer,
       reveal: `${example.japanese} (${example.reading}) ${point.title}: ${point.meaning}.`,
+      save: { kind: "grammar", itemId: point.id },
     }));
 }

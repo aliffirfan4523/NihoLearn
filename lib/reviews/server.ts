@@ -19,6 +19,8 @@ import type { Point } from "@/lib/strokes";
 import { wordInLines, type VideoLine } from "@/lib/videos/model";
 import { CHECK_LETTERS, NEW_LETTERS, letterOrder, newPerDay, planLesson, type LessonItem, type KanjiCard, type LessonPlan, type Letter, type StartingPoint, type WordCard } from "./lesson";
 import { KNOWN_STAGE, addDays, applyAnswer, dayStart, localDay, type Day, type ReviewState } from "./schedule";
+import { findSentences } from "@/lib/practice/heard";
+import { GAPS } from "@/lib/practice/n5-points";
 import type { IncomingAnswer, ReviewKind } from "./types";
 import { DAILY_WORDS, findDailyWord, pickDailyWord, type DailyWord } from "./word-of-the-day";
 
@@ -380,7 +382,7 @@ export function isAnswer(value: unknown): value is IncomingAnswer {
     typeof a.itemId === "string" && a.itemId.length > 0 && a.itemId.length <= 100 &&
     typeof a.correct === "boolean" &&
     typeof a.answeredAt === "string" && !Number.isNaN(Date.parse(a.answeredAt)) &&
-    ((a.kind === "kana" && (a.mode === "trace" || a.mode === "write")) || (a.kind === "word" && a.mode === "read") || (a.kind === "kanji" && a.mode === "write")) &&
+    ((a.kind === "kana" && (a.mode === "trace" || a.mode === "write")) || (a.kind === "word" && a.mode === "read") || (a.kind === "kanji" && a.mode === "write") || ((a.kind === "grammar" || a.kind === "sentence") && a.mode === "read")) &&
     (a.mistake === undefined || MISTAKES.includes(a.mistake as string))
   );
 }
@@ -398,16 +400,19 @@ function isInk(value: unknown): value is Point[][] {
 const roundInk = (ink: Point[][]) => ink.map((s) => s.map(([x, y]) => [Math.round(x * 10) / 10, Math.round(y * 10) / 10]));
 
 export async function recordAnswers(userId: string, answers: IncomingAnswer[], clock: Clock) {
-  const idsOf = (kind: ReviewKind) => [...new Set(answers.filter((a) => a.kind === kind).map((a) => a.itemId))];
-  const [kana, words, kanji] = await Promise.all([
+  const idsOf = (kind: IncomingAnswer["kind"]) => [...new Set(answers.filter((a) => a.kind === kind).map((a) => a.itemId))];
+  const [kana, words, kanji, heard] = await Promise.all([
     prisma.kana.findMany({ where: { id: { in: idsOf("kana") } }, select: { id: true } }),
     findWords(idsOf("word")),
     prisma.kanji.findMany({ where: { character: { in: idsOf("kanji") } }, select: { character: true } }),
+    findSentences(idsOf("sentence")),
   ]);
-  const exists: Record<ReviewKind, Set<string>> = {
+  const exists: Record<IncomingAnswer["kind"], Set<string>> = {
     kana: new Set(kana.map((k) => k.id)),
     word: new Set(words.keys()),
     kanji: new Set(kanji.map((k) => k.character)),
+    grammar: new Set(Object.keys(GAPS)),
+    sentence: new Set(heard.keys()),
   };
   const known = answers.filter((a) => exists[a.kind].has(a.itemId));
   const unknown = answers.filter((a) => !exists[a.kind].has(a.itemId)).map((a) => a.itemId);
@@ -431,7 +436,7 @@ async function recordAnswer(userId: string, answer: IncomingAnswer, clock: Clock
       skipDuplicates: true,
     });
     if (count === 0) return false;
-    if (mode === "trace") return true;
+    if (mode === "trace" || kind === "grammar" || kind === "sentence") return true;
 
     const key = { userId_kind_itemId: { userId, kind, itemId } };
     const item = await tx.reviewItem.findUnique({ where: key });
