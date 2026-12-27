@@ -205,7 +205,9 @@ export function house(game: Game, id: ShopArtId, o: Opts) {
       if (step.listen) list.push({ label: "もういちど", sub: "mou ichido, hear it again", pick: () => game.speak(step.q.japanese) });
       const q = step.q;
       const help = step.listen ? `kiite kudasai: ${step.ask ?? q.english}` : `${q.romaji} / ${q.english}`;
-      game.menu(step.listen ? "きいて ください" : q.japanese, list, wrong ? `ちがいます (chigaimasu), try again. ${step.hint ?? help}` : help);
+      game.menu(step.listen ? "きいて ください" : q.japanese, list, wrong ? `ちがいます (chigaimasu), try again. ${step.hint ?? help}` : help,
+        // A graded question keeps word meanings off its line: 「川」 with "river" under it answers itself.
+        graded && !step.c.some((c) => /^a (coin|note)/.test(c.s ?? "")) ? "quiz" : undefined);
       game.speak(q.japanese);
     };
     show();
