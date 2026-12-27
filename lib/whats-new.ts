@@ -13,6 +13,7 @@ export const releases: Release[] = [
   {
     date: "2026-12-27",
     changes: [
+      { title: "Practice is quicker to get around", text: "Buttons at the top of Drills jump to Talk, Words, Write, Letters or Listen, and Look up a word is there too." },
       { title: "Writing from memory is fairer at the start", text: "A first line written a little high or low is no longer called the wrong stroke, as could happen with ま, ヲ and ミ." },
       { title: "The town opens a little sooner", text: "On a slow connection it now downloads less before you can walk." },
       { title: "More drills at your level", text: "Past N5, Fill in the word, Particles and Sentence order now open with sentences at your level." },

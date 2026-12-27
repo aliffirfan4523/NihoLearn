@@ -16,10 +16,10 @@ export interface Mode {
 const TILES = ["bg-[#DCCEFC]", "bg-[#FFD98A]", "bg-[#FFC2CF]", "bg-[#FFE3D8]"];
 
 /** A market stall: a striped roof, a sign and one tile for each thing to play. */
-export function Stall({ title, character, awning, modes, tile = 0 }: { title: string; character: string; awning: string; modes: Mode[]; tile?: number }) {
+export function Stall({ title, character, awning, modes, tile = 0, id }: { title: string; character: string; awning: string; modes: Mode[]; tile?: number; id?: string }) {
   const wide = modes.length > 3;
   return (
-    <section className={cn("min-w-0", wide && "lg:col-span-2")}>
+    <section id={id} className={cn("min-w-0 scroll-mt-4", wide && "lg:col-span-2")}>
       <Awning colour={awning} className="relative z-10 -mx-1.5 -mb-5 h-14 w-[calc(100%+12px)]" />
       <div className="px bg-[#C08A5A] px-3 pt-9 pb-5 lg:px-6">
         <h2 className="px mx-auto mb-5 w-fit bg-white px-5 py-1.5 font-sign text-xl text-cocoa">

@@ -13,6 +13,8 @@ export const metadata = { title: "Practice | NihoLearn" };
 
 const ready = (count: number, one: string, many = `${one}s`) => (count === 0 ? "None ready yet" : `${count} ${count === 1 ? one : many} ready`);
 
+const slug = (group: { title: string; short?: string }) => (group.short ?? group.title).toLowerCase();
+
 const GAMES: Mode[] = [
   { name: "Missing stroke", detail: "Draw the stroke that is gone", href: "/practice/missing-stroke", art: "missing" },
   { name: "Shop till", detail: "Hear a price, hand over the money", href: "/practice/shop-till", art: "till" },
@@ -52,7 +54,7 @@ export default async function PracticePage({ searchParams }: { searchParams: Pro
   }
 
   const counts = await getReadyCounts(user.id, user.japaneseLevel);
-  const groups: { title: string; character: string; awning: string; modes: Mode[] }[] = [
+  const groups: { title: string; short?: string; character: string; awning: string; modes: Mode[] }[] = [
     {
       title: "Talk",
       character: "話",
@@ -71,6 +73,7 @@ export default async function PracticePage({ searchParams }: { searchParams: Pro
       awning: "#A98BEB",
       modes: [
         { name: "Word practice", detail: "N5 to N1, both ways", href: "/practice/vocabulary", art: "cards" },
+        { name: "Look up a word", detail: "Type it in English, romaji or Japanese", href: `/${studyLevel(user.japaneseLevel).toLowerCase()}/vocabulary`, art: "quiz" },
         { name: "Fill in the word", detail: studyLevel(user.japaneseLevel), href: "/practice/vocab-cloze", art: "gap" },
         { name: "Numbers and time", detail: "Prices, clocks, dates and counting", href: "/practice/numbers", art: "till" },
         { name: "Read your own text", detail: "Paste Japanese, tap any word", href: "/read", art: "gap" },
@@ -88,6 +91,7 @@ export default async function PracticePage({ searchParams }: { searchParams: Pro
     },
     {
       title: "Letters and kanji",
+      short: "Letters",
       character: "字",
       awning: "#D63A4F",
       modes: [
@@ -116,10 +120,19 @@ export default async function PracticePage({ searchParams }: { searchParams: Pro
       <div className="flex flex-col gap-3">
         {tabs}
         <p>Extra time, any time. A right answer here never delays your next review.</p>
+        {/* The stalls run well past a phone screen, so each can be jumped to. */}
+        <nav aria-label="Jump to" className="flex flex-wrap gap-3 pt-1">
+          {groups.map((group) => (
+            <a key={group.title} href={`#${slug(group)}`} className="px-key flex min-h-11 items-center gap-2 bg-sheet px-3 font-black">
+              <span aria-hidden className="size-3 border-2 border-edge" style={{ background: group.awning }} />
+              {group.short ?? group.title}
+            </a>
+          ))}
+        </nav>
       </div>
       {fix}
       <div className="grid gap-x-10 gap-y-12 lg:grid-cols-2">
-        {groups.map((group, i) => <Stall key={group.title} {...group} tile={i} />)}
+        {groups.map((group, i) => <Stall key={group.title} {...group} id={slug(group)} tile={i} />)}
       </div>
     </div>
   );
