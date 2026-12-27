@@ -86,12 +86,15 @@ for (const [held, size] of Object.entries(HELD)) {
     const middle = { x: stick.x + stick.width / 2, y: stick.y + stick.height / 2 };
     // Along the long side of the phone, whichever way it is held.
     const push = held === "upright" ? { x: middle.x, y: middle.y + 30 } : { x: middle.x + 30, y: middle.y };
-    await page.mouse.move(middle.x, middle.y);
-    await page.mouse.down();
-    await page.mouse.move(push.x, push.y);
-    // Let go in time: Tama passes the house in half a second.
-    await page.waitForFunction(() => document.querySelector("[data-note]")?.textContent?.includes("かき"));
-    await page.mouse.up();
+    // Short pushes: Tama passes the house in half a second, too fast to let go in time on a busy machine.
+    await expect(async () => {
+      await page.mouse.move(middle.x, middle.y);
+      await page.mouse.down();
+      await page.mouse.move(push.x, push.y);
+      await page.waitForTimeout(80);
+      await page.mouse.up();
+      await expect(note(page)).toContainText("かき", { timeout: 300 });
+    }).toPass({ intervals: [0], timeout: 30_000 });
     await expect(tutorial).toContainText("Press Jump");
     await expect(page.getByTestId("tama")).toHaveAttribute("data-now", "stand");
 

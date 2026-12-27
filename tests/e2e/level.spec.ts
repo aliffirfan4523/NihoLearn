@@ -32,9 +32,11 @@ async function takeKanaTest(page: Page, wrong: number) {
     const heading = page.getByRole("heading", { level: 2 });
     await expect(heading).toBeVisible();
     const title = (await heading.innerText()).trim();
-    const write = title.match(/^Write (\w+), in (\w+)/);
+    const write = title.match(/^Write (\w+)(?:, the one made from (.))?, in (\w+)/);
     if (write) {
-      const letter = kana.find((k) => k.romaji === write[1] && k.type === write[2])!;
+      // じ and ぢ are both "ji": the question says which letter it is made from.
+      const alike = kana.filter((k) => k.romaji === write[1] && k.type === write[3]);
+      const letter = alike.find((k) => k.character.normalize("NFD")[0] === write[2]) ?? alike[0];
       const square = page.getByRole("img", { name: /^Writing square/ });
       const draw = test.info().project.name === "phone" ? drawWithFinger : drawWithMouse;
       for (const stroke of referenceStrokes(letter.character)) await draw(page, square, stroke);

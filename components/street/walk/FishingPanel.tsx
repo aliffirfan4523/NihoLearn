@@ -1,5 +1,6 @@
 "use client";
 
+import { whichOne } from "@/lib/kana-twins";
 import { useEffect, useRef, useState } from "react";
 import { logPractice } from "@/components/practice/log-practice";
 import { GamePanel, GameResult, usePanel } from "@/components/street/walk/GamePanel";
@@ -254,7 +255,7 @@ function Write(props: Shared & { again: () => void }) {
                 <div className="flex items-center gap-3">
                   <SoundButton small text={bait.word} label="Hear it again" />
                   <h2 className="min-w-0 flex-1 text-[18px] leading-tight font-black @[900px]:text-[24px]">
-                    {bait.letter ? `Write ${bait.romaji}` : <>Write <q>{bait.meaning}</q></>}
+                    {bait.letter ? `Write ${bait.romaji}${whichOne(bait.word)}` : <>Write <q>{bait.meaning}</q></>}
                   </h2>
                   <p className="text-[15px] font-bold whitespace-nowrap">{state.turn + 1} of {round.length}</p>
                   <button type="button" aria-label="Close" onClick={props.close} className="px-key flex size-11 shrink-0 items-center justify-center bg-sheet pb-1 text-[22px] leading-none font-black">{"\u00d7"}</button>
