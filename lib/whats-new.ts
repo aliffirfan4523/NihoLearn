@@ -13,6 +13,8 @@ export const releases: Release[] = [
   {
     date: "2026-12-27",
     changes: [
+      { title: "Practise your lists both ways", text: "A word list can now be practised from English to Japanese as well as from Japanese to English." },
+      { title: "Typing di and du", text: "Where you type how a letter sounds, di is now accepted for ぢ and du for づ, the keys that type them." },
       { title: "Which ji, which zu", text: "When you are asked to write ji or zu, the question now says which letter it means, such as the one made from し or from ち." },
       { title: "Add words to a list from the word pages", text: "On a level's word page, pick one of your lists under Add words to, then tap Add beside each word." },
       { title: "Your own word lists", text: "Practice now has word lists you make yourself: search for words, add them, practise the list or download it for Anki." },

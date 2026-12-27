@@ -6,12 +6,15 @@ const ALSO: Record<string, string[]> = {
   sha: ["sya"], shu: ["syu"], sho: ["syo"], cha: ["tya"], chu: ["tyu"], cho: ["tyo"], ja: ["zya", "jya"], ju: ["zyu", "jyu"], jo: ["zyo", "jyo"],
 };
 
+// ぢ and づ sound like じ and ず but are typed with their own keys.
+const KEYS: Record<string, string[]> = { ぢ: ["di"], ヂ: ["di"], づ: ["du", "dzu"], ヅ: ["du", "dzu"] };
+
 const tidy = (typed: string) => typed.normalize("NFKC").trim().toLowerCase();
 
 /** Whether what was typed names this kana, in any common spelling or as the kana itself. */
 export function matchesKana(typed: string, kana: { romaji: string; character: string }): boolean {
   const text = tidy(typed);
-  return text === kana.romaji || text === kana.character || (ALSO[kana.romaji] ?? []).includes(text);
+  return text === kana.romaji || text === kana.character || (ALSO[kana.romaji] ?? []).includes(text) || (KEYS[kana.character] ?? []).includes(text);
 }
 
 /** Katakana to hiragana, without spaces or punctuation, so only the sounds are compared. */
