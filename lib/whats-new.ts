@@ -13,6 +13,7 @@ export const releases: Release[] = [
   {
     date: "2026-12-27",
     changes: [
+      { title: "More dictation", text: "Ten sentences a round, new each time, from N5 to N1. You can now answer in English letters if you have no Japanese keyboard." },
       { title: "A new town", text: "Street now opens a town seen from above, with rooms to walk into, a story and trains to new places. Your money and furniture come with you. To go back, press Old street in the town; to return, open Houses on that street and press New town." },
       { title: "Quiz on N5 grammar", text: "The N5 grammar page has Quiz me on these: ten gaps to fill from its own sentences." },
       { title: "Listen to whole sentences", text: "The listening quiz now has sentences from the stories, N5 to N1, with a slower replay." },
