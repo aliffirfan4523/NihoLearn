@@ -37,6 +37,11 @@ const END_SHARE = 0.25;
 const TOLERANCE: Record<Strictness, number> = { relaxed: 1, standard: 0.8, strict: 0.6 };
 /** Another reading of the stroke must fit this much better before we name it. */
 const CLEARLY_BETTER = 0.72;
+/**
+ * The first line on a blank square can sit a little anywhere, so a later stroke of the same shape must
+ * fit better still: ま's first bar, written low, is not its second bar.
+ */
+const CLEARLY_BETTER_FIRST = 0.55;
 
 const cache = new Map<string, Point[]>();
 
@@ -134,7 +139,7 @@ export function judgeStroke(input: Input): Verdict {
   const forward = loop ? compareLoop(drawn, reference) : compare(drawn, reference);
   const reverse = loop ? forward : compare(backwards, reference);
 
-  let other = { index, total: Math.min(forward.total, reverse.total) * CLEARLY_BETTER };
+  let other = { index, total: Math.min(forward.total, reverse.total) * (mode === "memory" && index === 0 ? CLEARLY_BETTER_FIRST : CLEARLY_BETTER) };
   references.forEach((stroke, i) => {
     if (i <= index) return;
     // Two marks that are copies of each other, side by side, cannot be told apart on a blank square.
