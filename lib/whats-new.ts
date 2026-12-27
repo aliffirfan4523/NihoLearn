@@ -13,6 +13,7 @@ export const releases: Release[] = [
   {
     date: "2026-12-27",
     changes: [
+      { title: "Add words to a list from the word pages", text: "On a level's word page, pick one of your lists under Add words to, then tap Add beside each word." },
       { title: "Your own word lists", text: "Practice now has word lists you make yourself: search for words, add them, practise the list or download it for Anki." },
       { title: "Play all on phones keeps the line in sight", text: "While a story reads itself, the line being read now stays above the bottom bar." },
       { title: "Listen to a whole story", text: "Play all reads a story from the first line to the last, with the English kept shut. Progress also links straight to today's reviews." },
