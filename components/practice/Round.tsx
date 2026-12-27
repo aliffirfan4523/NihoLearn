@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Ja } from "@/components/path/Ja";
+import { useOutbox } from "@/components/lesson/useOutbox";
 import { logPractice } from "@/components/practice/log-practice";
 import { TamaAsks, Verdict } from "@/components/street/TamaAsks";
 import { OrderQuestion } from "@/components/practice/OrderQuestion";
@@ -16,7 +17,6 @@ import { SoundButton } from "@/components/ui/SoundButton";
 import { playJapaneseAudio } from "@/lib/audio";
 import { toAnswer } from "@/lib/practice/answers";
 import type { ChoiceStep, Step, WriteStep } from "@/lib/practice/steps";
-import { openOutbox } from "@/lib/reviews/outbox";
 import type { TraceResult } from "@/lib/strokes";
 import { useStudyTimer } from "@/lib/use-study-timer";
 import { cn } from "@/lib/utils";
@@ -43,8 +43,7 @@ export function Round({ steps: round, userId, activity, onAgain, onFinish, actio
   // The questions being asked again after a miss, if any.
   const [again, setAgain] = useState<Step[] | null>(null);
   const steps = again ?? round;
-  const outbox = useMemo(() => openOutbox(userId), [userId]);
-  useEffect(() => void outbox.flush(), [outbox]);
+  const { save, unsaved } = useOutbox(userId);
 
   const step = steps[index];
   const answered = results.length > index;
@@ -60,12 +59,7 @@ export function Round({ steps: round, userId, activity, onAgain, onFinish, actio
     setResults(next);
     if ((step.type === "write" || step.type === "choice") && step.save) {
       const { kind, itemId } = step.save;
-      outbox.add(
-        trace
-          ? toAnswer(kind, itemId, trace)
-          : { clientId: crypto.randomUUID(), kind, itemId, mode: "read", correct, answeredAt: new Date().toISOString() },
-      );
-      void outbox.flush();
+      save(trace ? toAnswer(kind, itemId, trace) : { kind, itemId, mode: "read", correct });
     }
     if (next.length === steps.length && !again) {
       const right = next.filter(Boolean).length;
@@ -81,6 +75,7 @@ export function Round({ steps: round, userId, activity, onAgain, onFinish, actio
         total={steps.length}
         onAgain={onAgain}
         actions={actions}
+        unsaved={unsaved}
         onRetry={() => {
           // Practice only: the first answer is the one that counts towards reviews.
           setAgain(steps.filter((_, i) => !results[i]).map((s) => (s.type === "write" || s.type === "choice" ? { ...s, save: undefined } : s)));

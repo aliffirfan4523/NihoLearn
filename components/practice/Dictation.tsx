@@ -1,7 +1,7 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState, type SubmitEvent } from "react";
+import { useEffect, useRef, useState, type SubmitEvent } from "react";
+import { useOutbox } from "@/components/lesson/useOutbox";
 import { logPractice } from "@/components/practice/log-practice";
 import { RoundSummary } from "@/components/practice/RoundSummary";
 import { TamaAsks } from "@/components/street/TamaAsks";
@@ -12,17 +12,14 @@ import { ProgressBar } from "@/components/ui/ProgressBar";
 import { playJapaneseAudio } from "@/lib/audio";
 import type { DictationSentence } from "@/lib/practice/dictation";
 import { matchesSentence } from "@/lib/practice/typing";
-import { openOutbox } from "@/lib/reviews/outbox";
 import { useStudyTimer } from "@/lib/use-study-timer";
 
 export function Dictation({ sentences, userId }: { sentences: DictationSentence[]; userId: string }) {
-  const outbox = useMemo(() => openOutbox(userId), [userId]);
-  useEffect(() => void outbox.flush(), [outbox]);
+  const { save, unsaved } = useOutbox(userId);
   const studiedMinutes = useStudyTimer();
   const [index, setIndex] = useState(0);
   const [results, setResults] = useState<boolean[]>([]);
   const sentence = sentences[index];
-  const router = useRouter();
 
   if (!sentence) {
     return (
@@ -30,8 +27,7 @@ export function Dictation({ sentences, userId }: { sentences: DictationSentence[
         right={results.filter(Boolean).length}
         total={sentences.length}
         toReview={sentences.filter((_, i) => !results[i]).map((s) => `${s.japanese} ${s.translation}`)}
-        // The server draws ten others, and a new round starts when they arrive.
-        onAgain={() => router.refresh()}
+        unsaved={unsaved}
       />
     );
   }
@@ -46,8 +42,7 @@ export function Dictation({ sentences, userId }: { sentences: DictationSentence[
           const next = [...results, correct];
           setResults(next);
           // So that a missed sentence comes back under "My mistakes".
-          outbox.add({ clientId: crypto.randomUUID(), kind: "sentence", itemId: sentence.id, mode: "read", correct, answeredAt: new Date().toISOString() });
-          void outbox.flush();
+          save({ kind: "sentence", itemId: sentence.id, mode: "read", correct });
           if (next.length === sentences.length) {
             logPractice({ activity: "dictation", minutes: studiedMinutes(), right: next.filter(Boolean).length, total: next.length });
           }

@@ -24,21 +24,24 @@ export function ConnectionNotice({ soundOnly = false }: { soundOnly?: boolean })
     return () => window.removeEventListener(NO_SOUND_EVENT, show);
   }, []);
 
+  // Closed until the connection has been back once.
+  const [closed, setClosed] = useState(false);
+  if (online && closed) setClosed(false);
+
   const message = !online
-    ? "You are offline. Keep writing: your answers are saved on this device and sent when you reconnect."
+    ? closed ? null : "You are offline. Keep writing: your answers are saved on this device and sent when you reconnect."
     : noSound
       ? "We could not play that sound. Check your connection, then try it again."
       : null;
   return (
-    <div role="status" className="pointer-events-none fixed inset-x-0 bottom-0 z-40 mb-[84px] flex justify-center px-3 playing:top-2 playing:bottom-auto playing:mb-0 lg:mb-5">
+    // At the top: the buttons that carry a round on are at the bottom.
+    <div role="status" className="pointer-events-none fixed inset-x-0 top-2 z-40 flex justify-center px-3">
       {message && (
         <div className="pointer-events-auto flex max-w-[560px] items-center gap-3 px bg-cocoa px-4 py-3 text-on-cocoa">
           <p>{message}</p>
-          {online && (
-            <button type="button" onClick={() => setNoSound(false)} className="min-h-11 shrink-0 px-2 font-bold underline underline-offset-4">
-              Close
-            </button>
-          )}
+          <button type="button" onClick={() => (online ? setNoSound(false) : setClosed(true))} className="min-h-11 shrink-0 px-2 font-bold underline underline-offset-4">
+            Close
+          </button>
         </div>
       )}
     </div>
