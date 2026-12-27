@@ -183,6 +183,7 @@ button.px.again{background:#FFE3A3}
 .w::before{content:attr(data-r);order:1;font-size:12px;font-weight:500;color:#6E5548;border-top:2px dotted var(--gold);padding-top:2px;align-self:stretch;text-align:center}
 .w::after{content:attr(data-m);order:2;font-size:12px;font-weight:700;color:#8A3A22;max-width:9em;text-align:center}
 .no-romaji .w::before{content:""}.no-english .w::after{content:none}.no-romaji.no-english .w::before{display:none}
+#menu[data-look=quiz] #menu-ja .w::after{content:none}
 #talk.line #romaji{display:none}
 #en{font-size:15px;margin:2px 0 0;color:var(--ink)}
 #menu-note{margin:2px 0 0;font-size:14px;line-height:1.45}

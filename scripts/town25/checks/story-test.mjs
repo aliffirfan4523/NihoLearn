@@ -109,6 +109,8 @@ for (let turn = 0; turn < 200; turn++) {
     if (!noted) { noted = true; await shot(`${goal.id}-${goal.step}-ask`); }
     // Counted per question.
     const asked = await page.locator("#menu-ja").textContent();
+    // A question about a line must not print its meaning under the words.
+    if ((await page.locator("#menu-note").textContent()).includes("Question:") && (await page.evaluate(() => [...document.querySelectorAll("#menu-ja .w")].some((w) => getComputedStyle(w, "::after").content !== "none")))) problems.push(`${goal.id} step ${goal.step}: the answer shows under ${asked}`);
     if (asked !== question) { question = asked; tried = 0; }
     const answers = page.locator("#menu-rows button:not(:disabled)", { hasNotText: "もういちど" });
     await answers.nth(tried++).click();
