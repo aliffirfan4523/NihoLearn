@@ -1,4 +1,5 @@
 // The skip test: what it asks and how it is marked. Pure functions.
+import { whichOne } from "@/lib/kana-twins";
 import type { QuizKana } from "@/lib/practice/kana";
 import { kanaRound } from "@/lib/practice/kana";
 import { kanjiMeaningStep, readingStep, wordStep, type QuizWord } from "@/lib/practice/words";
@@ -45,7 +46,7 @@ export function buildLevelTest({ kana, words, kanji }: TestPool, random = Math.r
   const kanaSteps = [
     ...readSteps.map((step) => ({ step: step as Step, item: { kind: "kana" as const, itemId: read.find((k) => k.character === step.text)!.id } })),
     ...written.map((k) => ({
-      step: { type: "write", prompt: `${k.romaji}, in ${k.type}`, character: k.character, romaji: k.romaji, mode: "memory" } as Step,
+      step: { type: "write", prompt: `${k.romaji}${whichOne(k.character)}, in ${k.type}`, character: k.character, romaji: k.romaji, mode: "memory" } as Step,
       item: { kind: "kana" as const, itemId: k.id },
     })),
   ];

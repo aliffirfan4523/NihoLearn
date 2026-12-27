@@ -1,4 +1,5 @@
 /** The two fishing games of the street (lib/street/fishing.ts), from the end of the pier. */
+import { whichOne } from "../kana-twins";
 import { creature, hearRound, writeRound, type Bait, type Cast, type FishingGame } from "@/lib/street/fishing";
 import { FISH_PAY } from "@/lib/street/save";
 import { fished, openTalk } from "./friends";
@@ -50,7 +51,7 @@ function write(game: Game, round: Bait[], at: number, right: number) {
   const bait = round[at];
   const title = `かいて つる ${at + 1}/${round.length}`;
   const letters = [...bait.word];
-  const asked = bait.meaning ? `Write "${bait.meaning}"` : `Write ${bait.romaji}`;
+  const asked = bait.meaning ? `Write "${bait.meaning}"` : `Write ${bait.romaji}${whichOne(bait.word)}`;
   const next = (caught: boolean) => then(game, title, bait, caught, () => write(game, round, at + 1, right + (caught ? 1 : 0)));
   // Closing the pad lets the fish go.
   const one = (i: number) => {

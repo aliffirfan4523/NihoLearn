@@ -1,4 +1,5 @@
 import { CATS, type CatId } from "@/lib/street/cats";
+import { whichOne } from "@/lib/kana-twins";
 import type { WalkHouse } from "@/components/street/walk/houses";
 import { tamaDoor } from "@/components/street/walk/tama-spots";
 import type { Job, Jobs } from "@/components/street/walk/jobs";
@@ -162,7 +163,7 @@ export function letterSpots(hidden: HiddenLetter[], known: string[], save: TownS
     const romaji = kanaToRomaji(character);
     const { found, all } = countFound(save);
     const at = { id: `letter-${place}`, x, reach: 8, stand, top: y, foot: y + TILE_HEIGHT, deed: { kind: "letter", letter } as const, detail: `${found} of ${all} found so far.` };
-    if (known.includes(character)) return { ...at, text: `This one says ${romaji}. Can you still write it?`, action: `Write ${romaji}` };
+    if (known.includes(character)) return { ...at, text: `This one says ${romaji}. Can you still write it?`, action: `Write ${romaji}${whichOne(character)}` };
     return { ...at, japanese: character, romaji, text: "a hidden letter!", action: "Write it" };
   });
 }

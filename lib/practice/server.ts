@@ -1,3 +1,4 @@
+import { whichOne } from "@/lib/kana-twins";
 import { prisma } from "@/lib/db";
 import { getKanjiStrokes } from "@/lib/learn/kanji";
 import { buildCloze, type StorySentence } from "@/lib/practice/cloze";
@@ -27,7 +28,7 @@ async function kanaSteps(itemIds: string[]): Promise<Map<string, WriteStep>> {
   return new Map(
     rows.filter((k) => canTrace(k.character)).map((k) => [k.id, {
       type: "write",
-      prompt: `${k.romaji}, in ${k.type}`,
+      prompt: `${k.romaji}${whichOne(k.character)}, in ${k.type}`,
       character: k.character,
       romaji: k.romaji,
       mode: "memory",

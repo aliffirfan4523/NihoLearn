@@ -1,4 +1,5 @@
 // The path for one learner. Server only.
+import { whichOne } from "@/lib/kana-twins";
 import { prisma } from "@/lib/db";
 import { COMBO_ROWS } from "@/lib/kana-groups";
 import { getGrammarMarks } from "@/lib/learn/server";
@@ -116,7 +117,7 @@ export async function getStageCheck(userId: string, stage: Stage): Promise<Step[
 
   const writable = shuffle(kana.filter((k) => canTrace(k.character) && !NOT_ASKED.includes(k.character))).slice(0, WRITTEN_IN_CHECK);
   const write = writable.map((k): Step => ({
-    type: "write", prompt: `${k.romaji}, in ${k.type}`, character: k.character, romaji: k.romaji, mode: "memory", save: save("kana", k.id),
+    type: "write", prompt: `${k.romaji}${whichOne(k.character)}, in ${k.type}`, character: k.character, romaji: k.romaji, mode: "memory", save: save("kana", k.id),
   }));
   // Letters asked in writing are not shown again to be read.
   const asked = new Set(writable.map((k) => k.id));
