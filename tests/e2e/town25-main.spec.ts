@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { signUp } from "../support/account";
+import { axeFailures } from "../support/axe";
 
 // What a player would miss if the town took the street's place: links to a house, and the way to the lessons.
 test.beforeEach(async ({ page }) => {
@@ -134,4 +135,16 @@ test("inside a lesson house, its lesson is one press away", async ({ page }) => 
   const town = frame(page);
   await town.getByRole("button", { name: "Write や" }).click();
   await expect(page).toHaveURL(/\/lesson\?row=ya/);
+});
+
+test("the town's boxes are easy enough to read", async ({ page }) => {
+  await page.goto("/street?town=new");
+  const town = frame(page);
+  await town.getByRole("button", { name: /Let's go/ }).click();
+  for (const open of ["#bag", "#gear", "#pages"]) {
+    await town.locator(open).click();
+    await page.waitForTimeout(500);
+    expect(await axeFailures(page)).toEqual([]);
+    await page.keyboard.press("Escape");
+  }
 });

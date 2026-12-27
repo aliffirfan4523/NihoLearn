@@ -221,7 +221,7 @@ button.px.go{background:var(--coral);color:var(--ink)}
 #menu[data-look=bag] .sheet{background:#F3DDBA}
 #menu[data-look=bag] #menu-rows{grid-template-columns:repeat(6,1fr);gap:8px}
 #menu[data-look=bag] button.book{grid-column:span 3;flex-direction:column;align-items:stretch;gap:4px;background:#8E5B46;color:#fff;padding:8px 10px}
-#menu[data-look=bag] .book small{color:#F6E3C6}
+#menu[data-look=bag] .book small{color:#FFF9EE}
 #menu[data-look=bag] .book em{margin-top:auto;font-size:13px}
 #menu[data-look=bag] .book em::before{content:"";display:block;height:7px;border-radius:4px;margin-bottom:3px;background:linear-gradient(90deg,var(--gold) var(--done,0%),#00000055 0)}
 #menu[data-look=bag] button.thing{grid-column:span 2;flex-direction:column;justify-content:flex-start;gap:2px;text-align:center;padding:8px 4px;position:relative;background:#FFF8E8}
