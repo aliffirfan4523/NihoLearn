@@ -15,24 +15,54 @@ const EDGE = /^([\s。、！？!?…「」『』（）()・:：,.〜~♪]*)(.*?)
 
 const reading = (kana: string) => WHOLE[kana] ?? (KANA.test(kana) ? kanaToRomaji(kana).replace(/([aiueo])-/g, "$1$1") : "");
 
-/** Words written the same that mean different things, told apart by the line they are said in: the first that fits wins. */
+/**
+ * Words written the same that mean different things, told apart by the line they are said in: the first that fits wins,
+ * and a word none of them fits keeps the meaning in the list. Lines are matched with single spaces between words.
+ */
 const BY_LINE: Record<string, [line: RegExp, meaning: string][]> = {
   // きを つけて is "be careful", not "put on a tree".
-  き: [[/きを[ _　]?つけ/, "care"], [/./, "tree"]],
-  つけて: [[/きを[ _　]?つけ/, "take"], [/./, "put on"]],
-  かい: [[/(上|下|」)[ _　]?の[ _　]かい|さんがい/, "floor"], [/./, "shell"]],
-  ふく: [[/(そっと|つよく|くちで|いきを|かぜが)[ _　]ふく/, "blow"], [/./, "clothes"]],
-  こい: [[/こいです/, "dark"], [/かざって[ _　]こい/, "come"], [/./, "carp"]],
-  かみ: [[/かみを[ _　]あらう/, "hair"], [/./, "paper"]],
-  ひ: [[/(あめの|さむい)[ _　]ひ/, "day"], [/./, "fire"]],
-  かた: [[/かた(に|を)/, "mould"], [/./, "person"]],
-  はし: [[/みちの[ _　]はし/, "edge"]],
-  おき: [[/おきを[ _　]?つけ/, "care"]],
-  とり: [[/とりに[ _　](来|き)/, "collect"]],
-  じ: [[/かけじくの[ _　]じ/, "writing"]],
-  せん: [[/きいろい[ _　]せん/, "line"]],
-  かえる: [[/かえる[_ 　]?は/, "frog"]],
-  かんじ: [[/かんじ[ _　]の[ _　]まち|かんじを/, "kanji"], [/./, "feeling"]],
+  き: [[/きを ?つけ/, "care"], [/./, "tree"]],
+  つけて: [[/きを ?つけ/, "take"]],
+  おき: [[/おきを ?つけ/, "care"]],
+  かい: [[/(上|下|」) ?の かい|さんがい/, "floor"], [/./, "shell"]],
+  ふく: [[/(そっと|つよく|くちで|いきを|かぜが) ふく/, "blow"], [/./, "clothes"]],
+  こい: [[/こいです/, "dark"], [/かざって こい/, "come"], [/./, "carp"]],
+  かみ: [[/かみを あらう/, "hair"], [/./, "paper"]],
+  ひ: [[/(あめの|さむい) ひ/, "day"], [/./, "fire"]],
+  かた: [[/かた(に|を|から)/, "mould"], [/./, "person"]],
+  はし: [[/みちの はし/, "edge"]],
+  かんじ: [[/かんじ の まち|かんじを/, "kanji"], [/./, "feeling"]],
+  とり: [[/とりに (来|き)/, "collect"]],
+  じ: [[/かけじくの じ|じを|いう じ/, "writing"]],
+  せん: [[/きいろい せん/, "line"]],
+  かえる: [[/かえる ?は/, "frog"]],
+  きた: [[/ふくを きた/, "wore"], [/きた(へ|に)/, "north"], [/./, "came"]],
+  きて: [[/(ゆかた|ライフジャケット|きもの|ふく|コート|はっぴ)を きて/, "wear"], [/./, "come"]],
+  きる: [[/(ゆかた|ライフジャケット|きもの|ふく|コート|はっぴ)を きる/, "wear"], [/./, "cut"]],
+  たこ: [[/たこを あげ|たこあげ/, "kite"], [/./, "octopus"]],
+  にじ: [[/にじが/, "rainbow"]],
+  かわ: [[/かわ [0-9]/, "skin"], [/./, "river"]],
+  しろ: [[/しろの さかな/, "white"], [/./, "castle"]],
+  つる: [[/(を|て) つる/, "fish for"], [/./, "crane"]],
+  つく: [[/かねを つく/, "ring"], [/もちを つく/, "pound"], [/./, "arrive"]],
+  ついて: [[/かね|いちど ついて/, "ring"], [/ちょうちんが ついて/, "lit"]],
+  きれて: [[/つなが きれて/, "snapped"]],
+  くれないの: [[/くれないの ぶたい/, "crimson"]],
+  かけます: [[/じ、 ?かけます/, "can write"], [/./, "sprinkle"]],
+  かけて: [[/こえを かけて/, "call out"]],
+  から: [[/は からです/, "empty"]],
+  あい: [[/あいに いって/, "meet"]],
+  とれました: [[/しゃしんが とれ/, "was taken"]],
+  ばん: [[/まえ ?の ばん/, "evening"], [/./, "number"]],
+  なみ: [[/ごはんは なみ|なみで/, "regular"], [/./, "wave"]],
+  はなして: [[/わたしに はなして/, "talk"]],
+  きって: [[/でんわは? きって/, "switch off"], [/./, "stamp"]],
+  そば: [[/の そば/, "beside"], [/./, "noodles"]],
+  おく: [[/かみに おく/, "put"], [/./, "back"]],
+  かめ: [[/かめに みず/, "jar"], [/./, "turtle"]],
+  たび: [[/たびを/, "split-toe socks"]],
+  み: [[/みに き/, "see"], [/./, "flesh"]],
+  あげて: [[/いま あげて/, "fry"], [/./, "give"]],
 };
 
 export function gloss(word: string, line = ""): { romaji: string; meaning: string } {
@@ -45,7 +75,7 @@ export function gloss(word: string, line = ""): { romaji: string; meaning: strin
     hung.unshift(end);
     stem = stem.slice(0, -end.length);
   }
-  const found = BY_LINE[stem]?.find(([fits]) => fits.test(line))?.[1] ?? MEANING.get(stem);
+  const found = BY_LINE[stem]?.find(([fits]) => fits.test(line.replace(/[_ \u3000]+/g, " ")))?.[1] ?? MEANING.get(stem);
   if (!found) return { romaji: reading(plain), meaning: "" };
   const [before, after] = (hung.length === 1 && ADDED[hung[0]]) || ["", ""];
   const tail = hung.map((e) => SPOKEN[e] ?? reading(e)).join(" ");

@@ -8,6 +8,23 @@ describe("the meaning under each word in the town", () => {
     expect(meaning("たま", "たま、おねがいが あります。")).toBe("Tama");
   });
 
+  it.each([
+    ["くれないの", "ペンギンが ごはんを たべて くれないの。", "won't you"],
+    ["くれないの", "くれないの ぶたい", "crimson"],
+    ["きた", "ふくを きた まま はいらないで ください。", "wore"],
+    ["きて", "ライフジャケットを きて ください。", "wear"],
+    ["きて", "また きて ください。", "come"],
+    ["つる", "あかい たいを つる", "fish for"],
+    ["かねを", "かねを つく", "bell"],
+    ["つく", "かねを つく", "ring"],
+    ["きって", "けいたいでんわは きって ください。", "switch off"],
+    ["そば", "かわの そばは きもちええなあ。", "beside"],
+    ["からです", "おさらは からです。", "empty"],
+    ["まんが", "ふるい まんが", "comic"],
+  ])("reads %s in “%s” as %s", (word, line, expected) => {
+    expect(meaning(word, line)).toBe(expected);
+  });
+
   it("thanks the Kyoto and Osaka way", () => {
     expect(meaning("おおきに", "おおきに！")).toBe("thank you");
   });
