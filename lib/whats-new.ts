@@ -13,6 +13,7 @@ export const releases: Release[] = [
   {
     date: "2026-12-27",
     changes: [
+      { title: "The town opens a little sooner", text: "On a slow connection it now downloads less before you can walk." },
       { title: "More drills at your level", text: "Past N5, Fill in the word, Particles and Sentence order now open with sentences at your level." },
       { title: "No more stuck buttons on a weak signal", text: "When the server does not answer, the app now gives up after a while, says so and lets you try again." },
       { title: "Gentler after a break", text: "Come back to a pile of reviews and Today says what is enough for one day. Reminders no longer count the whole pile." },

@@ -11,7 +11,8 @@ import { inkToPath } from "@/lib/strokes/ink";
 import type { Point } from "@/lib/strokes/geometry";
 import { wrote } from "../report";
 import n5 from "@/lib/data/kanji-strokes/n5.json";
-import n4 from "@/lib/data/kanji-strokes/n4.json";
+// Only the N4 kanji the story writes: the whole level would add 120 KB to the town. kanji.test.ts checks them.
+import n4 from "./kanji-n4.json";
 
 /** The long-sound mark of katakana has no entry in the kana data: one stroke, left to right. */
 const EXTRA_PATHS: Record<string, string[]> = { "ー": ["M18,56C40,54,70,53,91,52"] };
