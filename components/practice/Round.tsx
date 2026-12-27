@@ -190,7 +190,13 @@ export function ChoiceQuestion({ step, onDone, next }: { step: ChoiceStep; onDon
       {step.sound && (
         <div className="mt-3 flex items-center gap-4">
           <SoundButton text={step.sound} label="Play it again" />
-          <span className="text-muted">Play it again</span>
+          {/* A sentence has a second button beside it, so no room for words here. */}
+          {!step.slower && <span className="text-muted">Play it again</span>}
+          {step.slower && (
+            <Button variant="quiet" onClick={() => playJapaneseAudio(step.sound!, { rate: 0.6 })}>
+              Slower
+            </Button>
+          )}
         </div>
       )}
       {step.text && (

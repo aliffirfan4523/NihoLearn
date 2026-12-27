@@ -24,6 +24,8 @@ export interface ChoiceStep {
   clue?: string;
   /** Played when the step opens, and again from a button. */
   sound?: string;
+  /** Offers the sound again at a slower pace, for a whole sentence. */
+  slower?: boolean;
   options: string[];
   optionsAreJapanese?: boolean;
   answer: string;

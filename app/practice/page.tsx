@@ -101,7 +101,7 @@ export default async function PracticePage({ searchParams }: { searchParams: Pro
       modes: [
         { name: "Repeat after me", detail: "Stories and conversations", href: "/practice/shadowing", art: "mic" },
         { name: "Dictation", detail: "Hear it, write it", href: "/practice/dictation", art: "dictation" },
-        { name: "Listening quiz", detail: "N5 words", href: "/practice/listening", art: "headphones" },
+        { name: "Listening quiz", detail: "Words and whole sentences", href: "/practice/listening", art: "headphones" },
       ],
     },
   ];
