@@ -5,7 +5,7 @@ import kuromoji, { type IpadicFeatures, type Tokenizer } from "@sglkc/kuromoji";
 
 let tokenizer: Promise<Tokenizer<IpadicFeatures>> | null = null;
 
-function load() {
+export function words() {
   tokenizer ??= new Promise<Tokenizer<IpadicFeatures>>((resolve, reject) => {
     kuromoji.builder({ dicPath: path.join(process.cwd(), "node_modules/@sglkc/kuromoji/dict") }).build((error, built) => (error ? reject(error) : resolve(built)));
   }).catch((error) => {
@@ -33,9 +33,9 @@ export function inKanji(figures: string): string {
 const SAID: [string, string][] = [["何色", "なにいろ"], ["日本", "にほん"], ["四時", "よじ"], ["一匹", "いっぴき"], ["一人様", "ひとりさま"], ["七時", "しちじ"], ["九時", "くじ"]];
 
 export async function readingsOf(texts: string[]): Promise<string[]> {
-  const words = await load();
+  const split = await words();
   return texts.map((text) =>
-    words
+    split
       .tokenize(SAID.reduce((all, [written, kana]) => all.replaceAll(written, kana), text.normalize("NFKC").replace(/\d+/g, inKanji)))
       // Kana stays as written: the dictionary would read the particle は as "wa".
       .map(({ surface_form, reading }) => (/\p{Script=Han}/u.test(surface_form) && reading ? reading : surface_form))

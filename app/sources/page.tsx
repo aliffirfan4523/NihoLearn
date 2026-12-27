@@ -59,7 +59,7 @@ export default function SourcesPage() {
       <section>
         <h2>Speaking</h2>
         <p>
-          To check a reply you say, its kanji are read with <Out href="https://github.com/sglkc/kuromoji.js">kuromoji.js</Out> (Apache License 2.0) and the IPADIC dictionary,
+          To check a reply you say, and to read text you paste, kanji are read with <Out href="https://github.com/sglkc/kuromoji.js">kuromoji.js</Out> (Apache License 2.0) and the IPADIC dictionary,
           copyright Nara Institute of Science and Technology, under its own <Out href="https://github.com/sglkc/kuromoji.js/blob/master/NOTICE.md">notice</Out>.
         </p>
       </section>
