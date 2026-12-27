@@ -63,7 +63,7 @@ export function KanaSquare({
           y={56}
           textAnchor="middle"
           dominantBaseline="central"
-          fontSize={character.length > 1 ? 44 : 72}
+          fontSize={character.length > 1 ? Math.min(44, 100 / character.length) : 72}
           fontWeight={600}
           fill={TONES[tone]}
           className="font-kana"
