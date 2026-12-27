@@ -34,3 +34,17 @@ test("the switch opens the new town, remembers it, and leads back", async ({ pag
   await expect(page.getByRole("heading", { level: 1, name: "Your street" })).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test("a slow town says it is loading until it has arrived", async ({ page }) => {
+  let send = () => {};
+  const held = new Promise<void>((done) => (send = done));
+  await page.route(/\/town25\/index\.html/, async (route) => {
+    await held;
+    await route.continue();
+  });
+  await page.goto("/street", { waitUntil: "domcontentloaded" });
+  await expect(page.locator("iframe[title='Your town']")).toBeAttached();
+  await expect(page.getByText("Loading")).toBeVisible();
+  send();
+  await expect(page.getByText("Loading")).toHaveCount(0);
+});
