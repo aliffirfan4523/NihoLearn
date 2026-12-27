@@ -1,6 +1,6 @@
 import { cookies } from "next/headers";
 import { NewTown } from "@/components/street/NewTown";
-import { Street } from "@/components/street/Street";
+import { OldStreet } from "@/components/street/OldStreet";
 import { Sign } from "@/components/ui/PageHeading";
 import { requireUser } from "@/lib/auth";
 import { TOWN_COOKIE } from "@/lib/town-choice";
@@ -42,7 +42,7 @@ export default async function StreetPage() {
     <div className="-mb-[calc(62px-env(safe-area-inset-bottom,0px))] lg:-mb-14">
       <NewTown initial={inTown} owner={user.id} kanji={knownKanji} started={started} words={words} next={next} open={open} inside={inside} level={helpLevel(user.japaneseLevel, user.knowsKana)} known={rows.flatMap(({ letters }) => letters.filter((l) => l.written).map((l) => l.character)).join("")}>
         {/* Only for a device that asked for it: drawn for everyone, it would be sent to everyone. */}
-        {inTown ? null : <Street streets={streets} owner={user.id} town={town} title={<Sign>Your street</Sign>} />}
+        {inTown ? null : <OldStreet streets={streets} owner={user.id} town={town} title={<Sign>Your street</Sign>} />}
       </NewTown>
     </div>
   );
