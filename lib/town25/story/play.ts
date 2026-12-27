@@ -20,7 +20,7 @@ const WRITTEN = "letters.written";
 export interface Host {
   flags: Save["flags"];
   keep(): void;
-  menu(title: string, rows: Row[], note?: string, look?: "journal"): void;
+  menu(title: string, rows: Row[], note?: string, look?: "journal" | "quiz"): void;
   closeMenu(): void;
   speak(ja: string, who: string): void;
   chime(kind: "good" | "bad" | "bell"): void;
@@ -115,7 +115,7 @@ export function createStory(host: Host) {
       const held = level && !heard && (helped(romaji, reply ? en : "", all) !== host.help(romaji, reply ? en : "") || answers.some((a) => a.reply[1]));
       if (held) rows.push(hint(() => show(wrong, true)));
       const note = [heard ? "きいて ください: listen, then choose." : "", ...help];
-      host.menu(who, rows, [wrong ? "ちがいます, try again." : "", heard ? "" : ja, ...note].filter(Boolean).join("\n"));
+      host.menu(who, rows, [wrong ? "ちがいます, try again." : "", heard ? "" : ja, ...note].filter(Boolean).join("\n"), reply ? undefined : "quiz");
       host.speak(ja, who);
     };
     show();

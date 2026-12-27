@@ -140,7 +140,7 @@ export interface Game {
   /** A speech box. `ja` is read aloud. `romaji` "" means a plain message, `en` may hold it. */
   say(who: string, ja: string, romaji: string, en: string, face?: HTMLCanvasElement): void;
   /** A list to choose from, over the room. Calling it again replaces the list. `note` is a line under the title. */
-  menu(title: string, rows: Row[], note?: string, look?: "journal" | "bag" | "album" | "cats" | "tickets" | "coins" | "prices" | "calendar" | "pages" | "choices"): void;
+  menu(title: string, rows: Row[], note?: string, look?: "journal" | "bag" | "album" | "cats" | "tickets" | "coins" | "prices" | "calendar" | "pages" | "choices" | "quiz"): void;
   closeMenu(): void;
   /** Read it freely; change it through the methods below, or call keep() after changing flags. */
   save: Save;
