@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type SubmitEvent } from "react";
 import { logPractice } from "@/components/practice/log-practice";
 import { RoundSummary } from "@/components/practice/RoundSummary";
@@ -9,21 +10,16 @@ import { Button } from "@/components/ui/Button";
 import { RedCircle } from "@/components/ui/Marks";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { playJapaneseAudio } from "@/lib/audio";
+import type { DictationSentence } from "@/lib/practice/dictation";
 import { matchesSentence } from "@/lib/practice/typing";
 import { useStudyTimer } from "@/lib/use-study-timer";
-
-export interface DictationSentence {
-  id: string;
-  japanese: string;
-  reading: string;
-  translation: string;
-}
 
 export function Dictation({ sentences }: { sentences: DictationSentence[] }) {
   const studiedMinutes = useStudyTimer();
   const [index, setIndex] = useState(0);
   const [results, setResults] = useState<boolean[]>([]);
   const sentence = sentences[index];
+  const router = useRouter();
 
   if (!sentence) {
     return (
@@ -31,10 +27,8 @@ export function Dictation({ sentences }: { sentences: DictationSentence[] }) {
         right={results.filter(Boolean).length}
         total={sentences.length}
         toReview={sentences.filter((_, i) => !results[i]).map((s) => `${s.japanese} ${s.translation}`)}
-        onAgain={() => {
-          setIndex(0);
-          setResults([]);
-        }}
+        // The server draws ten others, and a new round starts when they arrive.
+        onAgain={() => router.refresh()}
       />
     );
   }
@@ -67,7 +61,8 @@ function Sentence({ sentence, last, onAnswer, onNext }: {
   const [typed, setTyped] = useState("");
   const [correct, setCorrect] = useState<boolean | null>(null);
   const nextButton = useRef<HTMLDivElement>(null);
-  useEffect(() => playJapaneseAudio(sentence.reading), [sentence]);
+  const sound = sentence.sound ?? sentence.reading;
+  useEffect(() => playJapaneseAudio(sound), [sound]);
   useEffect(() => {
     if (correct !== null) nextButton.current?.querySelector("button")?.focus();
   }, [correct]);
@@ -87,10 +82,10 @@ function Sentence({ sentence, last, onAnswer, onNext }: {
     <form onSubmit={submit} className="flex flex-col gap-4 playing:gap-3">
       <TamaAsks right={correct}>
         <div className="flex flex-wrap gap-3 pb-1">
-          <Button variant="second" onClick={() => playJapaneseAudio(sentence.reading)}>
+          <Button variant="second" onClick={() => playJapaneseAudio(sound)}>
             Play
           </Button>
-          <Button variant="second" onClick={() => playJapaneseAudio(sentence.reading, { rate: 0.6 })}>
+          <Button variant="second" onClick={() => playJapaneseAudio(sound, { rate: 0.6 })}>
             Play slowly
           </Button>
         </div>
@@ -99,6 +94,9 @@ function Sentence({ sentence, last, onAnswer, onNext }: {
         What did you hear?
         <textarea
           lang="ja"
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
           rows={3}
           value={typed}
           readOnly={correct !== null}
@@ -108,7 +106,7 @@ function Sentence({ sentence, last, onAnswer, onNext }: {
         />
       </label>
       <p id="dictation-help" className="text-muted">
-        Use a Japanese keyboard. Kana is fine, and spaces and punctuation do not count.
+        Type kana, or how it sounds in English letters, such as neko desu. Spaces and punctuation do not count.
       </p>
       {correct === null ? (
         <ActionBar>
