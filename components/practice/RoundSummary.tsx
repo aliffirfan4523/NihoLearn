@@ -37,11 +37,16 @@ export function RoundSummary({ right, total, toReview, toAdd = [], onAgain, onRe
   const router = useRouter();
   const [loading, startLoading] = useTransition();
   const title = useRef<HTMLHeadingElement>(null);
-  useEffect(() => title.current?.focus(), []);
+  const top = useRef<HTMLElement>(null);
+  // The score comes into view whole, not half under the buttons of a small phone.
+  useEffect(() => {
+    title.current?.focus({ preventScroll: true });
+    top.current?.scrollIntoView({ block: "start" });
+  }, []);
   const good = right > 0 && right * 2 >= total;
 
   return (
-    <section className="flex max-w-[560px] flex-col gap-5">
+    <section ref={top} className="flex max-w-[560px] scroll-mt-3 flex-col gap-5">
       <div className="px relative overflow-hidden bg-gold px-5 pt-8 text-cocoa">
         <Rays x={26} y={10} />
         {good && <Fireworks />}

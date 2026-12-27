@@ -127,7 +127,7 @@ export function DeleteList({ id }: { id: string }) {
           Delete this list
         </Button>
       )}
-      <Failed text={failed} />
+      {failed && <Failed text={failed} />}
     </div>
   );
 }

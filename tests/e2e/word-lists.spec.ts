@@ -116,3 +116,12 @@ test("a list can be given another name", async ({ page, browser }) => {
   await page.reload();
   await expect(page.getByRole("heading", { level: 1, name: "Food" })).toBeVisible();
 });
+
+test("a search shows the word that means it first", async ({ page }) => {
+  await signUp(page.request);
+  const { data } = (await (await page.request.post("/api/lists", { data: { name: "Meals" } })).json()) as { data: { id: string } };
+  await page.goto(`/words/${data.id}?q=eat`);
+  await expect(page.getByRole("region", { name: "Found" }).getByRole("listitem").first()).toContainText("to eat");
+  await page.goto("/n5/vocabulary?q=eat");
+  await expect(page.locator("main ul.board li").first()).toContainText("to eat");
+});

@@ -13,6 +13,8 @@ export const releases: Release[] = [
   {
     date: "2026-12-27",
     changes: [
+      { title: "Better word search", text: "Searching a word list or a level now shows the word that means what you typed first: eat finds 食べる before theater." },
+      { title: "Your score in view", text: "When a quiz ends on a phone, the page now moves to your score." },
       { title: "Read your own text", text: "Paste Japanese under Practice, then tap any word for its reading and meaning, and add it to your reviews. A computer works these out, so some can be wrong." },
       { title: "Numbers and time", text: "A new drill under Practice: hear or say prices, clock times, dates and how to count people, pens, paper and cats." },
       { title: "Rename a word list", text: "Open one of your lists and choose Rename at the bottom." },

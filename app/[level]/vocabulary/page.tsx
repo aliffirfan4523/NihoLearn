@@ -16,6 +16,7 @@ import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { getLists } from "@/lib/lists";
 import { readLevel } from "@/lib/learn/levels";
+import { bestFirst } from "@/lib/learn/search";
 import type { Marked } from "@/lib/learn/status";
 
 const PAGE_SIZE = 40;
@@ -60,13 +61,12 @@ export default async function WordsPage({ params, searchParams }: Props) {
   const total = await prisma.vocabulary.count({ where });
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const page = Math.min(pages, Math.max(1, Math.trunc(Number(one(query.page))) || 1));
-  const words = await prisma.vocabulary.findMany({
-    where,
-    orderBy: { id: "asc" },
-    skip: (page - 1) * PAGE_SIZE,
-    take: PAGE_SIZE,
-    include: { progress: { where: { userId: user.id }, select: { status: true } } },
-  });
+  const start = (page - 1) * PAGE_SIZE;
+  const listing = { where, orderBy: { id: "asc" as const }, include: { progress: { where: { userId: user.id }, select: { status: true } } } };
+  // A search shows the likeliest words first, so all of them are weighed before the page is cut.
+  const words = search
+    ? bestFirst(await prisma.vocabulary.findMany(listing), search).slice(start, start + PAGE_SIZE)
+    : await prisma.vocabulary.findMany({ ...listing, skip: start, take: PAGE_SIZE });
 
   const lists = await getLists(user.id);
   // Only one of their own lists can be chosen.

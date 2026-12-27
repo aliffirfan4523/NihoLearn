@@ -69,7 +69,7 @@ export function Reader() {
       {result && (
         <section aria-label="Your text" className="flex flex-col gap-3">
           <p className="text-[15px] text-muted">A computer worked out these readings and meanings, so some can be wrong. Tap a word.</p>
-          <div lang="ja" className="board py-3 font-kana text-[24px] leading-[2.2] font-semibold">
+          <div lang="ja" className="board px-3 py-3 font-kana text-[24px] leading-[2.2] font-semibold">
             {result.lines.map((line, i) => (
               <p key={i}>
                 {line.map((piece, j) => {
