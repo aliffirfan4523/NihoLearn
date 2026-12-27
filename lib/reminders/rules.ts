@@ -1,4 +1,5 @@
 // Who gets a reminder, and when. No database and no network, so it can be tested.
+import { MAX_REVIEWS } from "@/lib/reviews/lesson";
 
 export const REMINDER_HOURS = [7, 8, 9, 12, 17, 18, 19, 20, 21, 22] as const;
 export const DEFAULT_HOUR = 19;
@@ -66,9 +67,11 @@ export function isTimeToRemind(now: Date, { hour, timeZone, lastSentOn }: { hour
 }
 
 export function reminderText(due: number) {
+  // A lesson takes this many. A bigger number after a break only puts people off.
+  const ready = Math.min(due, MAX_REVIEWS);
   return {
     title: "Time for Japanese",
-    body: due > 0 ? `${due} ${due === 1 ? "review is" : "reviews are"} waiting for you.` : "A short lesson keeps it going.",
+    body: due > MAX_REVIEWS ? `${ready} reviews are a good start. The rest can wait.` : due > 0 ? `${ready} ${ready === 1 ? "review is" : "reviews are"} waiting for you.` : "A short lesson keeps it going.",
     url: "/",
   };
 }

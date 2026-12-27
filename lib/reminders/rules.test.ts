@@ -36,6 +36,7 @@ describe("reminders", () => {
 
   it("says how many reviews wait", () => {
     expect(reminderText(1).body).toBe("1 review is waiting for you.");
+    expect(reminderText(125).body).toBe("20 reviews are a good start. The rest can wait.");
     expect(reminderText(0).body).toBe("A short lesson keeps it going.");
   });
 });
