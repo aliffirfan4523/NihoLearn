@@ -88,6 +88,8 @@ function Town({ owner, known, kanji, started, words, level, next }: Learned) {
   const { save } = useOutbox(owner);
   /** 0 while the account is being read. It goes up when another device's progress arrives, and the town opens afresh. */
   const [opening, setOpening] = useState(0);
+  /** The opening whose page has arrived. The town is large, and a slow line would show nothing until then. */
+  const [arrived, setArrived] = useState(0);
   const router = useRouter();
   const [go] = useState(() => (typeof window === "undefined" ? "" : linked(window.location.search)));
 
@@ -159,6 +161,14 @@ function Town({ owner, known, kanji, started, words, level, next }: Learned) {
     return () => window.removeEventListener("message", wrote);
   }, [started, save]);
 
-  if (!opening) return <div className={`${frame} grid place-items-center bg-paper text-ink`}>よみこみ ちゅう… Loading</div>;
-  return <iframe key={opening} title="Your town" src={`/town25/index.html?app#known=${encodeURIComponent(known)}&owner=${encodeURIComponent(owner)}&kanji=${encodeURIComponent(kanji)}&words=${encodeURIComponent(JSON.stringify(words.map((w) => [w.word, w.meaning])))}&level=${level}&next=${encodeURIComponent(JSON.stringify(next))}${go ? `&go=${encodeURIComponent(go)}` : ""}`} allow="autoplay; fullscreen; microphone" className={frame} />;
+  return (
+    <>
+      {opening > 0 && <iframe key={opening} onLoad={() => setArrived(opening)} title="Your town" src={`/town25/index.html?app#known=${encodeURIComponent(known)}&owner=${encodeURIComponent(owner)}&kanji=${encodeURIComponent(kanji)}&words=${encodeURIComponent(JSON.stringify(words.map((w) => [w.word, w.meaning])))}&level=${level}&next=${encodeURIComponent(JSON.stringify(next))}${go ? `&go=${encodeURIComponent(go)}` : ""}`} allow="autoplay; fullscreen; microphone" className={frame} />}
+      {arrived !== opening || !opening ? (
+        <div role="status" className={`${frame} z-[101] grid place-items-center bg-paper text-ink`}>
+          よみこみ ちゅう… Loading
+        </div>
+      ) : null}
+    </>
+  );
 }
