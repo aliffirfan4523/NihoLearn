@@ -17,6 +17,14 @@ test("someone who passed N4 is not treated as a beginner", async ({ page }) => {
     await expect(page.locator("a[aria-current]").filter({ hasText: /^N3$/ })).toBeVisible();
   }
 
+  for (const path of ["/practice/particles", "/practice/sentence-scramble"]) {
+    await page.goto(path);
+    await expect(page.locator("a[aria-current]").filter({ hasText: /^N3$/ })).toBeVisible();
+  }
+  await page.goto("/practice/vocab-cloze");
+  await expect(page.getByRole("heading", { name: "Which word fits?" })).toBeVisible();
+  await expect(page.locator("button[data-key]")).toHaveCount(4);
+
   await page.goto("/practice/kana");
   await expect(page.getByRole("img", { name: /^Writing square/ })).toBeVisible();
 });

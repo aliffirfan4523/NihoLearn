@@ -15,6 +15,8 @@ import { kanjiMeaningStep, readingStep, wordReveal, wordStep, type QuizWord, typ
 import { pickOptions, shuffle, type ChoiceStep, type Step, type WriteStep } from "@/lib/practice/steps";
 import type { JlptLevelSlug } from "@/lib/routes";
 import { canTrace } from "@/lib/strokes";
+import { isWord, readingOf, textOf, type StoryLevel } from "@/lib/stories/model";
+import { stories as appStories } from "@/lib/stories/stories";
 
 export const ROUND = 10;
 
@@ -213,7 +215,17 @@ export async function getParticleRound(level: OrderSentence["level"]): Promise<S
 export const getOrderRound = (level: OrderSentence["level"]): Step[] =>
   shuffle(orderSentences.filter((sentence) => sentence.level === level)).slice(0, ROUND).map((sentence) => orderStep(sentence));
 
-export async function getClozeRound(): Promise<Step[]> {
+/** A level's stories from the app, in the shape the gap questions are built from. Only real words can be the gap. */
+function storyGaps(level: StoryLevel): StorySentence[] {
+  return appStories.filter((story) => story.level === level).flatMap((story) =>
+    story.lines.map((line) => ({
+      fullEnglish: line.english,
+      tokens: line.tokens.map((t) => (isWord(t) ? { text: textOf(t), furigana: readingOf(t), meaning: t.kind === "word" ? t.meaning : undefined } : { text: t })),
+    })));
+}
+
+export async function getClozeRound(level: StoryLevel = "N5"): Promise<Step[]> {
+  if (level !== "N5") return buildCloze(storyGaps(level), ROUND);
   const stories = await prisma.readingStory.findMany({ where: { level: "N5" }, select: { sentences: true } });
   return buildCloze(stories.flatMap((s) => JSON.parse(s.sentences) as StorySentence[]), ROUND);
 }
