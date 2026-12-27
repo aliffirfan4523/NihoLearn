@@ -12,6 +12,7 @@ import { SoundButton } from "@/components/ui/SoundButton";
 import { findWord, follows, helpWords, isKana, lastLetter, lettersAfter, loses, tamasWord, toChainWords, typedReading, WORDS_TO_WIN, type ChainWord } from "@/lib/practice/shiritori";
 import { useStudyTimer } from "@/lib/use-study-timer";
 import { cn } from "@/lib/utils";
+import { patience } from "@/lib/patience";
 
 type Said = ChainWord & { by: "tama" | "you"; helped?: boolean };
 type Words = { known: ChainWord[]; all: ChainWord[]; rare: ChainWord[] };
@@ -87,7 +88,7 @@ function Play({ back, words, first, best, onResult, onEnd }: { back: Back; words
     if (!word) {
       setChecking(true);
       try {
-        const response = await fetch(`/api/words?say=${encodeURIComponent(typed.trim())}`);
+        const response = await fetch(`/api/words?say=${encodeURIComponent(typed.trim())}`, { signal: patience() });
         if (!response.ok) throw new Error();
         const { data } = (await response.json()) as { data: Rows };
         word = findWord(typed, toChainWords(data));

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { GoogleButton } from "@/components/auth/GoogleButton";
 import { Button } from "@/components/ui/Button";
+import { patience } from "@/lib/patience";
 
 export function FormError({ children }: { children: ReactNode }) {
   return children ? <div role="alert" className="px bg-mark-soft px-4 py-3 text-base font-bold">{children}</div> : null;
@@ -16,7 +17,7 @@ const WRONG_PASSWORD = <>That password does not match. <span className="font-med
 const OLD_LINK = <>That link did not work. <span className="font-medium">It may be old, or opened in another browser.</span>{RESET}</>;
 
 async function post(url: string, body: object) {
-  const response = await fetch(url, {
+  const response = await fetch(url, { signal: patience(),
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),

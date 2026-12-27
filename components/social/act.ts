@@ -1,6 +1,8 @@
+import { patience } from "@/lib/patience";
+
 /** Sends a change to the server and gives back what it said. */
 export async function send<T>(method: "POST" | "PATCH" | "DELETE", url: string, body?: object): Promise<{ data: T; error: null } | { data: null; error: string }> {
-  const response = await fetch(url, {
+  const response = await fetch(url, { signal: patience(),
     method,
     headers: { "Content-Type": "application/json" },
     body: body && JSON.stringify(body),

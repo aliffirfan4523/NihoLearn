@@ -11,6 +11,7 @@ import { Rays } from "@/components/practice/Stall";
 import { ActionBar } from "@/components/ui/ActionBar";
 import { Button } from "@/components/ui/Button";
 import { RedCircle } from "@/components/ui/Marks";
+import { patience } from "@/lib/patience";
 
 /** The end of a round: how many were right, what to look at again. */
 export function RoundSummary({ right, total, toReview, toAdd = [], onAgain, onRetry, back = DRILLS, actions, heading, best, reviewTitle = "Look at these again", unsaved }: {
@@ -118,7 +119,7 @@ function AddToLessons({ words }: { words: { itemId: string; text: string }[] }) 
     try {
       const responses = await Promise.all(
         words.map(({ itemId }) =>
-          fetch("/api/reviews", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind: "word", itemId }) }),
+          fetch("/api/reviews", { signal: patience(), method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind: "word", itemId }) }),
         ),
       );
       setState(responses.every((response) => response.ok) ? "added" : "failed");

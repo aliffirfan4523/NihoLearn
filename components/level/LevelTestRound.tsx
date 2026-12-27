@@ -8,6 +8,7 @@ import { ActionBar } from "@/components/ui/ActionBar";
 import { Button } from "@/components/ui/Button";
 import { levelBelow, type Level } from "@/lib/level";
 import type { LevelTest, TestAnswer, TestResult } from "@/lib/level-test";
+import { patience } from "@/lib/patience";
 
 /** The questions, then what they showed. */
 export function LevelTestRound({ target, test, userId }: { target: Level; test: LevelTest; userId: string }) {
@@ -20,7 +21,7 @@ export function LevelTestRound({ target, test, userId }: { target: Level; test: 
     setAnswers(done);
     setError("");
     try {
-      const response = await fetch("/api/level", {
+      const response = await fetch("/api/level", { signal: patience(),
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ level: target, answers: done }),

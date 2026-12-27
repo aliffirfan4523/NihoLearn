@@ -11,6 +11,7 @@ import { KanaSquare } from "@/components/ui/KanaSquare";
 import type { StartingPoint } from "@/lib/reviews/lesson";
 import { DAILY_AMOUNTS, PURPOSES, STUDY_WAYS, type Purpose, type StudyWay } from "@/lib/settings";
 import { cn } from "@/lib/utils";
+import { patience } from "@/lib/patience";
 
 const STARTS: { value: StartingPoint; character: string; title: string; text: string; profile: object }[] = [
   { value: "nothing", character: "あ", title: "Nothing yet", text: "Start with あいうえお", profile: { knowsKana: false, japaneseLevel: "Complete Beginner" } },
@@ -71,7 +72,7 @@ export function StartQuestion({ current, first }: { current: Answers; first: boo
     setSaving(true);
     setError("");
     try {
-      const response = await fetch("/api/user/customize", {
+      const response = await fetch("/api/user/customize", { signal: patience(),
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
