@@ -79,6 +79,7 @@ test("games can be started and played without scrolling", async ({ page }) => {
   await signUp(page.request);
   const games: [path: string, controls: (string | RegExp)[]][] = [
     ["/practice/missing-stroke", ["Show me", "Stop"]],
+    ["/practice/teach-tama", ["Well done, Tama", "Wrong order", "Wrong direction", "Watch again", "Stop"]],
     ["/practice/pairs", [/^Card 1,/, /^Card 12,/]],
     ["/practice/shiritori", ["Say it", "Help me"]],
     ["/practice/falling-words", ["Pause"]],

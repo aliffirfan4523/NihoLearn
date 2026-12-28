@@ -29,7 +29,7 @@ test("a long kanji level comes in pages", async ({ page }) => {
 
 test("the keyboard stays in the game after Start", async ({ page }) => {
   await signUp(page.request);
-  for (const game of ["pairs", "shop-till", "shiritori", "missing-stroke", "falling-words", "quick-reply"]) {
+  for (const game of ["pairs", "shop-till", "shiritori", "missing-stroke", "teach-tama", "falling-words", "quick-reply"]) {
     await page.goto(`/practice/${game}`);
     await page.getByRole("button", { name: /^Start/ }).focus();
     await page.keyboard.press("Enter");

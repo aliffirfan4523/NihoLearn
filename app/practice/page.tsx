@@ -16,6 +16,7 @@ const ready = (count: number, one: string, many = `${one}s`) => (count === 0 ? "
 const slug = (group: { title: string; short?: string }) => (group.short ?? group.title).toLowerCase();
 
 const GAMES: Mode[] = [
+  { name: "Teach Tama", detail: "Spot the mistake in Tama's writing", href: "/practice/teach-tama", art: "brush" },
   { name: "Missing stroke", detail: "Draw the stroke that is gone", href: "/practice/missing-stroke", art: "missing" },
   { name: "Shop till", detail: "Hear a price, hand over the money", href: "/practice/shop-till", art: "till" },
   { name: "Quick reply", detail: "Answer like a friend would", href: "/practice/quick-reply", art: "chat" },
