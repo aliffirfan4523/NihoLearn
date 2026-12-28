@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { typedVerbStep } from "./conjugate";
 import { canType, matchesWord, recallStep } from "./words";
 
 const eat = { id: "1", word: "食べる", reading: "たべる", meaning: "to eat" };
@@ -20,5 +21,14 @@ describe("typing a word from its meaning", () => {
 
   it("never asks for a pattern that cannot be typed", () => {
     expect(canType({ id: "4", word: "～円", reading: "～えん", meaning: "yen" })).toBe(false);
+  });
+});
+
+describe("typing a verb form", () => {
+  const step = typedVerbStep({ word: "飲む", reading: "のむ", type: "5", english: "to drink" }, "te");
+
+  it("takes the form in kanji, kana or English letters, and not the plain verb", () => {
+    for (const typed of ["飲んで", "のんで", "nonde"]) expect(matchesWord(typed, step), typed).toBe(true);
+    expect(matchesWord("nomu", step)).toBe(false);
   });
 });

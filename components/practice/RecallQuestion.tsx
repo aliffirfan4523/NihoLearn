@@ -11,7 +11,7 @@ import type { RecallStep } from "@/lib/practice/steps";
 import { matchesWord } from "@/lib/practice/words";
 
 /**
- * Type the word for an English meaning. A miss is not counted until "Next", so that a typing slip
+ * Type a word, or a form of one. A miss is not counted until "Next", so that a typing slip
  * can be put right first.
  */
 export function RecallQuestion({ step, onDone, onMiss, next, last }: { step: RecallStep; onDone: (correct: boolean) => void; onMiss: () => void; next: ReactNode; last: boolean }) {
@@ -36,8 +36,9 @@ export function RecallQuestion({ step, onDone, onMiss, next, last }: { step: Rec
   return (
     <section className="flex flex-col gap-4 playing:gap-3">
       <TamaAsks right={right}>
-        <h2 className="text-xl leading-snug font-black playing:text-[17px] sm:text-2xl">Type it in Japanese</h2>
-        <p className="mt-2 text-2xl font-bold playing:text-xl">{step.clue}</p>
+        <h2 className="text-xl leading-snug font-black playing:text-[17px] sm:text-2xl"><Ja>{step.question}</Ja></h2>
+        {step.text && <p lang="ja" className="mt-2 font-kana text-[32px] leading-snug font-semibold playing:text-[26px]">{step.text}</p>}
+        <p className="mt-2 text-2xl font-bold playing:text-xl"><Ja>{step.clue}</Ja></p>
       </TamaAsks>
       <form
         className="flex gap-3"

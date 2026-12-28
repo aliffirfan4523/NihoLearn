@@ -13,6 +13,7 @@ export const releases: Release[] = [
   {
     date: "2026-12-27",
     changes: [
+      { title: "Type verb forms yourself", text: "Verb forms can be typed as well as picked, in kana or English letters." },
       { title: "Tell look-alike kanji apart", text: "Kanji pages show the ones that are easy to mix up, such as 右 and 石, and the kanji quiz has a Look-alikes round." },
       { title: "Type words from memory", text: "Word practice has a third way, Type it: read the English and type the Japanese. After a slip of the finger, here and in dictation, you can say I mistyped." },
       { title: "Town questions no longer give the answer away", text: "The meaning of a word is no longer printed under a question about it, in the story or in the houses." },

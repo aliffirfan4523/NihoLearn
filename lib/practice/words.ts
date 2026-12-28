@@ -70,6 +70,7 @@ export function recallStep(w: QuizWord, others: QuizWord[]): RecallStep {
   const same = others.filter((o) => o.id !== w.id && canType(o) && meanTheSame(o.meaning, w.meaning));
   return {
     type: "recall",
+    question: "Type it in Japanese",
     clue: w.meaning.replace(/;\s*/g, ", "),
     accept: [w, ...same].flatMap((o) => split(o.word).flatMap((japanese) => split(o.reading).map((reading) => ({ japanese, reading })))),
     reveal: wordReveal(w),
