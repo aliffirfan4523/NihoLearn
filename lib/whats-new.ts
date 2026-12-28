@@ -13,6 +13,7 @@ export const releases: Release[] = [
   {
     date: "2026-12-27",
     changes: [
+      { title: "Type words from memory", text: "Word practice has a third way, Type it: read the English and type the Japanese. A slip of the finger can be retried." },
       { title: "Town questions no longer give the answer away", text: "The meaning of a word is no longer printed under a question about it, in the story or in the houses." },
       { title: "Practice is quicker to get around", text: "Buttons at the top of Drills jump to Talk, Words, Write, Letters or Listen, and Look up a word is there too." },
       { title: "Writing from memory is fairer at the start", text: "A first line written a little high or low is no longer called the wrong stroke, as could happen with ま, ヲ and ミ." },

@@ -6,6 +6,7 @@ import { useOutbox } from "@/components/lesson/useOutbox";
 import { logPractice } from "@/components/practice/log-practice";
 import { TamaAsks, Verdict } from "@/components/street/TamaAsks";
 import { OrderQuestion } from "@/components/practice/OrderQuestion";
+import { RecallQuestion } from "@/components/practice/RecallQuestion";
 import { RoundSummary } from "@/components/practice/RoundSummary";
 import { WayQuestion } from "@/components/practice/WayQuestions";
 import { TraceSquare } from "@/components/trace/TraceSquare";
@@ -65,7 +66,7 @@ export function Round({ steps: round, userId, activity, onAgain, onFinish, actio
   function record(correct: boolean, trace?: TraceResult) {
     const next = [...results, correct];
     setResults(next);
-    if ((step.type === "write" || step.type === "choice") && step.save) {
+    if ((step.type === "write" || step.type === "choice" || step.type === "recall") && step.save) {
       const { kind, itemId } = step.save;
       save(trace ? toAnswer(kind, itemId, trace) : { kind, itemId, mode: "read", correct });
     }
@@ -86,11 +87,11 @@ export function Round({ steps: round, userId, activity, onAgain, onFinish, actio
         unsaved={unsaved}
         onRetry={() => {
           // Practice only: the first answer is the one that counts towards reviews.
-          setAgain(steps.filter((_, i) => !results[i]).map((s) => (s.type === "write" || s.type === "choice" ? { ...s, save: undefined } : s)));
+          setAgain(steps.filter((_, i) => !results[i]).map((s) => (s.type === "write" || s.type === "choice" || s.type === "recall" ? { ...s, save: undefined } : s)));
           setIndex(0);
           setResults([]);
         }}
-        toAdd={steps.flatMap((s, i) => (!results[i] && s.type === "choice" && s.offer ? [s.offer] : []))}
+        toAdd={steps.flatMap((s, i) => (!results[i] && (s.type === "choice" || s.type === "recall") && s.offer ? [s.offer] : []))}
         toReview={steps.filter((_, i) => !results[i]).map((s) => (s.type === "write" ? `${s.character} is ${s.prompt}.` : s.reveal))}
       />
     );
@@ -106,6 +107,8 @@ export function Round({ steps: round, userId, activity, onAgain, onFinish, actio
         <OrderQuestion key={index} step={step} onDone={(correct) => record(correct)} next={next} />
       ) : step.type === "choice" ? (
         <ChoiceQuestion key={index} step={step} onDone={(correct) => record(correct)} next={next} />
+      ) : step.type === "recall" ? (
+        <RecallQuestion key={index} step={step} onDone={(correct) => record(correct)} next={next} onMiss={() => { record(false); setIndex(index + 1); }} last={index + 1 === steps.length} />
       ) : (
         <WayQuestion key={index} step={step} onDone={(correct) => record(correct)} next={next} />
       )}

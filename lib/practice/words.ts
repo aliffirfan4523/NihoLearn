@@ -1,4 +1,5 @@
-import { pickOptions, shuffle, type ChoiceStep } from "@/lib/practice/steps";
+import { pickOptions, shuffle, type ChoiceStep, type RecallStep } from "@/lib/practice/steps";
+import { matchesSentence } from "@/lib/practice/typing";
 
 export interface QuizWord {
   id: string;
@@ -26,11 +27,12 @@ export function wordReveal(w: QuizWord): string {
 export const WORD_WAYS: { value: WordWay; label: string }[] = [
   { value: "meaning", label: "Japanese to English" },
   { value: "japanese", label: "English to Japanese" },
+  { value: "type", label: "Type it" },
 ];
 
-export type WordWay = "meaning" | "japanese";
+export type WordWay = "meaning" | "japanese" | "type";
 
-export function wordStep(w: QuizWord, others: QuizWord[], way: WordWay, random = Math.random): ChoiceStep {
+export function wordStep(w: QuizWord, others: QuizWord[], way: Exclude<WordWay, "type">, random = Math.random): ChoiceStep {
   const { text, reading } = face(w);
   const usable = others.filter((o) => o.id !== w.id && !meanTheSame(o.meaning, w.meaning) && face(o).text !== text);
   const reveal = wordReveal(w);
@@ -57,6 +59,24 @@ export function wordStep(w: QuizWord, others: QuizWord[], way: WordWay, random =
     reveal,
   };
 }
+
+/** A pattern word such as ～円 cannot be typed as it stands. */
+export const canType = (w: QuizWord) => !/[～〜（）()…]/.test(w.word + w.reading);
+
+const split = (list: string) => list.split(/;\s*/).filter(Boolean);
+
+/** Asks for the word behind an English meaning. Another word of the level meaning the same is right too. */
+export function recallStep(w: QuizWord, others: QuizWord[]): RecallStep {
+  const same = others.filter((o) => o.id !== w.id && canType(o) && meanTheSame(o.meaning, w.meaning));
+  return {
+    type: "recall",
+    clue: w.meaning.replace(/;\s*/g, ", "),
+    accept: [w, ...same].flatMap((o) => split(o.word).flatMap((japanese) => split(o.reading).map((reading) => ({ japanese, reading })))),
+    reveal: wordReveal(w),
+  };
+}
+
+export const matchesWord = (typed: string, step: Pick<RecallStep, "accept">) => step.accept.some((answer) => matchesSentence(typed, answer));
 
 /** How alike two readings are, so the wrong answers are worth thinking about. */
 function likeness(a: string, b: string): number {
