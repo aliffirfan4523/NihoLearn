@@ -11,7 +11,7 @@ import { findSentences } from "@/lib/practice/heard";
 import { heardStep, storySentences } from "@/lib/practice/listening";
 import { pointRound } from "@/lib/practice/n5-points";
 import { gapStep, orderStep, particleQuestion } from "@/lib/practice/grammar";
-import { kanjiMeaningStep, readingStep, wordReveal, wordStep, type QuizWord, type WordWay } from "@/lib/practice/words";
+import { kanjiMeaningStep, readingStep, wordReveal, wordStep, type QuizWord, type WordWay, canType, recallStep } from "@/lib/practice/words";
 import { pickOptions, shuffle, type ChoiceStep, type Step, type WriteStep } from "@/lib/practice/steps";
 import type { JlptLevelSlug } from "@/lib/routes";
 import { canTrace } from "@/lib/strokes";
@@ -161,7 +161,6 @@ export async function getMistakeRound(mistakes: Mistake[]): Promise<Step[]> {
   }));
 }
 
-/** Words of one level. The ones being learned come first, up to half the round, so there is always something new. */
 /** A round from the learner's own list. Words already in their reviews count there too. */
 export async function listRound(userId: string, words: QuizWord[], way: WordWay): Promise<Step[]> {
   const picked = shuffle(words).slice(0, ROUND);
@@ -172,19 +171,25 @@ export async function listRound(userId: string, words: QuizWord[], way: WordWay)
   ]);
   const reviewed = new Set(items.map((i) => i.itemId));
   return picked.map((w) => ({
-    ...wordStep(w, words.length > 3 ? words : [...words, ...others], way),
+    // A pattern such as ～円 cannot be typed, so it is picked instead.
+    ...(way === "type" && canType(w) ? recallStep(w, words) : wordStep(w, words.length > 3 ? words : [...words, ...others], way === "type" ? "japanese" : way)),
     ...(reviewed.has(w.id) ? { save: { kind: "word" as const, itemId: w.id } } : { offer: { itemId: w.id, text: w.word.split(/;\s*/)[0] } }),
   }));
 }
 
+/** Words of one level. The ones being learned come first, up to half the round, so there is always something new. */
 export async function getWordRound(userId: string, level: string, way: WordWay): Promise<Step[]> {
-  const [items, others] = await Promise.all([weakest(userId, ["word"]), randomWords(60, level)]);
+  // Typing needs the whole level, to know every other word that means the same.
+  const [items, others] = await Promise.all([
+    weakest(userId, ["word"]),
+    way === "type" ? prisma.vocabulary.findMany({ where: { level }, select: { id: true, word: true, reading: true, meaning: true } }).then((all) => shuffle(all.filter(canType))) : randomWords(60, level),
+  ]);
   const started = await prisma.vocabulary.findMany({ where: { level, id: { in: items.map((i) => i.itemId) } } });
   const byId = new Map(started.map((w) => [w.id, w]));
   const learning = items.flatMap((i) => byId.get(i.itemId) ?? []).slice(0, ROUND / 2);
-  const words = [...learning, ...others.filter((w) => !byId.has(w.id))].slice(0, ROUND);
+  const words = [...learning.filter((w) => way !== "type" || canType(w)), ...others.filter((w) => !byId.has(w.id))].slice(0, ROUND);
   return shuffle(words).map((w) => ({
-    ...wordStep(w, others, way),
+    ...(way === "type" ? recallStep(w, others) : wordStep(w, others, way)),
     ...(byId.has(w.id) ? { save: { kind: "word" as const, itemId: w.id } } : { offer: { itemId: w.id, text: firstOf(w.word) } }),
   }));
 }

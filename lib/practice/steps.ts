@@ -54,6 +54,17 @@ export interface TypeStep {
   reveal: string;
 }
 
+/** Read the English and type the word. */
+export interface RecallStep {
+  type: "recall";
+  clue: string;
+  /** Every spelling and reading that is right. */
+  accept: { japanese: string; reading: string }[];
+  reveal: string;
+  save?: ChoiceStep["save"];
+  offer?: ChoiceStep["offer"];
+}
+
 /** See a letter, say it, then hear it and say how it went. */
 export interface SayStep {
   type: "say";
@@ -72,7 +83,7 @@ export interface BuildStep {
   reveal: string;
 }
 
-export type Step = WriteStep | ChoiceStep | OrderStep | TypeStep | SayStep | BuildStep;
+export type Step = WriteStep | ChoiceStep | OrderStep | TypeStep | SayStep | BuildStep | RecallStep;
 
 export function shuffle<T>(items: readonly T[], random = Math.random): T[] {
   const result = [...items];

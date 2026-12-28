@@ -1,0 +1,15 @@
+import { expect, test } from "@playwright/test";
+import { signUp } from "../support/account";
+
+test("a missed word can be retyped, and counts only on moving on", async ({ page }) => {
+  await signUp(page.request);
+  await page.goto("/practice/vocabulary?level=n5&way=type");
+  const box = page.getByRole("textbox", { name: "The word, in kana or English letters" });
+  await box.fill("zzz");
+  await page.getByRole("button", { name: "Check" }).click();
+  await page.getByRole("button", { name: "I mistyped" }).click();
+  await expect(box).toBeEditable();
+  await page.getByRole("button", { name: "I don't know" }).click();
+  await page.getByRole("button", { name: "Next" }).click();
+  await expect(page.getByRole("progressbar", { name: "Question" })).toHaveAttribute("aria-valuenow", "2");
+});
