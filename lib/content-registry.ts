@@ -1,6 +1,5 @@
 /**
- * Registry of DB-backed practice content. Shared by the /api/content route
- * (client fetches) and lib/content.ts (server-component access).
+ * Registry of DB-backed practice content, used by scripts/dump-content.ts.
  * `jsonFields` are stored as JSON strings in Postgres and parsed on read.
  */
 
