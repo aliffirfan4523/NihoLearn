@@ -1,4 +1,5 @@
-import { expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
+import readings from "@/lib/data/kanji-readings.json";
 import { getKanjiStrokes, listReadings } from "./kanji";
 
 it("joins the reading columns without repeats", () => {
@@ -10,4 +11,14 @@ it("has strokes for the 80 N5 kanji", async () => {
   const strokes = await getKanjiStrokes("n5");
   expect(Object.keys(strokes)).toHaveLength(80);
   expect(strokes["日"]).toHaveLength(4);
+});
+
+describe("readings on the daily lesson's kanji cards", () => {
+  const cards: Partial<Record<string, string[]>> = readings;
+
+  it("are Japanese readings, the everyday one among them, for N5 too", () => {
+    expect(cards["一"]?.[0]).toBe("ひと(つ)、イチ");
+    expect(cards["七"]?.[0]).toBe("なな、なな(つ)、シチ");
+    expect(cards["万"]?.[0]).toBe("マン");
+  });
 });

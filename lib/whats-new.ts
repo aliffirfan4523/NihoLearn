@@ -13,6 +13,7 @@ export const releases: Release[] = [
   {
     date: "2026-12-27",
     changes: [
+      { title: "N5 kanji show the right readings in your lesson", text: "Some cards showed a wrong or Chinese-sounding reading, such as チー under 七. They now come from the KANJIDIC dictionary. The kanji pages still need their own fix." },
       { title: "Six old practice pages removed", text: "Daily challenge, furigana drill, grammar patterns, kanji in context, polite speech converter and word association were left over from the old design and no button led to them. Your saved progress is not touched." },
       { title: "Tama stops where you tap on a slow phone", text: "On a phone that was struggling to keep up, Tama could shuffle back and forth around the spot instead of stopping." },
       { title: "A new kanji fits on tall phones", text: "The drawing of a new kanji in your lesson was wider than some phones, so the page shrank or slid sideways." },
