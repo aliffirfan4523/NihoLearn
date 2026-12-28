@@ -57,6 +57,10 @@ export interface TypeStep {
 /** Read the English and type the word. */
 export interface RecallStep {
   type: "recall";
+  /** What to do. */
+  question: string;
+  /** The Japanese it starts from, if any. */
+  text?: string;
   clue: string;
   /** Every spelling and reading that is right. */
   accept: { japanese: string; reading: string }[];

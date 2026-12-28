@@ -1,5 +1,5 @@
 import type { Verb } from "@/lib/everyday/verbs";
-import { shuffle, type ChoiceStep } from "@/lib/practice/steps";
+import { shuffle, type ChoiceStep, type RecallStep } from "@/lib/practice/steps";
 
 export type FormKey =
   | "polite" | "negative" | "past" | "negativePast" | "te"
@@ -108,8 +108,23 @@ export function verbStep(verb: Verb, form: FormKey, random = Math.random): Choic
   };
 }
 
-export function verbRound(verbs: Verb[], set: FormSet, count: number, random = Math.random): ChoiceStep[] {
+/** The same question with the form to be typed. */
+export function typedVerbStep(verb: Verb, form: FormKey): RecallStep {
+  const japanese = conjugate(verb.word, verb.type, form);
+  const reading = conjugate(verb.reading, verb.type, form);
+  const { name, rule } = FORMS[form];
+  return {
+    type: "recall",
+    question: `Type ${name}`,
+    text: verb.word,
+    clue: `${verb.reading}, ${verb.english}`,
+    accept: [{ japanese, reading }],
+    reveal: `${verb.word} becomes ${japanese} (${reading}). ${rule}`,
+  };
+}
+
+export function verbRound<S = ChoiceStep>(verbs: Verb[], set: FormSet, count: number, random = Math.random, step: (verb: Verb, form: FormKey, random: () => number) => S = verbStep as never): S[] {
   const { forms } = FORM_SETS[set];
   const start = Math.floor(random() * forms.length);
-  return shuffle(verbs, random).slice(0, count).map((verb, i) => verbStep(verb, forms[(start + i) % forms.length], random));
+  return shuffle(verbs, random).slice(0, count).map((verb, i) => step(verb, forms[(start + i) % forms.length], random));
 }
