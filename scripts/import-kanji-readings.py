@@ -37,8 +37,18 @@ def meaning_of(character):
     return ", ".join([v for (v,) in rows if "radical" not in v][:3])
 
 
-# N5 kanji whose everyday reading KANJIDIC lists too late to make the card.
-COMMON = {"万": "マン", "午": "ゴ", "天": "テン、あま", "毎": "マイ", "四": "よん、よ(つ)、シ"}
+# N5 kanji where KANJIDIC's order would put a rare reading on the card (百 as もも, 九 without ク)
+# or leave the everyday one off it (後 without あと, 食 without た(べる)).
+COMMON = {
+    "一": "イチ、ひと(つ)", "二": "ニ、ふた(つ)", "三": "サン、みっ(つ)", "四": "よん、よっ(つ)、シ", "五": "ゴ、いつ(つ)",
+    "六": "ロク、むっ(つ)", "八": "ハチ、やっ(つ)", "九": "キュウ、ク、ここの(つ)", "十": "ジュウ、とお", "百": "ヒャク",
+    "千": "セン、ち", "万": "マン", "円": "エン、まる(い)", "半": "ハン、なか(ば)", "分": "フン、ブン、わ(ける)",
+    "午": "ゴ", "後": "あと、うし(ろ)、ゴ", "天": "テン、あま", "毎": "マイ", "人": "ひと、ジン、ニン", "子": "こ、シ",
+    "語": "ゴ、かた(る)", "生": "い(きる)、う(まれる)、セイ", "上": "うえ、あ(げる)、ジョウ", "下": "した、さ(げる)、カ",
+    "中": "なか、チュウ", "入": "はい(る)、い(れる)、ニュウ", "小": "ちい(さい)、こ、ショウ", "来": "く(る)、ライ",
+    "行": "い(く)、おこな(う)、コウ", "男": "おとこ、ダン", "女": "おんな、ジョ", "木": "き、モク", "母": "はは、ボ",
+    "長": "なが(い)、チョウ", "高": "たか(い)、コウ", "食": "た(べる)、ショク",
+}
 
 cards, missing = {}, []
 for line in open(listing, encoding="utf-8"):
@@ -83,12 +93,8 @@ def every_reading(character):
     return sorted({hiragana(v) for v in values + stems + [w for (w,) in words]})
 
 
-# KANJIDIC lists kun first, so these would otherwise ask a rare reading (百 as もも).
-ASKED = {"二": "ニ", "三": "サン", "五": "ゴ", "六": "ロク", "八": "ハチ", "九": "キュウ", "百": "ヒャク", "千": "セン",
-         "円": "エン", "半": "ハン", "後": "あと", "語": "ゴ"}
-
 # The mock exam's N5 reading questions: the one reading to pick, then every reading that is not wrong.
-exam = {c: [ASKED.get(c) or v[0].split("、")[0].replace("(", "").replace(")", ""), every_reading(c)] for c, v in cards.items() if len(v) == 1}
+exam = {c: [v[0].split("、")[0].replace("(", "").replace(")", ""), every_reading(c)] for c, v in cards.items() if len(v) == 1}
 (data / "n5-exam-readings.json").write_text(json.dumps(exam, ensure_ascii=False, separators=(",", ":"), sort_keys=True) + "\n", encoding="utf-8")
 
 out = data / "kanji-readings.json"

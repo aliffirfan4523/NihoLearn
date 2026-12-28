@@ -17,8 +17,12 @@ describe("readings on the daily lesson's kanji cards", () => {
   const cards: Partial<Record<string, string[]>> = readings;
 
   it("are Japanese readings, the everyday one among them, for N5 too", () => {
-    expect(cards["一"]?.[0]).toBe("ひと(つ)、イチ");
+    expect(cards["一"]?.[0]).toBe("イチ、ひと(つ)");
     expect(cards["七"]?.[0]).toBe("なな、なな(つ)、シチ");
     expect(cards["万"]?.[0]).toBe("マン");
+    expect(cards["九"]?.[0]).toBe("キュウ、ク、ここの(つ)");
+    expect(cards["百"]?.[0]).toBe("ヒャク");
+    expect(cards["後"]?.[0]).toMatch(/^あと/);
+    expect(cards["食"]?.[0]).toMatch(/^た\(べる\)/);
   });
 });
