@@ -43,3 +43,7 @@ export function listReadings(...columns: (string | null)[]): string[] {
   });
   return [...new Set(readings)];
 }
+
+/** The first kun reading and the first on reading, so a card shows one of each where there are both. */
+export const cardReading = (kunyomi: string | null, onyomi: string | null): string =>
+  [listReadings(kunyomi)[0], listReadings(onyomi)[0]].filter(Boolean).join("、");
