@@ -89,7 +89,7 @@ test("a list can be practised from English to Japanese", async ({ page }) => {
   await expect(page.getByRole("region", { name: "On this list" }).getByRole("listitem")).toHaveCount(1);
   await page.getByRole("link", { name: "Practise these" }).click();
   await expect(page.getByRole("heading", { name: "What does it mean?" })).toBeVisible();
-  await page.getByRole("link", { name: "English to Japanese" }).click();
+  await page.getByRole("link", { name: "To Japanese" }).click();
   await expect(page.getByRole("heading", { name: "How do you say it in Japanese?" })).toBeVisible();
   await expect(page.locator("button[data-key]")).toHaveCount(4);
   expect(await axeFailures(page)).toEqual([]);

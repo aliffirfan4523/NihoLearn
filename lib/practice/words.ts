@@ -25,8 +25,8 @@ export function wordReveal(w: QuizWord): string {
 }
 
 export const WORD_WAYS: { value: WordWay; label: string }[] = [
-  { value: "meaning", label: "Japanese to English" },
-  { value: "japanese", label: "English to Japanese" },
+  { value: "meaning", label: "To English" },
+  { value: "japanese", label: "To Japanese" },
   { value: "type", label: "Type it" },
 ];
 
