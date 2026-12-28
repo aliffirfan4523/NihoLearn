@@ -13,6 +13,7 @@ export const releases: Release[] = [
   {
     date: "2026-12-29",
     changes: [
+      { title: "Kanji has its own section", text: "Under Learn, tap Kanji. Choose a JLPT level and learn five kanji at a time: meet, trace, then write from memory." },
       { title: "Teach Tama to write", text: "A new game under Practice. Tama writes a letter, you spot the wrong order or direction, then show Tama the right way." },
     ],
   },

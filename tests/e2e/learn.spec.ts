@@ -68,7 +68,7 @@ test("the test levels show once JLPT is chosen", async ({ page }) => {
   await learner(page, []);
   await page.goto("/path");
   const menu = page.getByRole("navigation", { name: "Ways to learn" });
-  await expect(menu.getByRole("link")).toHaveCount(4);
+  await expect(menu.getByRole("link")).toHaveCount(5);
   await menu.getByRole("link", { name: "JLPT" }).click();
   await expect(page).toHaveURL(/\/n5$/);
   await menu.getByRole("link", { name: "N3" }).click();

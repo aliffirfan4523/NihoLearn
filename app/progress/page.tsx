@@ -25,7 +25,7 @@ export default async function ProgressPage({ searchParams }: { searchParams: Pro
     hasStudiedBefore(user.id, month, clock),
     getKnownCounts(user.id, user.japaneseLevel),
     getTroubleSpots(user.id, clock),
-    getComingReviews(user.id, clock, user.studyWay),
+    getComingReviews(user.id, clock),
   ]);
 
   return (
