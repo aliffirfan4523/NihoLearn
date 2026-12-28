@@ -114,3 +114,23 @@ export function kanjiMeaningStep(k: { character: string; meaning: string }, othe
     reveal: `${k.character} means ${answer}.`,
   };
 }
+
+type Sign = { character: string; meaning: string };
+
+const sense = (k: Sign) => k.meaning.replace(/;\s*/g, ", ");
+
+/** Picks the kanji for a meaning from among those that look like it. `others` fill up a short group. */
+export function lookAlikeStep(k: Sign, alike: Sign[], others: Sign[], random = Math.random): ChoiceStep {
+  const near = shuffle(alike.filter((o) => !meanTheSame(o.meaning, k.meaning)), random).slice(0, 3);
+  const fill = shuffle(others.filter((o) => o.character !== k.character && !near.some((n) => n.character === o.character) && !meanTheSame(o.meaning, k.meaning)), random);
+  const wrong = [...near, ...fill.slice(0, 3 - near.length)];
+  return {
+    type: "choice",
+    question: "Look closely. Which kanji means this?",
+    clue: sense(k),
+    options: pickOptions(k.character, wrong.map((o) => o.character), random),
+    optionsAreJapanese: true,
+    answer: k.character,
+    reveal: [k, ...near].map((o) => `${o.character} means ${sense(o)}.`).join(" "),
+  };
+}

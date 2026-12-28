@@ -13,3 +13,11 @@ test("a missed word can be retyped, and counts only on moving on", async ({ page
   await page.getByRole("button", { name: "Next" }).click();
   await expect(page.getByRole("progressbar", { name: "Question" })).toHaveAttribute("aria-valuenow", "2");
 });
+
+test("a kanji page leads to a round of its look-alikes", async ({ page }) => {
+  await signUp(page.request);
+  await page.goto("/n5/kanji/右");
+  await expect(page.getByRole("heading", { name: "Easy to mix up with" })).toBeVisible();
+  await page.getByRole("link", { name: "Practise look-alikes" }).click();
+  await expect(page.getByRole("heading", { name: "Look closely. Which kanji means this?" })).toBeVisible();
+});
