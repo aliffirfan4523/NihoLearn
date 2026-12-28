@@ -30,6 +30,16 @@ export async function getStudyDays(userId: string, month: Month, { offset }: Clo
   return new Set([...answers.map((a) => a.day), ...sessions.map((s) => localDay(s.date, offset))]);
 }
 
+/** Whether anything was studied before a month, so the calendar stops at the first one. */
+export async function hasStudiedBefore(userId: string, month: Month, { offset }: Clock): Promise<boolean> {
+  const before = { lt: dayStart(`${month}-01`, offset) };
+  const [answer, session] = await Promise.all([
+    prisma.answer.findFirst({ where: { userId, createdAt: before }, select: { id: true } }),
+    prisma.studySession.findFirst({ where: { userId, date: before }, select: { id: true } }),
+  ]);
+  return Boolean(answer || session);
+}
+
 export interface Known {
   label: string;
   known: number;
