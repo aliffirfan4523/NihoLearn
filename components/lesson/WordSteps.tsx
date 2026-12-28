@@ -50,6 +50,8 @@ export function LearnWord({ word, onNext }: { word: WordCard; onNext: () => void
 
 export function RecallWord({ word, today, onResult }: { word: WordCard; today: Day; onResult: (knew: boolean) => void }) {
   const [shown, setShown] = useState(false);
+  // "Forgot" sends the word back to the start, so it is only saved on "Next": a mis-tap can be taken back.
+  const [forgot, setForgot] = useState(false);
   return (
     <div className="mx-auto flex max-w-[560px] flex-col gap-6 max-md:gap-4">
       <p className="text-[17px]">
@@ -60,10 +62,17 @@ export function RecallWord({ word, today, onResult }: { word: WordCard; today: D
       {shown ? (
         <>
           <Meaning word={word} />
-          <ActionBar className="grid grid-cols-2 gap-3">
-            <Button variant="second" onClick={() => onResult(false)}>Forgot</Button>
-            <Button onClick={() => onResult(true)}>Knew it</Button>
-          </ActionBar>
+          {forgot ? (
+            <ActionBar className="grid grid-cols-2 gap-3">
+              <Button variant="second" onClick={() => onResult(true)}>I did know it</Button>
+              <Button autoFocus onClick={() => onResult(false)}>Next</Button>
+            </ActionBar>
+          ) : (
+            <ActionBar className="grid grid-cols-2 gap-3">
+              <Button variant="second" onClick={() => setForgot(true)}>Forgot</Button>
+              <Button onClick={() => onResult(true)}>Knew it</Button>
+            </ActionBar>
+          )}
         </>
       ) : (
         <ActionBar><Button full onClick={() => setShown(true)}>Show the answer</Button></ActionBar>

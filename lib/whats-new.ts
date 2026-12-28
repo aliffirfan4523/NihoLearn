@@ -13,6 +13,7 @@ export const releases: Release[] = [
   {
     date: "2026-12-27",
     changes: [
+      { title: "A mis-tapped Forgot can be taken back", text: "In a lesson, Forgot now waits for Next, so you can still say you did know the word." },
       { title: "Type verb forms yourself", text: "Verb forms can be typed as well as picked, in kana or English letters." },
       { title: "Tell look-alike kanji apart", text: "Kanji pages show the ones that are easy to mix up, such as 右 and 石, and the kanji quiz has a Look-alikes round." },
       { title: "Type words from memory", text: "Word practice has a third way, Type it: read the English and type the Japanese. After a slip of the finger, here and in dictation, you can say I mistyped." },
