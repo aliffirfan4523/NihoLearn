@@ -44,7 +44,10 @@ export default async function KanjiDetailPage({ params }: Props) {
   // Easiest level first, then the shortest word, so 日 comes before 明後日.
   const examples = words.sort((a, b) => b.level.localeCompare(a.level) || a.word.length - b.word.length).slice(0, EXAMPLES);
   const strokes = strokeFile[character];
-  const readings = listReadings(kanji.onyomi, kanji.kunyomi);
+  const readings = [
+    { name: "Kun", note: "the Japanese reading", list: listReadings(kanji.kunyomi) },
+    { name: "On", note: "the reading from Chinese", list: listReadings(kanji.onyomi) },
+  ].filter((kind) => kind.list.length > 0);
   const meaning = kanji.meaning.replace(/;\s*/g, ", ");
 
   return (
@@ -69,9 +72,24 @@ export default async function KanjiDetailPage({ params }: Props) {
           {readings.length > 0 && (
             <section className="flex flex-col gap-1.5">
               <h2 className="font-sign text-xl leading-tight">How it is read</h2>
-              <p lang="ja" className="font-kana text-2xl font-semibold">
-                {readings.join("、")}
-              </p>
+              <dl className="flex flex-col gap-2">
+                {readings.map((kind) => (
+                  <div key={kind.name}>
+                    <dt className="text-muted">
+                      <b className="text-ink">{kind.name}</b>, {kind.note}
+                    </dt>
+                    <dd lang="ja" className="font-kana text-2xl font-semibold">
+                      {/* One box a reading, so a line never breaks inside one. */}
+                      {kind.list.map((reading, i) => (
+                        <span key={reading} className="inline-block">
+                          {reading}
+                          {i < kind.list.length - 1 && "、"}
+                        </span>
+                      ))}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
               <p className="text-muted">Learn the reading together with a word. The word tells you which one to use.</p>
             </section>
           )}
