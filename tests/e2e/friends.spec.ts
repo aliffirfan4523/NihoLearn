@@ -94,7 +94,7 @@ test("the public link is off until turned on, and ends with a new code", async (
   await expect(visitor.locator("body")).not.toContainText(email);
   await expect(visitor.getByText("yen")).toHaveCount(0);
   expect(await axeFailures(visitor)).toEqual([]);
-  expect(await visitor.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  expect(await visitor.evaluate((width) => document.documentElement.scrollWidth <= width, visitor.viewportSize()!.width)).toBe(true);
 
   await page.getByRole("button", { name: "Get a new code" }).click();
   await page.getByRole("button", { name: "Yes, new code" }).click();

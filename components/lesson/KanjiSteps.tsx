@@ -27,7 +27,7 @@ export function MeetKanji({ kanji, onNext }: { kanji: KanjiCard; onNext: () => v
       }
       square={
         <div className="flex flex-col items-center gap-2.5">
-          <svg role="img" aria-label={`${character}, drawn stroke by stroke`} viewBox="0 0 109 109" className="px block aspect-square w-full bg-sheet max-md:w-(--square)">
+          <svg role="img" aria-label={`${character}, drawn stroke by stroke`} viewBox="0 0 109 109" className="px block aspect-square w-full bg-sheet max-md:max-w-(--square)">
             <path d="M54.5 0V109M0 54.5H109" stroke="var(--line)" strokeWidth={0.7} strokeDasharray="3 3" />
             <g fill="none" strokeWidth={5} strokeLinecap="round" strokeLinejoin="round">
               {strokes.map((d) => <path key={d} d={d} stroke="var(--guide)" />)}

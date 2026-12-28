@@ -15,8 +15,9 @@ export async function drawWithMouse(page: Page, square: Locator, stroke: Point[]
   await page.mouse.up();
 }
 
-/** Real touch events, so scrolling and gesture handling behave as on a phone. */
+/** Real touch events, so scrolling and gesture handling behave as on a phone. Only Chromium can send them. */
 export async function drawWithFinger(page: Page, square: Locator, stroke: Point[]) {
+  if (page.context().browser()?.browserType().name() !== "chromium") return drawWithMouse(page, square, stroke);
   const [first, ...rest] = await toScreen(square, stroke);
   const client = await page.context().newCDPSession(page);
   await client.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [first] });

@@ -18,7 +18,7 @@ test("a learner pastes Japanese, taps a word and adds it to their reviews", asyn
   await card.getByRole("button", { name: "Add to my reviews" }).click();
   await expect(card.getByText("In your reviews")).toBeVisible();
   expect(await axeFailures(page)).toEqual([]);
-  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  expect(await page.evaluate((width) => document.documentElement.scrollWidth - width, page.viewportSize()!.width)).toBeLessThanOrEqual(0);
   await page.screenshot({ path: `test-results/pictures/read-${test.info().project.name}.png` });
 
   expect((await page.request.post("/api/read", { data: { text: "only English" } })).status()).toBe(400);
@@ -41,7 +41,7 @@ test("a word can be put on a list from the word box", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 640 });
   await page.screenshot({ path: `test-results/pictures/read-list-${test.info().project.name}.png` });
   expect(await axeFailures(page)).toEqual([]);
-  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  expect(await page.evaluate((width) => document.documentElement.scrollWidth - width, page.viewportSize()!.width)).toBeLessThanOrEqual(0);
   await page.goto(`/words/${data.id}`);
   await expect(page.getByRole("region", { name: "On this list" }).getByRole("listitem")).toContainText("みず");
 });

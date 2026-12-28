@@ -29,7 +29,7 @@ test("a learner past N5 gets N4 words and kanji in the daily lesson", async ({ p
     await page.waitForTimeout(400);
     const { violations } = await new AxeBuilder({ page }).analyze();
     expect(violations.map((v) => v.id)).toEqual([]);
-    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+    expect(await page.evaluate((width) => document.documentElement.scrollWidth - width, page.viewportSize()!.width)).toBeLessThanOrEqual(0);
   };
 
   await page.goto("/");

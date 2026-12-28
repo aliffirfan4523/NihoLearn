@@ -12,6 +12,6 @@ test("a learner is quizzed on the grammar points from their page", async ({ page
   await page.keyboard.press("1");
   await expect(page.getByRole("button", { name: "Next", exact: true })).toBeVisible();
   expect(await axeFailures(page)).toEqual([]);
-  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  expect(await page.evaluate((width) => document.documentElement.scrollWidth - width, page.viewportSize()!.width)).toBeLessThanOrEqual(0);
   await page.screenshot({ path: `test-results/pictures/grammar-quiz-${test.info().project.name}.png` });
 });
