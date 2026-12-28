@@ -7,7 +7,7 @@ import { requireUser } from "@/lib/auth";
 import { passedLevel } from "@/lib/level";
 import type { ComingDay } from "@/lib/progress/coming";
 import { monthAfter, monthBefore, monthGrid, monthName, monthOf, readMonth, type Month } from "@/lib/progress/calendar";
-import { getComingReviews, getKnownCounts, getStudyDays, getTroubleSpots } from "@/lib/progress/server";
+import { getComingReviews, getKnownCounts, getStudyDays, hasStudiedBefore, getTroubleSpots } from "@/lib/progress/server";
 import { missReason, plural } from "@/lib/reviews/copy";
 import { localDay, type Day } from "@/lib/reviews/schedule";
 import { learnerClock } from "@/lib/reviews/server";
@@ -20,8 +20,9 @@ export default async function ProgressPage({ searchParams }: { searchParams: Pro
   const clock = await learnerClock();
   const today = localDay(clock.now, clock.offset);
   const month = readMonth((await searchParams).month, today);
-  const [studied, known, trouble, coming] = await Promise.all([
+  const [studied, earlier, known, trouble, coming] = await Promise.all([
     getStudyDays(user.id, month, clock),
+    hasStudiedBefore(user.id, month, clock),
     getKnownCounts(user.id, user.japaneseLevel),
     getTroubleSpots(user.id, clock),
     getComingReviews(user.id, clock, user.studyWay),
@@ -32,7 +33,7 @@ export default async function ProgressPage({ searchParams }: { searchParams: Pro
       <PageHeading place="mountain" phoneLink={{ label: "Settings", href: "/settings" }}>Progress</PageHeading>
       <div className="grid gap-9 lg:grid-cols-2 lg:gap-14">
         <div className="flex min-w-0 flex-col gap-9">
-          <Calendar month={month} today={today} studied={studied} />
+          <Calendar month={month} today={today} studied={studied} earlier={earlier} />
           <ComingUp days={coming} />
         </div>
         <div className="flex min-w-0 flex-col gap-9">
@@ -105,7 +106,7 @@ function ComingUp({ days }: { days: ComingDay[] }) {
 
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
-function Calendar({ month, today, studied }: { month: Month; today: Day; studied: Set<Day> }) {
+function Calendar({ month, today, studied, earlier }: { month: Month; today: Day; studied: Set<Day>; earlier: boolean }) {
   const { days, skip } = monthGrid(month);
   const isNow = month === monthOf(today);
   const link = "inline-flex min-h-11 items-center font-bold text-main underline underline-offset-4";
@@ -114,9 +115,11 @@ function Calendar({ month, today, studied }: { month: Month; today: Day; studied
       <div className="flex items-center justify-between gap-4">
         <h2 className="font-sign text-[22px] leading-tight lg:text-[26px]">{monthName(month, today)}</h2>
         <nav aria-label="Months" className="-my-2 flex gap-5">
-          <Link href={`/progress?month=${monthBefore(month)}`} className={link}>
-            Earlier
-          </Link>
+          {earlier && (
+            <Link href={`/progress?month=${monthBefore(month)}`} className={link}>
+              Earlier
+            </Link>
+          )}
           {!isNow && (
             <Link href={`/progress?month=${monthAfter(month)}`} className={link}>
               Later
