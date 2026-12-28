@@ -233,13 +233,14 @@ export function Stage({ address, resume, ground, view, tallView, depth, startX, 
       let done: Spot | null = null;
       if (way) now.target = null;
       else if (target) {
-        // Near enough is half a frame's walk: a slow phone would otherwise step past it for ever.
-        if (Math.abs(target.x - cat.x) <= Math.max(1, (SPEED * seconds) / 2)) {
+        if (Math.abs(target.x - cat.x) < 1) {
           now.target = null;
           done = target.spot;
         } else way = target.x > cat.x ? 1 : -1;
       }
-      now.cat = moveCat(ground, cat, { way, jump: now.jump || keys.has("jump"), drop: now.drop }, seconds);
+      // No further than the spot: a slow phone would otherwise step past it, back and forth, for ever.
+      const walked = now.target && cat.standing ? Math.min(seconds, Math.abs(now.target.x - cat.x) / SPEED) : seconds;
+      now.cat = moveCat(ground, cat, { way, jump: now.jump || keys.has("jump"), drop: now.drop }, walked);
       if (cat.standing && now.cat.fall < 0) tell("jump");
       now.jump = false;
       now.drop = false;
