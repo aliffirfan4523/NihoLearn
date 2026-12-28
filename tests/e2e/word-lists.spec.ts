@@ -19,7 +19,7 @@ test("a learner makes a list, adds words, practises them and takes them away", a
   await expect(mine.getByRole("listitem")).toHaveCount(1);
   await expect(found.getByRole("button", { name: /^Remove / })).toHaveCount(1);
   expect(await axeFailures(page)).toEqual([]);
-  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  expect(await page.evaluate((width) => document.documentElement.scrollWidth - width, page.viewportSize()!.width)).toBeLessThanOrEqual(0);
   await expect(page.locator(".bleed")).toHaveJSProperty("offsetWidth", await page.locator("main").evaluate((main) => (main as HTMLElement).clientWidth));
   await page.screenshot({ path: `test-results/pictures/list-${test.info().project.name}.png`, fullPage: true });
 
@@ -66,7 +66,7 @@ test("words can be put on a list straight from a level's word page", async ({ pa
   await rows.first().getByRole("button", { name: /^Add / }).click();
   await expect(rows.first().getByRole("button", { name: /^Remove / })).toBeVisible();
   expect(await axeFailures(page)).toEqual([]);
-  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  expect(await page.evaluate((width) => document.documentElement.scrollWidth - width, page.viewportSize()!.width)).toBeLessThanOrEqual(0);
   await page.screenshot({ path: `test-results/pictures/level-list-${test.info().project.name}.png` });
 
   // The chosen list stays chosen while searching and filtering.
@@ -93,7 +93,7 @@ test("a list can be practised from English to Japanese", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "How do you say it in Japanese?" })).toBeVisible();
   await expect(page.locator("button[data-key]")).toHaveCount(4);
   expect(await axeFailures(page)).toEqual([]);
-  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  expect(await page.evaluate((width) => document.documentElement.scrollWidth - width, page.viewportSize()!.width)).toBeLessThanOrEqual(0);
 });
 
 test("a list can be given another name", async ({ page, browser }) => {

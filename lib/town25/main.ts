@@ -1627,7 +1627,9 @@ function update(dt: number) {
     if (settled <= 0) room.seated();
   } else if (long > 0.05 && !covered()) {
     // Shift runs.
-    const step = (sprint || keys.has("Run") ? RUN : SPEED) * dt * (tapped ? 1 : Math.min(1, long));
+    // A tapped walk goes no further than the spot, or a slow phone would step past it for ever.
+    const pace = (sprint || keys.has("Run") ? RUN : SPEED) * dt;
+    const step = tapped ? Math.min(pace, long) : pace * Math.min(1, long);
     const bx = me.x, by = me.y;
     // Each way on its own, so she slides along a wall.
     if (!solid(me.x + (dx / long) * step, me.y)) me.x += (dx / long) * step;

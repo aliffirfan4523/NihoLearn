@@ -27,7 +27,7 @@ test("the owner sees learners, hard spots, suggestions and content", async ({ pa
   await expect(page.getByRole("row", { name: /^N5/ })).toBeVisible();
   await page.getByText(/stories not yet checked/).click();
   expect(await axeFailures(page)).toEqual([]);
-  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  expect(await page.evaluate((width) => document.documentElement.scrollWidth - width, page.viewportSize()!.width)).toBeLessThanOrEqual(0);
   await page.screenshot({ path: test.info().outputPath("admin.png"), fullPage: true });
 });
 

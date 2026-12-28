@@ -25,7 +25,7 @@ for (const colorScheme of ["light", "dark"] as const) {
         await page.goto(path);
         await expect(page.getByRole("heading", { level: 1 }), path).toHaveCount(1);
         expect.soft(await axeFailures(page), path).toEqual([]);
-        const spill = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+        const spill = await page.evaluate((width) => document.documentElement.scrollWidth - width, page.viewportSize()!.width);
         expect.soft(spill, `${path} spills sideways`).toBeLessThanOrEqual(0);
         // The picture behind the heading runs from edge to edge, never short of it or over the menu.
         const out = await page.evaluate(() => {

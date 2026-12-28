@@ -14,7 +14,7 @@ test("the numbers page shows how each thing is said when asked", async ({ page }
     await page.setViewportSize({ width: 360, height: 640 });
     await page.goto(`/practice/numbers?kind=${kind}`);
     await page.getByText("How they are said").click();
-    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), kind).toBeLessThanOrEqual(0);
+    expect(await page.evaluate((width) => document.documentElement.scrollWidth - width, page.viewportSize()!.width), kind).toBeLessThanOrEqual(0);
     await page.screenshot({ path: `test-results/pictures/numbers-${kind}-${test.info().project.name}.png`, fullPage: true });
   }
 });

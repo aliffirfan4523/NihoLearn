@@ -19,7 +19,7 @@ test("a learner picks a voice, hears it at once and keeps it", async ({ page }) 
   await expect(voices.getByRole("button", { name: "Calm woman" })).toHaveAttribute("aria-pressed", "true");
   await hears(page, recordingOf("sourin", "はじめまして。"), () => voices.getByRole("button", { name: "Older man" }).click());
   expect(await axeFailures(page)).toEqual([]);
-  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  expect(await page.evaluate((width) => document.documentElement.scrollWidth - width, page.viewportSize()!.width)).toBeLessThanOrEqual(0);
 
   await page.goto(`/kana/${encodeURIComponent("は")}`);
   await hears(page, recordingOf("sourin", "は"), () => page.getByRole("button", { name: "Play は", exact: true }).click());
