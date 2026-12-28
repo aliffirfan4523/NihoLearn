@@ -11,7 +11,8 @@ import { findSentences } from "@/lib/practice/heard";
 import { heardStep, storySentences } from "@/lib/practice/listening";
 import { pointRound } from "@/lib/practice/n5-points";
 import { gapStep, orderStep, particleQuestion } from "@/lib/practice/grammar";
-import { kanjiMeaningStep, readingStep, wordReveal, wordStep, type QuizWord, type WordWay, canType, recallStep } from "@/lib/practice/words";
+import { kanjiMeaningStep, readingStep, wordReveal, wordStep, type QuizWord, type WordWay, canType, lookAlikeStep, recallStep } from "@/lib/practice/words";
+import { HAS_LOOK_ALIKE, lookAlikesOf } from "@/lib/learn/look-alikes";
 import { pickOptions, shuffle, type ChoiceStep, type Step, type WriteStep } from "@/lib/practice/steps";
 import type { JlptLevelSlug } from "@/lib/routes";
 import { canTrace } from "@/lib/strokes";
@@ -201,6 +202,16 @@ export const getGameWords = async () => (await randomWords(300)).filter(fitsGame
 export async function getKanjiMeaningRound(level: string): Promise<Step[]> {
   const kanji = shuffle(await prisma.kanji.findMany({ where: { jlpt: level }, select: { character: true, meaning: true } }));
   return kanji.slice(0, ROUND).map((k) => kanjiMeaningStep(k, kanji));
+}
+
+/** Kanji of the level that have a double, asked against it. The double may be from another level. */
+export async function getLookAlikeRound(level: string): Promise<Step[]> {
+  const select = { character: true, meaning: true, jlpt: true };
+  const signs = await prisma.kanji.findMany({ where: { OR: [{ jlpt: level }, { character: { in: HAS_LOOK_ALIKE } }] }, select });
+  const byCharacter = new Map(signs.map((k) => [k.character, k]));
+  const ofLevel = signs.filter((k) => k.jlpt === level);
+  const asked = shuffle(ofLevel.filter((k) => lookAlikesOf(k.character).some((c) => byCharacter.has(c)))).slice(0, ROUND);
+  return asked.map((k) => lookAlikeStep(k, lookAlikesOf(k.character).flatMap((c) => byCharacter.get(c) ?? []), ofLevel));
 }
 
 /** Words of the level that are written in kanji. The kanji table's own readings have gaps, the word list's do not. */
