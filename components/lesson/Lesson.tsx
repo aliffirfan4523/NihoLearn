@@ -109,6 +109,7 @@ export function Lesson({ userId, plan, today, dueTomorrow, stage }: {
             outcomes={outcomes}
             tomorrow={new Set([...dueTomorrow, ...outcomes.filter(comesBackTomorrow).map((o) => o.item.itemId)]).size}
             waiting={plan.waiting}
+            limit={plan.limit}
             unsaved={unsaved}
             onPractise={practise}
             onReviewMore={async () => {
