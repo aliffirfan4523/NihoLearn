@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MAX_REVIEWS, NEW_LETTERS, CHECK_LETTERS, estimateMinutes, letterOrder, newPerDay, planLesson, startSteps, afterStep, type Letter, type PlanInput, type WordCard } from "./lesson";
+import { MAX_REVIEWS, NEW_LETTERS, CHECK_LETTERS, estimateMinutes, letterOrder, newPerDay, planLesson, reviewLimit, startSteps, afterStep, type Letter, type PlanInput, type WordCard } from "./lesson";
 
 const letter = (i: number, extra: Partial<Letter> = {}): Letter => ({
   kind: "kana", itemId: `hira_${i}`, character: `c${i}`, script: "hiragana", romaji: `r${i}`, lastDay: null, ...extra,
@@ -32,6 +32,17 @@ describe("planning a lesson", () => {
     expect(plan.reviews).toHaveLength(MAX_REVIEWS);
     expect(plan.waiting).toBe(60 - MAX_REVIEWS);
     expect(plan.fresh).toEqual([]);
+  });
+
+  it("gives a bigger daily goal a longer lesson, so a backlog holds new ones up less", () => {
+    expect([5, 10, 15].map((perDay) => reviewLimit(perDay, false))).toEqual([20, 40, 60]);
+    const plan = planLesson(input({ perDay: 15, due: letters(50, 100) }));
+    expect(plan.reviews).toHaveLength(50);
+    expect(plan.fresh.length).toBeGreaterThan(0);
+  });
+
+  it("stays short on the first day back after a break", () => {
+    expect(planLesson(input({ perDay: 15, due: letters(80, 100), afterBreak: true })).reviews).toHaveLength(MAX_REVIEWS);
   });
 
   it("does not hand out a second set of new letters on the same day", () => {

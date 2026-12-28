@@ -32,12 +32,13 @@ function heading(outcomes: Outcome[]): string {
   return `You remembered ${right} of ${plural(group.length, `${what}${group.every((o) => o.item.kind === "word") ? "word" : "item"}`)}`;
 }
 
-export function LessonDone({ outcomes, tomorrow, waiting, unsaved, onPractise, onReviewMore, stage }: {
+export function LessonDone({ outcomes, tomorrow, waiting, limit = MAX_REVIEWS, unsaved, onPractise, onReviewMore, stage }: {
   outcomes: Outcome[];
   /** Items due tomorrow, including the ones from this lesson. */
   tomorrow: number;
   /** Due items this lesson had no room for. */
   waiting: number;
+  limit?: number;
   unsaved: Unsaved;
   onPractise: (letter: Letter) => void;
   /** Starts a lesson with the items still due. */
@@ -89,7 +90,7 @@ export function LessonDone({ outcomes, tomorrow, waiting, unsaved, onPractise, o
       <ActionBar className="gap-3 max-md:gap-2 sm:flex-row">
         <Button href={spot?.address ?? "/"}>{spot ? `Back to ${placeName(spot.address)}` : "Finish"}</Button>
         {waiting > 0 && !unsaved && (
-          <Button variant="second" onClick={onReviewMore}>Review {Math.min(waiting, MAX_REVIEWS)} more</Button>
+          <Button variant="second" onClick={onReviewMore}>Review {Math.min(waiting, limit)} more</Button>
         )}
         {missedLetter && (
           <Button variant="second" onClick={() => onPractise(missedLetter)}><span>Practise <span lang="ja">{missedLetter.character}</span> now</span></Button>

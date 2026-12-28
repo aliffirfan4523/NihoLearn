@@ -17,8 +17,8 @@ import { LAST_LETTER_STAGE, STAGES, getStage } from "@/lib/path/stages";
 import { getStoryWord } from "@/lib/stories/words";
 import type { Point } from "@/lib/strokes";
 import { wordInLines, type VideoLine } from "@/lib/videos/model";
-import { CHECK_LETTERS, NEW_LETTERS, letterOrder, newPerDay, planLesson, type LessonItem, type KanjiCard, type LessonPlan, type Letter, type StartingPoint, type WordCard } from "./lesson";
-import { KNOWN_STAGE, addDays, applyAnswer, dayStart, localDay, type Day, type ReviewState } from "./schedule";
+import { BREAK_DAYS, CHECK_LETTERS, NEW_LETTERS, letterOrder, newPerDay, planLesson, type LessonItem, type KanjiCard, type LessonPlan, type Letter, type StartingPoint, type WordCard } from "./lesson";
+import { KNOWN_STAGE, addDays, applyAnswer, dayStart, daysBetween, localDay, type Day, type ReviewState } from "./schedule";
 import { findSentences } from "@/lib/practice/heard";
 import { GAPS } from "@/lib/practice/n5-points";
 import type { IncomingAnswer, ReviewKind } from "./types";
@@ -224,11 +224,19 @@ export async function loadLesson(user: Learner, clock: Clock, options: { more?: 
     start,
     perDay,
     more: options.more,
+    afterBreak: awayFor(items, today, clock.offset) > BREAK_DAYS,
   });
   const inPlan = new Set(plan.fresh.map((f) => f.itemId));
   const upcoming = next.filter((item): item is Letter => item.kind === "kana" && !inPlan.has(item.itemId));
   const level = beyond.find((i) => inPlan.has(i.itemId))?.level;
   return { plan, upcoming: upcoming.slice(0, NEW_LETTERS), stage, level };
+}
+
+/** Days since something was last reviewed, before today. 0 for someone who has not started. */
+function awayFor(items: { lastReviewedAt: Date | null }[], today: Day, offset: number): number {
+  const startOfDay = dayStart(today, offset).getTime();
+  const last = Math.max(0, ...items.map((i) => i.lastReviewedAt?.getTime() ?? 0).filter((at) => at < startOfDay));
+  return last ? daysBetween(localDay(new Date(last), offset), today) : 0;
 }
 
 // The kanji town's order first, so its shops open early, then the rest of N5.
