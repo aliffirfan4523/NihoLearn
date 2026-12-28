@@ -1619,7 +1619,9 @@ function update(dt: number) {
   if (tapped) {
     dx = me.target!.x - me.x;
     dy = me.target!.y - me.y;
-    if (Math.hypot(dx, dy) < 2) { me.target = null; dx = dy = 0; }
+    // Near enough is half a frame's walk, or a slow phone would step past it for ever.
+    const stride = (sprint || keys.has("Run") ? RUN : SPEED) * dt;
+    if (Math.hypot(dx, dy) < Math.max(2, stride / 2)) { me.target = null; dx = dy = 0; }
   }
   const long = Math.hypot(dx, dy);
   me.moving = false;

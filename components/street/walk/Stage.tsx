@@ -22,7 +22,7 @@ import { keepSpot, readSpot } from "@/lib/street/back";
 import type { Picture } from "@/lib/street/scenery";
 import type { Sky } from "@/lib/street/sky";
 import type { AreaId } from "@/lib/street/shops";
-import { cameraX, moveCat, placeCat, within, type Cat, type Ground } from "@/lib/street/walk";
+import { cameraX, moveCat, placeCat, within, type Cat, type Ground, SPEED } from "@/lib/street/walk";
 
 const STEPS: TamaStep[] = ["stand", "step", "stride", "jump"];
 const CAT_SCALE = 0.86;
@@ -233,7 +233,8 @@ export function Stage({ address, resume, ground, view, tallView, depth, startX, 
       let done: Spot | null = null;
       if (way) now.target = null;
       else if (target) {
-        if (Math.abs(target.x - cat.x) < 1) {
+        // Near enough is half a frame's walk: a slow phone would otherwise step past it for ever.
+        if (Math.abs(target.x - cat.x) <= Math.max(1, (SPEED * seconds) / 2)) {
           now.target = null;
           done = target.spot;
         } else way = target.x > cat.x ? 1 : -1;

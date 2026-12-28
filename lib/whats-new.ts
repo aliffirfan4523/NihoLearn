@@ -13,6 +13,7 @@ export const releases: Release[] = [
   {
     date: "2026-12-27",
     changes: [
+      { title: "Tama stops where you tap on a slow phone", text: "On a phone that was struggling to keep up, Tama could shuffle back and forth around the spot instead of stopping." },
       { title: "A new kanji fits on tall phones", text: "The drawing of a new kanji in your lesson was wider than some phones, so the page shrank or slid sideways." },
       { title: "Word search is less noisy", text: "Searching in English now matches the start of a word, so “eat” no longer brings up weather and theater." },
       { title: "A mis-tapped Forgot can be taken back", text: "In a lesson, Forgot now waits for Next, so you can still say you did know the word." },
