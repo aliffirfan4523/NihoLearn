@@ -1,6 +1,6 @@
 """Records the letters, words and sentences of lines.ts with VOICEVOX, in every voice a learner can pick, to public/voices/<who>/<name>.mp3.
 
-Needs: ffmpeg, pip install requests, and the free VOICEVOX engine (https://voicevox.hiroshiba.jp), which runs on this machine:
+Needs: ffmpeg, pip install numpy requests, and the free VOICEVOX engine (https://voicevox.hiroshiba.jp), which runs on this machine:
   docker run -d --network host voicevox/voicevox_engine:cpu-latest --host 127.0.0.1 --port 50021
 
   npx tsx scripts/voices/lines.ts > /tmp/lines.json
@@ -19,6 +19,7 @@ import subprocess
 import threading
 from pathlib import Path
 
+import numpy as np
 import requests
 
 PUBLIC = Path(__file__).parents[2] / "public"
@@ -88,15 +89,50 @@ class Engine:
         return result
 
 
-def record(engine: Engine, line: dict, voice: dict) -> None:
+# A letter or a very short word, said at the usual speed, lasts about a tenth of a second: a phone plays that as a click.
+SHORT = 3  # moras
+
+
+def moras(query: dict) -> list[dict]:
+    return [mora for phrase in query["accent_phrases"] for mora in phrase["moras"]]
+
+
+def lengthen(query: dict) -> dict:
+    """Says a short line slowly enough to tell its sounds apart, with a moment of quiet before it for the phone to wake."""
+    said_moras = moras(query)
+    least = 0.34 if len(said_moras) == 1 else 0.16
+    for mora in said_moras:
+        if mora["vowel"] != "cl":  # っ is a silence already.
+            mora["vowel_length"] = max(mora["vowel_length"], least)
+        if mora["consonant_length"]:
+            mora["consonant_length"] *= 1.2
+    return query | {"speedScale": 0.95, "prePhonemeLength": 0.2, "postPhonemeLength": 0.2}
+
+
+def level(sound: bytes, target: float = 0.15) -> str:
+    """The same loudness for a short line as for the others: loudnorm needs three seconds of sound to measure it."""
+    pcm = subprocess.run(["ffmpeg", "-v", "error", "-i", "-", "-f", "f32le", "-ac", "1", "-ar", "24000", "-"], input=sound, capture_output=True, check=True).stdout
+    samples = np.frombuffer(pcm, np.float32)
+    loudness = np.array([np.sqrt(np.mean(samples[at : at + 240] ** 2)) for at in range(0, len(samples) - 239, 240)])
+    voiced = np.sqrt(np.mean(loudness[loudness > loudness.max() * 0.1] ** 2))
+    return f"volume={min(target / voiced, 0.79 / np.abs(samples).max()):.3f}"
+
+
+def record(engine: Engine, line: dict, voice: dict, only_short: bool = False) -> None:
     query = engine.query(line, voice["style"])
     query.pop("byKana", None)
     query |= {"pitchScale": voice["pitch"], "speedScale": voice["speed"], "prePhonemeLength": 0.05, "postPhonemeLength": 0.1}
+    short = len(moras(query)) <= SHORT
+    if only_short and not short:
+        return
+    if short:
+        query = lengthen(query)
     sound = engine.post("/synthesis", query, speaker=voice["style"]).content
     file = PUBLIC / line["file"].lstrip("/")
     file.parent.mkdir(parents=True, exist_ok=True)
     # All voices equally loud.
-    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", "-", "-af", "loudnorm=I=-18:TP=-2:LRA=11", "-ar", "24000", "-ac", "1", "-b:a", "32k", "-map_metadata", "-1", str(file)], input=sound, check=True)
+    loudness, rate = (level(sound), "48k") if short else ("loudnorm=I=-18:TP=-2:LRA=11", "32k")
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", "-", "-af", loudness, "-ar", "24000", "-ac", "1", "-b:a", rate, "-map_metadata", "-1", str(file)], input=sound, check=True)
 
 
 def main() -> None:
@@ -105,6 +141,7 @@ def main() -> None:
     parser.add_argument("--ports", default="50021")
     parser.add_argument("--only")
     parser.add_argument("--readings", action="store_true")
+    parser.add_argument("--short", action="store_true", help="make the short lines again, over what is there")
     options = parser.parse_args()
     everyone = json.loads(options.lines.read_text())
     cast = {name: who for name, who in everyone.items() if who["voice"]}
@@ -131,7 +168,8 @@ def main() -> None:
         if options.only and name not in options.only.split(","):
             continue
         for line in who["lines"]:
-            if not (PUBLIC / line["file"].lstrip("/")).exists():
+            there = (PUBLIC / line["file"].lstrip("/")).exists()
+            if (there and len(line["reading"]) <= 2 * SHORT) if options.short else not there:
                 work.put((line, who["voice"]))
     print(work.qsize(), "to record", flush=True)
 
@@ -145,7 +183,7 @@ def main() -> None:
             except queue.Empty:
                 return
             try:
-                record(engine, line, voice)
+                record(engine, line, voice, options.short)
             except Exception as error:  # Carry on, and say at the end what is missing.
                 failed.append(f"{line['text']}: {error}")
 
