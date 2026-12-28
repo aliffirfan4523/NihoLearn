@@ -13,6 +13,8 @@ export const releases: Release[] = [
   {
     date: "2026-12-27",
     changes: [
+      { title: "Kanji readings corrected", text: "Most kanji pages showed wrong on and kun readings. Those are now fixed, along with some wrong word readings and meanings." },
+      { title: "Spoken “can” counts", text: "Typing 食べれる or 来れる in Verb forms is now marked right, as well as 食べられる and 来られる." },
       { title: "Find a kanji by its sound", text: "The kanji search now takes a reading in Latin letters or either kana, such as mizu or すい." },
       { title: "Everyday kanji readings first", text: "In the daily lesson, N5 kanji cards now lead with the reading you meet most, such as ヒャク for 百 and たべる for 食." },
       { title: "Fairer quiz answers", text: "Typing a word now takes only words that really mean what was asked, and quizzes no longer offer a second right answer as wrong." },
