@@ -11,6 +11,12 @@ export interface Release {
 /** Newest first, both the dates and the changes inside one date. */
 export const releases: Release[] = [
   {
+    date: "2026-12-29",
+    changes: [
+      { title: "Teach Tama to write", text: "A new game under Practice. Tama writes a letter, you spot the wrong order or direction, then show Tama the right way." },
+    ],
+  },
+  {
     date: "2026-12-27",
     changes: [
       { title: "Lesson button on small phones", text: "On short screens the menu no longer covers “Start today’s lesson”." },
