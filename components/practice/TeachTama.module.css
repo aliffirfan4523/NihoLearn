@@ -1,0 +1,32 @@
+/* One stroke of Tama's, drawn from the end its pen touched down. */
+.ink {
+  stroke-dasharray: 1;
+  animation: write var(--time) linear var(--wait) both;
+}
+
+.back {
+  animation-name: write-back;
+}
+
+@keyframes write {
+  0% { stroke-dashoffset: 1; opacity: 0; }
+  1% { opacity: 1; }
+  100% { stroke-dashoffset: 0; }
+}
+
+@keyframes write-back {
+  0% { stroke-dashoffset: -1; opacity: 0; }
+  1% { opacity: 1; }
+  100% { stroke-dashoffset: 0; }
+}
+
+/* With motion off, the numbers stand where each stroke began. */
+:global(.still) .ink {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ink {
+    animation: none;
+  }
+}
