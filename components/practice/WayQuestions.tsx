@@ -50,6 +50,8 @@ function After({ right, reveal, next }: { right: boolean | null; reveal: string;
 function TypeQuestion({ step, onDone, onMiss, next, last }: Typed) {
   const [typed, setTyped] = useState("");
   const [right, setRight] = useState<boolean | null>(null);
+  // "I don't know" is no slip of the finger.
+  const [gaveUp, setGaveUp] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   useEffect(() => input.current?.focus({ preventScroll: true }), []);
 
@@ -93,8 +95,10 @@ function TypeQuestion({ step, onDone, onMiss, next, last }: Typed) {
         />
         {right === null && <Button type="submit" disabled={!typed.trim()}>Check</Button>}
       </form>
-      {right === null && <Button variant="quiet" onClick={() => finish(false)}>I don&apos;t know</Button>}
-      <After right={right} reveal={step.reveal} next={right || !onMiss ? next : <SlipButtons onRetry={retry} onNext={onMiss} next={last ? "See how it went" : "Next"} />} />
+      {right === null && <Button variant="quiet" onClick={() => { setGaveUp(true); finish(false); }}>I don&apos;t know</Button>}
+      <After right={right} reveal={step.reveal} next={right || !onMiss ? next : gaveUp
+        ? <Button full onClick={onMiss}>{last ? "See how it went" : "Next"}</Button>
+        : <SlipButtons onRetry={retry} onNext={onMiss} next={last ? "See how it went" : "Next"} />} />
     </section>
   );
 }

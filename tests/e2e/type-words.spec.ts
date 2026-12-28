@@ -10,6 +10,8 @@ test("a missed word can be retyped, and counts only on moving on", async ({ page
   await page.getByRole("button", { name: "I mistyped" }).click();
   await expect(box).toBeEditable();
   await page.getByRole("button", { name: "I don't know" }).click();
+  // Giving up is not a typing slip.
+  await expect(page.getByRole("button", { name: "I mistyped" })).toHaveCount(0);
   await page.getByRole("button", { name: "Next" }).click();
   await expect(page.getByRole("progressbar", { name: "Question" })).toHaveAttribute("aria-valuenow", "2");
 });

@@ -17,6 +17,8 @@ import { matchesWord } from "@/lib/practice/words";
 export function RecallQuestion({ step, onDone, onMiss, next, last }: { step: RecallStep; onDone: (correct: boolean) => void; onMiss: () => void; next: ReactNode; last: boolean }) {
   const [typed, setTyped] = useState("");
   const [right, setRight] = useState<boolean | null>(null);
+  // "I don't know" is no slip of the finger.
+  const [gaveUp, setGaveUp] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   useEffect(() => input.current?.focus({ preventScroll: true }), []);
 
@@ -61,13 +63,14 @@ export function RecallQuestion({ step, onDone, onMiss, next, last }: { step: Rec
         />
         {right === null && <Button type="submit" disabled={!typed.trim()}>Check</Button>}
       </form>
-      {right === null && <Button variant="quiet" onClick={() => finish(false)}>I don&apos;t know</Button>}
+      {right === null && <Button variant="quiet" onClick={() => { setGaveUp(true); finish(false); }}>I don&apos;t know</Button>}
       <ActionBar className={right === null ? "contents" : "playing:gap-3"}>
         <Verdict right={right}>
           <strong>{right ? "Right." : "Not this one."}</strong> <Ja>{step.reveal}</Ja>
         </Verdict>
         {right === true && next}
-        {right === false && (
+        {right === false && gaveUp && <Button full onClick={onMiss}>{last ? "See how it went" : "Next"}</Button>}
+        {right === false && !gaveUp && (
           <SlipButtons onRetry={retry} onNext={onMiss} next={last ? "See how it went" : "Next"} />
         )}
       </ActionBar>
