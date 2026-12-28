@@ -16,3 +16,9 @@ test("a word can be looked up from Practice", async ({ page }) => {
   await expect(page).toHaveURL(/\/n5\/vocabulary$/);
   await expect(page.getByRole("searchbox")).toBeVisible();
 });
+
+test("an English search does not match the middle of a word", async ({ page }) => {
+  await page.goto("/n5/vocabulary?q=eat");
+  await expect(page.getByText("食べる", { exact: true })).toBeVisible();
+  await expect(page.getByText("映画館", { exact: true })).toHaveCount(0);
+});

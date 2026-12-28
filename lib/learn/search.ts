@@ -17,13 +17,23 @@ export function kanaSpelt(search: string): string[] {
   return [hiragana, hiragana.replace(/./g, (c) => String.fromCharCode(c.charCodeAt(0) + 0x60))];
 }
 
+/**
+ * English is looked for where a word begins: "eat" finds eating, not weather or theater.
+ * Anything else may stand anywhere.
+ */
+function meaningHas(search: string) {
+  const meaning = (filter: { contains: string } | { startsWith: string }) => ({ meaning: { ...filter, mode: "insensitive" as const } });
+  if (!/^[a-z]/i.test(search)) return [meaning({ contains: search })];
+  return [meaning({ startsWith: search }), ...[" ", "(", "-", "/", ";", ",", "\"", "'"].map((before) => meaning({ contains: before + search }))];
+}
+
 /** The words a search finds: by the word, its reading in kana or Latin letters, or its meaning. */
 export function searchWhere(search: string) {
   return {
     OR: [
       { word: { contains: search } },
       { reading: { contains: search } },
-      { meaning: { contains: search, mode: "insensitive" as const } },
+      ...meaningHas(search),
       ...kanaSpelt(search).flatMap((kana) => [{ word: { contains: kana } }, { reading: { contains: kana } }]),
     ],
   };
