@@ -155,15 +155,16 @@ function Page({ tama, marked }: { tama: Attempt; marked: boolean }) {
   const alone = tama.glyphs.length === 1;
   // The squares of a word are small, so their numbers are drawn larger.
   const radius = alone ? 6 : 8.5;
-  let clock = LIFT;
+  // Each stroke waits for every one before it, in this square and the squares to its left.
+  const times = tama.glyphs.map((glyph, at) => writingOrder(tama, at).map((stroke) => ({ stroke, time: strokeSeconds(glyph, stroke) })));
   const squares = tama.glyphs.map((glyph, at) => ({
     glyph,
-    strokes: writingOrder(tama, at).map((stroke) => {
-      const wait = clock;
-      const time = strokeSeconds(glyph, stroke);
-      clock += time + LIFT;
-      return { stroke, wait, time, backwards: turned(tama, at, stroke) };
-    }),
+    strokes: times[at].map(({ stroke, time }, i) => ({
+      stroke,
+      time,
+      wait: [...times.slice(0, at).flat(), ...times[at].slice(0, i)].reduce((all, before) => all + before.time + LIFT, LIFT),
+      backwards: turned(tama, at, stroke),
+    })),
   }));
   return (
     <div
