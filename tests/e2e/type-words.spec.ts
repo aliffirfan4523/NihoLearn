@@ -21,3 +21,14 @@ test("a kanji page leads to a round of its look-alikes", async ({ page }) => {
   await page.getByRole("link", { name: "Practise look-alikes" }).click();
   await expect(page.getByRole("heading", { name: "Look closely. Which kanji means this?" })).toBeVisible();
 });
+
+test("a slip in dictation can be retyped", async ({ page }) => {
+  await signUp(page.request);
+  await page.goto("/practice/dictation");
+  const box = page.getByRole("textbox");
+  await box.fill("zzz");
+  await page.getByRole("button", { name: "Check" }).click();
+  await page.getByRole("button", { name: "I mistyped" }).click();
+  await expect(box).toBeEditable();
+  await expect(page.getByRole("button", { name: "Check" })).toBeVisible();
+});

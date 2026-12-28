@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Ja } from "@/components/path/Ja";
+import { SlipButtons } from "@/components/practice/SlipButtons";
 import { TamaAsks, Verdict } from "@/components/street/TamaAsks";
 import { ActionBar } from "@/components/ui/ActionBar";
 import { Button } from "@/components/ui/Button";
@@ -12,10 +13,12 @@ import { matchesKana } from "@/lib/practice/typing";
 import { cn } from "@/lib/utils";
 
 type Props<S> = { step: S; onDone: (correct: boolean) => void; next: ReactNode };
+/** With `onMiss`, a typed miss can be retried, and only moving on counts it. */
+type Typed = Props<TypeStep> & { onMiss?: () => void; last?: boolean };
 
 /** The ways to practise that need neither a choice of four nor the writing square. */
-export function WayQuestion({ step, ...rest }: Props<TypeStep | SayStep | BuildStep>) {
-  if (step.type === "type") return <TypeQuestion step={step} {...rest} />;
+export function WayQuestion({ step, onMiss, last, ...rest }: Props<TypeStep | SayStep | BuildStep> & Pick<Typed, "onMiss" | "last">) {
+  if (step.type === "type") return <TypeQuestion step={step} onMiss={onMiss} last={last} {...rest} />;
   if (step.type === "say") return <SayQuestion step={step} {...rest} />;
   return <BuildQuestion step={step} {...rest} />;
 }
@@ -44,7 +47,7 @@ function After({ right, reveal, next }: { right: boolean | null; reveal: string;
   );
 }
 
-function TypeQuestion({ step, onDone, next }: Props<TypeStep>) {
+function TypeQuestion({ step, onDone, onMiss, next, last }: Typed) {
   const [typed, setTyped] = useState("");
   const [right, setRight] = useState<boolean | null>(null);
   const input = useRef<HTMLInputElement>(null);
@@ -53,8 +56,15 @@ function TypeQuestion({ step, onDone, next }: Props<TypeStep>) {
   function finish(correct: boolean) {
     if (right !== null) return;
     setRight(correct);
-    onDone(correct);
+    // A miss counts on "Next", so that a typing slip can be put right first.
+    if (correct || !onMiss) onDone(correct);
     playJapaneseAudio(step.character);
+  }
+
+  function retry() {
+    setRight(null);
+    input.current?.focus();
+    input.current?.select();
   }
 
   return (
@@ -84,7 +94,7 @@ function TypeQuestion({ step, onDone, next }: Props<TypeStep>) {
         {right === null && <Button type="submit" disabled={!typed.trim()}>Check</Button>}
       </form>
       {right === null && <Button variant="quiet" onClick={() => finish(false)}>I don&apos;t know</Button>}
-      <After right={right} reveal={step.reveal} next={next} />
+      <After right={right} reveal={step.reveal} next={right || !onMiss ? next : <SlipButtons onRetry={retry} onNext={onMiss} next={last ? "See how it went" : "Next"} />} />
     </section>
   );
 }
