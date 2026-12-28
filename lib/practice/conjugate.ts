@@ -108,6 +108,8 @@ export function verbStep(verb: Verb, form: FormKey, random = Math.random): Choic
   };
 }
 
+const dropRa = (form: string) => form.replace(/られる$/, "れる");
+
 /** The same question with the form to be typed. */
 export function typedVerbStep(verb: Verb, form: FormKey): RecallStep {
   const japanese = conjugate(verb.word, verb.type, form);
@@ -118,7 +120,8 @@ export function typedVerbStep(verb: Verb, form: FormKey): RecallStep {
     question: `Type ${name}`,
     text: verb.word,
     clue: `${verb.reading}, ${verb.english}`,
-    accept: [{ japanese, reading }],
+    // Speech drops the ら from られる (食べれる), so that is right too.
+    accept: [{ japanese, reading }, ...(form === "can" && (verb.type === "1" || verb.type === "kuru") ? [{ japanese: dropRa(japanese), reading: dropRa(reading) }] : [])],
     reveal: `${verb.word} becomes ${japanese} (${reading}). ${rule}`,
   };
 }

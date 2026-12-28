@@ -32,3 +32,18 @@ describe("typing a verb form", () => {
     expect(matchesWord("nomu", step)).toBe(false);
   });
 });
+
+describe("typing “can” for a る verb", () => {
+  const eats = typedVerbStep({ word: "食べる", reading: "たべる", type: "1", english: "to eat" }, "can");
+  const comes = typedVerbStep({ word: "来る", reading: "くる", type: "kuru", english: "to come" }, "can");
+
+  it("takes the textbook form and the spoken one the app teaches", () => {
+    for (const typed of ["食べられる", "taberareru", "食べれる", "tabereru"]) expect(matchesWord(typed, eats), typed).toBe(true);
+    for (const typed of ["来られる", "来れる", "koreru"]) expect(matchesWord(typed, comes), typed).toBe(true);
+  });
+
+  it("does not shorten a う verb or the passive", () => {
+    expect(matchesWord("nomareru", typedVerbStep({ word: "飲む", reading: "のむ", type: "5", english: "to drink" }, "can"))).toBe(false);
+    expect(matchesWord("食べれる", typedVerbStep({ word: "食べる", reading: "たべる", type: "1", english: "to eat" }, "passive"))).toBe(false);
+  });
+});
