@@ -50,7 +50,8 @@ export async function Today({ user }: { user: AuthedUser }) {
           <span className="sr-only">Your profile</span>
           <Avatar picture={readPicture(user.avatarUrl)} className="w-12" />
         </Link>
-        <Link href="/street" className="bleed -mt-6 block border-b-[3px] border-edge lg:-mt-11">
+        {/* On a short phone the sky is cut from the top, so the lesson button stays above the menu. */}
+        <Link href="/street" className="bleed -mt-6 flex max-h-[max(120px,calc(100svh-350px))] flex-col justify-end overflow-hidden border-b-[3px] border-edge sm:max-h-none lg:-mt-11">
           <span className="sr-only">Open your street. </span>
           <span className="block sm:hidden"><TownScene shops={around(street, 4)} width={118} corner={false} /></span>
           <span className="hidden sm:block"><TownScene shops={street.shops.slice(0, 8)} width={300} /></span>
