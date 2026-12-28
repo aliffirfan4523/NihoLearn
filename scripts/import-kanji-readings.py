@@ -1,4 +1,5 @@
-"""Writes lib/data/kanji-readings.json: the reading and meaning on a kanji card in the daily lesson.
+"""Writes lib/data/kanji-readings.json, the reading and meaning on a kanji card in the daily lesson,
+and lib/data/kanji-onkun.json, the on and kun readings scripts/import-kanji.mjs puts in the table.
 
 N5 has only a reading here: its meanings in the Kanji table are fine.
 
@@ -48,6 +49,26 @@ for line in open(listing, encoding="utf-8"):
     else:
         missing.append(character)
 
-out = pathlib.Path(__file__).resolve().parent.parent / "lib" / "data" / "kanji-readings.json"
+def onkun_of(character):
+    """The readings for the Kanji table: on in katakana, kun as the whole word, six of each at most."""
+    rows = db.execute(
+        "select r.r_type, r.value from character c join rm_group g on g.cid = c.ID join reading r on r.gid = g.ID"
+        " where c.literal = ? order by r.rowid", (character,)).fetchall()
+    found = []
+    for wanted in ("ja_on", "ja_kun"):
+        values = [v for t, v in rows if t == wanted]
+        whole = [v for v in values if not v.startswith("-") and not v.endswith("-")] or [v.strip("-") for v in values]
+        if wanted == "ja_kun":
+            # Old units written in katakana (志 as シリング) only confuse a learner.
+            whole = [v for v in whole if not all("ァ" <= ch <= "ヶ" or ch in "ー." for ch in v)] or whole
+        found.append(list(dict.fromkeys(v.replace(".", "") for v in whole))[:6])
+    return found
+
+
+data = pathlib.Path(__file__).resolve().parent.parent / "lib" / "data"
+onkun = {character: onkun_of(character) for level, character in (line.split() for line in open(listing, encoding="utf-8"))}
+(data / "kanji-onkun.json").write_text(json.dumps(onkun, ensure_ascii=False, separators=(",", ":"), sort_keys=True) + "\n", encoding="utf-8")
+
+out = data / "kanji-readings.json"
 out.write_text(json.dumps(cards, ensure_ascii=False, separators=(",", ":"), sort_keys=True) + "\n", encoding="utf-8")
 print(len(cards), "kanji,", out.stat().st_size, "bytes; without a reading or meaning:", "".join(missing) or "none")
