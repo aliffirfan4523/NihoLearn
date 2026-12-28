@@ -7,6 +7,7 @@ import { RoundSummary } from "@/components/practice/RoundSummary";
 import { TamaAsks } from "@/components/street/TamaAsks";
 import { ActionBar } from "@/components/ui/ActionBar";
 import { Button } from "@/components/ui/Button";
+import { SlipButtons } from "@/components/practice/SlipButtons";
 import { RedCircle } from "@/components/ui/Marks";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { playJapaneseAudio } from "@/lib/audio";
@@ -75,15 +76,24 @@ function Sentence({ sentence, last, follows, onAnswer, onNext }: {
     if (correct !== null) nextButton.current?.querySelector("button")?.focus();
   }, [correct]);
 
-  function answer(result: boolean) {
+  // Something typed and not right counts on "Next sentence", so that a typing slip can be put right first.
+  const [slip, setSlip] = useState(false);
+
+  function answer(result: boolean, typedIt = false) {
     if (correct !== null) return;
     setCorrect(result);
-    onAnswer(result);
+    setSlip(typedIt && !result);
+    if (result || !typedIt) onAnswer(result);
+  }
+
+  function retry() {
+    setCorrect(null);
+    box.current?.focus();
   }
 
   function submit(event: SubmitEvent) {
     event.preventDefault();
-    if (typed.trim()) answer(matchesSentence(typed, sentence));
+    if (typed.trim()) answer(matchesSentence(typed, sentence), true);
   }
 
   return (
@@ -141,9 +151,13 @@ function Sentence({ sentence, last, follows, onAnswer, onNext }: {
             <p>{sentence.translation}</p>
           </div>
           <div ref={nextButton} className="action-bar">
-            <Button full onClick={onNext}>
-              {last ? "See how it went" : "Next sentence"}
-            </Button>
+            {slip ? (
+              <SlipButtons onRetry={retry} onNext={() => { onAnswer(false); onNext(); }} next={last ? "See how it went" : "Next sentence"} />
+            ) : (
+              <Button full onClick={onNext}>
+                {last ? "See how it went" : "Next sentence"}
+              </Button>
+            )}
           </div>
         </>
       )}

@@ -110,7 +110,7 @@ export function Round({ steps: round, userId, activity, onAgain, onFinish, actio
       ) : step.type === "recall" ? (
         <RecallQuestion key={index} step={step} onDone={(correct) => record(correct)} next={next} onMiss={() => { record(false); setIndex(index + 1); }} last={index + 1 === steps.length} />
       ) : (
-        <WayQuestion key={index} step={step} onDone={(correct) => record(correct)} next={next} />
+        <WayQuestion key={index} step={step} onDone={(correct) => record(correct)} next={next} onMiss={() => { record(false); setIndex(index + 1); }} last={index + 1 === steps.length} />
       )}
     </div>
   );

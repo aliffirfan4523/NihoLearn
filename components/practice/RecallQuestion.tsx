@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Ja } from "@/components/path/Ja";
+import { SlipButtons } from "@/components/practice/SlipButtons";
 import { TamaAsks, Verdict } from "@/components/street/TamaAsks";
 import { ActionBar } from "@/components/ui/ActionBar";
 import { Button } from "@/components/ui/Button";
@@ -66,10 +67,7 @@ export function RecallQuestion({ step, onDone, onMiss, next, last }: { step: Rec
         </Verdict>
         {right === true && next}
         {right === false && (
-          <div className="grid grid-cols-2 gap-3">
-            <Button variant="second" onClick={retry}>I mistyped</Button>
-            <Button onClick={onMiss}>{last ? "See how it went" : "Next"}</Button>
-          </div>
+          <SlipButtons onRetry={retry} onNext={onMiss} next={last ? "See how it went" : "Next"} />
         )}
       </ActionBar>
     </section>
