@@ -13,6 +13,7 @@ export const releases: Release[] = [
   {
     date: "2026-12-27",
     changes: [
+      { title: "Kun and on readings shown apart", text: "A kanji’s page now says which readings are Japanese (kun) and which came from Chinese (on)." },
       { title: "Kanji readings corrected", text: "Most kanji pages showed wrong on and kun readings. Those are now fixed, along with some wrong word readings and meanings." },
       { title: "Spoken “can” counts", text: "Typing 食べれる or 来れる in Verb forms is now marked right, as well as 食べられる and 来られる." },
       { title: "Find a kanji by its sound", text: "The kanji search now takes a reading in Latin letters or either kana, such as mizu or すい." },
