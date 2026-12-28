@@ -60,3 +60,26 @@ export function bestFirst<T extends Word>(rows: T[], search: string): T[] {
   // Sorting keeps the order of equals.
   return [...rows].sort((a, b) => ranked.get(a)! - ranked.get(b)!);
 }
+
+const inKatakana = (text: string) => text.replace(/[ぁ-ん]/g, (c) => String.fromCharCode(c.charCodeAt(0) + 0x60));
+const inHiragana = (text: string) => text.replace(/[ァ-ン]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0x60));
+
+/** The kanji a search finds: the character, a word of its meaning, or a reading in either kana or Latin letters. */
+export function kanjiSearchWhere(search: string) {
+  const readings = [...new Set([search, inKatakana(search), inHiragana(search), ...kanaSpelt(search)])];
+  return {
+    OR: [
+      { character: { in: [...search] } },
+      ...meaningHas(search),
+      // The column holds a JSON list, so the quotes make it a whole reading.
+      ...readings.flatMap((reading) => [{ onyomi: { contains: `"${reading}"` } }, { kunyomi: { contains: `"${reading}"` } }]),
+    ],
+  };
+}
+
+/** A kanji that means exactly what was typed comes before one that only has it among other words. */
+export function exactFirst<T extends { meaning: string }>(rows: T[], search: string): T[] {
+  const query = search.trim().toLowerCase();
+  const exact = (row: T) => (parts(row.meaning.toLowerCase()).includes(query) ? 0 : 1);
+  return [...rows].sort((a, b) => exact(a) - exact(b));
+}

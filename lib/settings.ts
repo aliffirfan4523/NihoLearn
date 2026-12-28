@@ -17,7 +17,7 @@ export const readStudyWay = (value: unknown): StudyWay | null => STUDY_WAYS.find
 /** Why someone is learning. It picks what Today suggests after the lesson. */
 export const PURPOSES = [
   { value: "travel", label: "A trip to Japan", character: "旅", suggestion: { title: "Practise for your trip", text: "Order, pay and ask the way on your street.", href: "/street", action: "Go to the street" } },
-  { value: "exam", label: "A Japanese exam", character: "試", suggestion: { title: "Towards your exam", text: "Try exam questions for JLPT, NAT-TEST or JFT-Basic.", href: "/practice/exam", action: "Exam practice" } },
+  { value: "exam", label: "A Japanese exam", character: "試", suggestion: { title: "Towards your exam", text: "Quiz yourself on JLPT words, kanji, particles and grammar.", href: "/practice", action: "Exam practice" } },
   { value: "fun", label: "Anime, manga and games", character: "楽", suggestion: { title: "Read something", text: "Short stories, with any word a tap away.", href: "/stories", action: "Open stories" } },
   { value: "people", label: "Talking with people", character: "話", suggestion: { title: "Say it out loud", text: "Listen to a conversation and repeat it.", href: "/practice/shadowing", action: "Practise speaking" } },
   { value: "work", label: "Study or work", character: "仕", suggestion: { title: "Keep your level in sight", text: "See the N5 words, kanji and grammar.", href: "/n5", action: "Open N5" } },
