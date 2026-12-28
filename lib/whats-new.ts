@@ -13,6 +13,7 @@ export const releases: Release[] = [
   {
     date: "2026-12-27",
     changes: [
+      { title: "Kanji reviews show one reading of each kind", text: "Past N5, a kanji review card now gives one kun reading and one on reading, where the kanji has both." },
       { title: "Calendar stops at your first month", text: "On Progress, “Earlier” no longer goes back into months before you started studying." },
       { title: "Kun and on readings shown apart", text: "A kanji’s page now says which readings are Japanese (kun) and which came from Chinese (on)." },
       { title: "Kanji readings corrected", text: "Most kanji pages showed wrong on and kun readings. Those are now fixed, along with some wrong word readings and meanings." },

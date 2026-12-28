@@ -1,10 +1,16 @@
 import { describe, expect, it } from "vitest";
 import readings from "@/lib/data/kanji-readings.json";
-import { getKanjiStrokes, listReadings } from "./kanji";
+import { cardReading, getKanjiStrokes, listReadings } from "./kanji";
 
 it("joins the reading columns without repeats", () => {
   expect(listReadings('["ひ","にち"]', '["にち","か"]')).toEqual(["ひ", "にち", "か"]);
   expect(listReadings(null, "not json")).toEqual([]);
+});
+
+it("puts one kun and one on reading on a review card", () => {
+  expect(cardReading('["いきる","いかす"]', '["セイ","ショウ"]')).toBe("いきる、セイ");
+  expect(cardReading("[]", '["イ","エ"]')).toBe("イ");
+  expect(cardReading('["はた","はたけ"]', null)).toBe("はた");
 });
 
 it("has strokes for the 80 N5 kanji", async () => {

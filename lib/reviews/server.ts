@@ -3,7 +3,7 @@ import type { Prisma } from "@prisma/client";
 import { cookies } from "next/headers";
 import { prisma } from "@/lib/db";
 import kanjiReadings from "@/lib/data/kanji-readings.json";
-import { findKanjiStrokes, listReadings } from "@/lib/learn/kanji";
+import { findKanjiStrokes, cardReading } from "@/lib/learn/kanji";
 import { fitsFish, type LessonWord, type StartedLetter } from "@/lib/town25-learning";
 import { passedLevel, pastN5, studyLevel } from "@/lib/level";
 import { levelsToTeach, type BeyondLevel } from "@/lib/level-lessons/order";
@@ -275,7 +275,7 @@ async function toKanji(characters: string[], lastDays: Map<string, Day>): Promis
           character,
           // Readings come from our own KANJIDIC list: the table's are wrong for many kanji.
           meaning: readings[character]?.[1] ?? meaning.split(/[;,]\s*/).slice(0, 2).join(", "),
-          reading: readings[character]?.[0] ?? listReadings(kunyomi, onyomi).slice(0, 2).join("、"),
+          reading: readings[character]?.[0] ?? cardReading(kunyomi, onyomi),
           strokes: strokes[character],
           lastDay: lastDays.get(character) ?? null,
         }] as const]
