@@ -11,6 +11,8 @@ import { findSentences } from "@/lib/practice/heard";
 import { heardStep, storySentences } from "@/lib/practice/listening";
 import { pointRound } from "@/lib/practice/n5-points";
 import { gapStep, orderStep, particleQuestion } from "@/lib/practice/grammar";
+import otherReadings from "@/lib/data/other-readings.json";
+import { meanTheSame } from "@/lib/practice/meaning";
 import { kanjiMeaningStep, readingStep, wordReveal, wordStep, type QuizWord, type WordWay, canType, lookAlikeStep, recallStep } from "@/lib/practice/words";
 import { HAS_LOOK_ALIKE, lookAlikesOf } from "@/lib/learn/look-alikes";
 import { pickOptions, shuffle, type ChoiceStep, type Step, type WriteStep } from "@/lib/practice/steps";
@@ -98,7 +100,8 @@ function meaningStep(w: QuizWord, others: QuizWord[], change: Partial<ChoiceStep
   return {
     type: "choice",
     question: "What does it mean?",
-    options: pickOptions(answer, others.filter((o) => o.id !== w.id).map((o) => firstOf(o.meaning))),
+    // Not a word that means the same, nor one that sounds the same: either would be a right answer too.
+    options: pickOptions(answer, others.filter((o) => o.id !== w.id && !meanTheSame(o.meaning, w.meaning) && firstOf(o.reading) !== firstOf(w.reading)).map((o) => firstOf(o.meaning))),
     answer,
     reveal: wordReveal(w),
     ...change,
@@ -219,7 +222,7 @@ export async function getKanjiReadingRound(level: string): Promise<Step[]> {
   const words = await prisma.$queryRaw<QuizWord[]>`
     SELECT id, word, reading, meaning FROM "Vocabulary"
     WHERE level = ${level} AND word NOT LIKE '%～%' AND word ~ '[一-龠]' ORDER BY random() LIMIT 200`;
-  return words.slice(0, ROUND).map((w) => readingStep(w, words));
+  return words.slice(0, ROUND).map((w) => readingStep(w, words, Math.random, otherReadings));
 }
 
 export async function getParticleRound(level: OrderSentence["level"]): Promise<Step[]> {

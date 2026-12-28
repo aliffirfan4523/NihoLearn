@@ -1,5 +1,6 @@
 import fs from "fs";
 import path from "path";
+import { kanjiFields } from "./kanji-fields.mjs";
 import { PrismaClient } from "@prisma/client";
 
 const prisma = new PrismaClient();
@@ -19,9 +20,9 @@ async function main() {
   const d4 = JSON.parse(fs.readFileSync(path.join(baseDir, "dictionary_part_4.json"), "utf8"));
   const allDict = [...d1, ...d2, ...d3, ...d4];
 
-  console.log(`Loaded ${allDict.length} dictionary words for readings & example extraction.`);
+  console.log(`Loaded ${allDict.length} dictionary words for meanings & example extraction.`);
 
-  // Index single-character entries for Onyomi / Kunyomi readings
+  // Index single-character entries, for a meaning when the list has none
   const singleCharMap = new Map();
   // Index words by kanji characters contained
   const kanjiWordsMap = new Map();
@@ -71,15 +72,6 @@ async function main() {
       }
     }
 
-    // 2. Extract readings
-    const singles = singleCharMap.get(k.kanji) || [];
-    const readings = singles.map((s) => s.reading).filter(Boolean);
-    const uniqueReadings = [...new Set(readings)];
-
-    // Separate Katakana (Onyomi) vs Hiragana (Kunyomi) if applicable, or store readings
-    const onyomi = uniqueReadings.filter((r) => /^[\u30a0-\u30ff]+$/.test(r));
-    const kunyomi = uniqueReadings.filter((r) => /^[\u3040-\u309f]+$/.test(r));
-
     // 3. Extract examples
     const examples = kanjiWordsMap.get(k.kanji) || [];
 
@@ -93,9 +85,7 @@ async function main() {
       radicalNumber: k.radical_number || null,
       frequency: k.frequency || null,
       jlpt: k.jlpt || "N1",
-      meaning: meaning,
-      onyomi: JSON.stringify(onyomi.length > 0 ? onyomi : uniqueReadings),
-      kunyomi: JSON.stringify(kunyomi.length > 0 ? kunyomi : []),
+      ...kanjiFields(k.kanji, meaning),
       examples: JSON.stringify(examples.slice(0, 4)),
       begins: k.begins || 0,
       usedIn: k.used_in || 0,

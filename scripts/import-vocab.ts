@@ -1,6 +1,7 @@
 import fs from "fs";
 import path from "path";
 import { PrismaClient } from "@prisma/client";
+import { correctWord } from "./correct-word.mjs";
 
 const prisma = new PrismaClient();
 
@@ -97,14 +98,14 @@ async function main() {
       }
       seenIds.add(id);
 
-      records.push({
+      records.push(correctWord({
         id,
         word: r.word,
         reading: r.reading,
         meaning: r.meaning,
         level,
         tags: r.tags || null,
-      });
+      }));
       idx++;
     }
 

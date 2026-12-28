@@ -1,5 +1,8 @@
 import { pickOptions, shuffle, type ChoiceStep, type RecallStep } from "@/lib/practice/steps";
+import { alsoRight, meanTheSame } from "@/lib/practice/meaning";
 import { matchesSentence } from "@/lib/practice/typing";
+
+export { meanTheSame };
 
 export interface QuizWord {
   id: string;
@@ -9,14 +12,6 @@ export interface QuizWord {
 }
 
 const firstOf = (list: string) => list.split(/;\s*/)[0];
-const senses = (meaning: string) => meaning.toLowerCase().split(/[;,]\s*/).map((sense) => sense.replace(/^to |\(.*?\)/g, "").trim()).filter(Boolean);
-
-/** Whether two words could both answer the same question. */
-export function meanTheSame(a: string, b: string): boolean {
-  const inA = new Set(senses(a));
-  return senses(b).some((sense) => inA.has(sense));
-}
-
 const face = (w: QuizWord) => ({ text: firstOf(w.word), reading: firstOf(w.reading) });
 
 export function wordReveal(w: QuizWord): string {
@@ -67,7 +62,7 @@ const split = (list: string) => list.split(/;\s*/).filter(Boolean);
 
 /** Asks for the word behind an English meaning. Another word of the level meaning the same is right too. */
 export function recallStep(w: QuizWord, others: QuizWord[]): RecallStep {
-  const same = others.filter((o) => o.id !== w.id && canType(o) && meanTheSame(o.meaning, w.meaning));
+  const same = others.filter((o) => o.id !== w.id && canType(o) && alsoRight(w.meaning, o.meaning));
   return {
     type: "recall",
     question: "Type it in Japanese",
@@ -85,11 +80,23 @@ function likeness(a: string, b: string): number {
   return shared * 2 - Math.abs(a.length - b.length);
 }
 
-/** Asks how a word written in kanji is read. */
-export function readingStep(w: QuizWord, others: QuizWord[], random = Math.random): ChoiceStep {
-  const { text, reading } = face(w);
-  const alike = [...new Set(shuffle(others, random).map((o) => face(o).reading))]
-    .filter((other) => other !== reading && !w.reading.split(/;\s*/).includes(other))
+/** A list reading such as "けっこん (する)" or "しんぱいする" for 心配, cut down to the word on screen. */
+function readingOf(word: string, reading: string): string {
+  const bare = reading.replace(/[(（].*?[)）]|[～〜]/g, "").trim();
+  return word.endsWith("する") ? bare : bare.replace(/(?<=..)する$/, "");
+}
+
+/**
+ * Asks how a word written in kanji is read. `known` lists the dictionary's readings of words that have
+ * several (一日 is いちにち and ついたち), so none of them is offered as a wrong one.
+ */
+export function readingStep(w: QuizWord, others: QuizWord[], random = Math.random, known: Record<string, string[]> = {}): ChoiceStep {
+  const shown = (o: QuizWord) => readingOf(face(o).text, face(o).reading);
+  const { text } = face(w);
+  const reading = shown(w);
+  const right = new Set([reading, ...w.reading.split(/;\s*/), ...(known[text] ?? []), ...others.filter((o) => face(o).text === text).map(shown)]);
+  const alike = [...new Set(shuffle(others, random).map(shown))]
+    .filter((other) => !right.has(other))
     .sort((a, b) => likeness(reading, b) - likeness(reading, a))
     .slice(0, 3);
   return {
