@@ -250,7 +250,7 @@ function getKanjiOrder(): Promise<string[]> {
   return kanjiOrder;
 }
 
-/** Reading and meaning by character, N4 to N1. */
+/** Reading by character, and from N4 on a meaning. */
 const readings: Partial<Record<string, string[]>> = kanjiReadings;
 
 async function toKanji(characters: string[], lastDays: Map<string, Day>): Promise<Map<string, KanjiCard>> {
@@ -265,7 +265,7 @@ async function toKanji(characters: string[], lastDays: Map<string, Day>): Promis
           kind: "kanji" as const,
           itemId: character,
           character,
-          // N4 and later have their own list: the table's readings miss most of them.
+          // Readings come from our own KANJIDIC list: the table's are wrong for many kanji.
           meaning: readings[character]?.[1] ?? meaning.split(/[;,]\s*/).slice(0, 2).join(", "),
           reading: readings[character]?.[0] ?? listReadings(kunyomi, onyomi).slice(0, 2).join("、"),
           strokes: strokes[character],
