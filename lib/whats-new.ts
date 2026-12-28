@@ -13,6 +13,7 @@ export const releases: Release[] = [
   {
     date: "2026-12-27",
     changes: [
+      { title: "Everyday kanji readings first", text: "In the daily lesson, N5 kanji cards now lead with the reading you meet most, such as ヒャク for 百 and たべる for 食." },
       { title: "Fairer quiz answers", text: "Typing a word now takes only words that really mean what was asked, quizzes no longer offer a second right answer as wrong, and the N5 mock exam asks true kanji readings." },
       { title: "Longer lessons if you chose more new things a day", text: "With 10 or 15 a day, a lesson now holds up to 40 or 60 reviews, so a backlog no longer holds your new ones up most days. With 5 a day, and on your first day back after a break, it stays at 20." },
       { title: "N5 kanji show the right readings in your lesson", text: "Some cards showed a wrong or Chinese-sounding reading, such as チー under 七. They now come from the KANJIDIC dictionary. The kanji pages still need their own fix." },
