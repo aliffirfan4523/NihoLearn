@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bestFirst, kanaSpelt } from "./search";
+import { bestFirst, kanaSpelt, exactFirst, kanjiSearchWhere } from "./search";
 
 const row = (word: string, reading: string, meaning: string) => ({ word, reading, meaning });
 const rows = [
@@ -42,5 +42,20 @@ describe("searching with Latin letters", () => {
       { word: "雨", reading: "あめ", meaning: "rain" },
     ];
     expect(bestFirst(rows, "ame").map((row) => row.word)).toEqual(["雨", "名前"]);
+  });
+});
+
+describe("searching kanji", () => {
+  const readings = (search: string) => kanjiSearchWhere(search).OR.flatMap((w) => ("onyomi" in w ? [w.onyomi!.contains] : []));
+
+  it("looks for a reading in both kana, and in the kana Latin letters spell", () => {
+    expect(readings("すい")).toContain('"スイ"');
+    expect(readings("mizu")).toEqual(expect.arrayContaining(['"みず"', '"ミズ"']));
+    expect(readings("スイ")).toContain('"すい"');
+  });
+
+  it("puts the kanji that means exactly that first", () => {
+    const rows = [{ meaning: "water wheel" }, { meaning: "water; liquid" }];
+    expect(exactFirst(rows, "Water")[0].meaning).toBe("water; liquid");
   });
 });

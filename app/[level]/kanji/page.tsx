@@ -10,6 +10,7 @@ import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { getKanjiStrokes } from "@/lib/learn/kanji";
 import { readLevel } from "@/lib/learn/levels";
+import { exactFirst, kanjiSearchWhere } from "@/lib/learn/search";
 import { getStatusLookup } from "@/lib/learn/server";
 import { countStatuses, describeCount } from "@/lib/learn/status";
 
@@ -17,21 +18,17 @@ type Props = { params: Promise<{ level: string }>; searchParams: Promise<{ q?: s
 
 const PAGE_SIZE = 100;
 
-/** A kanji, one word of its meaning, or a reading in hiragana. Searches every level. */
-const search = (text: string) =>
-  prisma.kanji.findMany({
-    where: {
-      OR: [
-        { character: { in: [...text] } },
-        { meaning: { contains: text, mode: "insensitive" } },
-        { onyomi: { contains: `"${text}"` } },
-        { kunyomi: { contains: `"${text}"` } },
-      ],
-    },
-    select: { character: true, meaning: true, jlpt: true },
-    orderBy: [{ jlpt: "desc" }, { frequency: "asc" }, { id: "asc" }],
-    take: 60,
-  });
+/** Searches every level. */
+const search = async (text: string) =>
+  exactFirst(
+    await prisma.kanji.findMany({
+      where: kanjiSearchWhere(text),
+      select: { character: true, meaning: true, jlpt: true },
+      orderBy: [{ jlpt: "desc" }, { frequency: "asc" }, { id: "asc" }],
+      take: 60,
+    }),
+    text,
+  );
 
 export async function generateMetadata({ params }: Pick<Props, "params">) {
   return { title: `${(await params).level.toUpperCase()} kanji | NihoLearn` };
@@ -70,7 +67,7 @@ export default async function KanjiPage({ params, searchParams }: Props) {
             type="search"
             name="q"
             defaultValue={text}
-            placeholder="水, みず or water"
+            placeholder="水, みず, mizu or water"
             className="min-h-13 px-field bg-sheet px-3.5 text-[17px] font-medium placeholder:text-muted"
           />
         </label>
