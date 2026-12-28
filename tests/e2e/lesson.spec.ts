@@ -178,7 +178,9 @@ test("someone who knows all kana gets words", async ({ page }) => {
   await page.getByRole("button", { name: "Show the answer" }).click();
   await expectAccessible(page);
   await picture(page, "word-card");
-  await page.getByRole("button", { name: "Knew it" }).click();
+  // A mis-tapped "Forgot" can be taken back.
+  await page.getByRole("button", { name: "Forgot" }).click();
+  await page.getByRole("button", { name: "I did know it" }).click();
   await expect(page.getByText("From memory 2 of 5")).toBeVisible();
 });
 
