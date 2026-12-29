@@ -6,7 +6,7 @@ import { BigTama } from "@/components/street/BigTama";
 import { cn } from "@/lib/utils";
 
 /**
- * Before a game starts: a moving preview of how it plays, and beside it what to
+ * Before a game starts: a finger playing it, and beside that what to
  * choose, the best so far and the start button.
  */
 export function StartPanel({ demo, best, choices, children }: {
@@ -30,25 +30,25 @@ export function StartPanel({ demo, best, choices, children }: {
   }, []);
 
   return (
-    <section className="start-panel px mx-[3px] grid bg-gold text-cocoa md:grid-cols-[1.4fr_1fr]">
-      {/* On a phone the choices come first, so that Start stays on screen. */}
-      <div className={cn("min-w-0 border-edge md:border-r-[3px]", choices ? "max-md:order-last max-md:border-t-[3px]" : "max-md:border-b-[3px]")}>{demo}</div>
-      <div className="relative flex min-w-0 flex-col justify-center">
-        <div aria-hidden className="absolute inset-0 overflow-hidden"><Rays x={20} y={20} /></div>
-        <div className="relative flex flex-col items-start gap-4 p-5 max-md:gap-3 max-md:p-3.5 lg:p-6">
-          {/* A phone has no room for Tama above a list of choices. */}
-          <div className={cn("flex w-full items-end gap-3.5", choices && !best && "max-md:hidden")}>
-            <BigTama className={cn("-mb-1 w-[56px] shrink-0 md:w-[104px]", choices && "max-md:hidden")} />
-            <div className={cn("px bubble relative mb-1 min-w-0 flex-1 bg-sheet px-3.5 py-1.5 text-ink md:mb-2 md:py-2.5", choices && "max-md:before:hidden")}>
+    // On a phone the panel is one column and its parts are laid out directly in it, so that Start can stick to the bottom.
+    <section className="start-panel px mx-[3px] flex flex-col bg-gold text-cocoa md:grid md:grid-cols-[1.4fr_1fr]">
+      <div className="min-w-0 border-edge max-md:border-b-[3px] md:border-r-[3px]">{demo}</div>
+      <div className="relative flex min-w-0 flex-col justify-center max-md:contents">
+        <div aria-hidden className="absolute inset-0 overflow-hidden max-md:hidden"><Rays x={20} y={20} /></div>
+        <div className="relative flex flex-col gap-4 p-5 max-md:contents lg:p-6">
+          <div className={cn("flex w-full items-end gap-3.5 max-md:px-3.5 max-md:pt-3", !best && "max-md:hidden")}>
+            <BigTama className="-mb-1 w-[104px] shrink-0 max-md:hidden" />
+            <div className="px bubble relative mb-2 min-w-0 flex-1 bg-sheet px-3.5 py-2.5 text-ink max-md:m-0 max-md:bg-transparent max-md:p-0 max-md:text-cocoa max-md:shadow-none max-md:before:hidden">
               {best ? (
                 <p className="text-[15px] leading-snug">Your best: <strong className="text-lg leading-tight font-black md:block md:text-xl">{best}</strong></p>
               ) : (
-                <p className="leading-snug"><span lang="ja" className="mr-2 font-kana text-xl font-semibold md:mr-0 md:block md:text-2xl">あそぼう！</span><span className="text-[15px]">Let&apos;s play.</span></p>
+                <p className="leading-snug"><span lang="ja" className="block font-kana text-2xl font-semibold">あそぼう！</span><span className="text-[15px]">Let&apos;s play.</span></p>
               )}
             </div>
           </div>
-          {choices}
-          {children}
+          {/* On a phone the choices follow Start, so that neither is cut off at the foot of the screen. */}
+          {choices && <div className="flex flex-col items-start gap-3 max-md:order-last max-md:px-3.5 max-md:pb-3.5">{choices}</div>}
+          <div className="flex flex-col max-md:sticky max-md:bottom-(--under-bar) max-md:z-20 max-md:bg-gold max-md:p-3.5">{children}</div>
         </div>
       </div>
     </section>
