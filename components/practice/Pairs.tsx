@@ -4,6 +4,7 @@ import { useState } from "react";
 import { logPractice } from "@/components/practice/log-practice";
 import type { Back } from "@/components/practice/PracticeFrame";
 import { StartPanel } from "@/components/practice/StartPanel";
+import { PairsDemo } from "@/components/practice/demos/things";
 import { RoundSummary } from "@/components/practice/RoundSummary";
 import { Pixels } from "@/components/street/Pixels";
 import { Button } from "@/components/ui/Button";
@@ -25,11 +26,13 @@ export function Pairs({ letters, words, startWith, best, back }: { letters: Pair
 
   if (!game) {
     return (
-      <StartPanel>
-        {letters.length > 0 && words.length > 0 && (
+      <StartPanel
+        demo={<PairsDemo />}
+        best={record !== null ? `${record} turns` : undefined}
+        choices={letters.length > 0 && words.length > 0 && (
           <Segmented label="What to match" options={[{ label: "Letters", value: "letters" }, { label: "Words", value: "words" }]} value={kind} onChange={setKind} />
         )}
-        {record !== null && <p className="text-[17px]">Your best: <strong>{record} turns</strong></p>}
+      >
         <Button variant="start" className="min-h-16 px-8 text-xl" onClick={() => { setBeaten(false); setGame(deal(kind === "letters" ? letters : words)); }}>Start</Button>
       </StartPanel>
     );
@@ -64,7 +67,7 @@ export function Pairs({ letters, words, startWith, best, back }: { letters: Pair
   return (
     <div data-play="game" className="flex max-w-[560px] flex-col gap-3.5">
       <div className="flex items-center justify-between gap-4 text-lg font-bold">
-        <button type="button" onClick={() => setGame(null)} className="min-h-11 text-base text-main underline underline-offset-4">Stop</button>
+        <Button variant="quiet" small className="ml-[3px]" onClick={() => setGame(null)}>Stop</Button>
         <span>{game.found.length} of {all} pairs</span>
         <span>{game.turns} {game.turns === 1 ? "turn" : "turns"}</span>
       </div>

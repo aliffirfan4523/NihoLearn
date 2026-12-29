@@ -1,5 +1,4 @@
 import Form from "next/form";
-import Link from "next/link";
 import { Pages } from "@/components/learn/Pages";
 import { SourcesLink } from "@/components/learn/SourcesLink";
 import { StatusKey } from "@/components/learn/StatusKey";
@@ -78,9 +77,9 @@ export default async function KanjiPage({ params, searchParams }: Props) {
       {text && (
         <p role="status" className="flex flex-wrap items-center gap-x-4">
           {kanji.length === 0 ? `No kanji match “${text}”. Try one English word, or the kanji itself.` : `${kanji.length} kanji for “${text}”`}
-          <Link href={`/${slug}/kanji`} className="inline-flex min-h-11 items-center font-bold text-main underline underline-offset-4">
+          <Button variant="quiet" small href={`/${slug}/kanji`} className="mx-[3px] self-start">
             Show all {label} kanji
-          </Link>
+          </Button>
         </p>
       )}
       <StatusKey known="Written from memory on 3 different days, or marked by you" />

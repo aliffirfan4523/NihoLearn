@@ -1,0 +1,42 @@
+/* The moving previews on the game intros. Without its animation every piece is in its
+   finished place, which is what shows when movement is off (.still). */
+.demo-draw { stroke-dasharray: 1; animation: demo-draw var(--time, 0.6s) ease-out var(--wait, 0s) both; }
+.demo-draw-back { animation-name: demo-draw-back; }
+.demo-in { transform-box: fill-box; transform-origin: center; animation: demo-in 0.3s steps(5) var(--wait, 0s) both; }
+.demo-drop { animation: demo-drop 0.4s steps(6) both; }
+.demo-flip { transform-box: fill-box; transform-origin: center; animation: demo-flip 0.24s ease-out; }
+.demo-hop { transform-box: fill-box; transform-origin: bottom; animation: demo-hop 0.6s ease-out var(--wait, 0s); }
+.demo-glide { transition: transform 1.2s linear; }
+.demo-run { transition: transform 0.35s ease-out; }
+.demo-pop { opacity: 0; animation: demo-pop 0.7s steps(7) 1; }
+.demo-caret { animation: demo-caret 1s steps(1) infinite; }
+.demo-drain { transform-box: fill-box; transform-origin: left; animation: demo-drain 12s linear infinite; }
+
+@keyframes demo-draw {
+  0% { stroke-dashoffset: 1; visibility: hidden; }
+  1% { visibility: visible; }
+  100% { stroke-dashoffset: 0; visibility: visible; }
+}
+@keyframes demo-draw-back {
+  0% { stroke-dashoffset: -1; visibility: hidden; }
+  1% { visibility: visible; }
+  100% { stroke-dashoffset: 0; visibility: visible; }
+}
+@keyframes demo-in {
+  0% { transform: scale(0); visibility: hidden; }
+  1% { visibility: visible; }
+  70% { transform: scale(1.12); }
+  100% { transform: scale(1); visibility: visible; }
+}
+@keyframes demo-drop { from { transform: translateY(-34px); } 75% { transform: translateY(2px); } }
+@keyframes demo-flip { from { transform: scaleX(0); } }
+@keyframes demo-hop { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(-7px); } }
+@keyframes demo-pop { 0% { transform: translate(0, 0); opacity: 1; } 70% { opacity: 1; } 100% { transform: translate(var(--x), var(--y)); opacity: 0; } }
+@keyframes demo-caret { 50% { visibility: hidden; } }
+@keyframes demo-drain { from { transform: scaleX(1); } to { transform: scaleX(0.05); } }
+
+.still {
+  .demo-draw, .demo-in, .demo-drop, .demo-flip, .demo-hop, .demo-caret, .demo-drain { animation: none; }
+  .demo-glide, .demo-run { transition: none; }
+  .demo-pop { display: none; }
+}

@@ -5,6 +5,7 @@ import { Ja } from "@/components/path/Ja";
 import { logPractice } from "@/components/practice/log-practice";
 import type { Back } from "@/components/practice/PracticeFrame";
 import { StartPanel } from "@/components/practice/StartPanel";
+import { ShiritoriDemo } from "@/components/practice/demos/words";
 import { RoundSummary } from "@/components/practice/RoundSummary";
 import { TamaAsks } from "@/components/street/TamaAsks";
 import { Button } from "@/components/ui/Button";
@@ -28,8 +29,7 @@ export function Shiritori({ known, all, rare, best, back }: Words & { best: numb
 
   if (chain) return <Play back={back} words={{ known, all, rare }} first={chain} best={record} onResult={(count) => setRecord(Math.max(record, count))} onEnd={() => setChain(null)} />;
   return (
-    <StartPanel>
-      {record > 0 && <p className="text-[17px]">Your best: <strong>{wordsCount(record)} without help</strong></p>}
+    <StartPanel demo={<ShiritoriDemo />} best={record > 0 ? `${wordsCount(record)} without help` : undefined}>
       <Button variant="start" className="min-h-16 px-8 text-xl" onClick={() => {
         const word = tamasWord(null, known, all, new Set());
         if (word) setChain([{ ...word, by: "tama" }]);
@@ -127,7 +127,7 @@ function Play({ back, words, first, best, onResult, onEnd }: { back: Back; words
   return (
     <div data-play="game" className="flex max-w-[560px] flex-col gap-4 playing:gap-2">
       <div className="flex items-center justify-between gap-4 text-lg font-bold">
-        <button type="button" onClick={() => finish("stopped", chain)} className="min-h-11 text-base text-main underline underline-offset-4">Stop</button>
+        <Button variant="quiet" small className="ml-[3px]" onClick={() => finish("stopped", chain)}>Stop</Button>
         <span>{mine.length} of {WORDS_TO_WIN} words</span>
       </div>
       <div aria-live="polite">

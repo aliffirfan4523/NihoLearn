@@ -118,9 +118,9 @@ export default async function KanjiDetailPage({ params }: Props) {
                   </li>
                 ))}
               </ul>
-              <Link href={`/practice/kanji-quiz?level=${slug}&ask=alike`} className="inline-flex min-h-11 items-center self-start font-bold text-main underline underline-offset-4">
+              <Button variant="quiet" small href={`/practice/kanji-quiz?level=${slug}&ask=alike`} className="mx-[3px] self-start">
                 Practise look-alikes
-              </Link>
+              </Button>
             </section>
           )}
           <section className="flex flex-col gap-2.5">

@@ -213,6 +213,8 @@
     padding: 10px 20px 16px;
     background: var(--paper);
   }
+  /* A game intro shows the game being played, so its sign makes way and Start stays on screen. */
+  body:has(.start-panel) .frame-art { display: none; }
   /* The way back to the street takes the place of a game's roof, so Start stays on screen. */
   body:has(.way-back) .frame-awning { display: none; }
   /* A game with its own Stop button needs no other way out. The title is still read out. */

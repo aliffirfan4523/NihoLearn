@@ -47,9 +47,9 @@ export function WordCard({
             <span data-romaji>, {romajiOf(word)}</span>
           </span>
         </div>
-        <button type="button" onClick={onClose} className="min-h-11 px-2 text-[15px] font-bold underline underline-offset-4">
+        <Button variant="quiet" small className="mr-[3px] shrink-0" onClick={onClose}>
           Close
-        </button>
+        </Button>
       </div>
 
       <div className="text-[17px] leading-normal">

@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { LevelTabs } from "@/components/learn/LevelTabs";
 import { Pages } from "@/components/learn/Pages";
 import { SourcesLink } from "@/components/learn/SourcesLink";
@@ -22,7 +21,6 @@ type Props = { searchParams: Promise<{ level?: string | string[]; page?: string 
 
 const SETS_A_PAGE = 10;
 const STOPS = jlptLevels.map((level) => ({ label: formatLevel(level), href: `/kanji?level=${level}` }));
-const link = "inline-flex min-h-11 items-center font-bold text-main underline underline-offset-4";
 
 export default async function KanjiSectionPage({ searchParams }: Props) {
   const user = await requireUser();
@@ -71,9 +69,9 @@ export default async function KanjiSectionPage({ searchParams }: Props) {
             <section key={set.number} className="flex flex-col gap-2.5">
               <div className="flex items-center justify-between gap-3">
                 <h2 className="font-sign text-[22px] leading-tight lg:text-[26px]">Set {set.number}</h2>
-                <Link href={lesson(set.number)} aria-label={`${started ? "Practise" : "Learn"} set ${set.number}`} className={link}>
+                <Button variant="quiet" small href={lesson(set.number)} aria-label={`${started ? "Practise" : "Learn"} set ${set.number}`} className="mr-[3px]">
                   {started ? "Practise" : "Learn"}
-                </Link>
+                </Button>
               </div>
               <ul className="grid grid-cols-5 gap-x-2.5">
                 {set.characters.map((character) => {
@@ -91,9 +89,9 @@ export default async function KanjiSectionPage({ searchParams }: Props) {
         })}
       </div>
       <Pages page={page} pages={pages} link={(to) => `/kanji?level=${slug}&page=${to}`} />
-      <div className="flex flex-wrap gap-x-6">
-        <Link href={`/${slug}/kanji`} className={link}>Search all kanji</Link>
-        <Link href={`/practice/kanji-quiz?level=${slug}`} className={link}>{label} kanji quiz</Link>
+      <div className="mx-[3px] flex flex-wrap gap-4">
+        <Button variant="quiet" small href={`/${slug}/kanji`}>Search all kanji</Button>
+        <Button variant="quiet" small href={`/practice/kanji-quiz?level=${slug}`}>{label} kanji quiz</Button>
       </div>
       <SourcesLink />
     </div>

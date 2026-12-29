@@ -39,7 +39,7 @@ export function PracticeFrame({
           <h1 className="mt-1 font-sign text-[28px] leading-[1.1] text-balance playing:mt-0 playing:text-end playing:text-base lg:text-[44px]"><Ja>{title}</Ja></h1>
           {intro && <p className="mt-2.5 max-w-[40em] text-[17px] playing:hidden">{typeof intro === "string" ? <Ja>{intro}</Ja> : intro}</p>}
         </div>
-        <span className="px pop-in playing:hidden mt-3 mr-1 shrink-0 bg-[#FFD98A] p-2 lg:p-3"><Pixels picture={gameArt(art)} className="w-14 lg:w-24" /></span>
+        <span className="frame-art px pop-in playing:hidden mt-3 mr-1 shrink-0 bg-[#FFD98A] p-2 lg:p-3"><Pixels picture={gameArt(art)} className="w-14 lg:w-24" /></span>
       </div>
       {children}
     </div>

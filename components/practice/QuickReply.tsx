@@ -5,6 +5,7 @@ import { logPractice } from "@/components/practice/log-practice";
 import type { Back } from "@/components/practice/PracticeFrame";
 import { RoundSummary } from "@/components/practice/RoundSummary";
 import { StartPanel } from "@/components/practice/StartPanel";
+import { QuickReplyDemo } from "@/components/practice/demos/words";
 import { TamaAsks, Verdict } from "@/components/street/TamaAsks";
 import { ActionBar } from "@/components/ui/ActionBar";
 import { Button } from "@/components/ui/Button";
@@ -21,8 +22,7 @@ export function QuickReply({ stage, best, back }: { stage?: number; best: number
 
   if (round) return <Play back={back} round={round} best={stage ? 0 : record} onResult={(natural) => !stage && setRecord(Math.max(record, natural))} onEnd={() => setRound(null)} />;
   return (
-    <StartPanel>
-      {!stage && record > 0 && <p className="text-[17px]">Your best: <strong>{record} natural</strong></p>}
+    <StartPanel demo={<QuickReplyDemo />} best={!stage && record > 0 ? `${record} natural` : undefined}>
       <Button variant="start" className="min-h-16 px-8 text-xl" onClick={() => setRound(dealMessages(stage))}>Start</Button>
     </StartPanel>
   );

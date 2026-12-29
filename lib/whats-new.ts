@@ -23,6 +23,7 @@ export const releases: Release[] = [
   {
     date: "2026-12-29",
     changes: [
+      { title: "Games show how they play", text: "Each game now opens with a moving preview, and Back and Stop are buttons that are easier to see and tap." },
       { title: "Kanji has its own section", text: "Under Learn, tap Kanji. Choose a JLPT level and learn five kanji at a time: meet, trace, then write from memory.", kind: "new", href: "/kanji" },
       { title: "Teach Tama writes words and kanji", text: "As you learn them, Tama also writes your words and kanji, not only single kana, for you to mark." },
       { title: "A clearer What’s new page", text: "Each day is a calendar page with new features first, and buttons to try them." },

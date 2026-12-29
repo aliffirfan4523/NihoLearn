@@ -5,6 +5,7 @@ import { logPractice } from "@/components/practice/log-practice";
 import type { Back } from "@/components/practice/PracticeFrame";
 import { RoundSummary } from "@/components/practice/RoundSummary";
 import { StartPanel } from "@/components/practice/StartPanel";
+import { ShopTillDemo } from "@/components/practice/demos/things";
 import { Pixels } from "@/components/street/Pixels";
 import { TamaAsks, Verdict } from "@/components/street/TamaAsks";
 import { ActionBar } from "@/components/ui/ActionBar";
@@ -26,9 +27,11 @@ export function ShopTill({ best, back }: { best: number; back: Back }) {
 
   if (round) return <Play back={back} round={round} best={record} onResult={(right) => setRecord(Math.max(record, right))} onEnd={() => setRound(null)} />;
   return (
-    <StartPanel>
-      <Segmented label="Prices" options={[{ label: "Under 1,000 yen", value: "small" }, { label: "Up to 20,000 yen", value: "big" }]} value={shop} onChange={setShop} />
-      {record > 0 && <p className="text-[17px]">Your best: <strong>{record} right</strong></p>}
+    <StartPanel
+      demo={<ShopTillDemo />}
+      best={record > 0 ? `${record} right` : undefined}
+      choices={<Segmented label="Prices" options={[{ label: "Under 1,000 yen", value: "small" }, { label: "Up to 20,000 yen", value: "big" }]} value={shop} onChange={setShop} />}
+    >
       <Button variant="start" className="min-h-16 px-8 text-xl" onClick={() => setRound(prices(shop))}>Start</Button>
     </StartPanel>
   );
@@ -98,7 +101,7 @@ function Play({ back, round, best, onResult, onEnd }: { back: Back; round: numbe
         <div className="flex flex-wrap items-center gap-2.5">
           <Button variant="second" className="px-3 sm:px-4" onClick={() => hear()}>Again</Button>
           <Button variant="second" className="px-3 sm:px-4" onClick={() => hear(0.6)}>Slowly</Button>
-          {!shown && !noSound && !paid && <button type="button" onClick={() => setShown(true)} className="min-h-11 font-bold text-main underline underline-offset-4"><span className="sr-only">Show </span>Kana</button>}
+          {!shown && !noSound && !paid && <Button variant="quiet" small onClick={() => setShown(true)}><span className="sr-only">Show </span>Kana</Button>}
         </div>
         <p role="status" className={noSound && !paid ? "mt-3" : "sr-only"}>{noSound && !paid && "We could not play the sound, so here is the price in kana."}</p>
         {(shown || noSound || paid) && <p lang="ja" className="mt-2 font-kana text-2xl leading-tight font-semibold">{sayPrice(price)}</p>}

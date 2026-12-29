@@ -5,6 +5,7 @@ import { Ja } from "@/components/path/Ja";
 import { logPractice } from "@/components/practice/log-practice";
 import type { Back } from "@/components/practice/PracticeFrame";
 import { StartPanel } from "@/components/practice/StartPanel";
+import { FallingWordsDemo } from "@/components/practice/demos/words";
 import { RoundSummary } from "@/components/practice/RoundSummary";
 import { FallingSky } from "@/components/practice/FallingSky";
 import { BigTama } from "@/components/street/BigTama";
@@ -68,10 +69,16 @@ export function FallingWords({ kana, words, mine, stage, back }: Items & { mine?
 
   if (deck) return <Play back={back} deck={deck} way={way} fallTime={fallTime} onEnd={() => setDeck(null)} />;
   return (
-    <StartPanel>
-      {pools.length > 0 && <Segmented label="What falls" options={pools} value={pool} onChange={setPool} />}
-      <Segmented label="How to answer" options={[{ label: "Pick", value: "pick" }, { label: "Type the sound", value: "type" }]} value={way} onChange={setWay} />
-      <Segmented label="Speed" options={[{ label: "Slow", value: 14 }, { label: "Fast", value: 9 }]} value={fallTime} onChange={setFallTime} />
+    <StartPanel
+      demo={<FallingWordsDemo />}
+      choices={
+        <>
+          {pools.length > 0 && <Segmented label="What falls" options={pools} value={pool} onChange={setPool} />}
+          <Segmented label="How to answer" options={[{ label: "Pick", value: "pick" }, { label: "Type the sound", value: "type" }]} value={way} onChange={setWay} />
+          <Segmented label="Speed" options={[{ label: "Slow", value: 14 }, { label: "Fast", value: 9 }]} value={fallTime} onChange={setFallTime} />
+        </>
+      }
+    >
       <Button variant="start" className="min-h-16 px-8 text-xl" onClick={() => setDeck(buildDeck(pool, pool === "mine" && mine ? mine : { kana, words }))}>Start</Button>
     </StartPanel>
   );
@@ -154,9 +161,9 @@ function Play({ back, deck, way, fallTime, onEnd }: { back: Back; deck: Card[]; 
             <Heart key={i} full={i < game.hearts} />
           ))}
         </span>
-        <button type="button" onClick={() => setPaused(!paused)} className="min-h-11 text-base text-main underline underline-offset-4">
+        <Button variant="quiet" small className="mr-[3px]" onClick={() => setPaused(!paused)}>
           {paused ? "Carry on" : "Pause"}
-        </button>
+        </Button>
       </div>
 
       <div className="px relative h-[42dvh] min-h-64 overflow-hidden bg-sheet">
