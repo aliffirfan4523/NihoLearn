@@ -91,6 +91,9 @@ class Engine:
 
 # A letter or a very short word, said at the usual speed, lasts about a tenth of a second: a phone plays that as a click.
 SHORT = 3  # moras
+SHORT_SPEED, LEAD = 0.95, 0.2
+LEAST = 18  # hundredths of a second of sound, at least
+RATE = 24000
 
 
 def moras(query: dict) -> list[dict]:
@@ -98,24 +101,41 @@ def moras(query: dict) -> list[dict]:
 
 
 def lengthen(query: dict) -> dict:
-    """Says a short line slowly enough to tell its sounds apart, with a moment of quiet before it for the phone to wake."""
+    """Says a short line clearly enough to tell its sounds apart, with a moment of quiet before it for the phone to wake.
+
+    A letter on its own gets hardly any consonant from VOICEVOX, so that な is heard as ば: each one gets a least length."""
     said_moras = moras(query)
-    least = 0.34 if len(said_moras) == 1 else 0.16
     for mora in said_moras:
-        if mora["vowel"] != "cl":  # っ is a silence already.
-            mora["vowel_length"] = max(mora["vowel_length"], least)
         if mora["consonant_length"]:
-            mora["consonant_length"] *= 1.2
-    return query | {"speedScale": 0.95, "prePhonemeLength": 0.2, "postPhonemeLength": 0.2}
+            mora["consonant_length"] = 0.09 if mora["consonant"] in ("n", "m", "ny", "my") else max(mora["consonant_length"], 0.055)
+        if mora["vowel"] != "cl":  # っ is a silence already.
+            mora["vowel_length"] = 0.22 if len(said_moras) == 1 else max(mora["vowel_length"], 0.14)
+    return query | {"speedScale": SHORT_SPEED, "prePhonemeLength": LEAD, "postPhonemeLength": 0.2}
 
 
-def level(sound: bytes, target: float = 0.15) -> str:
-    """The same loudness for a short line as for the others: loudnorm needs three seconds of sound to measure it."""
-    pcm = subprocess.run(["ffmpeg", "-v", "error", "-i", "-", "-f", "f32le", "-ac", "1", "-ar", "24000", "-"], input=sound, capture_output=True, check=True).stdout
-    samples = np.frombuffer(pcm, np.float32)
-    loudness = np.array([np.sqrt(np.mean(samples[at : at + 240] ** 2)) for at in range(0, len(samples) - 239, 240)])
+def finish(sound: bytes, query: dict, target: float = 0.15) -> bytes:
+    """Fades out the faint tail after the last vowel, which is heard as a moan, and gives a short line the same
+    loudness as the others: loudnorm needs three seconds of sound to measure it. Returns 32-bit samples."""
+    pcm = subprocess.run(["ffmpeg", "-v", "error", "-i", "-", "-f", "f32le", "-ac", "1", "-ar", str(RATE), "-"], input=sound, capture_output=True, check=True).stdout
+    samples = np.frombuffer(pcm, np.float32).copy()
+    frame, fade = RATE // 100, RATE // 25
+    loudness = np.array([np.sqrt(np.mean(samples[at : at + frame] ** 2)) for at in range(0, len(samples) - frame + 1, frame)])
+    # The tail is looked for only from the last vowel on, so that a quiet second mora is never cut off.
+    said_moras = moras(query)
+    pauses = sum(phrase["pause_mora"]["vowel_length"] for phrase in query["accent_phrases"] if phrase.get("pause_mora"))
+    before = LEAD + pauses + sum((mora["consonant_length"] or 0) + mora["vowel_length"] for mora in said_moras) - said_moras[-1]["vowel_length"]
+    vowel = loudness[int(before / SHORT_SPEED * 100) :]
+    top = int(vowel.argmax())
+    low = np.flatnonzero(vowel[top:] < vowel[top] * 0.35)
+    end = (len(loudness) - len(vowel) + top + (low[0] if len(low) else len(vowel) - top)) * frame
+    # A voice that dies away quickly would be cut to a click again.
+    onset = int(np.argmax(loudness > loudness.max() * 0.05))
+    end = max(end, (onset + LEAST) * frame)
+    samples = samples[: end + fade]
+    samples[-fade:] *= np.linspace(1, 0, len(samples[-fade:]))
     voiced = np.sqrt(np.mean(loudness[loudness > loudness.max() * 0.1] ** 2))
-    return f"volume={min(target / voiced, 0.79 / np.abs(samples).max()):.3f}"
+    samples *= min(target / voiced, 0.79 / np.abs(samples).max())
+    return np.concatenate([samples, np.zeros(RATE // 10, np.float32)]).astype(np.float32).tobytes()
 
 
 def record(engine: Engine, line: dict, voice: dict, only_short: bool = False) -> None:
@@ -131,8 +151,11 @@ def record(engine: Engine, line: dict, voice: dict, only_short: bool = False) ->
     file = PUBLIC / line["file"].lstrip("/")
     file.parent.mkdir(parents=True, exist_ok=True)
     # All voices equally loud.
-    loudness, rate = (level(sound), "48k") if short else ("loudnorm=I=-18:TP=-2:LRA=11", "32k")
-    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", "-", "-af", loudness, "-ar", "24000", "-ac", "1", "-b:a", rate, "-map_metadata", "-1", str(file)], input=sound, check=True)
+    if short:
+        source, sound, filters, rate = ["-f", "f32le", "-ar", str(RATE), "-ac", "1"], finish(sound, query), [], "48k"
+    else:
+        source, filters, rate = [], ["-af", "loudnorm=I=-18:TP=-2:LRA=11"], "32k"
+    subprocess.run(["ffmpeg", "-v", "error", "-y", *source, "-i", "-", *filters, "-ar", str(RATE), "-ac", "1", "-b:a", rate, "-map_metadata", "-1", str(file)], input=sound, check=True)
 
 
 def main() -> None:
