@@ -25,6 +25,7 @@ export const releases: Release[] = [
     changes: [
       { title: "Kanji has its own section", text: "Under Learn, tap Kanji. Choose a JLPT level and learn five kanji at a time: meet, trace, then write from memory.", kind: "new", href: "/kanji" },
       { title: "Teach Tama writes words and kanji", text: "As you learn them, Tama also writes your words and kanji, not only single kana, for you to mark." },
+      { title: "A clearer What’s new page", text: "Each day is a calendar page with new features first, and buttons to try them." },
       { title: "Story scores that fail to save", text: "If your connection drops as you check a story’s answers, the story now says so and offers to save again.", kind: "fix" },
       { title: "Teach Tama to write", text: "A new game under Practice. Tama writes a letter, you spot the wrong order or direction, then show Tama the right way.", kind: "new", href: "/practice/teach-tama" },
     ],
