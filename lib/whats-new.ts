@@ -23,6 +23,7 @@ export const releases: Release[] = [
   {
     date: "2026-12-29",
     changes: [
+      { title: "Clearer letters and short words", text: "Single letters and short words are recorded again, so they no longer click past and な no longer sounds like ば.", kind: "fix" },
       { title: "A new Practice page", text: "Each game shows a small picture of how you play it, and the drills are short lists that are quicker to scan." },
       { title: "Kanji has its own section", text: "Under Learn, tap Kanji. Choose a JLPT level and learn five kanji at a time: meet, trace, then write from memory.", kind: "new", href: "/kanji" },
       { title: "Teach Tama writes words and kanji", text: "As you learn them, Tama also writes your words and kanji, not only single kana, for you to mark." },
