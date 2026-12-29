@@ -13,6 +13,7 @@ export const releases: Release[] = [
   {
     date: "2026-12-29",
     changes: [
+      { title: "Teach Tama writes words and kanji", text: "As you learn them, Tama also writes your words and kanji, not only single kana, for you to mark." },
       { title: "Story scores that fail to save", text: "If your connection drops as you check a story’s answers, the story now says so and offers to save again." },
       { title: "Teach Tama to write", text: "A new game under Practice. Tama writes a letter, you spot the wrong order or direction, then show Tama the right way." },
     ],
