@@ -1,6 +1,7 @@
-import Link from "next/link";
 import type { ReactNode } from "react";
+import { BackLink } from "@/components/learn/BackLink";
 import { TownBand, type Place } from "@/components/street/TownBand";
+import { Button } from "@/components/ui/Button";
 
 /** The page's h1 on a sign that hangs over the town, with an optional line under it. Put it first on the page. */
 export function PageHeading({
@@ -27,8 +28,10 @@ export function PageHeading({
       </div>
       {(back || phoneLink) && (
         <div className="-mb-2 flex items-center justify-between gap-4">
-          {back && <SmallLink {...back} />}
-          {phoneLink && <SmallLink {...phoneLink} className="ml-auto lg:hidden" />}
+          {back && <BackLink href={back.href}>{back.label}</BackLink>}
+          {phoneLink && (
+            <Button variant="quiet" small href={phoneLink.href} className="mr-[3px] ml-auto lg:hidden">{phoneLink.label}</Button>
+          )}
         </div>
       )}
       {intro && <p className="max-w-[40em] text-[17px] leading-relaxed">{intro}</p>}
@@ -44,13 +47,5 @@ export function Sign({ children }: { children: ReactNode }) {
       <span aria-hidden className="absolute top-0 right-6 h-8 w-[3px] bg-edge lg:h-12" />
       <h1 className="px relative bg-white px-4 py-2.5 font-sign text-[27px] leading-[1.15] text-balance text-cocoa lg:px-7 lg:py-4 lg:text-[46px]">{children}</h1>
     </div>
-  );
-}
-
-function SmallLink({ label, href, className = "" }: { label: string; href: string; className?: string }) {
-  return (
-    <Link href={href} className={`inline-flex min-h-11 items-center font-bold text-main underline underline-offset-4 ${className}`}>
-      {label}
-    </Link>
   );
 }

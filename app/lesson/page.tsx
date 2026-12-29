@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Lesson } from "@/components/lesson/Lesson";
 import { NothingDue } from "@/components/lesson/NothingDue";
@@ -9,6 +8,7 @@ import { STAGES, getStage, type Stage } from "@/lib/path/stages";
 import type { LessonPlan } from "@/lib/reviews/lesson";
 import { localDay } from "@/lib/reviews/schedule";
 import { getNextDue, learnerClock, loadDueTomorrow, loadLesson, loadKanjiSet, loadLetter, loadRow, loadStageWords, startingPoint } from "@/lib/reviews/server";
+import { BackLink } from "@/components/learn/BackLink";
 
 export const metadata = { title: "Lesson | NihoLearn" };
 
@@ -31,7 +31,7 @@ export default async function LessonPage({ searchParams }: PageProps<"/lesson">)
     return (
       <main className="mx-auto flex min-h-dvh max-w-[640px] flex-col justify-center gap-6 bg-paper px-5 py-12 text-ink">
         <NothingDue nextDue={await getNextDue(user.id, clock)} today={today} noun={startingPoint(user) === "all" ? "words" : "letters"} headingLevel="h1" />
-        <Link href="/" className="self-start text-base font-bold text-main underline underline-offset-4">Back to Today</Link>
+        <BackLink href="/">Back to Today</BackLink>
       </main>
     );
   }

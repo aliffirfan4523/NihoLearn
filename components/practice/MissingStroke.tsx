@@ -5,6 +5,7 @@ import { Ja } from "@/components/path/Ja";
 import { logPractice } from "@/components/practice/log-practice";
 import type { Back } from "@/components/practice/PracticeFrame";
 import { StartPanel } from "@/components/practice/StartPanel";
+import { MissingStrokeDemo } from "@/components/practice/demos/missing-stroke";
 import { RoundSummary } from "@/components/practice/RoundSummary";
 import { BOX, usePen } from "@/components/trace/usePen";
 import { TamaAsks } from "@/components/street/TamaAsks";
@@ -27,8 +28,7 @@ export function MissingStroke({ letters, best, back }: { letters: { character: s
 
   if (round) return <Run back={back} round={round} best={record} onResult={(found) => setRecord(Math.max(record, found))} onEnd={() => setRound(null)} />;
   return (
-    <StartPanel>
-      {record > 0 && <p className="text-[17px]">Your best: <strong>{record} found</strong></p>}
+    <StartPanel demo={<MissingStrokeDemo />} best={record > 0 ? `${record} found` : undefined}>
       <Button variant="start" className="min-h-16 px-8 text-xl" onClick={() => setRound(puzzles(letters))}>Start 60 seconds</Button>
     </StartPanel>
   );
@@ -121,7 +121,7 @@ function Run({ back, round, best, onResult, onEnd }: { back: Back; round: Puzzle
   return (
     <div ref={top} data-play="game" className="flex max-w-[400px] scroll-mt-3 flex-col gap-3.5 playing:gap-2">
       <div className="flex items-center justify-between gap-4 text-lg font-bold">
-        <button type="button" onClick={() => setStopped(true)} className="min-h-11 text-base text-main underline underline-offset-4">Stop</button>
+        <Button variant="quiet" small className="ml-[3px]" onClick={() => setStopped(true)}>Stop</Button>
         <span>{found} found</span>
       </div>
       <TamaAsks right={state === "found" ? true : state === "missed" ? false : null}>
@@ -159,9 +159,9 @@ function Run({ back, round, best, onResult, onEnd }: { back: Back; round: Puzzle
       <div aria-hidden className="relative h-9"><Rails percent={((SECONDS - left) / SECONDS) * 100} /></div>
       <div className="flex items-center justify-between gap-4">
         <span className="text-muted">{left} seconds left</span>
-        <button type="button" disabled={state !== "drawing"} onClick={giveUp} className="min-h-11 font-bold text-main underline underline-offset-4 disabled:opacity-50">
+        <Button variant="quiet" small className="mr-[3px]" disabled={state !== "drawing"} onClick={giveUp}>
           Show me
-        </button>
+        </Button>
       </div>
     </div>
   );

@@ -6,6 +6,7 @@ import { logPractice } from "@/components/practice/log-practice";
 import type { Back } from "@/components/practice/PracticeFrame";
 import { RoundSummary } from "@/components/practice/RoundSummary";
 import { StartPanel } from "@/components/practice/StartPanel";
+import { TeachTamaDemo } from "@/components/practice/demos/teach-tama";
 import { TamaAsks } from "@/components/street/TamaAsks";
 import { TraceSquare } from "@/components/trace/TraceSquare";
 import { BOX } from "@/components/trace/usePen";
@@ -32,8 +33,7 @@ export function TeachTama({ subjects, best, back }: { subjects: Subject[]; best:
 
   if (round) return <Run back={back} round={round} best={record} onResult={(right) => setRecord(Math.max(record, right))} onEnd={() => setRound(null)} />;
   return (
-    <StartPanel>
-      {record > 0 && <p className="text-[17px]">Your best: <strong>{record} marked right</strong></p>}
+    <StartPanel demo={<TeachTamaDemo />} best={record > 0 ? `${record} marked right` : undefined}>
       <Button variant="start" className="min-h-16 px-8 text-xl" onClick={() => setRound(attempts(subjects))}>Start marking</Button>
     </StartPanel>
   );
@@ -96,10 +96,10 @@ function Run({ back, round, best, onResult, onEnd }: { back: Back; round: Attemp
   return (
     <div ref={top} data-play="game" className="flex max-w-[400px] scroll-mt-3 flex-col gap-3.5 playing:gap-2">
       <div className="flex items-center justify-between gap-4 text-lg font-bold">
-        <button type="button" onClick={() => finish(right, right + missed.length)} className="min-h-11 text-base text-main underline underline-offset-4">Stop</button>
+        <Button variant="quiet" small className="ml-[3px]" onClick={() => finish(right, right + missed.length)}>Stop</Button>
         {/* Up here, where it takes no room from the writing square. */}
         {teaching && !taught && (
-          <button type="button" onClick={next} className="min-h-11 text-base text-main underline underline-offset-4">Skip</button>
+          <Button variant="quiet" small onClick={next}>Skip</Button>
         )}
         <span>{index + 1} of {round.length}</span>
       </div>
@@ -139,9 +139,9 @@ function Run({ back, round, best, onResult, onEnd }: { back: Back; round: Attemp
         </ActionBar>
       )}
       {given === null && (
-        <button type="button" onClick={() => setPlays(plays + 1)} className="min-h-11 self-center font-bold text-main underline underline-offset-4">
+        <Button variant="quiet" small className="self-center" onClick={() => setPlays(plays + 1)}>
           Watch again
-        </button>
+        </Button>
       )}
     </div>
   );

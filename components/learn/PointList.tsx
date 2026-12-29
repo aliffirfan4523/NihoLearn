@@ -123,7 +123,7 @@ export function PointList({ groups, level, action, note }: { groups: PointGroup[
             {open && (
               <div className="flex flex-col gap-4 pt-4 pb-2">
                 {list(group)}
-                {group.practise && <Button variant="quiet" href={group.practise} className="self-start px-0">Practise these</Button>}
+                {group.practise && <Button variant="quiet" href={group.practise} small className="mx-[3px] self-start">Practise these</Button>}
               </div>
             )}
           </section>

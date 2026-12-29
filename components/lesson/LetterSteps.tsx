@@ -48,7 +48,7 @@ export function MeetLetter({ letter, onNext }: { letter: Letter; onNext: () => v
               {paths.map((d, i) => <KanaSquare key={d} character={character} upTo={i + 1} weight={7} label="" />)}
             </div>
           )}
-          <Button variant="quiet" className="max-md:col-start-2 max-md:self-start max-md:px-1" onClick={() => setRound(round + 1)}>Watch again</Button>
+          <Button variant="quiet" className="max-md:col-start-2 max-md:self-start" onClick={() => setRound(round + 1)}>Watch again</Button>
         </div>
       }
     >

@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Play, Square } from "lucide-react";
 import { StoryQuiz } from "@/components/stories/StoryQuiz";
@@ -12,6 +11,7 @@ import { playJapaneseAudio, stopJapaneseAudio } from "@/lib/audio";
 import { lineAudioText, newWords, textOf, usageKey, type Story, type StoryWord } from "@/lib/stories/model";
 import type { StoryProgress } from "@/lib/stories/progress";
 import { patience } from "@/lib/patience";
+import { BackLink } from "@/components/learn/BackLink";
 
 const SPEEDS = { Slow: 0.6, Normal: 0.95 } as const;
 type Speed = keyof typeof SPEEDS;
@@ -150,9 +150,7 @@ export function StoryReader({
         if (e.key === "Escape" && selected) closeCard();
       }}
     >
-      <Link href="/stories" className="inline-flex min-h-11 items-center text-[16px] font-bold text-main underline underline-offset-4">
-        All stories
-      </Link>
+      <BackLink href="/stories" className="mb-3">All stories</BackLink>
 
       <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-x-11">
         <div className="flex min-w-0 flex-col gap-5">
@@ -243,14 +241,9 @@ export function StoryReader({
                         )}
                       </>
                     ) : (
-                      <button
-                        type="button"
-                        aria-label={`Show English for line ${i + 1}`}
-                        onClick={() => openLine(i)}
-                        className="min-h-11 cursor-pointer text-[15px] font-bold text-main underline underline-offset-4"
-                      >
+                      <Button variant="quiet" small className="mt-1 ml-[3px]" aria-label={`Show English for line ${i + 1}`} onClick={() => openLine(i)}>
                         Show English
-                      </button>
+                      </Button>
                     )}
                     {repeat?.line === i && repeat.phase === "speak" && (
                       <div className="mt-3 flex flex-wrap items-center gap-3 px bg-tint p-4">
