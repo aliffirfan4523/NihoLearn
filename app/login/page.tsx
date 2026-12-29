@@ -1,16 +1,9 @@
 import Link from "next/link";
 import { AuthForm } from "@/components/auth/AuthForm";
 import { AuthPage } from "@/components/auth/AuthPage";
+import { safePath } from "@/lib/safe-path";
 
 export const metadata = { title: "Log in | NihoLearn" };
-
-/** Only a path on this site, never an address from the link. */
-function safePath(next: unknown): string {
-  if (typeof next !== "string") return "/";
-  const base = "http://site.invalid";
-  const url = URL.canParse(next, base) ? new URL(next, base) : null;
-  return url?.origin === base ? url.pathname + url.search : "/";
-}
 
 export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   const { error, next } = await searchParams;
