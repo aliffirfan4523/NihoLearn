@@ -3,7 +3,6 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useOutbox } from "@/components/lesson/useOutbox";
-import { Button } from "@/components/ui/Button";
 import { isWrote, type LessonWord, type StartedLetter } from "@/lib/town25-learning";
 import { keepOffline } from "@/lib/pwa";
 import { keepSpot } from "@/lib/street/back";
@@ -13,7 +12,7 @@ import { adopt, saveKey, syncTown } from "./town25-sync";
 
 /*
  * The town seen from above (2.5D) is the street. A device that asked for the older walking street keeps it:
- * the button in the town or /street?town=old goes there, the button under that street or ?town=new comes back.
+ * the button in the town's Settings or /street?town=old goes there, the button on that street or ?town=new comes back.
  * The town is its own page, built from lib/town25, with its own money and bag, kept with the account.
  */
 const listeners = new Set<() => void>();
@@ -31,12 +30,12 @@ function chooseTown(on: boolean) {
   listeners.forEach((listener) => listener());
 }
 
-/** Under the older street, the way back to the town. */
+/** On the older street, beside the purse: the way back to the town, without opening or scrolling anything. */
 export function NewTownButton() {
   return (
-    <Button variant="second" onClick={() => chooseTown(true)}>
+    <button type="button" onClick={() => chooseTown(true)} className="px-key flex h-11 items-center bg-sheet px-3.5 pb-1 text-[16px] font-black text-ink">
       New town
-    </Button>
+    </button>
   );
 }
 

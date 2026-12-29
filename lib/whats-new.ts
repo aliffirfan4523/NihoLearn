@@ -21,6 +21,12 @@ export interface Change {
 /** Newest first, both the dates and the changes inside one date. */
 export const releases: Release[] = [
   {
+    date: "2026-12-30",
+    changes: [
+      { title: "Back to the new town in one tap", text: "If you are on the older side-on street, a New town button now sits under your yen. “Old street” has moved into the town’s Settings, so it is not tapped by accident.", kind: "fix" },
+    ],
+  },
+  {
     date: "2026-12-29",
     changes: [
       { title: "Stories open faster on phones", text: "Covers further down the list are drawn as you reach them, so less is fetched when the page opens." },
@@ -38,7 +44,7 @@ export const releases: Release[] = [
   {
     date: "2026-12-27",
     changes: [
-      { title: "A new town", text: "Street now opens a town seen from above, with rooms to walk into, a story and trains to new places. Your money and furniture come with you. To go back, press Old street in the town; to return, open Houses on that street and press New town.", kind: "new", href: "/street" },
+      { title: "A new town", text: "Street now opens a town seen from above, with rooms to walk into, a story and trains to new places. Your money and furniture come with you. To go back, press Old street in the town’s Settings; to return, press New town on that street.", kind: "new", href: "/street" },
       { title: "Lesson button on small phones", text: "On short screens the menu no longer covers “Start today’s lesson”.", kind: "fix" },
       { title: "Kanji reviews show one reading of each kind", text: "Past N5, a kanji review card now gives one kun reading and one on reading, where the kanji has both." },
       { title: "Calendar stops at your first month", text: "On Progress, “Earlier” no longer goes back into months before you started studying.", kind: "fix" },

@@ -19,7 +19,7 @@ Trace over the pale line first, then write the letter from memory on a blank squ
 
 ## What you write builds a town
 
-Street opens a town seen from above (2.5D). A shop stays grey until you can write its row of kana from memory, then gets its colours. Walk there with your cat Tama, travel to other regions, do small jobs, make friends and follow a story. Much of the talk is recorded, and you can answer by tapping or speaking. The older side-on street, with shop signs in your own handwriting, is still there behind "Old street".
+Street opens a town seen from above (2.5D). A shop stays grey until you can write its row of kana from memory, then gets its colours. Walk there with your cat Tama, travel to other regions, do small jobs, make friends and follow a story. Much of the talk is recorded, and you can answer by tapping or speaking. The older side-on street, with shop signs in your own handwriting, is still there behind "Old street" in the town's Settings.
 
 <p align="center">
   <img src="docs/screenshots/town.png" width="100%" alt="The town: a sushi shop in colour between shops that are still grey">

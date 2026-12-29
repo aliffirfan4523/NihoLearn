@@ -188,6 +188,18 @@ test("on a small phone every control is in view without scrolling", async ({ pag
   }
 });
 
+test("on a phone that has played before, every corner button is on the screen", async ({ page, isMobile }) => {
+  test.skip(!isMobile, "Phones only");
+  // The finished tutorial brings the other buttons up beside "Houses".
+  await page.addInitScript(() => localStorage.setItem("niholearn-street-tutorial", "done"));
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.goto("/street");
+  await expect(note(page)).toBeInViewport();
+  for (const name of ["Houses", "Quests", "Events of the year", "New town"]) {
+    await expect(page.getByRole("button", { name }), name).toBeInViewport({ ratio: 1 });
+  }
+});
+
 test("the street fills the page, and a press on the map walks there", async ({ page, isMobile }) => {
   await page.goto("/street");
   await expect(note(page)).toBeInViewport();

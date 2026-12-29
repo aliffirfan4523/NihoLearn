@@ -56,7 +56,7 @@ interface Walking { cat: Cat; camera: number; keys: Set<Pad>; jump: boolean; dro
 
 const KEYS: Record<string, Pad> = { ArrowLeft: "left", KeyA: "left", ArrowRight: "right", KeyD: "right", ArrowUp: "jump", KeyW: "jump", Space: "jump", ArrowDown: "drop", KeyS: "drop" };
 
-export function Stage({ address, resume, ground, view, tallView, depth, startX, spots, act, arrived, label, title, sky, distance, world, play, did, houses, inside, goal, carry, worn, area, cat: as, now: today, purse, more, talk, busy, settled, overlay, pastStart = 0, children }: {
+export function Stage({ address, resume, ground, view, tallView, depth, startX, spots, act, arrived, label, title, sky, distance, world, play, did, houses, inside, goal, carry, worn, area, cat: as, now: today, purse, way, more, talk, busy, settled, overlay, pastStart = 0, children }: {
   /** Where this place is, for finding the way back to it. */
   address: string;
   /** The page has only just opened, so Tama may still belong where she was left. */
@@ -101,6 +101,8 @@ export function Stage({ address, resume, ground, view, tallView, depth, startX, 
   now: Sky | null;
   /** Under the map. */
   purse: ReactNode;
+  /** A button under the purse. */
+  way?: ReactNode;
   /** The second thing to do at a spot. */
   more: (spot: Spot) => void;
   /** A chat with someone who has something else to do as well. */
@@ -461,12 +463,14 @@ export function Stage({ address, resume, ground, view, tallView, depth, startX, 
           </div>
         </div>
       )}
-      {!busy && <div data-corner className={`${settled ? "" : "invisible "}absolute top-3 right-3 flex items-start gap-3 lg:top-5 lg:right-5`}>
-        {children}
-        <div data-column className="flex flex-col items-end gap-2">
+      {!busy && <div data-corner className={`${settled ? "" : "invisible "}absolute top-3 right-3 flex max-w-[calc(100%-24px)] items-start gap-3 lg:top-5 lg:right-5`}>
+        {/* On a narrow phone these stack, so none is pushed off the left of the screen. */}
+        <div className="flex min-w-0 flex-wrap justify-end gap-3">{children}</div>
+        <div data-column className="flex shrink-0 flex-col items-end gap-2">
           {/* The note keeps clear of each of these, and a drawing has no box of its own to measure. */}
           <div><MiniMap area={area} houses={houses} inside={inside} colours={as && mapFace(as)} tama={mapTama} goal={goal} walkTo={walkTo} /></div>
           {purse}
+          {way && <div>{way}</div>}
           {/* With a mouse only. A phone has no room up here: its switch is beside Play, and at the bottom when full screen. */}
           {!play && <div className="pointer-coarse:hidden"><MusicSwitch /></div>}
         </div>
