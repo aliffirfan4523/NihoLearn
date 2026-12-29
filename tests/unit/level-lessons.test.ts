@@ -19,6 +19,10 @@ describe.skipIf(!local)("N4 to N1 in the daily lesson", () => {
     server = await import("@/lib/reviews/server");
     levels = await import("@/lib/level-lessons/server");
     ({ prisma } = await import("@/lib/db"));
+    // Said once here, or each test fails on a missing row without saying why.
+    if ((await prisma.vocabulary.count()) === 0 || (await prisma.kanji.count()) === 0) {
+      throw new Error("These tests need the word and kanji lists in the database. See \"Words and kanji\" in docs/development.md.");
+    }
   });
   afterAll(async () => {
     await prisma.user.deleteMany({ where: { id: { in: ids } } });

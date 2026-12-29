@@ -26,6 +26,10 @@ describe.skipIf(!local)("reviews in the database", () => {
   beforeAll(async () => {
     server = await import("@/lib/reviews/server");
     ({ prisma } = await import("@/lib/db"));
+    // Said once here, or each test fails on a missing row without saying why.
+    if ((await prisma.vocabulary.count()) === 0 || (await prisma.kanji.count()) === 0) {
+      throw new Error("These tests need the word and kanji lists in the database. See \"Words and kanji\" in docs/development.md.");
+    }
   });
   beforeEach(async () => {
     userId = `test-${crypto.randomUUID()}`;
