@@ -262,6 +262,8 @@ test("the longer town has a map that moves along, and more doors to open", async
   await walkOnMap(page, 716, "post office");
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/place=post/);
+  // The address changes a moment before the room is drawn, and a key held in between is lost.
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("the post office");
   await walkRight(page, "a postcard");
   await page.keyboard.press("Enter");
   for (const coin of [50, 10, 10, 10, 10]) await panel(page).getByRole("button", { name: `Put down ${coin} yen`, exact: true }).click();
@@ -292,6 +294,7 @@ for (const [how, size] of Object.entries(SIZES)) {
     await walkOnMap(page, 318, "shrine");
     await page.keyboard.press("Enter");
     await expect(page).toHaveURL(/place=shrine/);
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("the shrine");
     await walkRight(page, "clap twice");
     await expect(note(page)).toBeInViewport({ ratio: 1 });
     // The door leads back to the seaside.
