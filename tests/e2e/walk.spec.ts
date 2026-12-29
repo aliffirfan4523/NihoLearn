@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { signUp } from "../support/account";
 import { pressMap } from "../support/map";
 import { axeFailures } from "../support/axe";
+import { standingIn } from "../support/street";
 
 /** The note next to Tama. The list of houses has links with similar names. */
 const note = (page: Page) => page.locator("[data-note]");
@@ -25,6 +26,7 @@ test("the keyboard walks Tama into a house and out again", async ({ page }) => {
   await expect(page).toHaveURL(/house=house/);
   await expect(page.getByRole("heading", { level: 1 })).toContainText("your house");
 
+  await standingIn(page, "Inside your house");
   await page.keyboard.down("ArrowRight");
   await expect(note(page)).toContainText("0 of 5 letters written");
   await expect(note(page)).toContainText("What could this be?");

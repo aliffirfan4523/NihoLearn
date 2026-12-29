@@ -4,6 +4,7 @@ import { START, type TownSave } from "@/lib/street/save";
 import { STREET, TAMA_X } from "@/lib/street/street-map";
 import { signUp } from "../support/account";
 import { axeFailures } from "../support/axe";
+import { standingIn } from "../support/street";
 
 const prisma = new PrismaClient({
   datasources: { db: { url: process.env.TEST_DATABASE_URL ?? "postgresql://lab:lab@localhost:5432/niho" } },
@@ -140,6 +141,7 @@ test("the door is at the start of the street, clear of the stick on a phone", as
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/home=tama/);
   await expect(note(page)).toContainText("The door");
+  await standingIn(page, "Inside Tama's house");
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/street$/);
   await expect(note(page)).toContainText("tama no ie");

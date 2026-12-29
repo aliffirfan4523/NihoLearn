@@ -6,6 +6,7 @@ import { ARGUMENTS, NERVE, TOWNSFOLK } from "@/lib/street/townsfolk";
 import { signUp } from "../support/account";
 import { axeFailures } from "../support/axe";
 import { pressMap } from "../support/map";
+import { standingIn } from "../support/street";
 
 const note = (page: Page) => page.locator("[data-note]");
 const purse = (page: Page) => page.getByRole("button", { name: /^Your bag/ });
@@ -61,14 +62,17 @@ test("the train goes to the town and back, and shops open their doors", async ({
   await panel(page).getByRole("button", { name: "Your street" }).click();
   await expect(page).toHaveURL(/\/street$/);
   await expect(note(page)).toContainText("The train stops at five places.");
+  await standingIn(page, "Your street");
   await page.keyboard.press("Enter");
   await panel(page).getByRole("button", { name: "The town" }).click();
   await expect(page).toHaveURL(/at=town/);
+  await standingIn(page, "The town");
   await walkOnMap(page, 192, "convenience store");
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/place=konbini/);
   await expect(page.getByRole("heading", { level: 1 })).toContainText("the convenience store");
   await expect(note(page)).toContainText("The door");
+  await standingIn(page, "Inside the convenience store");
   await page.keyboard.press("Enter");
   await expect(note(page)).toContainText("convenience store");
 });
@@ -262,8 +266,7 @@ test("the longer town has a map that moves along, and more doors to open", async
   await walkOnMap(page, 716, "post office");
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/place=post/);
-  // The address changes a moment before the room is drawn, and a key held in between is lost.
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("the post office");
+  await standingIn(page, "Inside the post office");
   await walkRight(page, "a postcard");
   await page.keyboard.press("Enter");
   for (const coin of [50, 10, 10, 10, 10]) await panel(page).getByRole("button", { name: `Put down ${coin} yen`, exact: true }).click();
@@ -294,7 +297,7 @@ for (const [how, size] of Object.entries(SIZES)) {
     await walkOnMap(page, 318, "shrine");
     await page.keyboard.press("Enter");
     await expect(page).toHaveURL(/place=shrine/);
-    await expect(page.getByRole("heading", { level: 1 })).toContainText("the shrine");
+    await standingIn(page, "Inside the shrine");
     await walkRight(page, "clap twice");
     await expect(note(page)).toBeInViewport({ ratio: 1 });
     // The door leads back to the seaside.
