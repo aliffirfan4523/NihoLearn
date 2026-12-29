@@ -39,6 +39,7 @@ Reviews come first, then a few new letters or words. A 32-stage path leads from 
 ## Also inside
 
 - **Six ways to learn a letter:** write, read, listen, say it, tell it apart from look-alikes, and build a word.
+- **A Kanji section:** pick a JLPT level and learn five kanji at a time, from meeting them to writing them from memory.
 - **Look things up:** 7,972 words and 2,136 kanji from N5 to N1, N5 grammar, and 42 things people say when they talk, such as ～ちゃった and ～なきゃ.
 - **Read and watch:** 45 stories from N5 to N1, and 121 Japanese videos on YouTube with subtitle words you can tap.
 - **Practise:** shiritori, missing stroke, marking Tama's handwriting (letters, words and kanji), falling words, pairs, the shop till, and a page of your own mistakes, from letters to grammar and listening.

@@ -73,12 +73,14 @@ describe.skipIf(!local)("reviews in the database", () => {
     expect(await prisma.reviewItem.count({ where: { userId } })).toBe(0);
   });
 
-  it("schedules a kanji written from memory, and keeps it out of the lesson", async () => {
+  it("schedules a kanji written from memory, and reviews it even with no way of study chosen", async () => {
     await record(at(22), write("犬", true, at(22), { kind: "kanji" }), write("犭犭", true, at(22), { kind: "kanji" }));
     expect((await item("犬")).dueAt.toISOString()).toBe("2026-12-22T16:00:00.000Z");
     expect(await prisma.reviewItem.count({ where: { userId } })).toBe(1);
     const { plan } = await server.loadLesson(user(), { now: at(23), offset: KL });
-    expect(plan.reviews).toEqual([]);
+    expect(plan.reviews.map((r) => r.itemId)).toEqual(["犬"]);
+    // Still nothing new in kanji for them.
+    expect(plan.fresh.filter((r) => r.kind === "kanji")).toEqual([]);
   });
 
   it("takes kanji only when written, and only known kinds", () => {
