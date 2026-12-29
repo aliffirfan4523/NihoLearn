@@ -10,7 +10,9 @@ async function liveAddress(page: Page, baseURL: string, script: string | null) {
     // Fetched here rather than with route.fetch, whose answers Playwright can throw away before they are passed on.
     const answer = await fetch(request.url().replace(SITE, baseURL), {
       method: request.method(),
-      headers: await request.allHeaders().then((all) => Object.fromEntries(Object.entries(all).filter(([name]) => !name.startsWith(":") && name !== "host" && name !== "accept-encoding"))),
+      headers: await request.allHeaders().then((all) => Object.fromEntries(Object.entries(all).filter(([name]) => !name.startsWith(":") && name !== "host" && name !== "accept-encoding")))
+        // As on the live site, the app is told the address that was asked for.
+        .then((kept) => ({ ...kept, "x-forwarded-host": new URL(SITE).host })),
       body: request.postData(),
       redirect: "manual",
     });

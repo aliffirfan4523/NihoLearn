@@ -44,7 +44,8 @@ export function StoryList({ stories, progress, finished }: { stories: Story[]; p
                   const fresh = newWords(story, met).length;
                   const done = finished[story.id];
                   return (
-                    <li key={story.id}>
+                    // Off screen, a cover isn't drawn and its letters aren't fetched until it is nearly in view.
+                    <li key={story.id} className="when-near [contain-intrinsic-size:auto_170px] sm:[contain-intrinsic-size:auto_420px]">
                       <Link href={`/stories/${story.id}`} className="px-key hop relative flex h-full bg-sheet pb-1 sm:flex-col sm:pb-4">
                         {/* The spine of the book, and its picture for a cover. */}
                         <span aria-hidden className={`absolute inset-y-0 left-0 w-3 border-r-[3px] border-edge ${SPINES[at % SPINES.length]}`} />

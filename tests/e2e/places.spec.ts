@@ -3,6 +3,7 @@ import { MAPS } from "@/lib/street/street-map";
 import { signUp } from "../support/account";
 import { pressMap } from "../support/map";
 import { axeFailures } from "../support/axe";
+import { standingIn } from "../support/street";
 
 const note = (page: Page) => page.locator("[data-note]");
 const panel = (page: Page) => page.locator("[data-street-game]");
@@ -82,6 +83,7 @@ test("a beginner finds a job, a house and the way out on Katakana street", async
   await expect(page).toHaveURL(/house=wear/);
   await expect(title(page)).toContainText("the sportswear shop");
   await expect(note(page)).toContainText("The door");
+  await standingIn(page, "Inside the sportswear shop");
   // Out of the door is the street the house stands on.
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/at=katakana/);

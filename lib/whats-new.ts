@@ -23,6 +23,7 @@ export const releases: Release[] = [
   {
     date: "2026-12-29",
     changes: [
+      { title: "Stories open faster on phones", text: "Covers further down the list are drawn as you reach them, so less is fetched when the page opens." },
       { title: "Watch each game being played", text: "Before you start a game, a finger plays it for you, step by step. Back and Stop are now buttons that are easier to see and tap." },
       { title: "A livelier front page", text: "Before you sign up, write あいうえお and watch your first house get its colours. Below it, see what is inside and meet the eight cats.", kind: "new" },
       { title: "Clearer letters and short words", text: "Single letters and short words are recorded again, so they no longer click past and な no longer sounds like ば.", kind: "fix" },
