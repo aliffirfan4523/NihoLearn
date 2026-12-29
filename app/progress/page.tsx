@@ -12,6 +12,7 @@ import { missReason, plural } from "@/lib/reviews/copy";
 import { localDay, type Day } from "@/lib/reviews/schedule";
 import { learnerClock } from "@/lib/reviews/server";
 import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/Button";
 
 export const metadata = { title: "Progress | NihoLearn" };
 
@@ -62,9 +63,9 @@ export default async function ProgressPage({ searchParams }: { searchParams: Pro
                 </li>
               ))}
             </ul>
-            <Link href="/practice/mistakes" className="inline-flex min-h-11 items-center self-start font-bold text-main underline underline-offset-4">
+            <Button variant="quiet" small href="/practice/mistakes" className="mx-[3px] self-start">
               See all my mistakes
-            </Link>
+            </Button>
           </section>
         </div>
       </div>
@@ -93,9 +94,9 @@ function ComingUp({ days }: { days: ComingDay[] }) {
             ))}
           </ul>
           {days[0].count > 0 && (
-            <Link href="/lesson" className="inline-flex min-h-11 items-center self-start font-bold text-main underline underline-offset-4">
+            <Button variant="quiet" small href="/lesson" className="mx-[3px] self-start">
               Do today&apos;s reviews
-            </Link>
+            </Button>
           )}
           <p className="text-[15px] text-muted">A lesson takes up to 20 at a time. Missing a day costs nothing.</p>
         </>
@@ -109,21 +110,20 @@ const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 function Calendar({ month, today, studied, earlier }: { month: Month; today: Day; studied: Set<Day>; earlier: boolean }) {
   const { days, skip } = monthGrid(month);
   const isNow = month === monthOf(today);
-  const link = "inline-flex min-h-11 items-center font-bold text-main underline underline-offset-4";
   return (
     <section className="flex min-w-0 flex-col gap-4">
       <div className="flex items-center justify-between gap-4">
         <h2 className="font-sign text-[22px] leading-tight lg:text-[26px]">{monthName(month, today)}</h2>
-        <nav aria-label="Months" className="-my-2 flex gap-5">
+        <nav aria-label="Months" className="-my-2 mr-[3px] flex gap-4">
           {earlier && (
-            <Link href={`/progress?month=${monthBefore(month)}`} className={link}>
+            <Button variant="quiet" small href={`/progress?month=${monthBefore(month)}`}>
               Earlier
-            </Link>
+            </Button>
           )}
           {!isNow && (
-            <Link href={`/progress?month=${monthAfter(month)}`} className={link}>
+            <Button variant="quiet" small href={`/progress?month=${monthAfter(month)}`}>
               Later
-            </Link>
+            </Button>
           )}
         </nav>
       </div>

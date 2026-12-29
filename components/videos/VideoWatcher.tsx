@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Play } from "lucide-react";
 import { StoryText } from "@/components/stories/StoryText";
@@ -12,6 +11,7 @@ import type { StoryProgress } from "@/lib/stories/progress";
 import { lineAt, minutes, type Video } from "@/lib/videos/model";
 import { useYouTube } from "./use-youtube";
 import { patience } from "@/lib/patience";
+import { BackLink } from "@/components/learn/BackLink";
 
 export function VideoWatcher({
   video,
@@ -108,9 +108,7 @@ export function VideoWatcher({
     >
       <div className="flex flex-col gap-5 lg:gap-2 xl:grid xl:grid-cols-[minmax(0,1fr)_clamp(20rem,28%,29rem)] xl:grid-rows-[auto_1fr] xl:gap-x-4">
         <header className="flex flex-col gap-2 lg:flex-row lg:flex-wrap lg:items-baseline lg:gap-x-4 lg:gap-y-0 xl:col-start-1 xl:row-start-2 xl:self-start">
-          <Link href="/stories/watch" className="inline-flex min-h-11 items-center self-start text-[16px] font-bold text-main underline underline-offset-4 lg:self-auto">
-            All videos
-          </Link>
+          <BackLink href="/stories/watch" className="lg:self-center">All videos</BackLink>
           <h1 lang="ja" className="font-kana text-[24px] font-semibold leading-snug lg:text-[20px]">
             {video.title}
           </h1>

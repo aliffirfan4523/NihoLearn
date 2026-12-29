@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
 import { placeName, useStreetSpot } from "@/lib/street/back";
+import { BackLink } from "@/components/learn/BackLink";
 import { MeetKanji, TraceKanji, WriteKanji } from "@/components/lesson/KanjiSteps";
 import { LessonDone, type Outcome } from "@/components/lesson/LessonDone";
 import { MeetLetter, TraceLetter, WriteLetter } from "@/components/lesson/LetterSteps";
@@ -82,7 +82,7 @@ export function Lesson({ userId, plan, today, dueTomorrow, stage }: {
     <div data-play className="flex min-h-dvh flex-col bg-paper text-ink">
       <header className="sticky top-0 z-10 border-b-[3px] border-edge bg-cocoa text-on-cocoa">
         <div className="mx-auto flex max-w-[1040px] items-center gap-5 px-5 py-2.5">
-          <Link href={spot?.address ?? "/"} className="-mx-1.5 inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center px-1.5 text-base font-bold underline underline-offset-4">{spot ? `\u2190 ${placeName(spot.address) === "the town" ? "Town" : "Street"}` : "Stop"}</Link>
+          <BackLink href={spot?.address ?? "/"} className="shrink-0 self-center">{spot ? (placeName(spot.address) === "the town" ? "Town" : "Street") : "Stop"}</BackLink>
           <Squares done={Math.min(index, steps.length)} total={steps.length} />
           <span className="ml-auto shrink-0 text-base font-bold">{step ? label(steps, index, plan) : "Finished"}</span>
         </div>
