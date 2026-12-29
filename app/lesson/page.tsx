@@ -3,11 +3,12 @@ import { notFound } from "next/navigation";
 import { Lesson } from "@/components/lesson/Lesson";
 import { NothingDue } from "@/components/lesson/NothingDue";
 import { requireUser } from "@/lib/auth";
+import { readLevel } from "@/lib/learn/levels";
 import { loadDrills } from "@/lib/learn/ways-server";
 import { STAGES, getStage, type Stage } from "@/lib/path/stages";
 import type { LessonPlan } from "@/lib/reviews/lesson";
 import { localDay } from "@/lib/reviews/schedule";
-import { getNextDue, learnerClock, loadDueTomorrow, loadLesson, loadLetter, loadRow, loadStageWords, startingPoint } from "@/lib/reviews/server";
+import { getNextDue, learnerClock, loadDueTomorrow, loadLesson, loadKanjiSet, loadLetter, loadRow, loadStageWords, startingPoint } from "@/lib/reviews/server";
 
 export const metadata = { title: "Lesson | NihoLearn" };
 
@@ -16,11 +17,12 @@ export const metadata = { title: "Lesson | NihoLearn" };
  * /lesson?more=1                 five more, when nothing is due
  * /lesson?letter=hira_nu         one letter
  * /lesson?row=ha&script=katakana one row
+ * /lesson?kanji=n5&set=2         one set of five kanji
  * /lesson?stage=10&words=2      one group of a stage's words
  */
 export default async function LessonPage({ searchParams }: PageProps<"/lesson">) {
   const [user, params, clock] = await Promise.all([requireUser(), searchParams, learnerClock()]);
-  const [loaded, dueTomorrow] = await Promise.all([loadPlan(), loadDueTomorrow(user.id, clock, user.studyWay)]);
+  const [loaded, dueTomorrow] = await Promise.all([loadPlan(), loadDueTomorrow(user.id, clock)]);
   if (!loaded) notFound();
   const { plan, stage } = loaded;
 
@@ -28,7 +30,7 @@ export default async function LessonPage({ searchParams }: PageProps<"/lesson">)
   if (plan.reviews.length + plan.fresh.length === 0) {
     return (
       <main className="mx-auto flex min-h-dvh max-w-[640px] flex-col justify-center gap-6 bg-paper px-5 py-12 text-ink">
-        <NothingDue nextDue={await getNextDue(user.id, clock, user.studyWay)} today={today} noun={startingPoint(user) === "all" ? "words" : "letters"} headingLevel="h1" />
+        <NothingDue nextDue={await getNextDue(user.id, clock)} today={today} noun={startingPoint(user) === "all" ? "words" : "letters"} headingLevel="h1" />
         <Link href="/" className="self-start text-base font-bold text-main underline underline-offset-4">Back to Today</Link>
       </main>
     );
@@ -50,6 +52,10 @@ export default async function LessonPage({ searchParams }: PageProps<"/lesson">)
       const script = params.script === "katakana" ? "katakana" : "hiragana";
       const plan = await loadRow(user.id, row, script, clock);
       return plan && { plan, stage: STAGES.find((s) => s.letters?.script === script && s.letters.rows.includes(row)) };
+    }
+    if (typeof params.kanji === "string") {
+      const plan = await loadKanjiSet(user.id, readLevel(params.kanji).label, Math.trunc(Number(params.set ?? 1)), clock);
+      return plan && { plan };
     }
     if (typeof params.stage === "string") {
       const number = Number(params.stage);

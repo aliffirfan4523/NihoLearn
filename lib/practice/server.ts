@@ -63,7 +63,7 @@ export async function getKanaRound(userId: string, japaneseLevel: string): Promi
 }
 
 /** Kanji the learner has written or marked, for "Kanji from memory". */
-async function startedKanji(userId: string): Promise<string[]> {
+export async function startedKanji(userId: string): Promise<string[]> {
   const [reviews, marks] = await Promise.all([
     weakest(userId, ["kanji"]),
     prisma.kanjiProgress.findMany({ where: { userId, status: { not: "unlearned" } }, orderBy: { updatedAt: "asc" }, select: { kanjiId: true } }),

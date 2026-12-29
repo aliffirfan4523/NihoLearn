@@ -191,6 +191,23 @@ test("answers are checked against the story", async ({ page }) => {
   await expect(page.getByText(/^1 of \d+ finished$/)).toBeVisible();
 });
 
+test("a score that does not save is said, and can be saved again", async ({ page }) => {
+  await page.route("**/api/sessions", (route) => route.abort());
+  await page.goto("/stories/story_tama_me");
+  await page.getByRole("radio", { name: "7:00" }).check();
+  await page.getByRole("radio", { name: "Bread" }).check();
+  await page.getByRole("button", { name: "Check answers" }).click();
+  await expect(page.getByText("Your score did not save.")).toBeVisible();
+
+  await page.unroute("**/api/sessions");
+  const saved = page.waitForResponse("**/api/sessions");
+  await page.getByRole("button", { name: "Save again" }).click();
+  expect((await saved).ok()).toBe(true);
+  await expect(page.getByText("Your score did not save.")).toHaveCount(0);
+  await page.goto("/stories");
+  await expect(page.getByRole("link", { name: /Tama and Me/ })).toContainText("Finished, 1 of 2 right");
+});
+
 test("the old reading page leads to stories, and unknown stories are not found", async ({ page }) => {
   await page.goto("/practice/reading");
   await expect(page).toHaveURL(/\/stories$/);

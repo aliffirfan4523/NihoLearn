@@ -212,6 +212,11 @@ const GAME_ART = {
   kanji: (g) => {
     g.rect(2, 1, 16, 17, CORAL).outline(INK).rect(4, 3, 12, 13, CREAM).rect(9, 4, 2, 11, INK).rect(5, 6, 10, 2, INK).rect(7, 9, 2, 2, INK).rect(5, 11, 2, 2, INK).rect(11, 9, 2, 2, INK).rect(13, 11, 2, 2, INK);
   },
+  exam: (g) => {
+    g.rect(3, 1, 14, 18, WHITE).outline(INK);
+    for (const y of [4, 7]) g.rect(5, y, 10, 1, WISTERIA);
+    g.ellipse(10, 13, 4.5, 4.5, RED).ellipse(10, 13, 3, 3, WHITE).rect(9, 12, 2, 2, RED);
+  },
   brush: (g) => {
     for (let i = 0; i < 9; i++) g.rect(15 - i, 2 + i, 3, 2, i < 7 ? WOOD : GOLD);
     g.rect(4, 11, 4, 4, INK).rect(3, 13, 3, 3, INK).rect(2, 15, 2, 2, INK).rect(8, 17, 10, 1, WISTERIA).rect(5, 18, 7, 1, WISTERIA);

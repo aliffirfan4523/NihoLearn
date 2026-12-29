@@ -37,7 +37,7 @@ export async function send(device: Device, message: { title: string; body: strin
 }
 
 export function dueCount(userId: string, now: Date) {
-  return prisma.reviewItem.count({ where: { userId, kind: { in: ["kana", "word"] }, dueAt: { lte: now } } });
+  return prisma.reviewItem.count({ where: { userId, kind: { in: ["kana", "word", "kanji"] }, dueAt: { lte: now } } });
 }
 
 /** Sends every reminder whose hour has come. Safe to call as often as anyone likes. */
