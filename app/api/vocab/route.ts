@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
+import { MOST_AT_ONCE, tooManyAtOnce } from "@/lib/api";
 import { getCurrentUser } from "@/lib/auth";
 import { withWordIds } from "@/lib/services/word-ids";
 import type { ProgressStatus } from "@/types";
@@ -155,6 +156,7 @@ export async function POST(request: NextRequest) {
     };
 
     if (body.batch && Array.isArray(body.batch)) {
+      if (body.batch.length > MOST_AT_ONCE) return tooManyAtOnce();
       const updates = await withWordIds(
         body.batch.filter((item) => item.wordId && item.level && statuses.includes(item.status))
       );
