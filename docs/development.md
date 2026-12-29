@@ -51,6 +51,8 @@ A fresh import can give slightly different counts from the live site. The video 
 npm test          # logic
 ```
 
+With `DATABASE_URL` set to a database on your own machine, `npm test` also runs the review and lesson tests (`tests/unit`). They need the word and kanji lists, imported as above.
+
 The browser tests need a Postgres database on your own machine, set up as above. They use a stand-in for Supabase Auth and refuse to run against any other host. The default address is `postgresql://lab:lab@localhost:5432/niho`; set `TEST_DATABASE_URL` to change it.
 
 ```bash
