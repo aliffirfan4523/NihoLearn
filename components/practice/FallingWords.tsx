@@ -5,7 +5,7 @@ import { Ja } from "@/components/path/Ja";
 import { logPractice } from "@/components/practice/log-practice";
 import type { Back } from "@/components/practice/PracticeFrame";
 import { StartPanel } from "@/components/practice/StartPanel";
-import { FallingWordsDemo } from "@/components/practice/demos/words";
+import { FallingWordsDemo } from "@/components/practice/demos/falling-words";
 import { RoundSummary } from "@/components/practice/RoundSummary";
 import { FallingSky } from "@/components/practice/FallingSky";
 import { BigTama } from "@/components/street/BigTama";

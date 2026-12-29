@@ -5,7 +5,7 @@ import { Ja } from "@/components/path/Ja";
 import { logPractice } from "@/components/practice/log-practice";
 import type { Back } from "@/components/practice/PracticeFrame";
 import { StartPanel } from "@/components/practice/StartPanel";
-import { ShiritoriDemo } from "@/components/practice/demos/words";
+import { ShiritoriDemo } from "@/components/practice/demos/shiritori";
 import { RoundSummary } from "@/components/practice/RoundSummary";
 import { TamaAsks } from "@/components/street/TamaAsks";
 import { Button } from "@/components/ui/Button";

@@ -5,7 +5,7 @@ import { logPractice } from "@/components/practice/log-practice";
 import type { Back } from "@/components/practice/PracticeFrame";
 import { RoundSummary } from "@/components/practice/RoundSummary";
 import { StartPanel } from "@/components/practice/StartPanel";
-import { ShopTillDemo } from "@/components/practice/demos/things";
+import { ShopTillDemo } from "@/components/practice/demos/shop-till";
 import { Pixels } from "@/components/street/Pixels";
 import { TamaAsks, Verdict } from "@/components/street/TamaAsks";
 import { ActionBar } from "@/components/ui/ActionBar";

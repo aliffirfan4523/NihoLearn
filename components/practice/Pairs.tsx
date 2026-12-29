@@ -4,7 +4,7 @@ import { useState } from "react";
 import { logPractice } from "@/components/practice/log-practice";
 import type { Back } from "@/components/practice/PracticeFrame";
 import { StartPanel } from "@/components/practice/StartPanel";
-import { PairsDemo } from "@/components/practice/demos/things";
+import { PairsDemo } from "@/components/practice/demos/pairs";
 import { RoundSummary } from "@/components/practice/RoundSummary";
 import { Pixels } from "@/components/street/Pixels";
 import { Button } from "@/components/ui/Button";

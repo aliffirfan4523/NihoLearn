@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type SubmitEvent } from "react";
 import { Ja } from "@/components/path/Ja";
 import { logPractice } from "@/components/practice/log-practice";
 import { StartPanel } from "@/components/practice/StartPanel";
-import { KanaSpeedDemo } from "@/components/practice/demos/writing";
+import { KanaSpeedDemo } from "@/components/practice/demos/kana-speed";
 import { RoundSummary } from "@/components/practice/RoundSummary";
 import { Button } from "@/components/ui/Button";
 import { Rails } from "@/components/ui/ProgressBar";

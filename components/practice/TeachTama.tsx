@@ -6,7 +6,7 @@ import { logPractice } from "@/components/practice/log-practice";
 import type { Back } from "@/components/practice/PracticeFrame";
 import { RoundSummary } from "@/components/practice/RoundSummary";
 import { StartPanel } from "@/components/practice/StartPanel";
-import { TeachTamaDemo } from "@/components/practice/demos/writing";
+import { TeachTamaDemo } from "@/components/practice/demos/teach-tama";
 import { TamaAsks } from "@/components/street/TamaAsks";
 import { TraceSquare } from "@/components/trace/TraceSquare";
 import { BOX } from "@/components/trace/usePen";

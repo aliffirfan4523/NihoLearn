@@ -5,7 +5,7 @@ import { Ja } from "@/components/path/Ja";
 import { logPractice } from "@/components/practice/log-practice";
 import type { Back } from "@/components/practice/PracticeFrame";
 import { StartPanel } from "@/components/practice/StartPanel";
-import { MissingStrokeDemo } from "@/components/practice/demos/writing";
+import { MissingStrokeDemo } from "@/components/practice/demos/missing-stroke";
 import { RoundSummary } from "@/components/practice/RoundSummary";
 import { BOX, usePen } from "@/components/trace/usePen";
 import { TamaAsks } from "@/components/street/TamaAsks";
