@@ -14,6 +14,18 @@ const PUBLIC_PATHS = ["/", "/login", "/signup", "/terms", "/privacy", "/sources"
 // Just flip this one value, commit, and redeploy. That's it.
 const MAINTENANCE_MODE = false;
 
+/**
+ * True when a change is asked for by a page on another site. Browsers name the page a request
+ * comes from, so one of ours is always let through, and so is a caller that is not a browser.
+ */
+function fromElsewhere(request: NextRequest) {
+  if (["GET", "HEAD", "OPTIONS"].includes(request.method)) return false;
+  const origin = request.headers.get("origin");
+  // The address asked for, which a server standing in front of this one passes on separately.
+  const host = request.headers.get("x-forwarded-host") ?? request.headers.get("host");
+  return origin !== null && URL.parse(origin)?.host !== host;
+}
+
 function isPublicPath(pathname: string) {
   return PUBLIC_PATHS.some((path) => pathname === path || pathname.startsWith(`${path}/`));
 }
@@ -24,6 +36,10 @@ export async function proxy(request: NextRequest) {
   // Maintenance gate: block everything except the maintenance page itself.
   if (MAINTENANCE_MODE && pathname !== "/maintenance") {
     return NextResponse.rewrite(new URL("/maintenance", request.url));
+  }
+
+  if (pathname.startsWith("/api/") && fromElsewhere(request)) {
+    return NextResponse.json({ data: null, error: "Send this from NihoLearn." }, { status: 403 });
   }
 
   // Rebuilt after a token refresh, so the page sees the new cookies too.
