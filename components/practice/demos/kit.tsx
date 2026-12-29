@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
 import { PixelLayers } from "@/components/street/PixelLayers";
 import { picture, type Picture } from "@/lib/street/scenery";
 import "./demos.css";
@@ -21,21 +21,18 @@ function watchStill(change: () => void) {
   return () => watcher.disconnect();
 }
 
-/** Milliseconds into a loop of `length`, about 30 times a second. With movement off it stays on `rest`. */
+// The stage is redrawn ten times a second and the finger slides between those on a layer of its own,
+// so an intro left open costs a cheap phone little.
+const STEP = 100;
+
+/** Milliseconds into a loop of `length` (a whole number of tenths of a second). With movement off it stays on `rest`. */
 export function useClock(length: number, rest: number) {
   const still = useSyncExternalStore(watchStill, isStill, () => false);
   const [time, setTime] = useState(0);
   useEffect(() => {
     if (still) return;
-    let frame = 0;
-    let start: number | null = null;
-    const tick = (now: number) => {
-      start ??= now;
-      setTime(Math.floor(((now - start) % length) / 33) * 33);
-      frame = requestAnimationFrame(tick);
-    };
-    frame = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frame);
+    const timer = setInterval(() => setTime((t) => (t + STEP) % length), STEP);
+    return () => clearInterval(timer);
   }, [still, length]);
   return still ? rest : time;
 }
@@ -87,7 +84,7 @@ const hand = () =>
 /** The learner's finger, its tip at the point given. A ring shows while it presses. */
 export function Finger({ at: [x, y], down = false }: { at: Point; down?: boolean }) {
   return (
-    <g transform={`translate(${x} ${y})`}>
+    <svg viewBox="0 0 200 120" className="demo-finger" fill="none" style={{ "--x": x.toFixed(1), "--y": y.toFixed(1) } as CSSProperties}>
       {down && (
         <>
           <circle r={8} stroke={INK} strokeWidth={3} />
@@ -95,17 +92,20 @@ export function Finger({ at: [x, y], down = false }: { at: Point; down?: boolean
         </>
       )}
       <Art picture={hand()} x={-5.6} y={down ? -1 : 0} scale={down ? 1.3 : 1.4} />
-    </g>
+    </svg>
   );
 }
 
 /** The window the game plays in, and under it the step it is on. Decorative: the line under the title says how to play. */
-export function Scene({ colour, step, caption, children }: { colour: string; step: number; caption: string; children: ReactNode }) {
+export function Scene({ colour, step, caption, finger, children }: { colour: string; step: number; caption: string; finger: ReactNode; children: ReactNode }) {
   return (
     <div aria-hidden className="flex size-full flex-col" style={{ backgroundColor: colour }}>
-      <svg viewBox="0 0 200 120" className="block h-[158px] w-full select-none md:h-auto md:min-h-[300px] md:flex-1" fill="none" strokeLinecap="round" strokeLinejoin="round">
-        {children}
-      </svg>
+      <div className="demo-stage h-[158px] select-none md:h-auto md:min-h-[300px] md:flex-1">
+        <svg viewBox="0 0 200 120" className="block size-full" fill="none" strokeLinecap="round" strokeLinejoin="round">
+          {children}
+        </svg>
+        {finger}
+      </div>
       <p className="flex min-h-9 items-center gap-2 border-t-[3px] border-edge bg-white px-2.5 text-[15px] leading-tight font-black text-cocoa">
         <span className="flex size-6 shrink-0 items-center justify-center border-2 border-edge bg-start">{step}</span>
         {caption}

@@ -20,7 +20,11 @@ export function ShiritoriDemo() {
   const typing = t >= 1600 && t < 3600 ? CHAIN[1].typed.slice(0, Math.ceil(share(t, 1600, 2800) * 5)) : t >= 5800 && t < 7700 ? CHAIN[3].typed.slice(0, Math.ceil(share(t, 5800, 6900) * 5)) : "";
   const step = t < 1600 ? 1 : t < 4900 ? 2 : 3;
   return (
-    <Scene colour="#FFD98A" step={step} caption={["Tama says a word", "Start from its last letter", "A word ending in ん loses"][step - 1]}>
+    <Scene colour="#FFD98A" step={step} caption={["Tama says a word", "Start from its last letter", "A word ending in ん loses"][step - 1]}
+      finger={
+        <Finger at={glide(t, [[0, 192, 80], [2700, 192, 80], [3400, 165, 107], [4200, 165, 107], [4800, 192, 80], [6900, 192, 80], [7500, 165, 107], [8300, 165, 107], [9000, 192, 80]])} down={tapped(t, ...taps)} />
+      }
+    >
       {CHAIN.map(({ kana, english, at }, i) => {
         if (t < at) return null;
         const yours = i % 2 === 1;
@@ -43,7 +47,6 @@ export function ShiritoriDemo() {
       <Card x={14} y={97} w={122} h={17} />
       <Word x={20} y={106} size={10} anchor="start" latin fill={typing ? INK : "#6F55A8"}>{typing || "Type your word"}</Word>
       <Key x={144} y={97} w={42} h={17} fill={CORAL} down={tapped(t, ...taps)}>Say it</Key>
-      <Finger at={glide(t, [[0, 192, 80], [2700, 192, 80], [3400, 165, 107], [4200, 165, 107], [4800, 192, 80], [6900, 192, 80], [7500, 165, 107], [8300, 165, 107], [9000, 192, 80]])} down={tapped(t, ...taps)} />
     </Scene>
   );
 }
@@ -73,7 +76,11 @@ export function FallingWordsDemo() {
   const last = LANTERNS[(turn + LANTERNS.length - 1) % LANTERNS.length];
   const tap = CATCH - 500;
   return (
-    <Scene colour="#3A2A78" step={turn + 1} caption={["Words fall toward Tama", "Tap the sound before it lands", "Miss three and it is over"][turn]}>
+    <Scene colour="#3A2A78" step={turn + 1} caption={["Words fall toward Tama", "Tap the sound before it lands", "Miss three and it is over"][turn]}
+      finger={
+        <Finger at={glide(u, [[0, buttonX(last.sound) + 26, 108], [tap - 700, buttonX(last.sound) + 26, 108], [tap, buttonX(next.sound) + 26, 108]])} down={tapped(u, tap)} />
+      }
+    >
       {STARS.map(([x, y]) => (
         <rect key={`${x} ${y}`} x={x} y={y} width={2} height={2} fill="#E0D2FF" />
       ))}
@@ -90,7 +97,7 @@ export function FallingWordsDemo() {
           </g>
         ),
       )}
-      <g style={{ transform: `translate(${last.lane + (next.lane - last.lane) * share(u, 0, 350)}px, 0)` }}>
+      <g className="demo-glide" style={{ transform: `translate(${last.lane + (next.lane - last.lane) * share(u, 0, 350)}px, 0)` }}>
         <Art picture={bigTama("happy")} x={-13} y={63} scale={0.7} />
       </g>
       {[0, 1, 2].map((i) => (
@@ -99,7 +106,6 @@ export function FallingWordsDemo() {
       {BUTTONS.map((sound) => (
         <Key key={sound} x={buttonX(sound)} y={97} w={40} h={18} size={11} down={sound === next.sound && tapped(u, tap)}>{sound}</Key>
       ))}
-      <Finger at={glide(u, [[0, buttonX(last.sound) + 26, 108], [tap - 700, buttonX(last.sound) + 26, 108], [tap, buttonX(next.sound) + 26, 108]])} down={tapped(u, tap)} />
     </Scene>
   );
 }
@@ -115,7 +121,11 @@ export function QuickReplyDemo() {
   const sent = u >= 3400;
   const step = u < 1300 ? 1 : sent ? 3 : 2;
   return (
-    <Scene colour="#FFE3D8" step={step} caption={["A friend sends a message", "Tap how a friend would reply", "Friendly scores, textbook does not"][step - 1]}>
+    <Scene colour="#FFE3D8" step={step} caption={["A friend sends a message", "Tap how a friend would reply", "Friendly scores, textbook does not"][step - 1]}
+      finger={
+        <Finger at={glide(u, [[0, 24, 100], [1900, 24, 100], [2900, 160, 84], [3500, 160, 84], [4100, 196, 122]])} down={tapped(u, 2950)} />
+      }
+    >
       <g key={text.japanese} className="demo-in">
         <Card x={8} y={15} w={120} h={25} />
         <Word x={68} y={28} size={13}>{text.japanese}</Word>
@@ -142,7 +152,6 @@ export function QuickReplyDemo() {
           <Word x={152} y={101} size={8.5} latin>Sounds natural</Word>
         </>
       )}
-      <Finger at={glide(u, [[0, 24, 100], [1900, 24, 100], [2900, 160, 84], [3500, 160, 84], [4100, 196, 122]])} down={tapped(u, 2950)} />
     </Scene>
   );
 }

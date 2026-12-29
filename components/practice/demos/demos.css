@@ -1,5 +1,23 @@
 /* The small flourishes on the game intros. The play itself is timed in kit.tsx,
    which stops on one finished moment when movement is off (.still). */
+
+/* The finger lies over the stage, which keeps its 200 by 120 drawing centred: --x and --y are
+   points of that drawing, and one of them is the smaller of the two fits below. */
+.demo-stage { position: relative; overflow: hidden; container-type: size; }
+.demo-finger {
+  --point: min(0.5cqw, 0.8333cqh);
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  transform: translate(calc(var(--x) * var(--point)), calc(var(--y) * var(--point)));
+  transition: transform 0.1s linear;
+  will-change: transform;
+}
+.demo-ink { transition: stroke-dashoffset 0.1s linear; }
+.demo-glide { transition: transform 0.1s linear; }
+
 .demo-in { transform-box: fill-box; transform-origin: center; animation: demo-in 0.3s steps(5) both; }
 .demo-flip { transform-box: fill-box; transform-origin: center; animation: demo-flip 0.24s ease-out; }
 .demo-hop { transform-box: fill-box; transform-origin: bottom; animation: demo-hop 0.6s ease-out; }
@@ -16,6 +34,7 @@
 @keyframes demo-pop { 0% { transform: translate(0, 0); opacity: 1; } 70% { opacity: 1; } 100% { transform: translate(var(--x), var(--y)); opacity: 0; } }
 
 .still {
+  .demo-finger, .demo-ink, .demo-glide { transition: none; }
   .demo-in, .demo-flip, .demo-hop { animation: none; }
   .demo-pop { display: none; }
 }

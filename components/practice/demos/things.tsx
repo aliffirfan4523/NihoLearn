@@ -20,7 +20,22 @@ export function ShopTillDemo() {
   const paid = t >= PAY + 200;
   const step = t < 1300 ? 1 : t < 5000 ? 2 : 3;
   return (
-    <Scene colour="#FFC2CF" step={step} caption={["Hear the price", "Tap money onto the tray", "Then tap Pay"][step - 1]}>
+    <Scene colour="#FFC2CF" step={step} caption={["Hear the price", "Tap money onto the tray", "Then tap Pay"][step - 1]}
+      finger={
+        <Finger
+          at={glide(t, [
+            [0, 186, 72],
+            [900, 186, 72],
+            ...TAPS.map(([at, coin]): [number, number, number] => [at, purseX(coin) + 16, 103]),
+            [5000, 110, 103],
+            [PAY, 168, 103],
+            [6400, 168, 103],
+            [7100, 186, 72],
+          ])}
+          down={tapped(t, PAY, ...TAPS.map(([at]) => at))}
+        />
+      }
+    >
       <Card x={16} y={7} w={168} h={25} fill={paid ? GOLD : "#FFFFFF"} />
       {/* A speaker, sounding while the price is said. */}
       <path d="M24 16h4l5-5v17l-5-5h-4z" fill={INK} />
@@ -50,18 +65,6 @@ export function ShopTillDemo() {
       })}
       <Key x={142} y={91} w={46} h={20} fill={CORAL} down={tapped(t, PAY)}>Pay</Key>
       {paid && <Pop x={100} y={20} fill={CORAL} />}
-      <Finger
-        at={glide(t, [
-          [0, 186, 72],
-          [900, 186, 72],
-          ...TAPS.map(([at, coin]): [number, number, number] => [at, purseX(coin) + 16, 103]),
-          [5000, 110, 103],
-          [PAY, 168, 103],
-          [6400, 168, 103],
-          [7100, 186, 72],
-        ])}
-        down={tapped(t, PAY, ...TAPS.map(([at]) => at))}
-      />
     </Scene>
   );
 }
@@ -92,7 +95,18 @@ export function PairsDemo() {
   const t = useClock(11400, 2400);
   const step = t < 2900 ? 1 : t < 5300 ? 2 : 3;
   return (
-    <Scene colour="#A98BEB" step={step} caption={["Turn over two cards", "Not a pair? They turn back", "Match them all in few turns"][step - 1]}>
+    <Scene colour="#A98BEB" step={step} caption={["Turn over two cards", "Not a pair? They turn back", "Match them all in few turns"][step - 1]}
+      finger={
+        <Finger
+          at={glide(t, [
+            [0, 188, 100],
+            ...TURNS.map(([card, at]): [number, number, number] => [at, place(card)[0] + 26, place(card)[1] + 30]),
+            [10800, 188, 100],
+          ])}
+          down={tapped(t, ...TURNS.map(([, at]) => at))}
+        />
+      }
+    >
       {CARDS.map(({ face, pair }, i) => {
         const [x, y] = place(i);
         const shown = TURNS.some(([card, at, until]) => card === i && t >= at && t < until);
@@ -109,14 +123,6 @@ export function PairsDemo() {
           </g>
         );
       })}
-      <Finger
-        at={glide(t, [
-          [0, 188, 100],
-          ...TURNS.map(([card, at]): [number, number, number] => [at, place(card)[0] + 26, place(card)[1] + 30]),
-          [10800, 188, 100],
-        ])}
-        down={tapped(t, ...TURNS.map(([, at]) => at))}
-      />
     </Scene>
   );
 }
