@@ -23,6 +23,7 @@ export const releases: Release[] = [
   {
     date: "2026-12-30",
     changes: [
+      { title: "The old street on upright phones", text: "The buttons in the top corner no longer get in the way of your job or story, so “Show the words” can be tapped again.", kind: "fix" },
       { title: "Stories with a song", text: "Seven longer stories, from N5 to N3, each with a song of its own that plays while you read. Every part has a key that plays the song from there. Find them on your path under Learn, or under Stories.", kind: "new", href: "/stories/songs" },
       { title: "Back to the new town in one tap", text: "If you are on the older side-on street, a New town button now sits under your yen. “Old street” has moved into the town’s Settings, so it is not tapped by accident.", kind: "fix" },
     ],

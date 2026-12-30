@@ -95,6 +95,19 @@ test("a quest is picked from the list and followed to its end", async ({ page })
   await expect(page.getByRole("button", { name: /Your bag. You have 1,300 yen/ })).toBeVisible();
 });
 
+test("on a phone held upright no button lies over where the story goes next", async ({ page, isMobile }) => {
+  test.skip(!isMobile, "Phones only");
+  // A fat purse makes the corner wider, and its buttons wrap into rows.
+  await haveSave(page, { money: 12000, story: { now: QUESTS[0].id, at: {}, done: [] } });
+  await page.goto("/street");
+  await expect(tag(page)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Events of the year" })).toBeVisible();
+  await expect.poll(() => tag(page).evaluate((box) => [...box.querySelectorAll("p, button")].filter((thing) => {
+    const r = thing.getBoundingClientRect();
+    return [0.1, 0.5, 0.9].some((fx) => document.elementFromPoint(r.left + r.width * fx, r.top + r.height / 2)?.closest("[data-corner]"));
+  }).length)).toBe(0);
+});
+
 test("a reply that does not fit has to be tried again", async ({ page }) => {
   const quest = QUESTS[0];
   await haveSave(page, { story: { now: quest.id, at: {}, done: [] } });
