@@ -56,18 +56,16 @@ test("stories can be narrowed to one JLPT level, and the choice is there on the 
 });
 
 for (const { id, song } of stories) {
-  test(`every word in ${id} can be read, understood and added to reviews`, async ({ page }) => {
-    test.setTimeout(240_000); // hundreds of taps in the longest stories, and a save for each new word
+  // Stories with a song have up to 650 words, so there it is every tenth. stories.test.ts looks at the reading and meaning of each one.
+  test(`${song ? "every tenth word" : "every word"} in ${id} can be read, understood and added to reviews`, async ({ page }) => {
+    test.slow(); // up to 80 taps, and a save for each new word
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto(`/stories/${id}`);
     const words = page.locator("[data-story-word]");
     const count = await words.count();
     expect(count).toBeGreaterThan(5);
     const card = page.getByRole("region", { name: "Word" });
-    // In a story with a song, which is several times as long, each word once.
-    const texts = await words.allTextContents();
-    const which = texts.map((_, i) => i).filter((i) => !song || texts.indexOf(texts[i]) === i);
-    for (const i of which) {
+    for (let i = 0; i < count; i += song ? 10 : 1) {
       await words.nth(i).evaluate((el) => el.scrollIntoView({ block: "center" }));
       await words.nth(i).click();
       await expect(card.getByTestId("word-reading")).toHaveText(/[ぁ-んァ-ヶー]+, [a-z' ]+/);

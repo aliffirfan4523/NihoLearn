@@ -9,7 +9,7 @@ interface Loudness {
 }
 const THEME: Loudness = { loud: 0.21, underVoice: 0.045 };
 /** A learner reading a story has come for its song too, so that one is louder than the theme. */
-const STORY: Loudness = { loud: 0.5, underVoice: 0.09 };
+const STORY: Loudness = { loud: 0.7, underVoice: 0.1 };
 
 const GESTURES = ["pointerup", "keydown"] as const;
 
@@ -152,6 +152,8 @@ export function storySong(file: string) {
     });
     song.addEventListener("ended", () => {
       wanted = false;
+      // Back to the start, ready to be played again.
+      song.currentTime = 0;
       say({ playing: false, at: 0 });
     });
     song.addEventListener("error", () => {
