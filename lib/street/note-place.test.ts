@@ -33,6 +33,11 @@ describe("noteCorner", () => {
     expect(noteCorner({ wanted: 500, top: 10, lowest: 10, width: 300, height: 90, box: 793, held: row })).toEqual({ left: 20, top: 10 });
   });
 
+  it("gives up its margin on a narrow phone before it covers more of the box on the left", () => {
+    const job: Held[] = [{ left: 12, top: 124, right: 202, bottom: 290, corner: "left" }];
+    expect(noteCorner({ wanted: 90, top: 200, lowest: 200, width: 196, height: 127, box: 390, held: job })).toEqual({ left: 190, top: 200 });
+  });
+
   it("stays inside a narrow screen", () => {
     expect(noteCorner({ wanted: 200, top: 10, lowest: 10, width: 300, height: 100, box: 390, held: [] })).toEqual({ left: 80, top: 10 });
   });
