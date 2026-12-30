@@ -74,8 +74,8 @@ def script(say: str) -> str:
 
 
 class Program:
-    def __init__(self, model: str, voices: list[str]):
-        command = ["irodori-cpu", "worker", model]
+    def __init__(self, model: str, voices: list[str], threads: int = 0):
+        command = ["irodori-cpu", "worker", model] + (["--threads", str(threads)] if threads else [])
         for who in voices:
             command += ["--add-voice", f"{who}={voice_file(who)}"]
         self.process = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
@@ -106,11 +106,11 @@ def inside(line: str, heard: str) -> bool:
 class Ear:
     """Writes down what it hears, and says how close that is to the line."""
 
-    def __init__(self):
+    def __init__(self, threads: int = 4):
         from faster_whisper import WhisperModel
         from sudachipy import Dictionary
 
-        self.model = WhisperModel("kotoba-tech/kotoba-whisper-v2.0-faster", device="cpu", compute_type="int8", cpu_threads=4)
+        self.model = WhisperModel("kotoba-tech/kotoba-whisper-v2.0-faster", device="cpu", compute_type="int8", cpu_threads=threads)
         self.words = Dictionary().tokenizer()
 
     def kana(self, text: str) -> str:

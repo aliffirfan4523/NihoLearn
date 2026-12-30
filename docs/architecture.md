@@ -28,7 +28,7 @@ A kana counts as known once you have written it from memory on three different d
 
 ## Audio
 
-Letters, common words and sentences are recorded ahead with VOICEVOX. People in the town are recorded with Irodori-TTS. Words with no recording use the device's Japanese voice, and then an online voice. The scripts are in `scripts/voices/`.
+Letters, common words and sentences are recorded ahead with VOICEVOX. People in the town, and the narrator who reads the stories, are recorded with Irodori-TTS. Words with no recording use the device's Japanese voice, and then an online voice. The scripts are in `scripts/voices/`.
 
 ## Offline and reminders
 

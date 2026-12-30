@@ -112,6 +112,7 @@ export function StoryReader({
       then?.();
     };
     playJapaneseAudio(lineAudioText(story.lines[i]), {
+      story: true,
       rate: SPEEDS[speed],
       player: player.current,
       onEnd: () => finish(done),

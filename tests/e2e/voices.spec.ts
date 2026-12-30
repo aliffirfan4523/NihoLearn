@@ -1,6 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
+import { cleanJapaneseText } from "@/lib/audio";
+import { lineAudioText } from "@/lib/stories/model";
+import { stories } from "@/lib/stories/stories";
 import { TOWNSFOLK } from "@/lib/street/townsfolk";
-import { recordingOf } from "@/lib/voices/recording";
+import { recordingOf, storyRecordingOf } from "@/lib/voices/recording";
 import { signUp } from "../support/account";
 import { axeFailures } from "../support/axe";
 
@@ -23,6 +26,16 @@ test("a learner picks a voice, hears it at once and keeps it", async ({ page }) 
 
   await page.goto(`/kana/${encodeURIComponent("は")}`);
   await hears(page, recordingOf("sourin", "は"), () => page.getByRole("button", { name: "Play は", exact: true }).click());
+});
+
+test("a story is read by its narrator, whatever voice is picked", async ({ page }) => {
+  await signUp(page.request);
+  await page.goto("/settings");
+  await page.getByRole("group", { name: "Voice" }).getByRole("button", { name: "Older man" }).click();
+  const [story] = stories;
+  const first = storyRecordingOf(cleanJapaneseText(lineAudioText(story.lines[0])));
+  await page.goto(`/stories/${story.id}`);
+  await hears(page, first, () => page.getByRole("button", { name: "Play line 1", exact: true }).click());
 });
 
 test("people in the town speak in their own voice", async ({ page }) => {
