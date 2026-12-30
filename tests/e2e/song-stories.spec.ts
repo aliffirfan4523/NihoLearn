@@ -147,12 +147,14 @@ test("on a small phone the word card leaves the tapped word in sight, below the 
   await page.setViewportSize({ width: 320, height: 568 });
   await musicOff(page);
   await page.goto("/stories/story_senko_hanabi");
-  // Four kanji and a note, which makes about the tallest card there is.
-  const word = page.getByRole("button", { name: /^線香花火/ }).first();
+  // Four kanji and a note, which makes about the tallest card there is. The title has the word too, so look in a part.
+  const sparklers = { name: /^線香花火/ };
+  const part = page.locator("section[aria-labelledby]").filter({ has: page.getByRole("button", sparklers) }).first();
+  const word = part.getByRole("button", sparklers).first();
   await word.click();
   const card = page.getByRole("region", { name: "Word" });
   await expect(card).toContainText("sparkler");
-  const bar = page.locator("section[aria-labelledby]", { has: word }).locator("h2").locator("..");
+  const bar = part.locator("h2").locator("..");
   await expect
     .poll(async () => {
       const [w, c, b] = [await word.boundingBox(), await card.boundingBox(), await bar.boundingBox()];
