@@ -66,7 +66,8 @@ for (const { id, song } of stories) {
     expect(count).toBeGreaterThan(5);
     const card = page.getByRole("region", { name: "Word" });
     for (let i = 0; i < count; i += song ? 10 : 1) {
-      await words.nth(i).evaluate((el) => el.scrollIntoView({ block: "center" }));
+      // At the top, so the card of the word before, which is over the foot of a phone, is not in the way.
+      await words.nth(i).evaluate((el) => el.scrollIntoView({ block: "start" }));
       await words.nth(i).click();
       await expect(card.getByTestId("word-reading")).toHaveText(/[ぁ-んァ-ヶー]+, [a-z' ]+/);
       await expect(card.getByTestId("word-meaning")).not.toBeEmpty();

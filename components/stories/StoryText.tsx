@@ -68,7 +68,8 @@ export const StoryText = memo(function StoryText({
           aria-pressed={isSelected}
           onClick={(e) => onSelect(token, e.currentTarget)}
           // A word wider than a phone breaks inside itself, leaving room for the marks beside it.
-          className={`max-w-[calc(100%-2em)] cursor-pointer border-b-[3px] px-0.5 text-left whitespace-normal ${
+          // Brought into sight, it stops below the heading of a part, which stays at the top.
+          className={`max-w-[calc(100%-2em)] cursor-pointer scroll-mt-20 border-b-[3px] px-0.5 text-left whitespace-normal ${
             isSelected
               ? "border-main bg-start text-on-start"
               : isNew

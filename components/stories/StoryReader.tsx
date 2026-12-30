@@ -66,6 +66,7 @@ export function StoryReader({
   // The card floats over the story on a phone. Keep the tapped word in sight above it.
   useEffect(() => {
     if (!selected || !cardRef.current) return;
+    cardRef.current.scrollTop = 0;
     const card = cardRef.current.getBoundingClientRect();
     const word = selected.button.getBoundingClientRect();
     const covered = word.right > card.left && word.left < card.right ? word.bottom + 16 - card.top : 0;
@@ -290,7 +291,8 @@ export function StoryReader({
             aria-label="Word"
             aria-live="polite"
             className={`px slip flex-col gap-3 bg-sheet p-4 lg:static lg:flex lg:p-[22px] ${
-              selected ? "sticky bottom-[calc(3.75rem+env(safe-area-inset-bottom))] z-10 flex" : "hidden"
+              // Never so tall that it leaves no room for the word, between the card and the heading of the part.
+              selected ? "sticky bottom-[calc(3.75rem+env(safe-area-inset-bottom))] z-10 flex max-h-[56svh] overflow-y-auto lg:max-h-none lg:overflow-visible" : "hidden"
             }`}
           >
             {selected ? (

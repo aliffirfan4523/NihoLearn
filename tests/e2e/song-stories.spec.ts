@@ -141,3 +141,25 @@ test("leaving the story ends its song", async ({ page }) => {
   await expect(page).toHaveURL(/\/stories$/);
   await expect.poll(() => page.evaluate(() => [...(window as unknown as { heard: Set<HTMLMediaElement> }).heard].every((sound) => sound.paused))).toBe(true);
 });
+
+test("on a small phone the word card leaves the tapped word in sight, below the heading of its part", async ({ page, isMobile }) => {
+  test.skip(!isMobile, "The card floats over the story only on phones");
+  await page.setViewportSize({ width: 320, height: 568 });
+  await musicOff(page);
+  await page.goto("/stories/story_senko_hanabi");
+  // Four kanji and a note, which makes about the tallest card there is.
+  const word = page.getByRole("button", { name: /^線香花火/ }).first();
+  await word.click();
+  const card = page.getByRole("region", { name: "Word" });
+  await expect(card).toContainText("sparkler");
+  const bar = page.locator("section[aria-labelledby]", { has: word }).locator("h2").locator("..");
+  await expect
+    .poll(async () => {
+      const [w, c, b] = [await word.boundingBox(), await card.boundingBox(), await bar.boundingBox()];
+      return w!.y + w!.height <= c!.y && w!.y >= b!.y + b!.height;
+    })
+    .toBe(true);
+  // The strokes are reached by scrolling inside the card.
+  await card.getByRole("button", { name: "Strokes of 線" }).click();
+  await expect(card.getByRole("img", { name: "線, drawn stroke by stroke" })).toBeInViewport();
+});
