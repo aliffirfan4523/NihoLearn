@@ -1,14 +1,15 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Play, Square } from "lucide-react";
 import { StoryQuiz } from "@/components/stories/StoryQuiz";
+import { PartHeading, SongCard, useStorySong } from "@/components/stories/StorySong";
 import { StoryText } from "@/components/stories/StoryText";
 import { WordCard, type SaveState } from "@/components/stories/WordCard";
 import { Button } from "@/components/ui/Button";
 import { Segmented } from "@/components/ui/Segmented";
 import { playJapaneseAudio, stopJapaneseAudio } from "@/lib/audio";
-import { lineAudioText, newWords, textOf, usageKey, type Story, type StoryWord } from "@/lib/stories/model";
+import { chaptersOf, lineAudioText, newWords, textOf, usageKey, type Story, type StoryToken, type StoryWord } from "@/lib/stories/model";
 import type { StoryProgress } from "@/lib/stories/progress";
 import { patience } from "@/lib/patience";
 import { BackLink } from "@/components/learn/BackLink";
@@ -42,6 +43,8 @@ export function StoryReader({
   const player = useRef<HTMLAudioElement | undefined>(undefined);
   const [repeat, setRepeat] = useState<{ line: number; phase: "listen" | "speak" } | null>(null);
   const lineRefs = useRef<(HTMLLIElement | null)[]>([]);
+  const song = useStorySong(story);
+  const chapters = useMemo(() => chaptersOf(story), [story]);
 
   const knownKanji = useMemo(() => new Set(progress.knownKanji), [progress]);
   const learned = useMemo(() => new Set(progress.learned), [progress]);
@@ -93,6 +96,13 @@ export function StoryReader({
 
   const openLine = (i: number) => setOpenLines((lines) => new Set(lines).add(i));
 
+  /** Shows a word's card, and the English of the line it was tapped in. */
+  const openWord = useCallback((word: StoryWord, button: HTMLButtonElement) => {
+    setSelected({ word, button });
+    const line = lineRefs.current.findIndex((li) => li?.contains(button));
+    if (line >= 0) setOpenLines((lines) => (lines.has(line) ? lines : new Set(lines).add(line)));
+  }, []);
+
   function play(i: number, done?: () => void, failed = done) {
     setSoundFailed(false);
     setPlaying(i);
@@ -142,7 +152,9 @@ export function StoryReader({
     setSelected(null);
   }
 
-  const textProps = { knownKanji, learned, met, selected: selected?.word ?? null };
+  const beside = (folded = false) =>
+    song ? <SongCard song={song} seconds={story.song!.seconds} chapters={chapters} cover={picture} folded={folded} /> : <div className="px">{picture}</div>;
+  const textProps = (tokens: StoryToken[]) => ({ tokens, knownKanji, learned, met, onSelect: openWord, selected: selected && tokens.includes(selected.word) ? selected.word : null });
 
   return (
     <div
@@ -156,7 +168,7 @@ export function StoryReader({
         <div className="flex min-w-0 flex-col gap-5">
           <header className="flex flex-col gap-3">
             <h1 lang="ja" className="font-kana text-[32px] font-semibold leading-[1.5] lg:text-[40px]">
-              <StoryText tokens={story.title} {...textProps} onSelect={(word, el) => setSelected({ word, button: el })} />
+              <StoryText {...textProps(story.title)} />
             </h1>
             <p className="text-[17px]">
               {story.titleEnglish}. {story.level}, {story.lines.length} lines.{" "}
@@ -164,14 +176,15 @@ export function StoryReader({
                 ? "You have met every word here."
                 : `${newCount} ${newCount === 1 ? "word" : "words"} here ${newCount === 1 ? "is" : "are"} new to you.`}
             </p>
-            {!story.checkedBy && (
-              <p className="px bg-start-soft px-4 py-3 text-[15px]">
-                This story has not been checked by a fluent speaker yet, so a reading or meaning may be wrong.
-              </p>
+            {(story.note || !story.checkedBy) && (
+              <div className="flex flex-col gap-1.5 px bg-start-soft px-4 py-3 text-[15px]">
+                {story.note && <p className="font-bold">{story.note}</p>}
+                {!story.checkedBy && <p>This story has not been checked by a fluent speaker yet, so a reading or meaning may be wrong.</p>}
+              </div>
             )}
           </header>
 
-          <div className="px lg:hidden">{picture}</div>
+          <div className="lg:hidden">{beside()}</div>
 
           <div className="flex flex-wrap items-center gap-3">
             <Segmented label="Voice speed" options={SPEED_OPTIONS} value={speed} onChange={setSpeed} />
@@ -191,85 +204,86 @@ export function StoryReader({
             {soundFailed && "We could not play the sound. You can still read the story, or try the line again."}
           </p>
 
-          <ol className="board">
-            {story.lines.map((line, i) => {
-              const open = openLines.has(i);
-              const isPlaying = playing === i;
-              return (
-                <li
-                  key={i}
-                  ref={(el) => {
-                    lineRefs.current[i] = el;
-                  }}
-                  className={`flex scroll-mb-[calc(var(--under-bar,0px)+8px)] items-start gap-4 py-4 transition-colors ${isPlaying ? "bg-pink" : ""}`}
-                >
-                  <button
-                    type="button"
-                    aria-label={isPlaying ? `Stop line ${i + 1}` : `Play line ${i + 1}`}
-                    onClick={() => {
-                      if (isPlaying) return stop();
-                      setRepeat(null);
-                      setAll(false);
-                      player.current = undefined;
-                      openLine(i);
-                      play(i);
-                    }}
-                    className={`mt-2 flex h-11 w-11 flex-none cursor-pointer items-center justify-center px-key pb-1 ${
-                      isPlaying ? "bg-start text-on-start" : "bg-gold text-cocoa"
-                    }`}
-                  >
-                    {isPlaying ? <Square size={16} fill="currentColor" /> : <Play size={18} fill="currentColor" />}
-                  </button>
-                  <div className="min-w-0">
-                    <p lang="ja" className="font-kana text-[24px] font-semibold leading-[2.1] lg:text-[30px]">
-                      <StoryText
-                        tokens={line.tokens}
-                        {...textProps}
-                        onSelect={(word, el) => {
-                          setSelected({ word, button: el });
-                          openLine(i);
+          <div className="flex flex-col gap-8">
+            {chapters.map((chapter) => (
+              <section key={chapter.index} aria-labelledby={chapter.title && `part-${chapter.index}`}>
+                {song && <PartHeading id={`part-${chapter.index}`} chapter={chapter} song={song} />}
+                <ol className="board" start={chapter.first + 1}>
+                  {chapter.lines.map((line, at) => {
+                    const i = chapter.first + at;
+                    const open = openLines.has(i);
+                    const isPlaying = playing === i;
+                    return (
+                      <li
+                        key={i}
+                        ref={(el) => {
+                          lineRefs.current[i] = el;
                         }}
-                      />
-                    </p>
-                    {open ? (
-                      <>
-                        <p className="text-[16px] text-muted">{line.english}</p>
-                        {line.grammar && (
-                          <p className="mt-2 text-[16px]">
-                            <strong>{line.grammar.title}</strong> {line.grammar.text}
-                          </p>
-                        )}
-                      </>
-                    ) : (
-                      <Button variant="quiet" small className="mt-1 ml-[3px]" aria-label={`Show English for line ${i + 1}`} onClick={() => openLine(i)}>
-                        Show English
-                      </Button>
-                    )}
-                    {repeat?.line === i && repeat.phase === "speak" && (
-                      <div className="mt-3 flex flex-wrap items-center gap-3 px bg-tint p-4">
-                        <p role="status" className="w-full text-[17px] font-bold">
-                          Your turn. Say it out loud.
-                        </p>
-                        <Button
-                          autoFocus
-                          onClick={() => (i + 1 < story.lines.length ? repeatLine(i + 1) : stop())}
+                        className={`flex scroll-mt-20 scroll-mb-[calc(var(--under-bar,0px)+8px)] items-start gap-4 py-4 transition-colors ${isPlaying ? "bg-pink" : ""}`}
+                      >
+                        <button
+                          type="button"
+                          aria-label={isPlaying ? `Stop line ${i + 1}` : `Play line ${i + 1}`}
+                          onClick={() => {
+                            if (isPlaying) return stop();
+                            setRepeat(null);
+                            setAll(false);
+                            player.current = undefined;
+                            openLine(i);
+                            play(i);
+                          }}
+                          className={`mt-2 flex h-11 w-11 flex-none cursor-pointer items-center justify-center px-key pb-1 ${
+                            isPlaying ? "bg-start text-on-start" : "bg-gold text-cocoa"
+                          }`}
                         >
-                          {i + 1 < story.lines.length ? "Next line" : "Finish"}
-                        </Button>
-                        <Button variant="second" onClick={() => repeatLine(i)}>
-                          Hear it again
-                        </Button>
-                      </div>
-                    )}
-                  </div>
-                </li>
-              );
-            })}
-          </ol>
+                          {isPlaying ? <Square size={16} fill="currentColor" /> : <Play size={18} fill="currentColor" />}
+                        </button>
+                        <div className="min-w-0">
+                          <p lang="ja" className="font-kana text-[24px] font-semibold leading-[2.1] lg:text-[30px]">
+                            <StoryText {...textProps(line.tokens)} />
+                          </p>
+                          {open ? (
+                            <>
+                              <p className="text-[16px] text-muted">{line.english}</p>
+                              {line.grammar && (
+                                <p className="mt-2 text-[16px]">
+                                  <strong>{line.grammar.title}</strong> {line.grammar.text}
+                                </p>
+                              )}
+                            </>
+                          ) : (
+                            <Button variant="quiet" small className="mt-1 ml-[3px]" aria-label={`Show English for line ${i + 1}`} onClick={() => openLine(i)}>
+                              Show English
+                            </Button>
+                          )}
+                          {repeat?.line === i && repeat.phase === "speak" && (
+                            <div className="mt-3 flex flex-wrap items-center gap-3 px bg-tint p-4">
+                              <p role="status" className="w-full text-[17px] font-bold">
+                                Your turn. Say it out loud.
+                              </p>
+                              <Button
+                                autoFocus
+                                onClick={() => (i + 1 < story.lines.length ? repeatLine(i + 1) : stop())}
+                              >
+                                {i + 1 < story.lines.length ? "Next line" : "Finish"}
+                              </Button>
+                              <Button variant="second" onClick={() => repeatLine(i)}>
+                                Hear it again
+                              </Button>
+                            </div>
+                          )}
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ol>
+              </section>
+            ))}
+          </div>
         </div>
 
         <div className="contents lg:sticky lg:top-11 lg:flex lg:flex-col lg:gap-6 lg:self-start">
-          <div className="px hidden lg:block">{picture}</div>
+          <div className="hidden lg:block">{beside(selected !== null)}</div>
           {/* On a phone the card stays above the navigation, next to the word that was tapped. */}
           <section
             ref={cardRef}

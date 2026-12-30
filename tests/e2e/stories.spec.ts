@@ -55,16 +55,19 @@ test("stories can be narrowed to one JLPT level, and the choice is there on the 
   await expect(books).toHaveCount(stories.length);
 });
 
-for (const { id } of stories) {
+for (const { id, song } of stories) {
   test(`every word in ${id} can be read, understood and added to reviews`, async ({ page }) => {
-    test.slow(); // up to 80 taps, and a save for each new word
+    test.setTimeout(240_000); // hundreds of taps in the longest stories, and a save for each new word
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto(`/stories/${id}`);
     const words = page.locator("[data-story-word]");
     const count = await words.count();
     expect(count).toBeGreaterThan(5);
     const card = page.getByRole("region", { name: "Word" });
-    for (let i = 0; i < count; i++) {
+    // In a story with a song, which is several times as long, each word once.
+    const texts = await words.allTextContents();
+    const which = texts.map((_, i) => i).filter((i) => !song || texts.indexOf(texts[i]) === i);
+    for (const i of which) {
       await words.nth(i).evaluate((el) => el.scrollIntoView({ block: "center" }));
       await words.nth(i).click();
       await expect(card.getByTestId("word-reading")).toHaveText(/[ぁ-んァ-ヶー]+, [a-z' ]+/);
@@ -215,7 +218,7 @@ test("the old reading page leads to stories, and unknown stories are not found",
 });
 
 test("nothing scrolls sideways, even on a narrow phone", async ({ page }) => {
-  test.slow();
+  test.setTimeout(240_000);
   const { width, height } = page.viewportSize()!;
   for (const wide of width < 768 ? [360, width] : [width]) {
     await page.setViewportSize({ width: wide, height });

@@ -3,6 +3,7 @@ import { g } from "./glossary";
 import type { Story } from "./model";
 import { moreStories } from "./more-stories";
 import { pathStories } from "./path-stories";
+import { songStories } from "./song-stories";
 
 const firstStories: Story[] = [
   {
@@ -149,6 +150,12 @@ const firstStories: Story[] = [
 ];
 
 /** Easiest first: the polite N5 stories, then N4, and so on up to N1. */
-export const stories: Story[] = [...firstStories, ...pathStories, ...moreStories, ...advancedStories].sort((a, b) => b.level.localeCompare(a.level));
+export const stories: Story[] = [...firstStories, ...pathStories, ...moreStories, ...advancedStories, ...songStories].sort((a, b) => b.level.localeCompare(a.level));
+
+/** The stories that were written with a song of their own. */
+export const storiesWithSong = stories.filter((story) => story.song);
+
+/** Where practice takes its sentences from. A line turns up there on its own, without warning, so nothing with a note about what is in it. */
+export const practiceStories = stories.filter((story) => !story.note);
 
 export const getStory = (id: string): Story | undefined => stories.find((s) => s.id === id);

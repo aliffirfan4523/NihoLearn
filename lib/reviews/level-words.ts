@@ -1,7 +1,7 @@
 // The word of the day past N5: a word from the app's own stories at that level, with the line it is in.
 import { kanaToRomaji } from "@/lib/japanese-utils";
 import { isWord, readingOf, textOf, tokensText, type KanjiPart, type StoryLevel } from "@/lib/stories/model";
-import { stories } from "@/lib/stories/stories";
+import { practiceStories } from "@/lib/stories/stories";
 import type { DailyWord } from "./word-of-the-day";
 
 /** A level with fewer story words than this borrows from the level below. */
@@ -14,7 +14,7 @@ export interface LevelWord extends DailyWord {
 
 function storyWords(level: StoryLevel): LevelWord[] {
   const found = new Map<string, LevelWord>();
-  for (const story of stories.filter((s) => s.level === level)) {
+  for (const story of practiceStories.filter((s) => s.level === level)) {
     for (const line of story.lines) {
       for (const token of line.tokens) {
         // Words with kanji only, in the form the word list has them.

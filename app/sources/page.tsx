@@ -87,6 +87,19 @@ export default function SourcesPage() {
         </p>
       </section>
       <section>
+        <h2>Songs</h2>
+        <p>
+          The songs of the stories are played by a computer, on instruments that real people recorded: the <Out href="https://github.com/sfzinstruments/SalamanderGrandPiano">Salamander Grand Piano</Out>{" "}
+          by Alexander Holm and <Out href="https://github.com/nbrosowsky/tonejs-instruments">tonejs-instruments</Out> by Nicholaus Brosowsky, both under{" "}
+          <Out href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</Out>, <Out href="https://versilian-studios.com/vsco-community/">VSCO 2 Community Edition</Out> by
+          Versilian Studios, under <Out href="https://creativecommons.org/publicdomain/zero/1.0/">CC0</Out>, and{" "}
+          <Out href="https://www.npmjs.com/package/soundfont-for-samplers">FluidR3 GM</Out> by Frank Wen, under the MIT licence. The recordings were cut, tuned and mixed here.
+        </p>
+        <p>
+          The message in “Voicemail” is a computer voice, made with <Out href="https://github.com/Aratako/Irodori-TTS">Irodori-TTS</Out> by Aratako.
+        </p>
+      </section>
+      <section>
         <h2>Voices</h2>
         <p>
           Letters, common words and sentences were recorded ahead of time with <Out href="https://voicevox.hiroshiba.jp">VOICEVOX</Out>, a free

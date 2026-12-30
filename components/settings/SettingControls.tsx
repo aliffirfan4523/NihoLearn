@@ -156,7 +156,7 @@ export function DeviceSettings() {
       <SettingRow title="Listening mode" detail="People on the street are heard first. Their words show when you answer, or when you ask.">
         <Switch label="Listening mode" checked={listening} onChange={(value) => setPreference({ listening: value })} />
       </SettingRow>
-      <SettingRow title="Music" detail="The theme song on the street. It turns down while someone speaks.">
+      <SettingRow title="Music" detail="The theme on the street, and the songs of stories. It turns down while someone speaks.">
         <Switch label="Music" checked={music} onChange={(value) => setPreference({ music: value })} />
       </SettingRow>
       <SettingRow title="Speak your replies" detail={WHERE_VOICE_GOES}>

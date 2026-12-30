@@ -2,6 +2,7 @@ import Link from "next/link";
 import { LevelTabs } from "@/components/learn/LevelTabs";
 import { Ja } from "@/components/path/Ja";
 import { TownRoad } from "@/components/path/TownRoad";
+import { SongStoriesLink } from "@/components/stories/SongStoriesLink";
 import { Button } from "@/components/ui/Button";
 import { RedCircle } from "@/components/ui/Marks";
 import { PageHeading } from "@/components/ui/PageHeading";
@@ -32,6 +33,7 @@ export default async function PathPage({ searchParams }: Props) {
           {next ? <span>Continue: <Ja>{next.title}</Ja></span> : "Take the check"}
         </Button>
       )}
+      <SongStoriesLink />
       {finished > 0 && (
         <Link
           href={showAll ? "/path" : "/path?show=all"}

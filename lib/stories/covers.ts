@@ -146,3 +146,14 @@ export const STORY_COVERS: Record<string, { label: string; pieces: Piece[] }> = 
   story_master_of_apology: { label: "One man in front of another", pieces: [{ art: personArt("tanaka"), x: -20 }, { art: personArt("kuroda"), x: 5 }] },
   story_empty_lot: { label: "White flowers in an empty lot", pieces: [{ art: flowers(), x: -30 }, { art: personArt("satou"), x: 10 }] },
 };
+
+/** The drawn covers of the songs that some stories have, in public/music/covers. In a frame that is not square, the part around `focus` stays in view. */
+export const SONG_COVERS: Record<string, { label: string; focus: string }> = {
+  "the-long-way-home": { label: "A girl with a cup beside a green delivery bike, looking at the sea", focus: "48%" },
+  "two-knocks": { label: "Two rings in dark wood above a piano, with one key glowing", focus: "50%" },
+  tonari: { label: "Two people on a bench in the rain, and someone standing apart with an umbrella", focus: "70%" },
+  "senko-hanabi": { label: "A sparkler burning above dark water", focus: "75%" },
+  "the-last-bus": { label: "A lit bus with its door open at a snowy stop, and a red scarf on the bench", focus: "50%" },
+  voicemail: { label: "An answering machine with a red light, beside a door that opens onto the sea", focus: "55%" },
+  "yukis-lullaby": { label: "Footprints in the snow from one small lit house", focus: "50%" },
+};

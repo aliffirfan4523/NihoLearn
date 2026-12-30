@@ -19,7 +19,7 @@ import { pickOptions, shuffle, type ChoiceStep, type Step, type WriteStep } from
 import type { JlptLevelSlug } from "@/lib/routes";
 import { canTrace } from "@/lib/strokes";
 import { isWord, readingOf, textOf, type StoryLevel } from "@/lib/stories/model";
-import { stories as appStories } from "@/lib/stories/stories";
+import { practiceStories } from "@/lib/stories/stories";
 
 export const ROUND = 10;
 
@@ -236,7 +236,7 @@ export const getOrderRound = (level: OrderSentence["level"]): Step[] =>
 
 /** A level's stories from the app, in the shape the gap questions are built from. Only real words can be the gap. */
 function storyGaps(level: StoryLevel): StorySentence[] {
-  return appStories.filter((story) => story.level === level).flatMap((story) =>
+  return practiceStories.filter((story) => story.level === level).flatMap((story) =>
     story.lines.map((line) => ({
       fullEnglish: line.english,
       tokens: line.tokens.map((t) => (isWord(t) ? { text: textOf(t), furigana: readingOf(t), meaning: t.kind === "word" ? t.meaning : undefined } : { text: t })),

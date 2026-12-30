@@ -1,6 +1,6 @@
 // What a dictation round asks: the stored sentences and short lines from the stories.
 import { isWord, lineAudioText, readingOf, tokensText, type StoryLevel } from "@/lib/stories/model";
-import { stories } from "@/lib/stories/stories";
+import { practiceStories } from "@/lib/stories/stories";
 import { shuffle } from "./steps";
 
 export interface DictationSentence {
@@ -16,7 +16,7 @@ export interface DictationSentence {
 const LONGEST: Record<StoryLevel, number> = { N5: 25, N4: 25, N3: 30, N2: 35, N1: 40 };
 
 function storyLines(level: StoryLevel): DictationSentence[] {
-  return stories
+  return practiceStories
     .filter((story) => story.level === level)
     .flatMap((story) =>
       story.lines.map((line, i) => ({

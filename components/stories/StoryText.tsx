@@ -1,4 +1,4 @@
-import { Fragment } from "react";
+import { Fragment, memo } from "react";
 import { isWord, rubyFor, textOf, usageKey, type StoryToken, type StoryWord } from "@/lib/stories/model";
 
 /** A word with small kana only over the kanji this learner doesn't know. */
@@ -36,7 +36,8 @@ function pieces(tokens: StoryToken[]): Piece[] {
   return list;
 }
 
-export function StoryText({
+/** Drawn again only when something in this line changes: a long story has hundreds of words, and each one is tapped. */
+export const StoryText = memo(function StoryText({
   tokens,
   knownKanji,
   learned,
@@ -85,4 +86,4 @@ export function StoryText({
       </span>
     );
   });
-}
+});
