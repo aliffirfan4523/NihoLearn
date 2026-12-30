@@ -42,6 +42,7 @@ export function Street({ streets, title, owner = null, town = null }: {
           }}
           owner={owner}
           account={town}
+          way={<NewTownButton />}
           lists={{
             street: <HouseList id="street" street={streets.street} />,
             katakana: <HouseList id="katakana" street={streets.katakana} />,
@@ -86,7 +87,6 @@ function HouseList({ id, street: { next, openCount, shops } }: { id: StreetId; s
         <div className="flex flex-wrap gap-3">
           <Button variant="second" href="/street?home=tama">Tama&apos;s house</Button>
           <Button variant="second" href="/progress">Progress</Button>
-          <NewTownButton />
         </div>
       </div>
       <nav aria-label="Other streets" className="flex flex-wrap gap-x-6">

@@ -1567,15 +1567,19 @@ $("shut").addEventListener("click", shut);
 $("more").addEventListener("click", talkMore);
 $("hear").addEventListener("click", () => speak($("ja").textContent!, $("who").textContent!));
 $("gear").addEventListener("click", openSettings);
-// Inside the app, a way back to the street everyone else has.
+// Inside the app, the town covers the menu, and can be swapped for the older side-on street.
 if (window.parent !== window && new URLSearchParams(location.search).has("app")) {
-  const leave = Object.assign(document.createElement("button"), { type: "button", id: "leave", className: "px", textContent: "Old street" });
-  leave.addEventListener("click", () => window.parent.postMessage("town25:leave", location.origin));
-  // The town covers the app's menu, so the rest of the app is reached from here.
+  // The rest of the app is reached from here.
   const pages = Object.assign(document.createElement("button"), { type: "button", id: "pages", className: "px", textContent: "Lessons" });
   pages.addEventListener("click", openPages);
   const house = Object.assign(document.createElement("button"), { type: "button", id: "house", className: "px", hidden: true });
-  $("side").append(house, pages, leave);
+  $("side").append(house, pages);
+  // In Settings, where a stray thumb cannot reach it while walking.
+  const leave = Object.assign(document.createElement("button"), { type: "button", id: "leave", className: "px", textContent: "Old street" });
+  leave.addEventListener("click", () => window.parent.postMessage("town25:leave", location.origin));
+  const street = Object.assign(document.createElement("div"), { className: "row" });
+  street.append(Object.assign(document.createElement("b"), { textContent: "Street" }), leave);
+  $("settings").querySelector(".rows")!.append(street);
 }
 $("close-menu").addEventListener("click", closeMenu);
 for (const button of document.querySelectorAll("[data-show]")) button.addEventListener("click", reveal);
