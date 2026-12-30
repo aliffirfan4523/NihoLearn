@@ -50,6 +50,8 @@ for (const [how, size] of Object.entries(SIZES)) {
     const job = page.locator("[data-job]");
     await expect(job.getByRole("button", { name: "Show the words" })).toBeInViewport({ ratio: 1 });
     await expect(job).not.toContainText("え");
+    // Nothing in the top corner lies over the job: each of its buttons gets the tap meant for it.
+    for (const button of await job.getByRole("button").all()) await button.click({ trial: true, timeout: 5000 });
     await job.getByRole("button", { name: "Show the words" }).click();
     await expect(job).toContainText("え");
 

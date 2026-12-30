@@ -128,9 +128,10 @@
 @media (max-height: 480px) {
   .walk-job { max-width: 330px; flex-direction: row; align-items: center; gap: 12px; padding-block: 4px 6px; }
 }
-/* On a phone held upright the corner beside it is taken. */
+/* On a phone held upright the corner beside it is taken: it hangs under the buttons (Stage.tsx says how far). */
 @media (max-width: 480px) and (orientation: portrait) {
-  .walk:not(.walk-play .walk) .walk-job { top: 68px; }
+  .walk:not(.walk-play .walk) .walk-job { top: var(--job-top, 68px); }
+  .walk:not(.walk-play .walk) .walk-quest { top: var(--quest-top, 68px); }
 }
 /* A story's next step is a whole sentence. */
 .walk-quest { max-width: 240px; }

@@ -24,7 +24,9 @@ export function noteCorner({ wanted, top, lowest, width, height, box, held }: {
       if (piece.corner === "left") from = Math.max(from, piece.right + 14);
       else to = Math.min(to, piece.left);
     }
-    return { left: Math.min(box - width - 10, Math.max(from, Math.min(to - width - 10, wanted))), top };
+    // Pushed past its margin by the left corner, with nothing on the right, it gives up most of that margin.
+    const margin = to === box && from > box - width - 10 ? 4 : 10;
+    return { left: Math.min(box - width - margin, Math.max(from, Math.min(to - width - 10, wanted))), top };
   };
   let best = at(top);
   const under = held.map((piece) => piece.bottom + 8).filter((y) => y > top && y <= lowest).sort((a, b) => a - b);

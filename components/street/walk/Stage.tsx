@@ -126,6 +126,22 @@ export function Stage({ address, resume, ground, view, tallView, depth, startX, 
   const mapTama = useRef<SVGGElement>(null);
   const walking = useRef<Walking | null>(null);
   const wake = useRef<(forget?: boolean) => void>(() => {});
+  // On a phone held upright the corner's buttons stack over the boxes at the top left, so those hang lower (walk.css).
+  // A quest is one long sentence and goes under every button. A job only under those that reach its first buttons,
+  // which end 125px across. 56px is the foot of one row, so with nothing wrapped both stay where they were.
+  const measureButtons = useCallback((row: HTMLDivElement) => {
+    const sizes = new ResizeObserver(() => {
+      const corner = row.offsetParent as HTMLElement | null;
+      if (!corner) return;
+      const buttons = [...row.querySelectorAll<HTMLElement>(":scope > button")].filter((button) => button.offsetWidth);
+      const under = (reach: number) => Math.max(56, ...buttons.filter((button) => corner.offsetLeft + button.offsetLeft < reach).map((button) => corner.offsetTop + button.offsetTop + button.offsetHeight)) + 12;
+      stage.current?.style.setProperty("--job-top", `${under(125)}px`);
+      stage.current?.style.setProperty("--quest-top", `${under(Infinity)}px`);
+      wake.current();
+    });
+    sizes.observe(row);
+    return () => sizes.disconnect();
+  }, []);
   const [first] = useState(() => placeCat(ground, startX));
   const [nearId, setNearId] = useState(() => within(spots, first.x, first.y)?.id ?? null);
   const near = spots.find((s) => s.id === nearId) ?? null;
@@ -463,10 +479,11 @@ export function Stage({ address, resume, ground, view, tallView, depth, startX, 
           </div>
         </div>
       )}
-      {!busy && <div data-corner className={`${settled ? "" : "invisible "}absolute top-3 right-3 flex max-w-[calc(100%-24px)] items-start gap-3 lg:top-5 lg:right-5`}>
+      {/* Only what is drawn takes a press: the empty parts of this box lie over the job and the street. */}
+      {!busy && <div data-corner className={`${settled ? "" : "invisible "}pointer-events-none absolute top-3 right-3 flex max-w-[calc(100%-24px)] items-start gap-3 lg:top-5 lg:right-5`}>
         {/* On a narrow phone these stack, so none is pushed off the left of the screen. */}
-        <div className="flex min-w-0 flex-wrap justify-end gap-3">{children}</div>
-        <div data-column className="flex shrink-0 flex-col items-end gap-2">
+        <div ref={measureButtons} className="flex min-w-0 flex-wrap justify-end gap-3 *:pointer-events-auto">{children}</div>
+        <div data-column className="flex shrink-0 flex-col items-end gap-2 *:pointer-events-auto">
           {/* The note keeps clear of each of these, and a drawing has no box of its own to measure. */}
           <div><MiniMap area={area} houses={houses} inside={inside} colours={as && mapFace(as)} tama={mapTama} goal={goal} walkTo={walkTo} /></div>
           {purse}
