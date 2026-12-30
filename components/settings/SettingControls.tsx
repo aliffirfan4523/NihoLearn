@@ -100,7 +100,7 @@ const VOICES: { label: string; value: VoiceChoice }[] = [
 function VoiceSetting() {
   const { voice, setPreference } = useStore();
   return (
-    <SettingRow title="Voice" detail="Reads letters, words and sentences. Harder words, from N3 up, use your device's voice. People on the street have their own.">
+    <SettingRow title="Voice" detail="Reads letters, words and sentences. Harder words, from N3 up, use your device's voice. People on the street and the stories have their own.">
       <div role="group" aria-label="Voice" className="flex flex-wrap gap-2.5">
         {VOICES.map(({ label, value }) => (
           <button

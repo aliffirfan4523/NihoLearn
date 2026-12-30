@@ -1,15 +1,24 @@
 // Music in the app: the theme on the street, mixed by Aliff, and the songs that some stories have. It plays quietly,
 // gets much quieter while anyone speaks, and is silent while the microphone listens or the page is out of sight.
+// A story's song stays back until the reading has stopped for a while, so that it does not swell between lines.
 // Browsers keep a song for a while: a new mix needs a new name.
 import { voicePlaying } from "@/lib/audio";
 
-interface Loudness {
+export interface Loudness {
   loud: number;
   underVoice: number;
+  /** How long, in ms, it stays that quiet after the last voice. */
+  staysSoft?: number;
 }
-const THEME: Loudness = { loud: 0.21, underVoice: 0.045 };
+export const THEME: Loudness = { loud: 0.21, underVoice: 0.045 };
 /** A learner reading a story has come for its song too, so that one is louder than the theme. */
-const STORY: Loudness = { loud: 0.7, underVoice: 0.1 };
+export const STORY: Loudness = { loud: 0.7, underVoice: 0.07, staysSoft: 20_000 };
+
+/** How loud the music is to be. `quietFor` is how long, in ms, since a voice was last heard. */
+export function songLevel({ loud, underVoice, staysSoft = 0 }: Loudness, { held, speaking, quietFor }: { held: boolean; speaking: boolean; quietFor: number }): number {
+  if (held) return 0;
+  return speaking || quietFor < staysSoft ? underVoice : loud;
+}
 
 const GESTURES = ["pointerup", "keydown"] as const;
 
@@ -26,7 +35,7 @@ export function holdMusic(): () => void {
 }
 
 /** A song that keeps out of the way of voices. */
-function openPlayer({ loud, underVoice }: Loudness) {
+function openPlayer(loudness: Loudness) {
   const context = new AudioContext();
   const volume = context.createGain();
   volume.gain.value = 0;
@@ -37,9 +46,13 @@ function openPlayer({ loud, underVoice }: Loudness) {
   song.preload = "none";
   context.createMediaElementSource(song).connect(volume);
   let target = -1;
+  /** When a voice was last heard. */
+  let heard = -Infinity;
 
   const follow = () => {
-    const next = holds > 0 ? 0 : voicePlaying() ? underVoice : loud;
+    const speaking = voicePlaying();
+    if (speaking) heard = Date.now();
+    const next = songLevel(loudness, { held: holds > 0, speaking, quietFor: Date.now() - heard });
     if (next === target || context.state !== "running") return;
     // Out of a voice's way at once, and back gently. Silence for the microphone cannot wait.
     volume.gain.cancelScheduledValues(context.currentTime);
@@ -56,6 +69,10 @@ function openPlayer({ loud, underVoice }: Loudness) {
     play() {
       if (context.state !== "running") void context.resume().catch(() => {});
       return song.play();
+    },
+    /** For when the song is asked for: it is to be heard, however lately a line was read. */
+    forget() {
+      heard = -Infinity;
     },
     sleep() {
       song.pause();
@@ -202,6 +219,7 @@ export function storySong(file: string) {
       wanted = true;
       player ??= typeof AudioContext === "undefined" ? null : open();
       if (!player) return say({ failed: true });
+      player.forget();
       if (at !== undefined) {
         if (player.song.readyState > 0) player.song.currentTime = at;
         else from = at;

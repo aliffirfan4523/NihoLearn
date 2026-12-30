@@ -90,7 +90,8 @@ test("with music off, the song waits to be asked", async ({ page }) => {
   await expect(song.getByRole("button", { name: "Pause" })).toBeVisible();
 });
 
-test("the song turns down while a line is read, and comes back", async ({ page }) => {
+test("the song keeps far back while lines are read, and comes back after a while", async ({ page }) => {
+  test.setTimeout(90_000);
   await page.addInitScript(() => {
     const create = AudioContext.prototype.createGain;
     AudioContext.prototype.createGain = function () {
@@ -107,9 +108,12 @@ test("the song turns down while a line is read, and comes back", async ({ page }
   await expect(song.getByRole("button", { name: "Pause" })).toBeVisible();
   await expect.poll(loudness).toBeGreaterThan(0.4);
   await page.getByRole("button", { name: "Play line 1", exact: true }).click();
-  await expect.poll(loudness).toBeLessThan(0.12);
+  await expect.poll(loudness).toBeLessThan(0.1);
   await expect(page.getByRole("button", { name: "Play line 1", exact: true })).toBeVisible({ timeout: 10_000 });
-  await expect.poll(loudness).toBeGreaterThan(0.4);
+  // It does not swell up again between one line and the next.
+  await page.waitForTimeout(4000);
+  expect(await loudness()).toBeLessThan(0.1);
+  await expect.poll(loudness, { timeout: 30_000 }).toBeGreaterThan(0.4);
 });
 
 test("a song that does not load says so and leaves the story readable", async ({ page }) => {

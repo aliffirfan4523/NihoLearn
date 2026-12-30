@@ -25,6 +25,9 @@ const folderOf = (who: string) => (NEW_VOICE[who] ? `${who}-${NEW_VOICE[who]}` :
 export const recordingOf = (who: Speaker | NarratorId, text: string) =>
   `/voices/${who in NARRATORS ? "" : "people/"}${folderOf(who)}/${nameOfLine(spokenLine(text))}.mp3`;
 
+/** The stories have a narrator of their own, whoever is picked in the settings. */
+export const storyRecordingOf = (text: string) => `/voices/story/${nameOfLine(spokenLine(text))}.mp3`;
+
 /** Words read like an easier word but stressed another way, such as 飴 and 雨. Their recording goes by the word, not the reading. */
 export const WORDS_APART = new Set(["厚い", "飴", "億", "変える", "急", "着る", "～代", "漬ける", "鳴る", "箸", "貼る", "服", "寄る", "様"]);
 

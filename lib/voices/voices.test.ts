@@ -2,10 +2,12 @@ import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { cleanJapaneseText } from "@/lib/audio";
 import type { LookId } from "@/lib/street/people-art";
+import { lineAudioText } from "@/lib/stories/model";
+import { stories } from "@/lib/stories/stories";
 import { linesOf } from "@/scripts/voices/street-lines";
 import people from "@/scripts/voices/people.json";
 import { NARRATORS, type NarratorId } from "./cast";
-import { findRecording, WORDS_APART } from "./recording";
+import { findRecording, storyRecordingOf, WORDS_APART } from "./recording";
 
 const missing = (who: LookId | NarratorId, lines: string[]) => lines.filter((line) => {
   const file = findRecording(who, cleanJapaneseText(line));
@@ -20,6 +22,12 @@ describe("recordings", () => {
 
   it.each(Object.keys(NARRATORS) as NarratorId[])("has letters, words and sentences by %s", (who) => {
     expect(missing(who, ["は", "を", "きゃ", "ありがとう", "はじめまして。", "はし", ...WORDS_APART])).toEqual([]);
+  });
+
+  // A story line that was changed or added needs a recording: see scripts/voices/story.py.
+  it("has every line of every story by the story narrator", () => {
+    const lines = stories.flatMap((story) => story.lines.map((line) => cleanJapaneseText(lineAudioText(line))));
+    expect(lines.filter((line) => !existsSync(`public${storyRecordingOf(line)}`))).toEqual([]);
   });
 
   it("knows what nobody has recorded", () => {

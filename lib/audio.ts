@@ -1,11 +1,11 @@
 // ─── High-Fidelity Japanese Audio Player Utility ─────────────────────────────
 // Recordings made ahead of time come first (lib/voices): everyone on the street has a voice of
-// their own, and the learner picks one for the rest. Lines without a recording use SpeechSynthesis (with ja-JP voice auto-detection) and online fallback
+// their own, the stories have a narrator, and the learner picks one for the rest. Lines without a recording use SpeechSynthesis (with ja-JP voice auto-detection) and online fallback
 // streaming (Google Japanese Studio Voice / Youdao JP Voice) with automatic text cleaning.
 
 import { useStore } from "@/lib/store";
 import type { Speaker, VoiceChoice } from "@/lib/voices/cast";
-import { findRecording, WORDS_APART } from "@/lib/voices/recording";
+import { findRecording, storyRecordingOf, WORDS_APART } from "@/lib/voices/recording";
 
 /**
  * Strips non-Japanese annotations, brackets, translation notes, and punctuation.
@@ -96,6 +96,8 @@ export interface PlayOptions {
   onError?: () => void;
   /** Who says it, when it is someone on the street. */
   speaker?: Speaker;
+  /** A line of a story, which its narrator reads. The voice in the settings is the second choice. */
+  story?: boolean;
   /** The word that `text` is the reading of, for words that are read alike but stressed differently. */
   word?: string;
   /**
@@ -269,8 +271,8 @@ export function playJapaneseAudio(
   const voice = options?.voice ?? useStore.getState().voice;
   const who = options?.speaker ?? (voice === "device" ? null : voice);
   const line = options?.word && WORDS_APART.has(options.word) ? options.word : cleanText;
-  const recording = who && findRecording(who, line);
-  if (!recording) return playDeviceVoice();
+  const recordings = [options?.story ? storyRecordingOf(cleanText) : null, who ? findRecording(who, line) : null].filter((file) => file !== null);
+  if (!recordings.length) return playDeviceVoice();
   if ("speechSynthesis" in window) window.speechSynthesis.cancel();
-  playFrom([recording], playDeviceVoice);
+  playFrom(recordings, playDeviceVoice);
 }
