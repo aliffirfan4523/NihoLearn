@@ -1,6 +1,6 @@
 // Following a whole spoken sentence, with lines taken from the stories.
 import { lineAudioText, readingOf, tokensText, isWord, type StoryLevel, type StoryToken } from "@/lib/stories/model";
-import { stories } from "@/lib/stories/stories";
+import { practiceStories, stories } from "@/lib/stories/stories";
 import type { DictationSentence } from "./dictation";
 import { pickOptions, shuffle, type ChoiceStep } from "./steps";
 
@@ -33,7 +33,7 @@ export function heardStep(sentence: DictationSentence, meanings: string[], rando
 /** Hear a line at speaking pace, then say what it meant. */
 export function sentenceRound(level: StoryLevel, length = 10, random = Math.random): ChoiceStep[] {
   const all = storySentences();
-  const lines = stories.filter((story) => story.level === level).flatMap((story) => story.lines.map((_, i) => all.get(`${story.id}:${i}`)!));
+  const lines = practiceStories.filter((story) => story.level === level).flatMap((story) => story.lines.map((_, i) => all.get(`${story.id}:${i}`)!));
   const meanings = [...new Set(lines.map((line) => line.translation))];
   return shuffle(lines, random).slice(0, length).map((line) => heardStep(line, meanings, random));
 }

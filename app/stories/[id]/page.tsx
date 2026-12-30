@@ -24,5 +24,5 @@ export default async function StoryPage({ params }: Props) {
     getFinishedStories(user.id),
   ]);
   const next = nextStory(stories, story, finished);
-  return <StoryReader next={next && { id: next.id, title: next.titleEnglish }} story={story} progress={progress} kanjiStrokes={kanjiStrokes} picture={<StoryPicture storyId={story.id} />} />;
+  return <StoryReader next={next && { id: next.id, title: next.titleEnglish }} story={story} progress={progress} kanjiStrokes={kanjiStrokes} picture={<StoryPicture story={story} />} />;
 }

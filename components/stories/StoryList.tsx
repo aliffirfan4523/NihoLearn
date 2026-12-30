@@ -1,13 +1,10 @@
-import Link from "next/link";
-import { StoryPicture } from "@/components/stories/StoryPicture";
+import { StoryCard } from "@/components/stories/StoryCard";
 import { StoryShelves } from "@/components/stories/StoryShelves";
 import { PageHeading } from "@/components/ui/PageHeading";
 import { StoriesTabs } from "@/components/videos/StoriesTabs";
-import { newWords, tokensText, type Story } from "@/lib/stories/model";
+import type { Story } from "@/lib/stories/model";
 import type { FinishedStories } from "@/lib/stories/finished";
 import type { StoryProgress } from "@/lib/stories/progress";
-
-const SPINES = ["bg-start", "bg-[#A98BEB]", "bg-gold", "bg-[#D63A4F]"];
 
 /** One shelf for each JLPT level that has stories. A new shelf also gets its own key in the filter. */
 const SHELVES = [
@@ -40,37 +37,9 @@ export function StoryList({ stories, progress, finished }: { stories: Story[]; p
                 )}
               </div>
               <ul className="grid gap-x-7 gap-y-4 sm:gap-y-9 sm:grid-cols-2 lg:grid-cols-3">
-                {stories.filter((story) => story.level === level).map((story, at) => {
-                  const fresh = newWords(story, met).length;
-                  const done = finished[story.id];
-                  return (
-                    // Off screen, a cover isn't drawn and its letters aren't fetched until it is nearly in view.
-                    <li key={story.id} className="when-near [contain-intrinsic-size:auto_170px] sm:[contain-intrinsic-size:auto_420px]">
-                      <Link href={`/stories/${story.id}`} className="px-key hop relative flex h-full bg-sheet pb-1 sm:flex-col sm:pb-4">
-                        {/* The spine of the book, and its picture for a cover. */}
-                        <span aria-hidden className={`absolute inset-y-0 left-0 w-3 border-r-[3px] border-edge ${SPINES[at % SPINES.length]}`} />
-                        <span className="hop-up ml-3 flex w-[36%] shrink-0 flex-col justify-end border-r-[3px] border-edge bg-[var(--scene-sky-2)] sm:block sm:w-auto sm:border-r-0 sm:border-b-[3px]">
-                          <StoryPicture storyId={story.id} alone />
-                        </span>
-                        <span className="flex min-w-0 flex-col gap-0.5 px-3 py-2.5 sm:ml-3 sm:gap-1 sm:px-4 sm:pt-3.5 sm:pb-0">
-                        <span lang="ja" className="font-kana text-[21px] font-semibold leading-snug sm:text-[24px]">
-                          {tokensText(story.title)}
-                        </span>
-                        <span className="text-[17px] font-black">{story.titleEnglish}</span>
-                        <span className="text-[16px] text-muted">{story.description}</span>
-                        <span className="text-[15px] text-muted">
-                          {story.level}, {story.lines.length} lines, {fresh === 0 ? "no new words" : `${fresh} new ${fresh === 1 ? "word" : "words"}`}
-                        </span>
-                        {done && (
-                          <span className="mt-1 self-start border-[3px] border-edge bg-gold px-2 text-[15px] font-black text-cocoa">
-                            Finished, {done.score} of {done.total} right
-                          </span>
-                        )}
-                        </span>
-                      </Link>
-                    </li>
-                  );
-                })}
+                {stories.filter((story) => story.level === level).map((story, at) => (
+                  <StoryCard key={story.id} story={story} at={at} met={met} done={finished[story.id]} />
+                ))}
               </ul>
             </section>
           ),

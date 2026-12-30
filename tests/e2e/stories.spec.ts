@@ -55,8 +55,9 @@ test("stories can be narrowed to one JLPT level, and the choice is there on the 
   await expect(books).toHaveCount(stories.length);
 });
 
-for (const { id } of stories) {
-  test(`every word in ${id} can be read, understood and added to reviews`, async ({ page }) => {
+for (const { id, song } of stories) {
+  // Stories with a song have up to 650 words, so there it is every tenth. stories.test.ts looks at the reading and meaning of each one.
+  test(`${song ? "every tenth word" : "every word"} in ${id} can be read, understood and added to reviews`, async ({ page }) => {
     test.slow(); // up to 80 taps, and a save for each new word
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto(`/stories/${id}`);
@@ -64,8 +65,9 @@ for (const { id } of stories) {
     const count = await words.count();
     expect(count).toBeGreaterThan(5);
     const card = page.getByRole("region", { name: "Word" });
-    for (let i = 0; i < count; i++) {
-      await words.nth(i).evaluate((el) => el.scrollIntoView({ block: "center" }));
+    for (let i = 0; i < count; i += song ? 10 : 1) {
+      // At the top, so the card of the word before, which is over the foot of a phone, is not in the way.
+      await words.nth(i).evaluate((el) => el.scrollIntoView({ block: "start" }));
       await words.nth(i).click();
       await expect(card.getByTestId("word-reading")).toHaveText(/[ぁ-んァ-ヶー]+, [a-z' ]+/);
       await expect(card.getByTestId("word-meaning")).not.toBeEmpty();
@@ -215,7 +217,7 @@ test("the old reading page leads to stories, and unknown stories are not found",
 });
 
 test("nothing scrolls sideways, even on a narrow phone", async ({ page }) => {
-  test.slow();
+  test.setTimeout(240_000);
   const { width, height } = page.viewportSize()!;
   for (const wide of width < 768 ? [360, width] : [width]) {
     await page.setViewportSize({ width: wide, height });

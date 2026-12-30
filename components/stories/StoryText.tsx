@@ -1,4 +1,4 @@
-import { Fragment } from "react";
+import { Fragment, memo } from "react";
 import { isWord, rubyFor, textOf, usageKey, type StoryToken, type StoryWord } from "@/lib/stories/model";
 
 /** A word with small kana only over the kanji this learner doesn't know. */
@@ -36,7 +36,8 @@ function pieces(tokens: StoryToken[]): Piece[] {
   return list;
 }
 
-export function StoryText({
+/** Drawn again only when something in this line changes: a long story has hundreds of words, and each one is tapped. */
+export const StoryText = memo(function StoryText({
   tokens,
   knownKanji,
   learned,
@@ -67,7 +68,8 @@ export function StoryText({
           aria-pressed={isSelected}
           onClick={(e) => onSelect(token, e.currentTarget)}
           // A word wider than a phone breaks inside itself, leaving room for the marks beside it.
-          className={`max-w-[calc(100%-2em)] cursor-pointer border-b-[3px] px-0.5 text-left whitespace-normal ${
+          // Brought into sight, it stops below the heading of a part, which stays at the top.
+          className={`max-w-[calc(100%-2em)] cursor-pointer scroll-mt-20 border-b-[3px] px-0.5 text-left whitespace-normal ${
             isSelected
               ? "border-main bg-start text-on-start"
               : isNew
@@ -85,4 +87,4 @@ export function StoryText({
       </span>
     );
   });
-}
+});
