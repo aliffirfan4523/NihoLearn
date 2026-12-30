@@ -90,18 +90,27 @@ test("with music off, the song waits to be asked", async ({ page }) => {
   await expect(song.getByRole("button", { name: "Pause" })).toBeVisible();
 });
 
-test("the song keeps far back while lines are read, and comes back after a while", async ({ page }) => {
-  test.setTimeout(90_000);
-  await page.addInitScript(() => {
-    const create = AudioContext.prototype.createGain;
-    AudioContext.prototype.createGain = function () {
-      const node = create.call(this);
-      Object.assign(window, { volume: node.gain });
-      return node;
+/** Keeps hold of the player of the story's song. */
+const songPlayer = (page: Page) =>
+  page.addInitScript(() => {
+    const play = HTMLMediaElement.prototype.play;
+    HTMLMediaElement.prototype.play = function () {
+      if (this.src.includes("/music/")) Object.assign(window, { theSong: this });
+      return play.call(this);
     };
   });
+/** How it is doing now. */
+const theSong = (page: Page) =>
+  page.evaluate(() => {
+    const { volume, currentTime, paused } = (window as unknown as { theSong: HTMLAudioElement }).theSong;
+    return { volume, currentTime, paused };
+  });
+
+test("the song keeps far back while lines are read, and comes back after a while", async ({ page }) => {
+  test.setTimeout(90_000);
+  await songPlayer(page);
   await page.goto(`/stories/${story.id}`);
-  const loudness = () => page.evaluate(() => (window as unknown as { volume: AudioParam }).volume.value);
+  const loudness = async () => (await theSong(page)).volume;
   const song = page.getByRole("region", { name: "Song" });
   // The browser may want a tap first.
   await page.getByRole("heading", { level: 1 }).click();
@@ -109,11 +118,45 @@ test("the song keeps far back while lines are read, and comes back after a while
   await expect.poll(loudness).toBeGreaterThan(0.4);
   await page.getByRole("button", { name: "Play line 1", exact: true }).click();
   await expect.poll(loudness).toBeLessThan(0.1);
-  await expect(page.getByRole("button", { name: "Play line 1", exact: true })).toBeVisible({ timeout: 10_000 });
+  await page.getByRole("button", { name: "Stop", exact: true }).click();
   // It does not swell up again between one line and the next.
   await page.waitForTimeout(4000);
   expect(await loudness()).toBeLessThan(0.1);
   await expect.poll(loudness, { timeout: 30_000 }).toBeGreaterThan(0.4);
+});
+
+// Aliff: "i want the song playable when minimize or change tab".
+test("the song plays on behind another tab, under its own name on the lock screen", async ({ page }) => {
+  await songPlayer(page);
+  await page.goto(`/stories/${story.id}`);
+  await page.getByRole("heading", { level: 1 }).click();
+  await expect(page.getByRole("region", { name: "Song" }).getByRole("button", { name: "Pause" })).toBeVisible();
+  await page.evaluate(() => {
+    Object.defineProperty(document, "hidden", { configurable: true, get: () => true });
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+  const { currentTime: was } = await theSong(page);
+  await page.waitForTimeout(2000);
+  const { paused, currentTime } = await theSong(page);
+  expect(paused).toBe(false);
+  expect(currentTime).toBeGreaterThan(was + 1);
+  expect(await page.evaluate(() => navigator.mediaSession.metadata?.title)).toBe(story.titleEnglish);
+});
+
+test("the song's own volume can be set, also from the heading of a part", async ({ page }) => {
+  await songPlayer(page);
+  await page.goto(`/stories/${story.id}`);
+  await page.getByRole("heading", { level: 1 }).click();
+  const loudness = async () => (await theSong(page)).volume;
+  await expect.poll(loudness).toBeGreaterThan(0.6);
+  const part = page.getByRole("region", { name: chapters[1].title });
+  await part.getByRole("button", { name: "Volume" }).click();
+  await part.getByRole("slider", { name: "Song volume" }).fill("20");
+  await expect.poll(loudness).toBeCloseTo(0.2, 2);
+  await expect(part.getByRole("slider", { name: "Voice volume" })).toBeVisible();
+  expect(await axeFailures(page)).toEqual([]);
+  await part.getByRole("button", { name: "Volume" }).click();
+  await expect(part.getByRole("slider")).toHaveCount(0);
 });
 
 test("a song that does not load says so and leaves the story readable", async ({ page }) => {

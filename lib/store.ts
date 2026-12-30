@@ -24,8 +24,11 @@ interface Preferences {
   voice: VoiceChoice;
   /** What people on the street say is heard first and read afterwards. */
   listening: boolean;
-  /** The theme song on the street. */
+  /** The theme song on the street, and whether a story's song starts by itself. */
   music: boolean;
+  /** How loud a story is read, and how loud its song is, from 0 to 1. */
+  voiceVolume: number;
+  songVolume: number;
   /** Saying replies out loud. "ask" tells the learner where their voice goes before the microphone first turns on. */
   speaking: "ask" | "on" | "off";
 }
@@ -47,6 +50,8 @@ export const useStore = create<AppStore>()(
       voice: "sora",
       listening: false,
       music: true,
+      voiceVolume: 1,
+      songVolume: 0.7,
       speaking: "ask",
       setPreference: (change) => set(change),
     }),
@@ -58,7 +63,7 @@ export const useStore = create<AppStore>()(
         const saved = old as { darkMode?: boolean };
         return version === 0 ? { appearance: saved.darkMode ? "night" : "auto" } : old;
       },
-      partialize: ({ appearance, movement, strokeChecking, anyOrder, showRomaji, voice, listening, music, speaking }) => ({ appearance, movement, strokeChecking, anyOrder, showRomaji, voice, listening, music, speaking }),
+      partialize: ({ appearance, movement, strokeChecking, anyOrder, showRomaji, voice, listening, music, voiceVolume, songVolume, speaking }) => ({ appearance, movement, strokeChecking, anyOrder, showRomaji, voice, listening, music, voiceVolume, songVolume, speaking }),
     },
   ),
 );

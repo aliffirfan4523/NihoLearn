@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Play, Square } from "lucide-react";
+import { SoundLevels, VolumeKey } from "@/components/stories/SoundLevels";
 import { StoryQuiz } from "@/components/stories/StoryQuiz";
 import { PartHeading, SongCard, useStorySong } from "@/components/stories/StorySong";
 import { StoryText } from "@/components/stories/StoryText";
@@ -11,12 +12,16 @@ import { Segmented } from "@/components/ui/Segmented";
 import { playJapaneseAudio, stopJapaneseAudio } from "@/lib/audio";
 import { chaptersOf, lineAudioText, newWords, textOf, usageKey, type Story, type StoryToken, type StoryWord } from "@/lib/stories/model";
 import type { StoryProgress } from "@/lib/stories/progress";
+import { useStore } from "@/lib/store";
 import { patience } from "@/lib/patience";
 import { BackLink } from "@/components/learn/BackLink";
 
 const SPEEDS = { Slow: 0.6, Normal: 0.95 } as const;
 type Speed = keyof typeof SPEEDS;
 const SPEED_OPTIONS = (Object.keys(SPEEDS) as Speed[]).map((name) => ({ label: name, value: name }));
+/** A reader takes a breath after a line, and a longer one before a new part. In ms, on top of the quiet at the ends of a recording. */
+const BREATH = 700;
+const PART_BREATH = 1600;
 
 export function StoryReader({
   story,
@@ -36,11 +41,19 @@ export function StoryReader({
   const [saves, setSaves] = useState<Record<string, SaveState>>({});
   const [openLines, setOpenLines] = useState<ReadonlySet<number>>(new Set([0]));
   const [speed, setSpeed] = useState<Speed>("Slow");
+  /** For the lines that are read after the tap that started them. */
+  const speedNow = useRef(speed);
+  useEffect(() => {
+    speedNow.current = speed;
+  }, [speed]);
   const [playing, setPlaying] = useState<number | null>(null);
   const [soundFailed, setSoundFailed] = useState(false);
-  /** Playing the whole story through. */
+  /** Reading on by itself, line after line. */
   const [all, setAll] = useState(false);
   const player = useRef<HTMLAudioElement | undefined>(undefined);
+  /** The pause before the next line. */
+  const breath = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const [volume, setVolume] = useState(false);
   const [repeat, setRepeat] = useState<{ line: number; phase: "listen" | "speak" } | null>(null);
   const lineRefs = useRef<(HTMLLIElement | null)[]>([]);
   const song = useStorySong(story);
@@ -61,7 +74,13 @@ export function StoryReader({
 
   const cardRef = useRef<HTMLElement>(null);
 
-  useEffect(() => stopJapaneseAudio, []);
+  useEffect(
+    () => () => {
+      clearTimeout(breath.current);
+      stopJapaneseAudio();
+    },
+    [],
+  );
 
   // The card floats over the story on a phone. Keep the tapped word in sight above it.
   useEffect(() => {
@@ -104,49 +123,66 @@ export function StoryReader({
     if (line >= 0) setOpenLines((lines) => (lines.has(line) ? lines : new Set(lines).add(line)));
   }, []);
 
-  function play(i: number, done?: () => void, failed = done) {
+  function play(i: number, done: () => void, failed = done) {
+    clearTimeout(breath.current);
     setSoundFailed(false);
     setPlaying(i);
-    const finish = (then?: () => void) => {
-      setPlaying(null);
-      then?.();
-    };
     playJapaneseAudio(lineAudioText(story.lines[i]), {
       story: true,
-      rate: SPEEDS[speed],
+      rate: SPEEDS[speedNow.current],
+      volume: useStore.getState().voiceVolume,
       player: player.current,
-      onEnd: () => finish(done),
+      onEnd: done,
       onError: () => {
         setSoundFailed(true);
-        finish(failed);
+        failed();
       },
     });
   }
 
   function stop() {
+    clearTimeout(breath.current);
     stopJapaneseAudio();
     setPlaying(null);
     setRepeat(null);
     setAll(false);
   }
 
-  // To listen to, so the English stays shut.
-  function playAll(line: number) {
-    if (line === 0) player.current = new Audio();
+  // Reads on from this line, as a person would. It is to listen to, so the English stays shut.
+  function readFrom(line: number) {
+    // One player for the whole reading: an iPhone lets a player that a tap once started carry on.
+    player.current ??= new Audio();
     setRepeat(null);
     setAll(true);
     lineRefs.current[line]?.scrollIntoView({ block: "nearest" });
-    const next = () => (line + 1 < story.lines.length ? playAll(line + 1) : setAll(false));
-    play(line, next, () => setAll(false));
+    const end = () => {
+      setPlaying(null);
+      setAll(false);
+    };
+    play(
+      line,
+      () => {
+        const next = line + 1;
+        if (next === story.lines.length) return end();
+        breath.current = setTimeout(() => readFrom(next), story.lines[next].part ? PART_BREATH : BREATH);
+      },
+      end,
+    );
   }
 
   function repeatLine(line: number) {
     setAll(false);
-    player.current = undefined;
     openLine(line);
     setRepeat({ line, phase: "listen" });
     lineRefs.current[line]?.scrollIntoView({ block: "center" });
-    play(line, () => setRepeat({ line, phase: "speak" }));
+    player.current ??= new Audio();
+    play(
+      line,
+      () => {
+        setPlaying(null);
+        setRepeat({ line, phase: "speak" });
+      },
+    );
   }
 
   function closeCard() {
@@ -190,13 +226,15 @@ export function StoryReader({
 
           <div className="flex flex-wrap items-center gap-3">
             <Segmented label="Voice speed" options={SPEED_OPTIONS} value={speed} onChange={setSpeed} />
-            <Button variant="second" className="min-h-12 px-[18px] py-2" onClick={() => (all ? stop() : playAll(0))}>
+            <Button variant="second" className="min-h-12 px-[18px] py-2" onClick={() => (all ? stop() : readFrom(0))}>
               {all ? "Stop" : "Play all"}
             </Button>
             <Button variant="second" className="min-h-12 px-[18px] py-2" onClick={() => (repeat ? stop() : repeatLine(0))}>
               {repeat ? "Stop repeating" : "Repeat after me"}
             </Button>
+            <VolumeKey open={volume} onToggle={() => setVolume((open) => !open)} className="h-12 w-12" />
           </div>
+          {volume && <SoundLevels song={song !== null} />}
 
           <p className="text-[15px] text-muted">
             <span className="border-b-[3px] border-start">Coral line</span>: a word that is new to you. Tap any word.
@@ -228,11 +266,8 @@ export function StoryReader({
                           aria-label={isPlaying ? `Stop line ${i + 1}` : `Play line ${i + 1}`}
                           onClick={() => {
                             if (isPlaying) return stop();
-                            setRepeat(null);
-                            setAll(false);
-                            player.current = undefined;
                             openLine(i);
-                            play(i);
+                            readFrom(i);
                           }}
                           className={`mt-2 flex h-11 w-11 flex-none cursor-pointer items-center justify-center px-key pb-1 ${
                             isPlaying ? "bg-start text-on-start" : "bg-gold text-cocoa"
@@ -308,6 +343,7 @@ export function StoryReader({
                   setSoundFailed(false);
                   playJapaneseAudio(textOf(selected.word), {
                     rate: SPEEDS[speed],
+                    volume: useStore.getState().voiceVolume,
                     onError: () => setSoundFailed(true),
                   });
                 }}
