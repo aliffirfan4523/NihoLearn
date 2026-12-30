@@ -20,9 +20,10 @@ Half of every batch is drawn from the app's strokes and half is real handwriting
 - **Handwriting fonts**: 7,504 pictures (MIT) and eleven Google Fonts (OFL).
   `photos.py` downloads them.
 - **[Omniglot](https://github.com/brendenlake/omniglot)** (MIT): 20 people's pen
-  strokes for the basic kana. Downloaded too. Please credit Lake, Salakhutdinov
-  and Tenenbaum (2015), "Human-level concept learning through probabilistic
-  program induction".
+  strokes for the basic kana. Downloaded too. Training also bends these strokes and
+  mixes them between people, so that 16 people's writing becomes many more styles.
+  Please credit Lake, Salakhutdinov and Tenenbaum (2015), "Human-level concept
+  learning through probabilistic program induction".
 - **[ETL Character Database](http://etlcdb.db.aist.go.jp/obtaining-etl-character-database)**,
   scans of thousands of people. The site did not open in December 2026. If it
   comes back, register there, then unzip ETL1, ETL4, ETL5,
@@ -86,7 +87,7 @@ Load it only on a page where people draw: the runtime is about 4 MB to download.
 |---|---|
 | `export-strokes.ts` | the app's strokes → `strokes.json` |
 | `data.py` | makes messy handwriting from them |
-| `photos.py` | real handwriting → `photos.npz` |
+| `photos.py` | real handwriting → `photos.npz` and `people.npz` |
 | `model.py`, `train.py` | the model, training, ONNX export |
 | `render-rs/`, `rust.py` | the Rust renderer, and Python's way in |
 | `evaluate.py` | scores on real handwriting |

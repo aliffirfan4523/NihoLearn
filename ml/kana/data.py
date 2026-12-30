@@ -58,7 +58,7 @@ def render(points, real, pen=PEN):
     return (pen + 0.5 - nearest).clamp(0, 1).reshape(batch, 1, SIZE, SIZE)
 
 
-def humanise(points, real):
+def humanise(points, real, strength=1):
     """Turns neat model letters into hurried ones. Units are KanjiVG's 109 x 109 box."""
     batch, strokes, count, _ = points.shape
     device = points.device
@@ -67,7 +67,7 @@ def humanise(points, real):
         return torch.rand(*shape, device=device) * 2 - 1
 
     # Some people write neatly, others do not.
-    level = 0.4 + 1.2 * torch.rand(batch, 1, 1, 1, device=device)
+    level = (0.4 + 1.2 * torch.rand(batch, 1, 1, 1, device=device)) * strength
 
     # Start late or stop early, or run on a little past the end.
     begin = rand(batch, strokes, 1) * 0.07 * level[..., 0]
@@ -104,6 +104,16 @@ def humanise(points, real):
         bend = torch.sin((points * wave).sum(-1, keepdim=True) + phase)
         points = points + bend * 5 * level
 
+    # Some people start and end their lines with a small hook, which is not a ゛.
+    hooked = torch.rand(batch, 1, 1, device=device) < 0.2
+    for end in (0, -1):
+        this = (hooked & (torch.rand(batch, strokes, 1, device=device) < 0.7)).float()
+        away = rand(batch, strokes, 2)
+        away = away / away.norm(dim=-1, keepdim=True).clamp(min=0.1)
+        reach = 3 + 6 * torch.rand(batch, strokes, 1, device=device)
+        points = points.clone()
+        points[:, :, end] += this * away * reach
+
     # Slant, tilt and stretch the whole letter.
     centre = points - 54.5
     turn = rand(batch, 1, 1, 1) * 0.17
@@ -123,11 +133,54 @@ def humanise(points, real):
     return points
 
 
-def make_batch(points, real, size, render=render):
+class People:
+    """Strokes that real people drew, from photos.py."""
+
+    def __init__(self, path, device, kept_out=(5, 10, 15, 20)):
+        import numpy as np
+
+        saved = np.load(path)
+        use = np.flatnonzero(~np.isin(saved["drawers"], kept_out))
+        use = use[np.argsort(saved["answers"][use], kind="stable")]
+        self.points = torch.from_numpy(saved["points"][use]).to(device)
+        self.real = torch.from_numpy(saved["real"][use]).to(device)
+        answers = torch.from_numpy(saved["answers"][use]).to(device)
+        classes = int(answers.max()) + 1
+        self.count = torch.bincount(answers, minlength=classes)
+        self.first = self.count.cumsum(0) - self.count
+
+    def draw(self, answers):
+        """A drawing of each kana, and which of them have one at all."""
+        have = answers < len(self.count)
+        kana = answers.clamp(max=len(self.count) - 1)
+        have = have & (self.count[kana] > 0)
+
+        def anyone():
+            spin = (torch.rand(len(kana), device=kana.device) * self.count[kana]).long()
+            return (self.first[kana] + spin).clamp(max=len(self.points) - 1)
+
+        # One person's letter, with some strokes swapped for another's where the two
+        # wrote that stroke in about the same place.
+        one, two = anyone(), anyone()
+        mine, theirs = self.points[one], self.points[two]
+        apart = (mine - theirs).norm(dim=-1).mean(-1)
+        swap = (apart < 18) & self.real[one] & self.real[two] & (torch.rand_like(apart) < 0.5)
+        return torch.where(swap[..., None, None], theirs, mine), self.real[one], have
+
+
+def make_batch(points, real, size, render=render, people=None, share=0.5):
     """Pictures and their answers. `points` and `real` decide the device."""
     answers = torch.randint(len(points), (size,), device=points.device)
+    letters, used, strength = points[answers], real[answers], 1
+    if people:
+        drawn, theirs, have = people.draw(answers)
+        have = have & (torch.rand(size, device=points.device) < share)
+        letters = torch.where(have[:, None, None, None], drawn, letters)
+        used = torch.where(have[:, None], theirs, used)
+        # People's letters are untidy already.
+        strength = torch.where(have, 0.5, 1.0)[:, None, None, None]
     pen = PEN * (0.7 + 0.8 * torch.rand(size, device=points.device))
-    return render(humanise(points[answers], real[answers]), real[answers], pen), answers
+    return render(humanise(letters, used, strength), used, pen), answers
 
 
 class Photos:

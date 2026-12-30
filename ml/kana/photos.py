@@ -31,7 +31,7 @@ import cv2
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
-from data import MARGIN, PEN, REAL, SIZE
+from data import MARGIN, PEN, REAL, SIZE, load_strokes
 
 HERE = Path(__file__).parent
 FONTS = "https://github.com/Orzelius/7500-unique-kana-images/archive/refs/heads/master.zip"
@@ -169,12 +169,12 @@ def font_pictures(archive):
         yield kana, fonts.index(rest.rsplit("_daku", 1)[0]), picture
 
 
-def omniglot_pictures(archive):
+def omniglot_strokes(archive):
+    """(kana, drawer, strokes) for each drawing, with y pointing down."""
     for name in archive.namelist():
         found = re.fullmatch(r"strokes_background/Japanese_\((\w+)\)/character(\d+)/\d+_(\d+)\.txt", name)
         if not found:
             continue
-        kana = OMNIGLOT_KANA[found[1]][int(found[2]) - 1]
         strokes = [[]]
         for row in archive.read(name).decode().split("\n"):
             if row.strip() == "BREAK":
@@ -182,7 +182,11 @@ def omniglot_pictures(archive):
             elif "," in row:
                 x, y, _ = row.split(",")
                 strokes[-1].append((float(x), -float(y)))
-        strokes = [np.array(s) for s in strokes if s]
+        yield OMNIGLOT_KANA[found[1]][int(found[2]) - 1], int(found[3]), [np.array(s) for s in strokes if s]
+
+
+def omniglot_pictures(archive):
+    for kana, drawer, strokes in omniglot_strokes(archive):
         low = np.min([s.min(0) for s in strokes], 0)
         side = max(np.max([s.max(0) for s in strokes], 0) - low)
         picture = np.zeros((200, 200), np.uint8)
@@ -191,7 +195,50 @@ def omniglot_pictures(archive):
             line = np.round((stroke - low) / side * 160 + 20).astype(np.int32)
             cv2.polylines(picture, [line], False, 255, round(160 * 2 * PEN / (SIZE - 2 * MARGIN)), cv2.LINE_AA)
         # Twice the number, so that drawers 5, 10, 15 and 20 are kept out.
-        yield kana, int(found[3]) * 2, picture
+        yield kana, drawer * 2, picture
+
+
+def evenly(stroke, count):
+    """The same line as `count` points at equal distances."""
+    steps = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(stroke, axis=0), axis=1))])
+    at = np.linspace(0, steps[-1], count)
+    return np.stack([np.interp(at, steps, stroke[:, i]) for i in (0, 1)], 1)
+
+
+def people(archive, path):
+    """Saves the drawings as strokes too, so that training can bend each stroke by itself.
+
+    Each is moved to where the app draws that kana. か also becomes が, with the app's
+    own ゛, because almost nobody in the set wrote one.
+    """
+    labels, points, real = load_strokes()
+    points, real = points.numpy(), real.numpy()
+    most, count = points.shape[1:3]
+    marked = {unicodedata.normalize("NFD", kana): kana for kana in labels}
+    saved, used, answers, drawers = [], [], [], []
+    for kana, drawer, strokes in omniglot_strokes(archive):
+        if kana not in labels:
+            continue
+        for label in filter(None, (kana, marked.get(kana + "\u3099"), marked.get(kana + "\u309a"))):
+            i = labels.index(label)
+            marks = 0 if label == kana else 2 if label == marked.get(kana + "\u3099") else 1
+            template = points[i][real[i]].reshape(-1, count, 2)
+            base, extra = template[: len(template) - marks], template[len(template) - marks:]
+            if len(strokes) + marks > most:
+                continue
+            low, high = base.min((0, 1)), base.max((0, 1))
+            mine = np.concatenate(strokes)
+            left, right = mine.min(0), mine.max(0)
+            scale = max(high - low) / max(max(right - left), 1e-3)
+            moved = [evenly((s - (left + right) / 2) * scale + (low + high) / 2, count) for s in strokes]
+            drawing = np.zeros((most, count, 2), np.float32)
+            drawing[: len(strokes) + marks] = np.stack([*moved, *extra])
+            saved.append(drawing)
+            used.append(np.arange(most) < len(strokes) + marks)
+            answers.append(i)
+            drawers.append(drawer)
+    np.savez(path, points=np.stack(saved), real=np.stack(used), answers=np.array(answers), drawers=np.array(drawers))
+    print(f"people: {len(saved):,} drawings as strokes")
 
 
 def google_pictures(folder, labels):
@@ -256,6 +303,7 @@ def main():
             args.omniglot.write_bytes(answer.read())
     with zipfile.ZipFile(args.omniglot) as archive:
         add("omniglot", omniglot_pictures(archive))
+        people(archive, HERE / "people.npz")
     files = [p for p in sorted(args.etl.rglob("*")) if p.is_file() and re.match(r"ETL\d", p.name.upper())
              and not re.search(r"INFO|\.(ZIP|TXT|HTM|HTML|PDF)$", p.name.upper())]
     for group in sorted({re.match(r"ETL\d", p.name.upper()).group() for p in files}):
