@@ -52,6 +52,17 @@ export interface TypeStep {
   character: string;
   romaji: string;
   reveal: string;
+  /** `character` is a whole word, typed by sound in any common spelling. */
+  isWord?: boolean;
+}
+
+/** Two columns to join up: each letter or word with its sound or meaning. */
+export interface MatchStep {
+  type: "match";
+  pairs: { japanese: string; latin: string }[];
+  /** The right-hand column, in the order shown. */
+  order: string[];
+  reveal: string;
 }
 
 /** Read the English and type the word. */
@@ -87,7 +98,7 @@ export interface BuildStep {
   reveal: string;
 }
 
-export type Step = WriteStep | ChoiceStep | OrderStep | TypeStep | SayStep | BuildStep | RecallStep;
+export type Step = WriteStep | ChoiceStep | OrderStep | TypeStep | SayStep | BuildStep | RecallStep | MatchStep;
 
 export function shuffle<T>(items: readonly T[], random = Math.random): T[] {
   const result = [...items];

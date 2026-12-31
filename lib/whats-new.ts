@@ -23,6 +23,8 @@ export const releases: Release[] = [
   {
     date: "2026-12-31",
     changes: [
+      { title: "More ways to practise in lessons", text: "Tap the pairs, read real words that mix your new letters with old ones, and for new words pick the meaning, listen and build them. A lesson of reviews ends with a few of these too.", kind: "new", href: "/lesson" },
+      { title: "Word test and word speed test", text: "Put your letters to use: ten real words to read, understand and build, or as many words as you can type in 60 seconds. Both are at the end of a lesson and under Practice, Drills.", kind: "new", href: "/practice/word-test" },
       { title: "One player for a story and its song", text: "A new story page: one Play at the foot of the screen starts the reading and the song together, and a tap on a line takes both there." },
       { title: "Romaji or meaning under every word", text: "Stories show how each word is read, or what it means, right under it. Turn it off above the story." },
       { title: "Songs keep playing in the background", text: "A story’s song now carries on when you minimise your browser or change tab, and you can pause it from your lock screen." },

@@ -1,6 +1,8 @@
 // The six ways to learn a letter. Writing is one; the other five are built here. Pure functions.
+import { kanaToRomaji } from "@/lib/japanese-utils";
 import { kanaRound, type QuizKana } from "@/lib/practice/kana";
-import { pickOptions, shuffle, type BuildStep, type ChoiceStep, type SayStep, type TypeStep } from "@/lib/practice/steps";
+import { meanTheSame } from "@/lib/practice/meaning";
+import { pickOptions, shuffle, type BuildStep, type ChoiceStep, type MatchStep, type SayStep, type TypeStep } from "@/lib/practice/steps";
 
 export type Way = "write" | "read" | "listen" | "say" | "apart" | "word";
 
@@ -68,56 +70,226 @@ const WORD_TILES = 6;
 const SAME_SOUND: Record<string, string> = { を: "お", ぢ: "じ", づ: "ず" };
 const soundOf = (character: string) => SAME_SOUND[character] ?? character;
 
-/**
- * Words that use one of the letters and nothing the learner has not reached.
- * `reached` is every letter up to and including these.
- */
-export function buildSteps(letters: QuizKana[], reached: QuizKana[], words: KanaWord[], count: number, random = Math.random): BuildStep[] {
+/** The long mark is read with katakana, and has no lesson of its own. */
+const LONG_MARK = "ー";
+
+/** The characters a learner can read, given the letters they have reached. */
+function readable(reached: QuizKana[]): Set<string> {
   const known = new Set(reached.map((k) => k.character));
+  if (reached.some((k) => k.type === "katakana")) known.add(LONG_MARK);
+  return known;
+}
+
+/**
+ * Words made of nothing the learner has not reached, using at least one of `letters`.
+ * Those that also use an older letter come first, so new and old are read together.
+ */
+export function wordsWith(letters: QuizKana[], reached: QuizKana[], words: KanaWord[], longest = 4, random = Math.random): KanaWord[] {
+  const known = readable(reached);
   const wanted = new Set(letters.map((k) => k.character));
   const fits = words.filter((w) => {
     const parts = [...w.reading];
-    return parts.length >= 2 && parts.length <= 4 && parts.every((c) => known.has(c)) && parts.some((c) => wanted.has(c));
+    return parts.length >= 2 && parts.length <= longest && parts.every((c) => known.has(c)) && parts.some((c) => wanted.has(c));
   });
-  return shuffle(fits, random).slice(0, count).map((word) => {
-    const parts = [...word.reading];
-    const heard = new Set(parts.map(soundOf));
-    const spare = shuffle([...known].filter((c) => !heard.has(soundOf(c))), random).slice(0, Math.max(1, WORD_TILES - parts.length));
-    return { type: "build", answer: word.reading, meaning: word.meaning, tiles: shuffle([...parts, ...spare], random), reveal: `${word.reading}: ${word.meaning}.` };
-  });
+  const mixed = (w: KanaWord) => [...w.reading].some((c) => c !== LONG_MARK && !wanted.has(c));
+  return shuffle(fits, random).sort((a, b) => Number(mixed(b)) - Number(mixed(a)));
+}
+
+const wordFact = (w: KanaWord) => `${w.reading} (${kanaToRomaji(w.reading)}): ${w.meaning}.`;
+
+function buildStep(word: KanaWord, spares: Set<string>, random: () => number): BuildStep {
+  const parts = [...word.reading];
+  const heard = new Set(parts.map(soundOf));
+  const spare = shuffle([...spares].filter((c) => !heard.has(soundOf(c))), random).slice(0, Math.max(1, WORD_TILES - parts.length));
+  return { type: "build", answer: word.reading, meaning: word.meaning, tiles: shuffle([...parts, ...spare], random), reveal: `${word.reading}: ${word.meaning}.` };
+}
+
+/** Words to build from tiles. `reached` is every letter the learner can read, these ones included. */
+export function buildSteps(letters: QuizKana[], reached: QuizKana[], words: KanaWord[], count: number, random = Math.random): BuildStep[] {
+  const known = readable(reached);
+  return wordsWith(letters, reached, words, 4, random).slice(0, count).map((word) => buildStep(word, known, random));
+}
+
+/** Read a whole word and type how it sounds. */
+export const readWordStep = (word: KanaWord): TypeStep => ({
+  type: "type",
+  character: word.reading,
+  romaji: kanaToRomaji(word.reading),
+  isWord: true,
+  reveal: wordFact(word),
+});
+
+const MOST_PAIRS = 5;
+const FEWEST_PAIRS = 3;
+
+/** Up to five pairs to join, never two that could be swapped. Nothing when fewer than three are left. */
+export function matchStep(pairs: MatchStep["pairs"], random = Math.random): MatchStep | undefined {
+  const chosen: MatchStep["pairs"] = [];
+  for (const pair of shuffle(pairs, random)) {
+    if (chosen.length === MOST_PAIRS) break;
+    if (!chosen.some((c) => c.japanese === pair.japanese || c.latin === pair.latin || meanTheSame(c.latin, pair.latin))) chosen.push(pair);
+  }
+  if (chosen.length < FEWEST_PAIRS) return undefined;
+  return {
+    type: "match",
+    pairs: chosen,
+    order: shuffle(chosen.map((c) => c.latin), random),
+    reveal: chosen.map((c) => `${c.japanese} is ${c.latin}.`).join(" "),
+  };
 }
 
 export interface Drill {
-  /** The letter the lesson counts this question under. */
+  /** The letter or word the lesson counts this question under. */
   itemId: string;
-  step: TypeStep | SayStep | BuildStep | ChoiceStep;
+  step: TypeStep | SayStep | BuildStep | ChoiceStep | MatchStep;
 }
 
+type LessonLetter = QuizKana & { itemId: string };
+export interface LessonWord {
+  itemId: string;
+  text: string;
+  reading: string;
+  meaning: string;
+}
+
+const itemFor = (letters: LessonLetter[], text: string) => (letters.find((l) => text.includes(l.character)) ?? letters[0]).itemId;
+
 /**
- * The mixed practice between tracing new letters and writing them from memory: every letter is read,
- * then heard or said in turn, then one look-alike question and one word.
+ * The mixed practice between tracing new letters and writing them from memory: the letters are matched
+ * with their sounds, each is read, heard or said, then one look-alike and a few real words.
  */
-export function lessonDrills(
-  letters: (QuizKana & { itemId: string })[],
-  all: QuizKana[],
+export function lessonDrills(letters: LessonLetter[], all: QuizKana[], reached: QuizKana[], words: KanaWord[], random = Math.random): Drill[] {
+  if (!letters.length) return [];
+  const order = shuffle(letters, random);
+  const match = matchStep(letters.map((k) => ({ japanese: k.character, latin: k.romaji })), random);
+  const listen = (k: LessonLetter) => listenSteps([k], letters.length >= 4 ? letters : all.filter((o) => o.type === k.type), random)[0];
+  const ways = [(k: LessonLetter) => readSteps([k], random)[0], listen, (k: LessonLetter) => saySteps([k], random)[0]];
+  const each = order.flatMap((k, i): Drill[] =>
+    // A lesson too short to match its letters asks each of them twice.
+    (match ? [ways[i % ways.length]] : [ways[0], listen]).map((ask) => ({ itemId: k.itemId, step: ask(k) })),
+  );
+  // Only letters already met are set against each other.
+  const apart = apartSteps(letters, reached, random).find((s) => letters.some((l) => l.character === s.answer));
+  const [first, second, third] = wordsWith(letters, reached, words, 4, random);
+  const known = readable(reached);
+  const reading = [first, second].filter(Boolean).map(readWordStep);
+  const built = third ?? first;
+  return [
+    ...(match ? [{ itemId: order[0].itemId, step: match }] : []),
+    ...each,
+    ...(apart ? [{ itemId: itemFor(letters, apart.answer), step: apart }] : []),
+    ...reading.map((step) => ({ itemId: itemFor(letters, step.character), step })),
+    ...(built ? [{ itemId: itemFor(letters, built.reading), step: buildStep(built, known, random) }] : []),
+  ];
+}
+
+function meaningStep(word: LessonWord, others: LessonWord[] | KanaWord[], random: () => number): ChoiceStep {
+  const wrong = others.filter((o) => !meanTheSame(o.meaning, word.meaning)).map((o) => o.meaning);
+  return {
+    type: "choice",
+    question: "What does it mean?",
+    text: word.text,
+    clue: word.reading === word.text ? undefined : word.reading,
+    options: pickOptions(word.meaning, wrong, random),
+    answer: word.meaning,
+    reveal: `${word.reading}: ${word.meaning}.`,
+  };
+}
+
+const isKatakana = (text: string) => /[ァ-ヶ]/.test(text);
+
+/**
+ * Wrong words of the same script and much the same length, so the whole word has to be heard.
+ * Words the learner can read come first: the lesson's own, then those from their letters.
+ */
+function hearWordStep(word: LessonWord, own: LessonWord[], reached: QuizKana[], words: KanaWord[], random: () => number): ChoiceStep {
+  const known = readable(reached);
+  const near = (list: { reading: string }[]) =>
+    shuffle(list.map((o) => o.reading).filter((r) => r !== word.reading && isKatakana(r) === isKatakana(word.reading) && Math.abs(r.length - word.reading.length) <= 1), random);
+  const readableOnes = words.filter((w) => [...w.reading].every((c) => known.has(c)));
+  const wrong = [...new Set([...near([...own, ...readableOnes]), ...near(words)])].slice(0, 3);
+  return {
+    type: "choice",
+    question: "Which word did you hear?",
+    sound: word.reading,
+    options: pickOptions(word.reading, wrong, random),
+    optionsAreJapanese: true,
+    answer: word.reading,
+    reveal: `${word.reading}: ${word.meaning}.`,
+  };
+}
+
+/** A word that can be put together from tiles: kana only, and not too long for a phone. */
+const buildable = (w: LessonWord) => /^[ぁ-ゖァ-ヶー]{2,6}$/.test(w.reading);
+
+/** Spare tiles of the word's own script, from the letters reached and, failing that, the lesson's words. */
+function sparesFor(word: LessonWord, own: LessonWord[], reached: QuizKana[]): Set<string> {
+  const same = (c: string) => /[ぁ-ゖァ-ヶ]/.test(c) && isKatakana(c) === isKatakana(word.reading);
+  const known = reached.map((k) => k.character).filter(same);
+  const heard = new Set([...word.reading].map(soundOf));
+  if (known.filter((c) => !heard.has(soundOf(c))).length >= 3) return new Set(known);
+  return new Set([...known, ...own.flatMap((w) => [...w.reading]).filter(same)]);
+}
+
+/** Practice for new words before they are asked for: match, then hear or read each, then build two. */
+export function wordDrills(fresh: LessonWord[], reached: QuizKana[], pool: KanaWord[], random = Math.random): Drill[] {
+  if (!fresh.length) return [];
+  const match = matchStep(fresh.map((w) => ({ japanese: w.text, latin: w.meaning })), random);
+  const each = shuffle(fresh, random).map((word, i): Drill => ({
+    itemId: word.itemId,
+    step: i % 2 === 0 ? meaningStep(word, pool, random) : hearWordStep(word, fresh, reached, pool, random),
+  }));
+  const built = shuffle(fresh.filter(buildable), random).slice(0, 2);
+  return [
+    ...(match ? [{ itemId: fresh[0].itemId, step: match }] : []),
+    ...each,
+    ...built.map((word) => ({ itemId: word.itemId, step: buildStep(word, sparesFor(word, fresh, reached), random) })),
+  ];
+}
+
+const MOST_AFTER = 4;
+
+/**
+ * A few questions after the reviews, so a day with nothing new is more than writing and cards:
+ * the letters and words just reviewed, matched and then used.
+ */
+export function reviewDrills(
+  letters: LessonLetter[],
+  reviewed: LessonWord[],
   reached: QuizKana[],
   words: KanaWord[],
   random = Math.random,
 ): Drill[] {
-  if (!letters.length) return [];
-  const idOf = (character: string) => (letters.find((l) => l.character === character) ?? letters[0]).itemId;
-  const order = shuffle(letters, random);
-  const heardOrSaid = order.map((k, i): Drill => ({
-    itemId: k.itemId,
-    step: i % 2 === 0 ? listenSteps([k], letters.length >= 4 ? letters : all.filter((o) => o.type === k.type), random)[0] : saySteps([k], random)[0],
-  }));
-  // Only letters already met are set against each other.
-  const apart = apartSteps(letters, reached, random).find((s) => letters.some((l) => l.character === s.answer));
-  const [word] = buildSteps(letters, reached, words, 1, random);
-  return [
-    ...readSteps(letters, random).map((step) => ({ itemId: idOf(step.character), step })),
-    ...heardOrSaid,
-    ...(apart ? [{ itemId: idOf(apart.answer as string), step: apart }] : []),
-    ...(word ? [{ itemId: idOf([...word.answer].find((c) => letters.some((l) => l.character === c)) ?? ""), step: word }] : []),
-  ];
+  const drills: Drill[] = [];
+  if (reviewed.length) {
+    const match = matchStep(reviewed.map((w) => ({ japanese: w.text, latin: w.meaning })), random);
+    const [heard] = shuffle(reviewed, random);
+    if (match) drills.push({ itemId: reviewed[0].itemId, step: match });
+    drills.push({ itemId: heard.itemId, step: hearWordStep(heard, reviewed, reached, words, random) });
+  }
+  if (letters.length) {
+    const [read, built] = wordsWith(letters, reached, words, 4, random);
+    const match = matchStep(letters.map((k) => ({ japanese: k.character, latin: k.romaji })), random);
+    if (match) drills.push({ itemId: letters[0].itemId, step: match });
+    if (read) drills.push({ itemId: itemFor(letters, read.reading), step: readWordStep(read) });
+    if (built) drills.push({ itemId: itemFor(letters, built.reading), step: buildStep(built, readable(reached), random) });
+  }
+  return drills.slice(0, MOST_AFTER);
+}
+
+const TEST_WORDS = 10;
+
+/** Ten real words from the letters reached, half of them or more using the newest ones. */
+export function wordTest(recent: QuizKana[], reached: QuizKana[], words: KanaWord[], random = Math.random): (TypeStep | ChoiceStep | BuildStep)[] {
+  const newest = wordsWith(recent, reached, words, 6, random).slice(0, TEST_WORDS / 2);
+  const taken = new Set(newest.map((w) => w.reading));
+  const older = wordsWith(reached, reached, words, 6, random).filter((w) => !taken.has(w.reading));
+  const picked = shuffle([...newest, ...older.slice(0, TEST_WORDS - newest.length)], random);
+  const known = readable(reached);
+  const meanings = older.length >= 3 ? older : words;
+  return picked.map((word, i) => {
+    if (i % 3 === 0) return readWordStep(word);
+    if (i % 3 === 1) return meaningStep({ ...word, itemId: "", text: word.reading }, meanings, random);
+    return buildStep(word, known, random);
+  });
 }

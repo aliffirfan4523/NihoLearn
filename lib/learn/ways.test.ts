@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { apartSteps, buildSteps, lessonDrills } from "./ways";
+import { apartSteps, buildSteps, lessonDrills, matchStep, reviewDrills, wordDrills, wordsWith, wordTest } from "./ways";
 
 const k = (character: string, romaji: string, row: string) => ({ character, romaji, row, type: "hiragana", itemId: `hira_${romaji}` });
 const vowels = [k("あ", "a", "a"), k("い", "i", "a"), k("う", "u", "a"), k("え", "e", "a"), k("お", "o", "a")];
@@ -28,12 +28,76 @@ describe("the ways to learn", () => {
     for (const step of steps) expect(step.options).toHaveLength(4);
   });
 
-  it("mixes reading, hearing and saying into a lesson, each letter twice", () => {
+  it("matches the letters, asks each another way, then reads real words", () => {
     const drills = lessonDrills(vowels, vowels, vowels, words);
     const types = drills.map((d) => d.step.type);
-    expect(types.slice(0, 5)).toEqual(Array(5).fill("type"));
-    expect(types.slice(5, 10)).toEqual(["choice", "say", "choice", "say", "choice"]);
-    expect(types.slice(10)).toEqual(["choice", "build"]);
+    expect(types[0]).toBe("match");
+    expect(types.slice(1, 6)).toEqual(["type", "choice", "say", "type", "choice"]);
+    // One look-alike, the one word these letters spell read, then built.
+    expect(types.slice(6)).toEqual(["choice", "type", "build"]);
     expect(lessonDrills([], vowels, vowels, words)).toEqual([]);
+  });
+
+  it("asks each letter twice when there are too few to match", () => {
+    const drills = lessonDrills(vowels.slice(0, 1), vowels, vowels, []);
+    expect(drills.map((d) => d.step.type)).toEqual(["type", "choice", "choice"]);
+  });
+
+  const ka = [k("か", "ka", "ka"), k("き", "ki", "ka")];
+  const mixed = [{ reading: "いえ", meaning: "house" }, { reading: "かお", meaning: "face" }, { reading: "かき", meaning: "persimmon" }, { reading: "あき", meaning: "autumn" }];
+
+  it("puts words that read new and old letters together first", () => {
+    for (let go = 0; go < 20; go++) {
+      const picked = wordsWith(ka, [...vowels, ...ka], mixed).map((w) => w.reading);
+      expect(picked.slice(0, 2).sort()).toEqual(["あき", "かお"]);
+      expect(picked[2]).toBe("かき");
+    }
+  });
+
+  it("reads the long mark once katakana is reached", () => {
+    const kata = [k("コ", "ko", "ka"), k("ト", "to", "ta")].map((l) => ({ ...l, type: "katakana" }));
+    expect(wordsWith(kata, kata, [{ reading: "コート", meaning: "coat" }]).map((w) => w.reading)).toEqual(["コート"]);
+  });
+
+  it("never joins two pairs that could be swapped, and needs three", () => {
+    const step = matchStep([
+      { japanese: "いえ", latin: "house" }, { japanese: "うち", latin: "house" },
+      { japanese: "かお", latin: "face" }, { japanese: "あき", latin: "autumn" },
+    ])!;
+    expect(step.pairs).toHaveLength(3);
+    expect([...step.order].sort()).toEqual(step.pairs.map((p) => p.latin).sort());
+    expect(matchStep([{ japanese: "あ", latin: "a" }, { japanese: "い", latin: "i" }])).toBeUndefined();
+  });
+
+  const cards = [["いえ", "house"], ["かお", "face"], ["あき", "autumn"], ["えき", "station"], ["こえ", "voice"]]
+    .map(([reading, meaning]) => ({ itemId: reading, text: reading, reading, meaning }));
+
+  it("gives new words a match, a question each and two to build", () => {
+    const drills = wordDrills(cards, vowels, mixed);
+    expect(drills.map((d) => d.step.type)).toEqual(["match", "choice", "choice", "choice", "choice", "choice", "build", "build"]);
+    expect(wordDrills([], vowels, mixed)).toEqual([]);
+  });
+
+  it("keeps wrong words and spare tiles to the word's own script", () => {
+    const loan = [...mixed, { reading: "テスト", meaning: "test" }, { reading: "ドア", meaning: "door" }, { reading: "バス", meaning: "bus" }];
+    for (let go = 0; go < 20; go++) {
+      for (const { step } of wordDrills(cards, vowels, loan)) {
+        const shown = step.type === "build" ? step.tiles : step.type === "choice" && step.sound ? step.options : [];
+        expect(shown.join("")).not.toMatch(/[ァ-ヶ]/);
+      }
+    }
+  });
+
+  it("follows the reviews with no more than four questions", () => {
+    const letters = [...vowels, ...ka];
+    expect(reviewDrills(letters, cards, letters, mixed).map((d) => d.step.type)).toEqual(["match", "choice", "match", "type"]);
+    expect(reviewDrills(letters, [], letters, mixed).map((d) => d.step.type)).toEqual(["match", "type", "build"]);
+    expect(reviewDrills([], [], letters, mixed)).toEqual([]);
+  });
+
+  it("makes a word test of real words, the newest letters in half of them", () => {
+    const test = wordTest(ka, [...vowels, ...ka], mixed);
+    expect(test).toHaveLength(4);
+    expect(new Set(test.map((s) => s.type))).toEqual(new Set(["type", "choice", "build"]));
   });
 });

@@ -70,6 +70,16 @@ export function LessonDone({ outcomes, tomorrow, waiting, limit = MAX_REVIEWS, u
         ))}
       </ul>
 
+      {outcomes.some((o) => o.item.kind !== "kanji") && (
+        <section aria-labelledby="use-it" className="flex flex-col gap-3">
+          <h2 id="use-it" className="font-sign text-xl leading-tight">Use what you know</h2>
+          <div className="grid grid-cols-2 gap-3">
+            <Button variant="second" href="/practice/word-test">Word test</Button>
+            <Button variant="second" href="/practice/kana-speed?pick=words">Speed test</Button>
+          </div>
+        </section>
+      )}
+
       <div className="flex flex-col gap-3 text-[17px] leading-relaxed">
         {fresh.length > 0 && reviews.length > 0 && (
           <p>From earlier days, you remembered {reviews.filter((o) => o.correct).length} of {reviews.length}.</p>

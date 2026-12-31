@@ -155,11 +155,12 @@ function CurrentStep({ step, again, today, onAnswer, onTrace, onNext }: {
   return <WriteLetter letter={item} today={today} isCheck={type === "check"} onResult={onAnswer} onNext={onNext} />;
 }
 
-/** Another way to practise a new letter. The answer is shown and not saved. */
+/** Another way to practise a letter or word. The answer is shown and not saved. */
 function DrillStep({ drill, onNext }: { drill: NonNullable<Step["drill"]>; onNext: () => void }) {
   const next = <Button full onClick={onNext}>Next</Button>;
   return (
     <div className="mx-auto flex max-w-[560px] flex-col gap-4 pt-2">
+      <h1 className="sr-only">Practice</h1>
       {drill.type === "choice" ? <ChoiceQuestion step={drill} onDone={() => {}} next={next} /> : <WayQuestion step={drill} onDone={() => {}} next={next} />}
     </div>
   );
