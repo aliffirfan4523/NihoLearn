@@ -13,6 +13,15 @@ const SOUNDS = /\/api\/tts|\/voices\//;
 const voice = (page: Page) =>
   page.route(SOUNDS, (route) => route.fulfill({ contentType: "audio/wav", body: silence }));
 
+/** Taps a line of the story away from its words, in the strip above them. */
+const tapLine = async (page: Page, n: number) => {
+  const line = page.locator("main ol > li").nth(n - 1);
+  await line.evaluate((el) => el.scrollIntoView({ block: "center" }));
+  await line.click({ position: { x: (await line.boundingBox())!.width - 8, y: 5 } });
+};
+const playStory = (page: Page) => page.getByRole("button", { name: "Play story", exact: true });
+const pause = (page: Page) => page.getByRole("button", { name: "Pause", exact: true });
+
 test.beforeEach(async ({ page }) => {
   await signUp(page.request);
   await voice(page);
@@ -120,9 +129,9 @@ test("the whole story can be listened to, one line after another", async ({ page
   const heard: string[] = [];
   page.on("request", (request) => { if (/\/voices\/|\/api\/tts/.test(request.url())) heard.push(request.url()); });
   const lines = await page.getByRole("button", { name: /^Play line/ }).count();
-  await page.getByRole("button", { name: "Play all" }).click();
+  await playStory(page).click();
   await expect.poll(() => new Set(heard).size, { timeout: 30_000 }).toBe(lines);
-  await expect(page.getByRole("button", { name: "Play all" })).toBeVisible();
+  await expect(playStory(page)).toBeVisible();
   expect(await page.evaluate(() => (window as unknown as { made: { players: number } }).made.players)).toBe(1);
   // Listening does not give the English away.
   await expect(page.getByRole("button", { name: /^Show English/ })).toHaveCount(lines - 1);
@@ -144,13 +153,13 @@ const listening = (page: Page) =>
 const heardSoFar = (page: Page) => page.evaluate(() => (window as unknown as { heard: { what: "start" | "end"; src: string; at: number; volume: number }[] }).heard);
 
 // Aliff: "i dont continue to next sentence, it must be like human is reading the stories, always take a breath".
-test("a line's button reads on from there, with a breath between the lines", async ({ page }) => {
+test("a tap on a line reads on from there, with a breath between the lines", async ({ page }) => {
   await listening(page);
   // Five lines, so this reads the third, the fourth and the fifth.
   await page.goto("/stories/story_tama_me");
-  await page.getByRole("button", { name: "Play line 3" }).click();
-  await expect(page.getByRole("button", { name: "Stop", exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Play all" })).toBeVisible({ timeout: 20_000 });
+  await tapLine(page, 3);
+  await expect(pause(page)).toBeVisible();
+  await expect(playStory(page)).toBeVisible({ timeout: 20_000 });
   const heard = await heardSoFar(page);
   expect(heard.filter((sound) => sound.what === "start")).toHaveLength(3);
   for (const i of [2, 4]) expect(heard[i].at - heard[i - 1].at).toBeGreaterThanOrEqual(600);
@@ -159,11 +168,14 @@ test("a line's button reads on from there, with a breath between the lines", asy
 test("stopping between two lines stops the reading", async ({ page }) => {
   await listening(page);
   await page.goto("/stories/story_tama_me");
-  await page.getByRole("button", { name: "Play line 1" }).click();
+  await playStory(page).click();
   await expect.poll(async () => (await heardSoFar(page)).some((sound) => sound.what === "end")).toBe(true);
-  await page.getByRole("button", { name: "Stop", exact: true }).click();
+  await pause(page).click();
   await page.waitForTimeout(2500);
   expect((await heardSoFar(page)).filter((sound) => sound.what === "start")).toHaveLength(1);
+  // Play carries on from the line it stopped at, not from the top.
+  await playStory(page).click();
+  await expect.poll(async () => (await heardSoFar(page)).filter((sound) => sound.what === "start").length).toBeGreaterThan(1);
 });
 
 // Aliff: "also i want the volume customizable".
@@ -174,7 +186,7 @@ test("the learner turns the voice down, and it stays that way", async ({ page })
   // A story without a song has only a voice to turn.
   await expect(page.getByRole("slider")).toHaveCount(1);
   await page.getByRole("slider", { name: "Voice volume" }).fill("40");
-  await page.getByRole("button", { name: "Play line 1" }).click();
+  await playStory(page).click();
   await expect.poll(async () => (await heardSoFar(page))[0]?.volume).toBe(0.4);
   expect(await axeFailures(page)).toEqual([]);
   await page.reload();
@@ -182,7 +194,7 @@ test("the learner turns the voice down, and it stays that way", async ({ page })
   await expect(page.getByRole("slider", { name: "Voice volume" })).toHaveValue("40");
 });
 
-test("on a phone the line being read stays above the bottom bar", async ({ page }) => {
+test("on a phone the line being read stays above the player", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 640 });
   await page.addInitScript(() => {
     const scroll = Element.prototype.scrollIntoView;
@@ -190,25 +202,51 @@ test("on a phone the line being read stays above the bottom bar", async ({ page 
     Object.assign(window, { under });
     Element.prototype.scrollIntoView = function (how) {
       scroll.call(this, how);
-      const bar = document.querySelector(".phone-menu")?.getBoundingClientRect().top ?? innerHeight;
-      if (this.tagName === "LI") under.push(Math.round(this.getBoundingClientRect().bottom - bar));
+      const player = document.querySelector('[aria-label="Player"]')!.getBoundingClientRect().top;
+      if (this.tagName === "LI") under.push(Math.round(this.getBoundingClientRect().bottom - player));
     };
   });
   await page.goto("/stories/story_morning_routine");
   const lines = await page.getByRole("button", { name: /^Play line/ }).count();
-  await page.getByRole("button", { name: "Play all" }).click();
+  await playStory(page).click();
   const under = () => page.evaluate(() => (window as unknown as { under: number[] }).under);
   await expect.poll(async () => (await under()).length, { timeout: 30_000 }).toBe(lines);
   expect((await under()).filter((by) => by > 0)).toEqual([]);
+});
+
+// Aliff: "its better the romaji or meaning stay under the hira or word".
+test("romaji or the meaning stays under each word, and the choice is kept", async ({ page }) => {
+  await page.goto("/stories/story_tama_me");
+  const gloss = page.locator("main ol [data-gloss]");
+  const words = page.locator("main ol [data-story-word]");
+  await expect(gloss).toHaveCount(await words.count());
+  await expect(gloss.first()).toHaveText(/^[a-z' -]+$/);
+  const [word, under] = [(await words.first().boundingBox())!, (await gloss.first().boundingBox())!];
+  expect(under.y).toBeGreaterThanOrEqual(word.y + word.height - 2);
+  const choice = page.getByRole("group", { name: "Under each word" });
+  await choice.getByRole("button", { name: "Meaning" }).click();
+  await expect(page.locator("main ol [data-gloss]").filter({ hasText: "fish" })).not.toHaveCount(0);
+  expect(await axeFailures(page)).toEqual([]);
+  await page.reload();
+  await expect(choice.getByRole("button", { name: "Meaning" })).toHaveAttribute("aria-pressed", "true");
+  await choice.getByRole("button", { name: "Off" }).click();
+  await expect(gloss).toHaveCount(0);
+});
+
+test("a line can be played with the keyboard", async ({ page }) => {
+  await page.goto("/stories/story_tama_me");
+  await page.getByRole("button", { name: "Play line 2" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(pause(page)).toBeVisible();
 });
 
 test("a voice that cannot play says so and leaves the story readable", async ({ page }) => {
   await page.unroute(SOUNDS);
   await page.route(SOUNDS, (route) => route.fulfill({ status: 502, body: "{}" }));
   await page.goto("/stories/story_tama_me");
-  await page.getByRole("button", { name: "Play line 1" }).click();
+  await playStory(page).click();
   await expect(page.getByText(/could not play the sound/i)).toBeVisible();
-  await expect(page.getByRole("button", { name: "Play line 1" })).toBeVisible();
+  await expect(playStory(page)).toBeVisible();
 });
 
 test("a kanji the learner knows loses its small kana", async ({ page }) => {

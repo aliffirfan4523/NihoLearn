@@ -46,6 +46,7 @@ function browser({ volumeCanBeSet = true } = {}) {
   class FakeSong {
     paused = true;
     ended = false;
+    loop = false;
     currentTime = 0;
     readyState = 1;
     src = "";
@@ -194,15 +195,33 @@ describe("the song of a story", () => {
     song.close();
   });
 
-  it("does not start by itself where nobody is looking", () => {
+  // While the story is still being read, its song must not be over before it.
+  it("stays soft and goes round again for as long as the story is being read", () => {
     const page = browser();
-    page.goOutOfSight();
     const song = storySong("a-song", "A song");
-    song.startAlone();
-    expect(page.player().paused).toBe(true);
-    // Opened in a tab behind the others, it starts when the learner gets to it.
-    page.goOutOfSight(false);
-    expect(page.player().paused).toBe(false);
+    song.reading(true);
+    song.play();
+    expect(page.player().loop).toBe(true);
+    // Soft from the first moment, before the first line has been heard, and in every breath after it.
+    expect(after(30_000, () => page.player().volume)).toBeCloseTo(STORY.underVoice);
+    song.reading(false);
+    expect(page.player().loop).toBe(false);
+    expect(after(25_000, () => page.player().volume)).toBeCloseTo(STORY.loud);
+    song.close();
+  });
+
+  it("tells the story when it is paused from the lock screen", () => {
+    const page = browser();
+    const song = storySong("a-song", "A song");
+    let told = 0;
+    const stopListening = song.onPausedOutside(() => told++);
+    song.play();
+    song.pause();
+    expect(told).toBe(0);
+    song.play();
+    page.lockScreen.keys.get("pause")!();
+    expect(told).toBe(1);
+    stopListening();
     song.close();
   });
 

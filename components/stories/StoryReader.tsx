@@ -1,17 +1,17 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Play, Square } from "lucide-react";
-import { SoundLevels, VolumeKey } from "@/components/stories/SoundLevels";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { StoryPlayer } from "@/components/stories/StoryPlayer";
 import { StoryQuiz } from "@/components/stories/StoryQuiz";
-import { PartHeading, SongCard, useStorySong } from "@/components/stories/StorySong";
+import { useStorySong } from "@/components/stories/StorySong";
 import { StoryText } from "@/components/stories/StoryText";
 import { WordCard, type SaveState } from "@/components/stories/WordCard";
 import { Button } from "@/components/ui/Button";
 import { Segmented } from "@/components/ui/Segmented";
 import { playJapaneseAudio, stopJapaneseAudio } from "@/lib/audio";
-import { chaptersOf, lineAudioText, newWords, textOf, usageKey, type Story, type StoryToken, type StoryWord } from "@/lib/stories/model";
+import { chaptersOf, clock, lineAudioText, newWords, textOf, usageKey, type Story, type StoryToken, type StoryWord } from "@/lib/stories/model";
 import type { StoryProgress } from "@/lib/stories/progress";
+import { SONG_KEY } from "@/lib/music";
 import { useStore } from "@/lib/store";
 import { patience } from "@/lib/patience";
 import { BackLink } from "@/components/learn/BackLink";
@@ -22,6 +22,12 @@ const SPEED_OPTIONS = (Object.keys(SPEEDS) as Speed[]).map((name) => ({ label: n
 /** A reader takes a breath after a line, and a longer one before a new part. In ms, on top of the quiet at the ends of a recording. */
 const BREATH = 700;
 const PART_BREATH = 1600;
+const GLOSS_OPTIONS = [
+  { label: "Romaji", value: "romaji" },
+  { label: "Meaning", value: "meaning" },
+  { label: "Off", value: "off" },
+] as const;
+const never = () => () => {};
 
 export function StoryReader({
   story,
@@ -53,11 +59,17 @@ export function StoryReader({
   const player = useRef<HTMLAudioElement | undefined>(undefined);
   /** The pause before the next line. */
   const breath = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const [volume, setVolume] = useState(false);
+  /** The line last read, where Play carries on from. */
+  const [current, setCurrent] = useState(0);
   const [repeat, setRepeat] = useState<{ line: number; phase: "listen" | "speak" } | null>(null);
   const lineRefs = useRef<(HTMLLIElement | null)[]>([]);
   const song = useStorySong(story);
   const chapters = useMemo(() => chaptersOf(story), [story]);
+  const songPlaying = useSyncExternalStore(song?.subscribe ?? never, () => song?.state().playing ?? false, () => false);
+  const chosenGloss = useStore((s) => s.storyGloss);
+  const showRomaji = useStore((s) => s.showRomaji);
+  const setPreference = useStore((s) => s.setPreference);
+  const gloss = chosenGloss ?? (showRomaji ? "romaji" : "meaning");
 
   const knownKanji = useMemo(() => new Set(progress.knownKanji), [progress]);
   const learned = useMemo(() => new Set(progress.learned), [progress]);
@@ -87,8 +99,10 @@ export function StoryReader({
     if (!selected || !cardRef.current) return;
     cardRef.current.scrollTop = 0;
     const card = cardRef.current.getBoundingClientRect();
+    // The romaji or meaning under the word belongs to it, so that is kept in sight too.
     const word = selected.button.getBoundingClientRect();
-    const covered = word.right > card.left && word.left < card.right ? word.bottom + 16 - card.top : 0;
+    const bottom = selected.button.nextElementSibling?.getBoundingClientRect().bottom ?? word.bottom;
+    const covered = word.right > card.left && word.left < card.right ? bottom + 16 - card.top : 0;
     if (covered > 0) window.scrollBy({ top: covered });
   }, [selected]);
 
@@ -127,6 +141,7 @@ export function StoryReader({
     clearTimeout(breath.current);
     setSoundFailed(false);
     setPlaying(i);
+    setCurrent(i);
     playJapaneseAudio(lineAudioText(story.lines[i]), {
       story: true,
       rate: SPEEDS[speedNow.current],
@@ -141,6 +156,7 @@ export function StoryReader({
   }
 
   function stop() {
+    song?.reading(false);
     clearTimeout(breath.current);
     stopJapaneseAudio();
     setPlaying(null);
@@ -156,6 +172,7 @@ export function StoryReader({
     setAll(true);
     lineRefs.current[line]?.scrollIntoView({ block: "nearest" });
     const end = () => {
+      song?.reading(false);
       setPlaying(null);
       setAll(false);
     };
@@ -163,14 +180,42 @@ export function StoryReader({
       line,
       () => {
         const next = line + 1;
-        if (next === story.lines.length) return end();
+        if (next === story.lines.length) {
+          setCurrent(0);
+          return end();
+        }
         breath.current = setTimeout(() => readFrom(next), story.lines[next].part ? PART_BREATH : BREATH);
       },
       end,
     );
   }
 
+  /** Reads on from a line, with the song at that line's part. */
+  function start(line: number) {
+    if (song) {
+      const part = chapters.findLast((chapter) => chapter.first <= line)!;
+      const { at } = song.state();
+      song.reading(true);
+      // Where the song is in this part already, it carries on.
+      song.play(at >= part.at && at < part.until ? undefined : part.at);
+    }
+    readFrom(line);
+  }
+
+  function pause() {
+    stop();
+    song?.pause();
+  }
+
+  // Paused from the lock screen or headphones, the reading stops with the song.
+  const stopNow = useRef(stop);
+  useEffect(() => {
+    stopNow.current = stop;
+  });
+  useEffect(() => song?.onPausedOutside(() => stopNow.current()), [song]);
+
   function repeatLine(line: number) {
+    song?.reading(false);
     setAll(false);
     openLine(line);
     setRepeat({ line, phase: "listen" });
@@ -190,30 +235,34 @@ export function StoryReader({
     setSelected(null);
   }
 
-  const beside = (folded = false) =>
-    song ? <SongCard song={song} seconds={story.song!.seconds} chapters={chapters} cover={picture} folded={folded} /> : <div className="px">{picture}</div>;
   const textProps = (tokens: StoryToken[]) => ({ tokens, knownKanji, learned, met, onSelect: openWord, selected: selected && tokens.includes(selected.word) ? selected.word : null });
 
   return (
     <div
+      className="mx-auto w-full max-w-[820px]"
       onKeyDown={(e) => {
         if (e.key === "Escape" && selected) closeCard();
       }}
     >
       <BackLink href="/stories" className="mb-3">All stories</BackLink>
 
-      <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-x-11">
-        <div className="flex min-w-0 flex-col gap-5">
+      {/* The player sticks to the foot of the screen for as long as this box is in sight. */}
+      <div className="flex flex-col gap-5">
           <header className="flex flex-col gap-3">
-            <h1 lang="ja" className="font-kana text-[32px] font-semibold leading-[1.5] lg:text-[40px]">
-              <StoryText {...textProps(story.title)} />
-            </h1>
-            <p className="text-[17px]">
-              {story.titleEnglish}. {story.level}, {story.lines.length} lines.{" "}
-              {newCount === 0
-                ? "You have met every word here."
-                : `${newCount} ${newCount === 1 ? "word" : "words"} here ${newCount === 1 ? "is" : "are"} new to you.`}
-            </p>
+            <div className="flex items-center gap-4 lg:gap-6">
+              <div className={`px relative w-24 shrink-0 overflow-hidden lg:w-[150px] ${song ? "aspect-square" : ""}`}>{picture}</div>
+              <div className="min-w-0">
+                <h1 lang="ja" className="font-kana text-[28px] font-semibold leading-[1.6] lg:text-[40px]">
+                  <StoryText {...textProps(story.title)} />
+                </h1>
+                <p className="text-[16px]">
+                  {story.titleEnglish}. {story.level}, {story.lines.length} lines.{" "}
+                  {newCount === 0
+                    ? "You have met every word here."
+                    : `${newCount} ${newCount === 1 ? "word" : "words"} here ${newCount === 1 ? "is" : "are"} new to you.`}
+                </p>
+              </div>
+            </div>
             {(story.note || !story.checkedBy) && (
               <div className="flex flex-col gap-1.5 px bg-start-soft px-4 py-3 text-[15px]">
                 {story.note && <p className="font-bold">{story.note}</p>}
@@ -222,23 +271,14 @@ export function StoryReader({
             )}
           </header>
 
-          <div className="lg:hidden">{beside()}</div>
-
-          <div className="flex flex-wrap items-center gap-3">
-            <Segmented label="Voice speed" options={SPEED_OPTIONS} value={speed} onChange={setSpeed} />
-            <Button variant="second" className="min-h-12 px-[18px] py-2" onClick={() => (all ? stop() : readFrom(0))}>
-              {all ? "Stop" : "Play all"}
-            </Button>
-            <Button variant="second" className="min-h-12 px-[18px] py-2" onClick={() => (repeat ? stop() : repeatLine(0))}>
-              {repeat ? "Stop repeating" : "Repeat after me"}
-            </Button>
-            <VolumeKey open={volume} onToggle={() => setVolume((open) => !open)} className="h-12 w-12" />
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <span className="text-[15px] font-bold">Under each word</span>
+            <Segmented label="Under each word" options={[...GLOSS_OPTIONS]} value={gloss} onChange={(storyGloss) => setPreference({ storyGloss })} />
           </div>
-          {volume && <SoundLevels song={song !== null} />}
 
           <p className="text-[15px] text-muted">
-            <span className="border-b-[3px] border-start">Coral line</span>: a word that is new to you. Tap any word.
-            Small kana appear only over kanji you don’t know yet.
+            <span className="border-b-[3px] border-start">Coral line</span>: a word that is new to you. Tap a word for more,
+            or anywhere else on a line to hear the story from there. Small kana appear only over kanji you don’t know yet.
           </p>
           <p role="status" className={soundFailed ? "text-[16px] font-bold" : "sr-only"}>
             {soundFailed && "We could not play the sound. You can still read the story, or try the line again."}
@@ -247,7 +287,12 @@ export function StoryReader({
           <div className="flex flex-col gap-8">
             {chapters.map((chapter) => (
               <section key={chapter.index} aria-labelledby={chapter.title && `part-${chapter.index}`}>
-                {song && <PartHeading id={`part-${chapter.index}`} chapter={chapter} song={song} />}
+                {song && (
+                  <div className="mb-2 flex items-baseline justify-between gap-3 px-1">
+                    <h2 id={`part-${chapter.index}`} className="text-[18px] leading-tight font-black text-balance">{chapter.title}</h2>
+                    <span className="text-[14px] text-muted tabular-nums">{clock(chapter.at)}</span>
+                  </div>
+                )}
                 <ol className="board" start={chapter.first + 1}>
                   {chapter.lines.map((line, at) => {
                     const i = chapter.first + at;
@@ -259,25 +304,26 @@ export function StoryReader({
                         ref={(el) => {
                           lineRefs.current[i] = el;
                         }}
-                        className={`flex scroll-mt-20 scroll-mb-[calc(var(--under-bar,0px)+8px)] items-start gap-4 py-4 transition-colors ${isPlaying ? "bg-pink" : ""}`}
+                        {...{ [SONG_KEY]: "" }}
+                        onClick={(e) => {
+                          // A word, a key or a marked passage has its own meaning.
+                          if ((e.target as Element).closest("button, a, input") || window.getSelection()?.toString()) return;
+                          if (isPlaying) return pause();
+                          start(i);
+                        }}
+                        className={`relative cursor-pointer scroll-mt-20 scroll-mb-[calc(216px+env(safe-area-inset-bottom))] py-4 transition-colors md:scroll-mb-[180px] lg:scroll-mb-[110px] ${isPlaying ? "bg-pink" : ""}`}
                       >
+                        {/* For keys and screen readers: it shows itself when it is reached. */}
                         <button
                           type="button"
-                          aria-label={isPlaying ? `Stop line ${i + 1}` : `Play line ${i + 1}`}
-                          onClick={() => {
-                            if (isPlaying) return stop();
-                            openLine(i);
-                            readFrom(i);
-                          }}
-                          className={`mt-2 flex h-11 w-11 flex-none cursor-pointer items-center justify-center px-key pb-1 ${
-                            isPlaying ? "bg-start text-on-start" : "bg-gold text-cocoa"
-                          }`}
+                          onClick={() => (isPlaying ? pause() : start(i))}
+                          className="sr-only focus:not-sr-only focus:absolute focus:top-1 focus:right-1 focus:z-[1] focus:px-key focus:bg-gold focus:px-3 focus:py-1 focus:text-[14px] focus:font-bold focus:text-cocoa"
                         >
-                          {isPlaying ? <Square size={16} fill="currentColor" /> : <Play size={18} fill="currentColor" />}
+                          {isPlaying ? `Stop line ${i + 1}` : `Play line ${i + 1}`}
                         </button>
                         <div className="min-w-0">
-                          <p lang="ja" className="font-kana text-[24px] font-semibold leading-[2.1] lg:text-[30px]">
-                            <StoryText {...textProps(line.tokens)} />
+                          <p lang="ja" className={`font-kana text-[24px] font-semibold lg:text-[30px] ${gloss === "off" ? "leading-[2.1]" : "leading-[1.9]"}`}>
+                            <StoryText {...textProps(line.tokens)} gloss={gloss === "off" ? null : gloss} />
                           </p>
                           {open ? (
                             <>
@@ -317,18 +363,16 @@ export function StoryReader({
               </section>
             ))}
           </div>
-        </div>
 
-        <div className="contents lg:sticky lg:top-11 lg:flex lg:flex-col lg:gap-6 lg:self-start">
-          <div className="hidden lg:block">{beside(selected !== null)}</div>
-          {/* On a phone the card stays above the navigation, next to the word that was tapped. */}
+          {/* Above the bottom bar on a phone, at the very foot where the menu is at the side. */}
+          <div className="sticky bottom-[calc(66px+env(safe-area-inset-bottom))] z-10 flex flex-col gap-2 lg:bottom-2">
           <section
             ref={cardRef}
             aria-label="Word"
             aria-live="polite"
-            className={`px slip flex-col gap-3 bg-sheet p-4 lg:static lg:flex lg:p-[22px] ${
-              // Never so tall that it leaves no room for the word, between the card and the heading of the part.
-              selected ? "sticky bottom-[calc(3.75rem+env(safe-area-inset-bottom))] z-10 flex max-h-[56svh] overflow-y-auto lg:max-h-none lg:overflow-visible" : "hidden"
+            className={`px slip flex-col gap-3 bg-sheet p-4 lg:p-[22px] ${
+              // Never so tall that it leaves no room for the word above it.
+              selected ? "flex max-h-[40svh] overflow-y-auto lg:max-h-[50svh]" : "hidden"
             }`}
           >
             {selected ? (
@@ -349,11 +393,29 @@ export function StoryReader({
                 }}
                 onClose={closeCard}
               />
-            ) : (
-              <p className="text-[17px]">Tap a word to see how it is read and what it means.</p>
-            )}
+            ) : null}
           </section>
-        </div>
+            <StoryPlayer
+              song={song}
+              seconds={story.song?.seconds ?? 0}
+              chapters={chapters}
+              line={current}
+              lines={story.lines.length}
+              reading={all}
+              repeating={repeat !== null}
+              active={all || repeat !== null || songPlaying}
+              onToggle={() => (all || repeat || songPlaying ? pause() : start(current))}
+              onRepeat={() => {
+                if (repeat) return stop();
+                stop();
+                repeatLine(current);
+              }}
+              speeds={SPEED_OPTIONS}
+              speed={speed}
+              onSpeed={setSpeed}
+              slim={selected !== null}
+            />
+          </div>
       </div>
 
       <div className="px mt-12 bg-sheet p-5 lg:p-8">

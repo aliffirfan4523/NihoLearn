@@ -1,5 +1,5 @@
 import { Fragment, memo } from "react";
-import { isWord, rubyFor, textOf, usageKey, type StoryToken, type StoryWord } from "@/lib/stories/model";
+import { isWord, romajiOf, rubyFor, textOf, usageKey, type StoryToken, type StoryWord } from "@/lib/stories/model";
 
 /** A word with small kana only over the kanji this learner doesn't know. */
 export function Word({ word, known }: { word: StoryWord; known: ReadonlySet<string> }) {
@@ -44,6 +44,7 @@ export const StoryText = memo(function StoryText({
   met,
   selected,
   onSelect,
+  gloss = null,
 }: {
   tokens: StoryToken[];
   knownKanji: ReadonlySet<string>;
@@ -51,6 +52,8 @@ export const StoryText = memo(function StoryText({
   met: ReadonlySet<string>;
   selected: StoryWord | null;
   onSelect: (word: StoryWord, button: HTMLButtonElement) => void;
+  /** What to write under each word, so it is read without a tap. */
+  gloss?: "romaji" | "meaning" | null;
 }) {
   return pieces(tokens).map(({ before, token, after }, i) => {
     if (!isWord(token)) return <Fragment key={i}>{token}{after}</Fragment>;
@@ -60,8 +63,9 @@ export const StoryText = memo(function StoryText({
     // A learned word needs no help, even if its kanji are new elsewhere.
     const known = learned.has(usageKey(token)) ? new Set(text) : knownKanji;
     return (
-      <span key={i} className="whitespace-nowrap">
+      <span key={i} className={gloss ? "inline-flex max-w-full items-start align-top whitespace-nowrap" : "whitespace-nowrap"}>
         {before}
+        <span className={gloss ? "inline-flex flex-col items-center" : "contents"}>
         <button
           type="button"
           data-story-word
@@ -69,7 +73,7 @@ export const StoryText = memo(function StoryText({
           onClick={(e) => onSelect(token, e.currentTarget)}
           // A word wider than a phone breaks inside itself, leaving room for the marks beside it.
           // Brought into sight, it stops below the heading of a part, which stays at the top.
-          className={`max-w-[calc(100%-2em)] cursor-pointer scroll-mt-20 border-b-[3px] px-0.5 text-left whitespace-normal ${
+          className={`${gloss ? "max-w-[calc(100vw-7rem)]" : "max-w-[calc(100%-2em)]"} cursor-pointer scroll-mt-20 border-b-[3px] px-0.5 text-left whitespace-normal ${
             isSelected
               ? "border-main bg-start text-on-start"
               : isNew
@@ -83,6 +87,13 @@ export const StoryText = memo(function StoryText({
           </span>
           <span className="sr-only">{isNew ? `${text}, new word` : text}</span>
         </button>
+        {gloss && (
+          // Hidden from screen readers: tapping the word says both.
+          <span aria-hidden data-gloss className="max-w-[9em] px-1 pt-0.5 text-center font-sans text-[13px] leading-tight font-normal whitespace-normal text-muted">
+            {gloss === "romaji" ? romajiOf(token) : token.meaning}
+          </span>
+        )}
+        </span>
         {after}
       </span>
     );
