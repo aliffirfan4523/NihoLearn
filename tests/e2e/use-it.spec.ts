@@ -111,3 +111,19 @@ test("a word typed by its sound moves the speed test on", async ({ page }) => {
   await page.getByLabel("How do you say it?").pressSequentially([...word].map((c) => SOUND[c]).join(""));
   await expect(page.getByText("1 right")).toBeVisible();
 });
+
+test("new kanji are matched, picked and read before they are written from memory", async ({ page }) => {
+  test.setTimeout(150_000);
+  await signUp(page.request);
+  await page.goto("/lesson?kanji=n5&set=1");
+  const practice = page.getByText(/^Practice \d+ of \d+$/);
+  for (let i = 0; i < 5; i++) {
+    await page.getByRole("button", { name: /^Trace / }).click();
+    await page.getByRole("button", { name: "Skip tracing" }).click();
+  }
+  await expect(practice).toBeVisible();
+  const seen = new Set<string>();
+  await answerAll(page, seen, async () => !(await practice.isVisible()));
+  expect([...seen].sort()).toEqual(["how", "look", "tap", "what"]);
+  await expect(page.getByText(/^From memory 1 of 5$/)).toBeVisible();
+});

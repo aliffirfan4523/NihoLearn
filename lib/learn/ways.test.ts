@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { apartSteps, buildSteps, lessonDrills, matchStep, reviewDrills, wordDrills, wordsWith, wordTest } from "./ways";
+import { apartSteps, buildSteps, kanjiDrills, lessonDrills, matchStep, reviewDrills, wordDrills, wordsWith, wordTest } from "./ways";
 
 const k = (character: string, romaji: string, row: string) => ({ character, romaji, row, type: "hiragana", itemId: `hira_${romaji}` });
 const vowels = [k("あ", "a", "a"), k("い", "i", "a"), k("う", "u", "a"), k("え", "e", "a"), k("お", "o", "a")];
@@ -86,6 +86,24 @@ describe("the ways to learn", () => {
         expect(shown.join("")).not.toMatch(/[ァ-ヶ]/);
       }
     }
+  });
+
+  const kanji = [["一", "one", "イチ、ひと(つ)"], ["二", "two", "ニ、ふた(つ)"], ["三", "three", "サン、み(つ)"], ["日", "day, sun", "ひ、ニチ"], ["目", "eye", "め、モク"]]
+    .map(([character, meaning, reading]) => ({ itemId: character, character, meaning, reading }));
+
+  it("gives new kanji a match, a question each way and two readings", () => {
+    const drills = kanjiDrills(kanji, kanji);
+    expect(drills.map((d) => d.step.type)).toEqual(["match", "choice", "choice", "choice", "choice", "choice", "choice", "choice"]);
+    const questions = drills.slice(1).map((d) => (d.step.type === "choice" ? d.step.question : ""));
+    expect(questions.filter((q) => q === "How do you read it?")).toHaveLength(2);
+    for (const { step } of drills.slice(1)) if (step.type === "choice") expect(step.options).toContain(step.answer);
+    expect(kanjiDrills([], kanji)).toEqual([]);
+    const [match] = drills;
+    expect(match.step.type === "match" && match.step.pairs.find((p) => p.japanese === "一")?.say).toBe("イチ");
+  });
+
+  it("asks reviewed kanji again after the reviews", () => {
+    expect(reviewDrills([], [], [], mixed, Math.random, kanji, kanji).map((d) => d.step.type)).toEqual(["match", "choice"]);
   });
 
   it("follows the reviews with no more than four questions", () => {
