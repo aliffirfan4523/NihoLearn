@@ -23,6 +23,9 @@ export const releases: Release[] = [
   {
     date: "2026-12-31",
     changes: [
+      { title: "Songs keep playing in the background", text: "A story’s song now carries on when you minimise your browser or change tab, and you can pause it from your lock screen." },
+      { title: "Volume for the voice and the song", text: "The speaker button, by Play all and on each part of a song story, turns the reading or the song up and down.", kind: "new", href: "/stories/songs" },
+      { title: "Stories read on by themselves", text: "A line’s play button now carries on from that line, with a breath between sentences, until you tap it again." },
       { title: "A new voice for the stories", text: "Stories are now read by a soft young woman’s voice, whichever voice you picked for letters and words. While lines are read, a story’s song stays far back, and it comes up again after 20 quiet seconds." },
     ],
   },
