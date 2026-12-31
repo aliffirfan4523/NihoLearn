@@ -35,8 +35,8 @@ export default async function LessonPage({ searchParams }: PageProps<"/lesson">)
       </main>
     );
   }
-  const drills = await loadDrills(plan);
-  return <Lesson userId={user.id} plan={{ ...plan, drills }} today={today} dueTomorrow={dueTomorrow} stage={stage && { number: stage.number, title: stage.title }} />;
+  const practice = await loadDrills(plan, user);
+  return <Lesson userId={user.id} plan={{ ...plan, ...practice }} today={today} dueTomorrow={dueTomorrow} stage={stage && { number: stage.number, title: stage.title }} />;
 
   async function loadPlan(): Promise<{ plan: LessonPlan; stage?: Stage } | null> {
     if (typeof params.letter === "string") {

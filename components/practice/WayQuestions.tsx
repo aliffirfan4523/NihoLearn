@@ -8,8 +8,8 @@ import { ActionBar } from "@/components/ui/ActionBar";
 import { Button } from "@/components/ui/Button";
 import { SoundButton } from "@/components/ui/SoundButton";
 import { playJapaneseAudio } from "@/lib/audio";
-import type { BuildStep, SayStep, TypeStep } from "@/lib/practice/steps";
-import { matchesKana } from "@/lib/practice/typing";
+import type { BuildStep, MatchStep, SayStep, TypeStep } from "@/lib/practice/steps";
+import { matchesKana, matchesSentence } from "@/lib/practice/typing";
 import { cn } from "@/lib/utils";
 
 type Props<S> = { step: S; onDone: (correct: boolean) => void; next: ReactNode };
@@ -17,9 +17,10 @@ type Props<S> = { step: S; onDone: (correct: boolean) => void; next: ReactNode }
 type Typed = Props<TypeStep> & { onMiss?: () => void; last?: boolean };
 
 /** The ways to practise that need neither a choice of four nor the writing square. */
-export function WayQuestion({ step, onMiss, last, ...rest }: Props<TypeStep | SayStep | BuildStep> & Pick<Typed, "onMiss" | "last">) {
+export function WayQuestion({ step, onMiss, last, ...rest }: Props<TypeStep | SayStep | BuildStep | MatchStep> & Pick<Typed, "onMiss" | "last">) {
   if (step.type === "type") return <TypeQuestion step={step} onMiss={onMiss} last={last} {...rest} />;
   if (step.type === "say") return <SayQuestion step={step} {...rest} />;
+  if (step.type === "match") return <MatchQuestion step={step} {...rest} />;
   return <BuildQuestion step={step} {...rest} />;
 }
 
@@ -33,7 +34,8 @@ function Frame({ title, right, children }: { title: string; right: boolean | nul
 }
 
 function BigLetter({ text }: { text: string }) {
-  return <p lang="ja" className="text-center font-kana text-[88px] leading-none font-semibold playing:text-[64px]">{text}</p>;
+  const long = [...text].length > 3;
+  return <p lang="ja" className={cn("text-center font-kana leading-none font-semibold", long ? "text-[52px] playing:text-[40px]" : "text-[88px] playing:text-[64px]")}>{text}</p>;
 }
 
 function After({ right, reveal, next }: { right: boolean | null; reveal: string; next: ReactNode }) {
@@ -71,14 +73,14 @@ function TypeQuestion({ step, onDone, onMiss, next, last }: Typed) {
 
   return (
     <section className="flex flex-col gap-4 playing:gap-3">
-      <Frame title="Type how it sounds" right={right}>
+      <Frame title={step.isWord ? "Read the word, type how it sounds" : "Type how it sounds"} right={right}>
         <BigLetter text={step.character} />
       </Frame>
       <form
         className="flex gap-3"
         onSubmit={(event) => {
           event.preventDefault();
-          if (typed.trim()) finish(matchesKana(typed, step));
+          if (typed.trim()) finish(step.isWord ? matchesSentence(typed, { japanese: step.character, reading: step.character }) : matchesKana(typed, step));
         }}
       >
         <input
@@ -193,6 +195,75 @@ function BuildQuestion({ step, onDone, next }: Props<BuildStep>) {
         ))}
       </div>
       <After right={right} reveal={step.reveal} next={next} />
+    </section>
+  );
+}
+
+type Side = "japanese" | "latin";
+
+function MatchQuestion({ step, onDone, next }: Props<MatchStep>) {
+  const [picked, setPicked] = useState<{ side: Side; value: string } | null>(null);
+  const [done, setDone] = useState<string[]>([]);
+  const [wrong, setWrong] = useState<{ japanese: string; latin: string } | null>(null);
+  const [missed, setMissed] = useState(false);
+  const finished = done.length === step.pairs.length;
+
+  function pick(side: Side, value: string) {
+    if (finished) return;
+    setWrong(null);
+    if (side === "japanese") playJapaneseAudio(value);
+    if (!picked || picked.side === side) return setPicked({ side, value });
+    const tried = side === "japanese" ? { japanese: value, latin: picked.value } : { japanese: picked.value, latin: value };
+    setPicked(null);
+    if (!step.pairs.some((p) => p.japanese === tried.japanese && p.latin === tried.latin)) {
+      setMissed(true);
+      return setWrong(tried);
+    }
+    setDone([...done, tried.japanese]);
+    if (done.length + 1 === step.pairs.length) onDone(!missed);
+  }
+
+  const partner = (latin: string) => step.pairs.find((p) => p.latin === latin)!.japanese;
+  const tile = (side: Side, value: string) => {
+    const paired = done.includes(side === "japanese" ? value : partner(value));
+    const chosen = picked?.side === side && picked.value === value;
+    return (
+      <button
+        key={value}
+        type="button"
+        data-side={side}
+        lang={side === "japanese" ? "ja" : undefined}
+        aria-pressed={chosen}
+        aria-disabled={paired || undefined}
+        onClick={() => !paired && pick(side, value)}
+        className={cn(
+          "flex min-h-14 w-full items-center justify-center px-key bg-sheet px-2 pt-1 pb-2 text-center leading-tight font-bold playing:min-h-12",
+          side === "japanese" ? "font-kana text-2xl font-semibold" : "text-[15px]",
+          chosen && "bg-tint",
+          wrong?.[side] === value && "bg-mark-soft",
+          paired && "bg-gold text-cocoa opacity-70",
+        )}
+      >
+        <span className="line-clamp-2 break-words">{value}</span>
+        {paired && <span className="sr-only">, matched</span>}
+      </button>
+    );
+  };
+
+  return (
+    <section className="flex flex-col gap-4 playing:gap-3">
+      <Frame title="Tap the pairs" right={finished ? !missed : null} />
+      <div className="grid grid-cols-2 gap-x-4">
+        <div className="flex flex-col gap-3 playing:gap-2">{step.pairs.map((p) => tile("japanese", p.japanese))}</div>
+        <div className="flex flex-col gap-3 playing:gap-2">{step.order.map((latin) => tile("latin", latin))}</div>
+      </div>
+      <p role="status" className="sr-only">{wrong ? `${wrong.japanese} and ${wrong.latin} do not go together.` : ""}</p>
+      <ActionBar className={finished ? "playing:gap-3" : "contents"}>
+        <Verdict right={finished ? !missed : null}>
+          <strong>{missed ? "All matched, with a slip." : "All matched."}</strong>
+        </Verdict>
+        {finished && next}
+      </ActionBar>
     </section>
   );
 }

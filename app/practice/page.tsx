@@ -96,7 +96,8 @@ export default async function PracticePage({ searchParams }: { searchParams: Pro
       tile: "bg-[#FFE3D8]",
       drills: [
         { name: "Kana quiz", detail: "Any rows you like", href: "/practice/kana-quiz", art: "quiz" },
-        { name: "Kana speed run", detail: "60 seconds", href: "/practice/kana-speed", art: "speed" },
+        { name: "Word test", detail: "Words from your letters", href: "/practice/word-test", art: "cards" },
+        { name: "Kana speed run", detail: "Letters or words, 60 seconds", href: "/practice/kana-speed", art: "speed" },
         { name: "Kanji quiz", detail: "Meaning or reading, N5 to N1", href: "/practice/kanji-quiz", art: "kanji" },
       ],
     },

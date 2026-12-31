@@ -73,7 +73,7 @@ export type StepType =
   | "check" // from memory, before being taught
   | "learn" // a new word with its meaning
   | "card" // recall a word, then say whether it was known
-  | "drill"; // another way to practise a new letter; nothing is saved
+  | "drill"; // another way to practise a letter or word; nothing is saved
 
 export interface Step {
   type: StepType;
@@ -106,8 +106,10 @@ export interface LessonPlan {
   waiting: number;
   /** The most reviews a lesson holds for this learner today. */
   limit?: number;
-  /** Practice between tracing the new letters and writing them from memory. */
+  /** Practice between meeting the new letters or words and recalling them. */
   drills?: Drill[];
+  /** A few questions after everything else, from what was reviewed. */
+  after?: Drill[];
 }
 
 export function planLesson(input: PlanInput): LessonPlan {
@@ -136,17 +138,20 @@ export function startSteps(plan: LessonPlan): Step[] {
   const ask = (item: LessonItem): Step => ({ type: item.kind === "word" ? "card" : "write", item });
   const checks = plan.fresh.filter(triedFirst);
   const taught = plan.fresh.filter((item) => !triedFirst(item));
+  const practise = (drills: Drill[] | undefined, items: LessonItem[]) =>
+    (drills ?? []).flatMap((drill): Step[] => {
+      const item = items.find((t) => t.itemId === drill.itemId);
+      return item ? [{ type: "drill", item, drill: drill.step }] : [];
+    });
   return [
     ...plan.reviews.map(ask),
     ...checks.map((item): Step => ({ type: "check", item })),
     ...taught.flatMap((item): Step[] =>
       item.kind === "word" ? [{ type: "learn", item }] : [{ type: "meet", item }, { type: "trace", item }]
     ),
-    ...(plan.drills ?? []).flatMap((drill): Step[] => {
-      const item = taught.find((t) => t.itemId === drill.itemId);
-      return item ? [{ type: "drill", item, drill: drill.step }] : [];
-    }),
+    ...practise(plan.drills, taught),
     ...taught.map(ask),
+    ...practise(plan.after, [...plan.reviews, ...plan.fresh]),
   ];
 }
 

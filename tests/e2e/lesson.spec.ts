@@ -175,6 +175,8 @@ test("someone who knows all kana gets words", async ({ page }) => {
   await expect(page.getByText("New kanji 5 of 5")).toBeVisible();
   await page.getByRole("button", { name: "Trace 一" }).click();
   await page.getByRole("button", { name: "Skip tracing" }).click();
+  // The new words are matched, heard and built before they are asked for.
+  await passDrills(page);
   await page.getByRole("button", { name: "Show the answer" }).click();
   await expectAccessible(page);
   await picture(page, "word-card");
@@ -340,6 +342,8 @@ test("a backlog is named on Today, and the rest can be reviewed straight after",
     const sound = await page.getByRole("heading", { level: 1 }).innerText();
     await writeFromMemory(page, sound, characters[sounds.indexOf(sound)]);
   }
+  // A few questions use the letters just reviewed.
+  await passDrills(page);
   await expect(page.getByText("2 more items are still due.")).toBeVisible();
   await expectAccessible(page);
   await picture(page, "done-backlog");
