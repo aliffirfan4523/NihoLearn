@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { signUp } from "../support/account";
+import { axeFailures } from "../support/axe";
 import { stories } from "../../lib/stories/stories";
 
 // A short silent recording, so tests never call the outside voice services.
@@ -120,11 +121,65 @@ test("the whole story can be listened to, one line after another", async ({ page
   page.on("request", (request) => { if (/\/voices\/|\/api\/tts/.test(request.url())) heard.push(request.url()); });
   const lines = await page.getByRole("button", { name: /^Play line/ }).count();
   await page.getByRole("button", { name: "Play all" }).click();
-  await expect.poll(() => new Set(heard).size).toBe(lines);
+  await expect.poll(() => new Set(heard).size, { timeout: 30_000 }).toBe(lines);
   await expect(page.getByRole("button", { name: "Play all" })).toBeVisible();
   expect(await page.evaluate(() => (window as unknown as { made: { players: number } }).made.players)).toBe(1);
   // Listening does not give the English away.
   await expect(page.getByRole("button", { name: /^Show English/ })).toHaveCount(lines - 1);
+});
+
+/** Notes when each recording starts and ends, and how loud its player is. */
+const listening = (page: Page) =>
+  page.addInitScript(() => {
+    const heard: { what: "start" | "end"; src: string; at: number; volume: number }[] = [];
+    Object.assign(window, { heard });
+    const play = HTMLMediaElement.prototype.play;
+    HTMLMediaElement.prototype.play = function () {
+      const src = this.src;
+      heard.push({ what: "start", src, at: performance.now(), volume: this.volume });
+      this.addEventListener("ended", () => heard.push({ what: "end", src, at: performance.now(), volume: this.volume }), { once: true });
+      return play.call(this);
+    };
+  });
+const heardSoFar = (page: Page) => page.evaluate(() => (window as unknown as { heard: { what: "start" | "end"; src: string; at: number; volume: number }[] }).heard);
+
+// Aliff: "i dont continue to next sentence, it must be like human is reading the stories, always take a breath".
+test("a line's button reads on from there, with a breath between the lines", async ({ page }) => {
+  await listening(page);
+  // Five lines, so this reads the third, the fourth and the fifth.
+  await page.goto("/stories/story_tama_me");
+  await page.getByRole("button", { name: "Play line 3" }).click();
+  await expect(page.getByRole("button", { name: "Stop", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Play all" })).toBeVisible({ timeout: 20_000 });
+  const heard = await heardSoFar(page);
+  expect(heard.filter((sound) => sound.what === "start")).toHaveLength(3);
+  for (const i of [2, 4]) expect(heard[i].at - heard[i - 1].at).toBeGreaterThanOrEqual(600);
+});
+
+test("stopping between two lines stops the reading", async ({ page }) => {
+  await listening(page);
+  await page.goto("/stories/story_tama_me");
+  await page.getByRole("button", { name: "Play line 1" }).click();
+  await expect.poll(async () => (await heardSoFar(page)).some((sound) => sound.what === "end")).toBe(true);
+  await page.getByRole("button", { name: "Stop", exact: true }).click();
+  await page.waitForTimeout(2500);
+  expect((await heardSoFar(page)).filter((sound) => sound.what === "start")).toHaveLength(1);
+});
+
+// Aliff: "also i want the volume customizable".
+test("the learner turns the voice down, and it stays that way", async ({ page }) => {
+  await listening(page);
+  await page.goto("/stories/story_morning_routine");
+  await page.getByRole("button", { name: "Volume" }).click();
+  // A story without a song has only a voice to turn.
+  await expect(page.getByRole("slider")).toHaveCount(1);
+  await page.getByRole("slider", { name: "Voice volume" }).fill("40");
+  await page.getByRole("button", { name: "Play line 1" }).click();
+  await expect.poll(async () => (await heardSoFar(page))[0]?.volume).toBe(0.4);
+  expect(await axeFailures(page)).toEqual([]);
+  await page.reload();
+  await page.getByRole("button", { name: "Volume" }).click();
+  await expect(page.getByRole("slider", { name: "Voice volume" })).toHaveValue("40");
 });
 
 test("on a phone the line being read stays above the bottom bar", async ({ page }) => {
@@ -143,7 +198,7 @@ test("on a phone the line being read stays above the bottom bar", async ({ page 
   const lines = await page.getByRole("button", { name: /^Play line/ }).count();
   await page.getByRole("button", { name: "Play all" }).click();
   const under = () => page.evaluate(() => (window as unknown as { under: number[] }).under);
-  await expect.poll(async () => (await under()).length).toBe(lines);
+  await expect.poll(async () => (await under()).length, { timeout: 30_000 }).toBe(lines);
   expect((await under()).filter((by) => by > 0)).toEqual([]);
 });
 

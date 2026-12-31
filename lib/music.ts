@@ -1,8 +1,10 @@
 // Music in the app: the theme on the street, mixed by Aliff, and the songs that some stories have. It plays quietly,
-// gets much quieter while anyone speaks, and is silent while the microphone listens or the page is out of sight.
+// gets much quieter while anyone speaks, and is silent while the microphone listens. The theme stops when the page is
+// out of sight. A story's song plays on, as a song in any player would, and can be paused from the lock screen.
 // A story's song stays back until the reading has stopped for a while, so that it does not swell between lines.
 // Browsers keep a song for a while: a new mix needs a new name.
-import { voicePlaying } from "@/lib/audio";
+import { claimSound, voicePlaying } from "@/lib/audio";
+import { useStore } from "@/lib/store";
 
 export interface Loudness {
   loud: number;
@@ -14,10 +16,10 @@ export const THEME: Loudness = { loud: 0.21, underVoice: 0.045 };
 /** A learner reading a story has come for its song too, so that one is louder than the theme. */
 export const STORY: Loudness = { loud: 0.7, underVoice: 0.07, staysSoft: 20_000 };
 
-/** How loud the music is to be. `quietFor` is how long, in ms, since a voice was last heard. */
-export function songLevel({ loud, underVoice, staysSoft = 0 }: Loudness, { held, speaking, quietFor }: { held: boolean; speaking: boolean; quietFor: number }): number {
+/** How loud the music is to be. `quietFor` is how long, in ms, since a voice was last heard. `scale` is the learner's choice. */
+export function songLevel({ loud, underVoice, staysSoft = 0 }: Loudness, { held, speaking, quietFor, scale = 1 }: { held: boolean; speaking: boolean; quietFor: number; scale?: number }): number {
   if (held) return 0;
-  return speaking || quietFor < staysSoft ? underVoice : loud;
+  return Math.min(1, (speaking || quietFor < staysSoft ? underVoice : loud) * scale);
 }
 
 const GESTURES = ["pointerup", "keydown"] as const;
@@ -34,31 +36,60 @@ export function holdMusic(): () => void {
   };
 }
 
-/** A song that keeps out of the way of voices. */
-function openPlayer(loudness: Loudness) {
+/** Whether a player's own volume can be set. An iPhone's cannot. */
+function volumeCanBeSet(player: HTMLAudioElement): boolean {
+  player.volume = 0;
+  return player.volume === 0;
+}
+
+/** Sets a song's volume through a gain node, which works on every phone. */
+function throughGain(song: HTMLAudioElement) {
   const context = new AudioContext();
   const volume = context.createGain();
   volume.gain.value = 0;
   volume.connect(context.destination);
-  // Played as it arrives, not unpacked into memory first: the songs are long. The gain node, unlike the element's own
-  // volume, also works on iPhones.
-  const song = new Audio();
-  song.preload = "none";
   context.createMediaElementSource(song).connect(volume);
   let target = -1;
+  return {
+    context,
+    to(level: number) {
+      if (level === target || context.state !== "running") return;
+      // Out of a voice's way at once, and back gently. Silence for the microphone cannot wait.
+      volume.gain.cancelScheduledValues(context.currentTime);
+      if (level === 0) volume.gain.setValueAtTime(0, context.currentTime);
+      else volume.gain.setTargetAtTime(level, context.currentTime, level < target ? 0.08 : 0.6);
+      target = level;
+    },
+  };
+}
+
+/** Sets a song's volume on its own player. The browser then treats it as any song, and lets it play in the background. */
+function throughPlayer(song: HTMLAudioElement) {
+  return {
+    context: null,
+    to(level: number) {
+      // The same manners as the gain node, a step at a time. Out of sight the steps come too seldom to be taken.
+      const left = level - song.volume;
+      const share = level === 0 || document.hidden || Math.abs(left) < 0.005 ? 1 : left < 0 ? 0.85 : 0.25;
+      song.volume = share === 1 ? level : song.volume + left * share;
+    },
+  };
+}
+
+/** A song that keeps out of the way of voices. `scale` makes it louder or softer than the app would have it. */
+function openPlayer(loudness: Loudness, { inBackground = false, scale = (): number => 1 } = {}) {
+  // Played as it arrives, not unpacked into memory first: the songs are long.
+  const song = new Audio();
+  song.preload = "none";
+  const volume = inBackground && volumeCanBeSet(song) ? throughPlayer(song) : throughGain(song);
+  const { context } = volume;
   /** When a voice was last heard. */
   let heard = -Infinity;
 
   const follow = () => {
     const speaking = voicePlaying();
     if (speaking) heard = Date.now();
-    const next = songLevel(loudness, { held: holds > 0, speaking, quietFor: Date.now() - heard });
-    if (next === target || context.state !== "running") return;
-    // Out of a voice's way at once, and back gently. Silence for the microphone cannot wait.
-    volume.gain.cancelScheduledValues(context.currentTime);
-    if (next === 0) volume.gain.setValueAtTime(0, context.currentTime);
-    else volume.gain.setTargetAtTime(next, context.currentTime, next < target ? 0.08 : 0.6);
-    target = next;
+    volume.to(songLevel(loudness, { held: holds > 0, speaking, quietFor: Date.now() - heard, scale: scale() }));
   };
   const watch = setInterval(follow, 150);
 
@@ -67,7 +98,7 @@ function openPlayer(loudness: Loudness) {
     context,
     /** Refused until there has been a tap or a key. */
     play() {
-      if (context.state !== "running") void context.resume().catch(() => {});
+      if (context && context.state !== "running") void context.resume().catch(() => {});
       return song.play();
     },
     /** For when the song is asked for: it is to be heard, however lately a line was read. */
@@ -76,13 +107,13 @@ function openPlayer(loudness: Loudness) {
     },
     sleep() {
       song.pause();
-      void context.suspend().catch(() => {});
+      void context?.suspend().catch(() => {});
     },
     close() {
       clearInterval(watch);
       song.pause();
       song.removeAttribute("src");
-      void context.close().catch(() => {});
+      void context?.close().catch(() => {});
     },
   };
 }
@@ -91,7 +122,8 @@ function openPlayer(loudness: Loudness) {
 export function startTheme(): () => void {
   if (typeof AudioContext === "undefined") return () => {};
   const player = openPlayer(THEME);
-  const { song, context } = player;
+  const { song } = player;
+  const context = player.context!;
   // It fades out at the end, so it can simply start again.
   song.loop = true;
   let stopped = false;
@@ -135,8 +167,8 @@ const SILENT: SongState = { playing: false, at: 0, failed: false };
 /** Marks a button that works the song itself, so that tapping it is not also the first tap that starts the music. */
 export const SONG_KEY = "data-song-key";
 
-/** The song of a story. Nothing is fetched until it is played. */
-export function storySong(file: string) {
+/** The song of a story, called `title` on a lock screen. Nothing is fetched until it is played. */
+export function storySong(file: string, title: string) {
   let state = SILENT;
   let player: ReturnType<typeof openPlayer> | null = null;
   /** Whether it should be playing, even if the browser has not let it yet or the page is out of sight. */
@@ -154,15 +186,30 @@ export function storySong(file: string) {
   const look = () => {
     if (!player) return;
     const { song, context } = player;
-    say({ playing: !song.paused && !song.ended && context.state === "running", at: from ?? song.currentTime });
+    say({ playing: !song.paused && !song.ended && (!context || context.state === "running"), at: from ?? song.currentTime });
   };
 
+  /** The name and picture on the lock screen, and its play and pause keys, or those of headphones. */
+  function show(on: boolean) {
+    if (!("mediaSession" in navigator)) return;
+    const session = navigator.mediaSession;
+    session.metadata = on ? new MediaMetadata({ title, artist: "NihoLearn", artwork: [{ src: `/music/covers/${file}.webp`, type: "image/webp" }] }) : null;
+    session.setActionHandler("play", on ? () => controls.play() : null);
+    session.setActionHandler("pause", on ? () => controls.pause() : null);
+  }
+
   function open() {
-    const opened = openPlayer(STORY);
+    // The setting says how loud the song is when nobody speaks, as a share of the file's own loudness.
+    const opened = openPlayer(STORY, { inBackground: true, scale: () => useStore.getState().songVolume / STORY.loud });
     const { song, context } = opened;
     song.src = `/music/${file}.mp3`;
     for (const event of ["play", "playing", "pause", "timeupdate", "seeked"]) song.addEventListener(event, look);
-    context.addEventListener("statechange", look);
+    context?.addEventListener("statechange", look);
+    song.addEventListener("play", () => {
+      if (context) claimSound("song", true);
+      show(true);
+    });
+    song.addEventListener("pause", () => context && claimSound("song", false));
     song.addEventListener("loadedmetadata", () => {
       if (from !== null) song.currentTime = from;
       from = null;
@@ -189,26 +236,29 @@ export function storySong(file: string) {
     const closing = player;
     player = null;
     from = null;
+    if (!closing) return;
     for (const gesture of GESTURES) window.removeEventListener(gesture, touched, { capture: true });
     document.removeEventListener("visibilitychange", sight);
-    closing?.close();
+    closing.close();
+    if (closing.context) claimSound("song", false);
+    show(false);
   }
 
   function wake() {
-    if (!wanted || document.hidden || typeof AudioContext === "undefined") return;
+    if (!wanted || typeof AudioContext === "undefined") return;
     player ??= open();
-    if (player.song.paused || player.context.state !== "running") void player.play().catch(() => {});
+    if (player.song.paused || (player.context && player.context.state !== "running")) void player.play().catch(() => {});
   }
   // Refused until there has been a tap or a key, and then the next one tries again.
   function touched({ target }: Event) {
     if (!(target instanceof Element && target.closest(`[${SONG_KEY}]`))) wake();
   }
+  // The song plays on out of sight. Back in front, it may need waking.
   function sight() {
-    if (document.hidden) player?.sleep();
-    else wake();
+    if (!document.hidden) wake();
   }
 
-  return {
+  const controls = {
     state: () => state,
     subscribe(tell: () => void) {
       listeners.add(tell);
@@ -231,10 +281,12 @@ export function storySong(file: string) {
       wanted = false;
       player?.song.pause();
     },
-    /** Plays by itself, at once or on the first tap or key if the browser wants one. */
+    /** Plays by itself: at once, or when the page is looked at, or on the first tap or key if the browser wants one. */
     startAlone() {
       wanted = true;
-      wake();
+      if (typeof AudioContext === "undefined") return;
+      player ??= open();
+      if (!document.hidden) wake();
     },
     close() {
       wanted = false;
@@ -242,5 +294,6 @@ export function storySong(file: string) {
       say(SILENT);
     },
   };
+  return controls;
 }
 export type StorySong = ReturnType<typeof storySong>;

@@ -3,6 +3,7 @@
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { Pause, Play } from "lucide-react";
 import { Button } from "@/components/ui/Button";
+import { SoundLevels, VolumeKey } from "@/components/stories/SoundLevels";
 import { SONG_KEY, storySong, type StorySong } from "@/lib/music";
 import { useStore } from "@/lib/store";
 import { clock, type Chapter, type Story } from "@/lib/stories/model";
@@ -12,7 +13,7 @@ const SONG = { [SONG_KEY]: "" };
 
 /** The song of a story, for as long as the story is open. It starts by itself unless music is off. */
 export function useStorySong(story: Story): StorySong | null {
-  const [song] = useState(() => (story.song ? storySong(story.song.file) : null));
+  const [song] = useState(() => (story.song ? storySong(story.song.file, story.titleEnglish) : null));
   useEffect(() => {
     if (!song) return;
     // While the page is taking over from the server, `music` is still the default. The saved choice is in the store.
@@ -54,9 +55,10 @@ export function SongCard({ song, seconds, chapters, cover, folded = false }: { s
   );
 }
 
-/** The heading of one part of the story. It stays at the top while the part is read, so the song is always one tap away. */
+/** The heading of one part of the story. It stays at the top while the part is read, so the song and the volume are always one tap away. */
 export function PartHeading({ id, chapter, song }: { id: string; chapter: Chapter; song: StorySong }) {
   const { title, at, until } = chapter;
+  const [volume, setVolume] = useState(false);
   const playing = useSyncExternalStore(song.subscribe, () => song.state().playing, () => false);
   /** Whether the song is in this part, or was left in it. */
   const here = useSyncExternalStore(
@@ -68,7 +70,8 @@ export function PartHeading({ id, chapter, song }: { id: string; chapter: Chapte
     () => false,
   );
   return (
-    <div className={cn("sticky top-[3px] z-[5] mb-[3px] flex min-h-[62px] items-center gap-3 px px-3 py-2 transition-colors", here ? "bg-gold text-cocoa" : "bg-tint text-ink")}>
+    <div className={cn("sticky top-[3px] z-[5] mb-[3px] px transition-colors", here ? "bg-gold text-cocoa" : "bg-tint text-ink")}>
+    <div className="flex min-h-[62px] items-center gap-2 px-3 py-2">
       <button
         type="button"
         {...SONG}
@@ -90,6 +93,13 @@ export function PartHeading({ id, chapter, song }: { id: string; chapter: Chapte
           <span className="sr-only">{here ? "The song is here. It starts at " : "In the song at "}</span>
           {clock(at)}
         </span>
+      )}
+      <VolumeKey open={volume} onToggle={() => setVolume((open) => !open)} />
+    </div>
+      {volume && (
+        <div className="px-3 pb-3">
+          <SoundLevels song />
+        </div>
       )}
     </div>
   );
