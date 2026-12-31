@@ -24,13 +24,15 @@ interface Preferences {
   voice: VoiceChoice;
   /** What people on the street say is heard first and read afterwards. */
   listening: boolean;
-  /** The theme song on the street, and whether a story's song starts by itself. */
+  /** The theme song on the street. */
   music: boolean;
   /** How loud a story is read, and how loud its song is, from 0 to 1. */
   voiceVolume: number;
   songVolume: number;
   /** Saying replies out loud. "ask" tells the learner where their voice goes before the microphone first turns on. */
   speaking: "ask" | "on" | "off";
+  /** What is written under each word of a story. Unset, it follows the romaji setting. */
+  storyGloss: "romaji" | "meaning" | "off" | null;
 }
 
 interface AppStore extends Preferences {
@@ -53,6 +55,7 @@ export const useStore = create<AppStore>()(
       voiceVolume: 1,
       songVolume: 0.7,
       speaking: "ask",
+      storyGloss: null,
       setPreference: (change) => set(change),
     }),
     {
@@ -63,7 +66,7 @@ export const useStore = create<AppStore>()(
         const saved = old as { darkMode?: boolean };
         return version === 0 ? { appearance: saved.darkMode ? "night" : "auto" } : old;
       },
-      partialize: ({ appearance, movement, strokeChecking, anyOrder, showRomaji, voice, listening, music, voiceVolume, songVolume, speaking }) => ({ appearance, movement, strokeChecking, anyOrder, showRomaji, voice, listening, music, voiceVolume, songVolume, speaking }),
+      partialize: ({ appearance, movement, strokeChecking, anyOrder, showRomaji, voice, listening, music, voiceVolume, songVolume, speaking, storyGloss }) => ({ appearance, movement, strokeChecking, anyOrder, showRomaji, voice, listening, music, voiceVolume, songVolume, speaking, storyGloss }),
     },
   ),
 );
