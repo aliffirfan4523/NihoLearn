@@ -1,7 +1,7 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { signUp } from "../support/account";
 import { axeFailures } from "../support/axe";
-import { chaptersOf, clock } from "../../lib/stories/model";
+import { chaptersOf } from "../../lib/stories/model";
 import { getStory, storiesWithSong } from "../../lib/stories/stories";
 
 // Three seconds of silence for a voice, so there is time to hear the song turn down.
@@ -28,7 +28,6 @@ test.beforeEach(async ({ page }) => {
   await page.route(/\/api\/tts|\/voices\//, (route) => route.fulfill({ contentType: "audio/wav", body: silence(3) }));
 });
 
-const musicOff = (page: Page) => page.addInitScript(() => localStorage.setItem("niholearn-storage", JSON.stringify({ state: { music: false }, version: 1 })));
 const songsAsked = (page: Page) => {
   const asked: string[] = [];
   page.on("request", (request) => /\/music\/[^/]+\.mp3$/.test(request.url()) && asked.push(new URL(request.url()).pathname));
@@ -49,45 +48,46 @@ test("the Learn page leads to the stories with a song", async ({ page }) => {
   await expect(books.filter({ hasText: "Yuki’s Lullaby" })).toContainText(getStory("story_yukis_lullaby")!.note!);
   expect(await axeFailures(page)).toEqual([]);
   await books.filter({ hasText: story.titleEnglish }).getByRole("link").click();
-  await expect(page.getByRole("region", { name: "Song" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Play story and song" })).toBeVisible();
 });
 
-test("the song starts with the story, goes to the part that is asked for, and stops", async ({ page }) => {
+const play = (page: Page) => page.getByRole("button", { name: "Play story and song" });
+const pause = (page: Page) => page.getByRole("button", { name: "Pause", exact: true });
+const player = (page: Page) => page.getByRole("region", { name: "Player" });
+const tapLine = async (line: Locator) => {
+  await line.evaluate((el) => el.scrollIntoView({ block: "center" }));
+  await line.click({ position: { x: (await line.boundingBox())!.width - 8, y: 5 } });
+};
+
+// Aliff: "if i start voice song didnt start".
+test("one key starts the voice and the song, and a tap on a line takes both there", async ({ page }) => {
+  await songPlayer(page);
   const asked = songsAsked(page);
+  const voices: string[] = [];
+  page.on("request", (request) => { if (/\/voices\/|\/api\/tts/.test(request.url())) voices.push(request.url()); });
   await page.goto("/stories/songs");
   await page.getByRole("link", { name: new RegExp(story.titleEnglish) }).click();
-  const song = page.getByRole("region", { name: "Song" });
-  await expect(song.getByRole("button", { name: "Pause" })).toBeVisible();
+  await page.getByRole("heading", { level: 1 }).click();
+  // Nothing sounds until it is asked for.
+  expect(asked).toEqual([]);
+  await play(page).click();
+  await expect(pause(page)).toBeVisible();
+  await expect.poll(() => voices.length).toBeGreaterThan(0);
+  await expect.poll(async () => (await theSong(page)).paused).toBe(false);
   expect(new Set(asked)).toEqual(new Set([`/music/${story.song!.file}.mp3`]));
-  await expect(song).toContainText(chapters[0].title!);
 
   const { title, at, index } = chapters[2];
-  const part = page.getByRole("region", { name: title });
-  await part.getByRole("button", { name: `${clock(at)}, play the song from “${title}”` }).click();
-  await expect(song).toContainText(`Part ${index + 1} of ${chapters.length}`);
-  await expect(part.getByText("The song is here.")).toBeAttached();
-
-  await part.getByRole("button", { name: "Pause the song" }).click();
-  await expect(song.getByRole("button", { name: "Carry on" })).toBeVisible();
-  // A tap somewhere else does not start it again.
-  await part.getByRole("heading", { name: title }).click();
-  await expect(song.getByRole("button", { name: "Carry on" })).toBeVisible();
+  await tapLine(page.getByRole("region", { name: title }).locator("li").first());
+  await expect(player(page)).toContainText(`Part ${index + 1} of ${chapters.length}`);
+  await expect.poll(async () => (await theSong(page)).currentTime).toBeGreaterThanOrEqual(at);
   expect(await axeFailures(page)).toEqual([]);
-});
 
-test("with music off, the song waits to be asked", async ({ page }) => {
-  await musicOff(page);
-  const asked = songsAsked(page);
-  await page.goto(`/stories/${story.id}`);
-  const song = page.getByRole("region", { name: "Song" });
-  await page.getByRole("heading", { level: 1 }).click();
-  await expect(song).toContainText("This story has a song");
-  expect(asked).toEqual([]);
-  await song.getByRole("button", { name: "Play the song" }).click();
-  await expect(song.getByRole("button", { name: "Pause" })).toBeVisible();
-  // One tap is one tap: it is still playing a moment later.
-  await expect(song).toContainText("0:01 /");
-  await expect(song.getByRole("button", { name: "Pause" })).toBeVisible();
+  await pause(page).click();
+  await expect(play(page)).toBeVisible();
+  expect((await theSong(page)).paused).toBe(true);
+  const stopped = voices.length;
+  await page.waitForTimeout(4000);
+  expect(voices.length).toBe(stopped);
 });
 
 /** Keeps hold of the player of the story's song. */
@@ -106,31 +106,24 @@ const theSong = (page: Page) =>
     return { volume, currentTime, paused };
   });
 
-test("the song keeps far back while lines are read, and comes back after a while", async ({ page }) => {
-  test.setTimeout(90_000);
+test("the song keeps far back for as long as the story is read, and goes round if it must", async ({ page }) => {
   await songPlayer(page);
   await page.goto(`/stories/${story.id}`);
-  const loudness = async () => (await theSong(page)).volume;
-  const song = page.getByRole("region", { name: "Song" });
-  // The browser may want a tap first.
-  await page.getByRole("heading", { level: 1 }).click();
-  await expect(song.getByRole("button", { name: "Pause" })).toBeVisible();
-  await expect.poll(loudness).toBeGreaterThan(0.4);
-  await page.getByRole("button", { name: "Play line 1", exact: true }).click();
-  await expect.poll(loudness).toBeLessThan(0.1);
-  await page.getByRole("button", { name: "Stop", exact: true }).click();
-  // It does not swell up again between one line and the next.
-  await page.waitForTimeout(4000);
-  expect(await loudness()).toBeLessThan(0.1);
-  await expect.poll(loudness, { timeout: 30_000 }).toBeGreaterThan(0.4);
+  await play(page).click();
+  // From the start of the first line, through the breaths between lines.
+  for (let i = 0; i < 4; i++) {
+    await page.waitForTimeout(1500);
+    expect((await theSong(page)).volume).toBeLessThan(0.12);
+  }
+  expect(await page.evaluate(() => (window as unknown as { theSong: HTMLAudioElement }).theSong.loop)).toBe(true);
 });
 
 // Aliff: "i want the song playable when minimize or change tab".
 test("the song plays on behind another tab, under its own name on the lock screen", async ({ page }) => {
   await songPlayer(page);
   await page.goto(`/stories/${story.id}`);
-  await page.getByRole("heading", { level: 1 }).click();
-  await expect(page.getByRole("region", { name: "Song" }).getByRole("button", { name: "Pause" })).toBeVisible();
+  await play(page).click();
+  await expect.poll(async () => (await theSong(page)).currentTime).toBeGreaterThan(0.2);
   await page.evaluate(() => {
     Object.defineProperty(document, "hidden", { configurable: true, get: () => true });
     document.dispatchEvent(new Event("visibilitychange"));
@@ -143,56 +136,55 @@ test("the song plays on behind another tab, under its own name on the lock scree
   expect(await page.evaluate(() => navigator.mediaSession.metadata?.title)).toBe(story.titleEnglish);
 });
 
-test("the song's own volume can be set, also from the heading of a part", async ({ page }) => {
+test("the song's own volume can be set from the player", async ({ page }) => {
   await songPlayer(page);
   await page.goto(`/stories/${story.id}`);
-  await page.getByRole("heading", { level: 1 }).click();
+  await play(page).click();
   const loudness = async () => (await theSong(page)).volume;
-  await expect.poll(loudness).toBeGreaterThan(0.6);
-  const part = page.getByRole("region", { name: chapters[1].title });
-  await part.getByRole("button", { name: "Volume" }).click();
-  await part.getByRole("slider", { name: "Song volume" }).fill("20");
-  await expect.poll(loudness).toBeCloseTo(0.2, 2);
-  await expect(part.getByRole("slider", { name: "Voice volume" })).toBeVisible();
+  await expect.poll(loudness).toBeGreaterThan(0.05);
+  await player(page).getByRole("button", { name: "Volume" }).click();
+  await player(page).getByRole("slider", { name: "Song volume" }).fill("20");
+  await expect.poll(loudness).toBeCloseTo(0.02, 2);
+  await expect(player(page).getByRole("slider", { name: "Voice volume" })).toBeVisible();
   expect(await axeFailures(page)).toEqual([]);
-  await part.getByRole("button", { name: "Volume" }).click();
-  await expect(part.getByRole("slider")).toHaveCount(0);
+  await player(page).getByRole("button", { name: "Volume" }).click();
+  await expect(player(page).getByRole("slider")).toHaveCount(0);
 });
 
-test("a song that does not load says so and leaves the story readable", async ({ page }) => {
-  await musicOff(page);
+test("a song that does not load says so, and the story is still read", async ({ page }) => {
   await page.route("**/music/*.mp3", (route) => route.abort());
   await page.goto(`/stories/${story.id}`);
-  const song = page.getByRole("region", { name: "Song" });
-  await song.getByRole("button", { name: "Play the song" }).click();
-  await expect(song.getByText("The song did not load. You can still read the story.")).toBeVisible();
+  await play(page).click();
+  await expect(page.getByText("The song did not load. You can still read the story.")).toBeVisible();
+  await expect(pause(page)).toBeVisible();
   await page.unroute("**/music/*.mp3");
-  await song.getByRole("button", { name: "Try again" }).click();
-  await expect(song.getByRole("button", { name: "Pause" })).toBeVisible();
+  await songPlayer(page);
+  await pause(page).click();
+  await play(page).click();
+  await expect(page.getByText("The song did not load. You can still read the story.")).toHaveCount(0);
 });
 
 test("leaving the story ends its song", async ({ page }) => {
   await page.addInitScript(() => {
-    const play = HTMLMediaElement.prototype.play;
+    const start = HTMLMediaElement.prototype.play;
     const heard = new Set<HTMLMediaElement>();
     Object.assign(window, { heard });
     HTMLMediaElement.prototype.play = function () {
       heard.add(this);
-      return play.call(this);
+      return start.call(this);
     };
   });
   await page.goto(`/stories/${story.id}`);
-  await page.getByRole("heading", { level: 1 }).click();
-  await expect(page.getByRole("region", { name: "Song" }).getByRole("button", { name: "Pause" })).toBeVisible();
+  await play(page).click();
+  await expect(pause(page)).toBeVisible();
   await page.getByRole("link", { name: "All stories" }).click();
   await expect(page).toHaveURL(/\/stories$/);
   await expect.poll(() => page.evaluate(() => [...(window as unknown as { heard: Set<HTMLMediaElement> }).heard].every((sound) => sound.paused))).toBe(true);
 });
 
-test("on a small phone the word card leaves the tapped word in sight, below the heading of its part", async ({ page, isMobile }) => {
+test("on a small phone the word card leaves the tapped word in sight", async ({ page, isMobile }) => {
   test.skip(!isMobile, "The card floats over the story only on phones");
   await page.setViewportSize({ width: 320, height: 568 });
-  await musicOff(page);
   await page.goto("/stories/story_senko_hanabi");
   // Four kanji and a note, which makes about the tallest card there is. The title has the word too, so look in a part.
   const sparklers = { name: /^線香花火/ };
@@ -201,11 +193,10 @@ test("on a small phone the word card leaves the tapped word in sight, below the 
   await word.click();
   const card = page.getByRole("region", { name: "Word" });
   await expect(card).toContainText("sparkler");
-  const bar = part.locator("h2").locator("..");
   await expect
     .poll(async () => {
-      const [w, c, b] = [await word.boundingBox(), await card.boundingBox(), await bar.boundingBox()];
-      return w!.y + w!.height <= c!.y && w!.y >= b!.y + b!.height;
+      const [w, c] = [await word.boundingBox(), await card.boundingBox()];
+      return w!.y + w!.height <= c!.y && w!.y >= 0;
     })
     .toBe(true);
   // The strokes are reached by scrolling inside the card.

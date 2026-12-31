@@ -23,6 +23,8 @@ export const releases: Release[] = [
   {
     date: "2026-12-31",
     changes: [
+      { title: "One player for a story and its song", text: "A new story page: one Play at the foot of the screen starts the reading and the song together, and a tap on a line takes both there." },
+      { title: "Romaji or meaning under every word", text: "Stories show how each word is read, or what it means, right under it. Turn it off above the story." },
       { title: "Songs keep playing in the background", text: "A story’s song now carries on when you minimise your browser or change tab, and you can pause it from your lock screen." },
       { title: "Volume for the voice and the song", text: "The speaker button, by Play all and on each part of a song story, turns the reading or the song up and down.", kind: "new", href: "/stories/songs" },
       { title: "Stories read on by themselves", text: "A line’s play button now carries on from that line, with a breath between sentences, until you tap it again." },

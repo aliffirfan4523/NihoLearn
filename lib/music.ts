@@ -77,7 +77,7 @@ function throughPlayer(song: HTMLAudioElement) {
 }
 
 /** A song that keeps out of the way of voices. `scale` makes it louder or softer than the app would have it. */
-function openPlayer(loudness: Loudness, { inBackground = false, scale = (): number => 1 } = {}) {
+function openPlayer(loudness: Loudness, { inBackground = false, scale = (): number => 1, beingRead = (): boolean => false } = {}) {
   // Played as it arrives, not unpacked into memory first: the songs are long.
   const song = new Audio();
   song.preload = "none";
@@ -87,7 +87,7 @@ function openPlayer(loudness: Loudness, { inBackground = false, scale = (): numb
   let heard = -Infinity;
 
   const follow = () => {
-    const speaking = voicePlaying();
+    const speaking = beingRead() || voicePlaying();
     if (speaking) heard = Date.now();
     volume.to(songLevel(loudness, { held: holds > 0, speaking, quietFor: Date.now() - heard, scale: scale() }));
   };
@@ -175,7 +175,10 @@ export function storySong(file: string, title: string) {
   let wanted = false;
   /** Where to start once the song has begun to arrive. */
   let from: number | null = null;
+  /** Whether the story is being read, line after line. */
+  let read = false;
   const listeners = new Set<() => void>();
+  const pausedOutside = new Set<() => void>();
 
   const say = (next: Partial<SongState>) => {
     const { playing, at, failed } = { ...state, ...next };
@@ -195,14 +198,18 @@ export function storySong(file: string, title: string) {
     const session = navigator.mediaSession;
     session.metadata = on ? new MediaMetadata({ title, artist: "NihoLearn", artwork: [{ src: `/music/covers/${file}.webp`, type: "image/webp" }] }) : null;
     session.setActionHandler("play", on ? () => controls.play() : null);
-    session.setActionHandler("pause", on ? () => controls.pause() : null);
+    session.setActionHandler("pause", on ? () => {
+      controls.pause();
+      pausedOutside.forEach((tell) => tell());
+    } : null);
   }
 
   function open() {
     // The setting says how loud the song is when nobody speaks, as a share of the file's own loudness.
-    const opened = openPlayer(STORY, { inBackground: true, scale: () => useStore.getState().songVolume / STORY.loud });
+    const opened = openPlayer(STORY, { inBackground: true, scale: () => useStore.getState().songVolume / STORY.loud, beingRead: () => read });
     const { song, context } = opened;
     song.src = `/music/${file}.mp3`;
+    song.loop = read;
     for (const event of ["play", "playing", "pause", "timeupdate", "seeked"]) song.addEventListener(event, look);
     context?.addEventListener("statechange", look);
     song.addEventListener("play", () => {
@@ -281,12 +288,15 @@ export function storySong(file: string, title: string) {
       wanted = false;
       player?.song.pause();
     },
-    /** Plays by itself: at once, or when the page is looked at, or on the first tap or key if the browser wants one. */
-    startAlone() {
-      wanted = true;
-      if (typeof AudioContext === "undefined") return;
-      player ??= open();
-      if (!document.hidden) wake();
+    /** While the story is read, the song stays soft, and starts over if it ends before the story does. */
+    reading(on: boolean) {
+      read = on;
+      if (player) player.song.loop = on;
+    },
+    /** Hears of a pause that did not come from the page: the lock screen or headphones. */
+    onPausedOutside(tell: () => void) {
+      pausedOutside.add(tell);
+      return () => void pausedOutside.delete(tell);
     },
     close() {
       wanted = false;
