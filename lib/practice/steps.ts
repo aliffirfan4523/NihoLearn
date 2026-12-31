@@ -59,7 +59,8 @@ export interface TypeStep {
 /** Two columns to join up: each letter or word with its sound or meaning. */
 export interface MatchStep {
   type: "match";
-  pairs: { japanese: string; latin: string }[];
+  /** `say` is what a tap reads out, when the Japanese on its own would be read some other way. */
+  pairs: { japanese: string; latin: string; say?: string }[];
   /** The right-hand column, in the order shown. */
   order: string[];
   reveal: string;

@@ -267,19 +267,38 @@ async function toKanji(characters: string[], lastDays: Map<string, Day>): Promis
     prisma.kanji.findMany({ where: { character: { in: characters } }, select: { character: true, meaning: true, onyomi: true, kunyomi: true } }),
     findKanjiStrokes(characters),
   ]);
-  return new Map(rows.flatMap(({ character, meaning, onyomi, kunyomi }) =>
-    strokes[character]
+  return new Map(rows.flatMap((row) => {
+    const { character } = row;
+    return strokes[character]
       ? [[character, {
           kind: "kanji" as const,
           itemId: character,
           character,
-          // Readings come from our own KANJIDIC list: the table's are wrong for many kanji.
-          meaning: readings[character]?.[1] ?? meaning.split(/[;,]\s*/).slice(0, 2).join(", "),
-          reading: readings[character]?.[0] ?? cardReading(kunyomi, onyomi),
+          ...kanjiFace(row),
           strokes: strokes[character],
           lastDay: lastDays.get(character) ?? null,
         }] as const]
-      : []));
+      : [];
+  }));
+}
+
+/** What a kanji's card says. Readings come from our own KANJIDIC list: the table's are wrong for many kanji. */
+function kanjiFace({ character, meaning, onyomi, kunyomi }: { character: string; meaning: string; onyomi: string | null; kunyomi: string | null }) {
+  return {
+    meaning: readings[character]?.[1] ?? meaning.split(/[;,]\s*/).slice(0, 2).join(", "),
+    reading: readings[character]?.[0] ?? cardReading(kunyomi, onyomi),
+  };
+}
+
+/** Every kanji of the levels these ones belong to, as their cards show them: wrong answers for practice. */
+export async function getKanjiPool(characters: string[]) {
+  if (characters.length === 0) return [];
+  const levels = await prisma.kanji.findMany({ where: { character: { in: characters } }, select: { jlpt: true }, distinct: ["jlpt"] });
+  const rows = await prisma.kanji.findMany({
+    where: { jlpt: { in: levels.map((l) => l.jlpt) } },
+    select: { character: true, meaning: true, onyomi: true, kunyomi: true },
+  });
+  return rows.map((row) => ({ itemId: row.character, character: row.character, ...kanjiFace(row) }));
 }
 
 /** A learner still on the letters sees a word in kana, unless there is a picture hint for its kanji. */

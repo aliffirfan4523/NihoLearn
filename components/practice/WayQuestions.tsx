@@ -211,7 +211,8 @@ function MatchQuestion({ step, onDone, next }: Props<MatchStep>) {
   function pick(side: Side, value: string) {
     if (finished) return;
     setWrong(null);
-    if (side === "japanese") playJapaneseAudio(value);
+    // The sound is an extra here: without it, no notice comes to lie over the tiles.
+    if (side === "japanese") playJapaneseAudio(step.pairs.find((p) => p.japanese === value)?.say ?? value, { onError: () => {} });
     if (!picked || picked.side === side) return setPicked({ side, value });
     const tried = side === "japanese" ? { japanese: value, latin: picked.value } : { japanese: picked.value, latin: value };
     setPicked(null);

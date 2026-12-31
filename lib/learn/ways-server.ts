@@ -2,9 +2,9 @@
 import { prisma } from "@/lib/db";
 import { passedLevel } from "@/lib/level";
 import { getSingleKana } from "@/lib/path/server";
-import { letterOrder, type LessonItem, type LessonPlan, type Letter, type WordCard } from "@/lib/reviews/lesson";
-import { tidyMeaning } from "@/lib/reviews/server";
-import { lessonDrills, reviewDrills, wordDrills, type Drill, type KanaWord } from "./ways";
+import { letterOrder, type KanjiCard, type LessonItem, type LessonPlan, type Letter, type WordCard } from "@/lib/reviews/lesson";
+import { getKanjiPool, tidyMeaning } from "@/lib/reviews/server";
+import { kanjiDrills, lessonDrills, reviewDrills, wordDrills, type Drill, type KanaWord } from "./ways";
 
 const KATAKANA_WORD = /^[ァ-ヶー]+$/;
 
@@ -72,10 +72,16 @@ export async function loadDrills(plan: LessonPlan, user: Learner): Promise<{ dri
   const newWords = plan.fresh.filter(isWord);
   const oldLetters = [...plan.reviews.filter(isLetter), ...plan.fresh.filter(isLetter).filter((item) => item.tryFirst)];
   const oldWords = plan.reviews.filter(isWord);
-  if (newLetters.length + newWords.length + oldLetters.length + oldWords.length === 0) return { drills: [], after: [] };
+  const isKanji = (item: LessonItem): item is KanjiCard => item.kind === "kanji";
+  const newKanji = plan.fresh.filter(isKanji);
+  const oldKanji = plan.reviews.filter(isKanji);
 
   const lessonLetters = [...plan.reviews, ...plan.fresh].filter(isLetter);
-  const [{ all, reached }, words] = await Promise.all([getReadableKana(user, lessonLetters.map((l) => l.itemId)), getKanaWords()]);
+  const [{ all, reached }, words, kanjiPool] = await Promise.all([
+    getReadableKana(user, lessonLetters.map((l) => l.itemId)),
+    getKanaWords(),
+    getKanjiPool([...newKanji, ...oldKanji].map((k) => k.itemId)),
+  ]);
   const withRow = (letters: Letter[]) =>
     letters.flatMap((item) => {
       const kana = all.find((k) => k.id === item.itemId);
@@ -83,7 +89,11 @@ export async function loadDrills(plan: LessonPlan, user: Learner): Promise<{ dri
     });
   const meanings = (cards: WordCard[]) => cards.map((w) => ({ ...w, meaning: tidyMeaning(w.meaning.split(";")[0]) }));
   return {
-    drills: [...lessonDrills(withRow(newLetters), all, reached, words), ...wordDrills(meanings(newWords), reached, words)],
-    after: reviewDrills(withRow(oldLetters), meanings(oldWords), reached, words),
+    drills: [
+      ...lessonDrills(withRow(newLetters), all, reached, words),
+      ...wordDrills(meanings(newWords), reached, words),
+      ...kanjiDrills(newKanji, kanjiPool),
+    ],
+    after: reviewDrills(withRow(oldLetters), meanings(oldWords), reached, words, Math.random, oldKanji, kanjiPool),
   };
 }

@@ -1,7 +1,9 @@
 // The six ways to learn a letter. Writing is one; the other five are built here. Pure functions.
 import { kanaToRomaji } from "@/lib/japanese-utils";
+import { lookAlikesOf } from "@/lib/learn/look-alikes";
 import { kanaRound, type QuizKana } from "@/lib/practice/kana";
 import { meanTheSame } from "@/lib/practice/meaning";
+import { kanjiMeaningStep, lookAlikeStep } from "@/lib/practice/words";
 import { pickOptions, shuffle, type BuildStep, type ChoiceStep, type MatchStep, type SayStep, type TypeStep } from "@/lib/practice/steps";
 
 export type Way = "write" | "read" | "listen" | "say" | "apart" | "word";
@@ -247,6 +249,59 @@ export function wordDrills(fresh: LessonWord[], reached: QuizKana[], pool: KanaW
   ];
 }
 
+export interface LessonKanji {
+  itemId: string;
+  character: string;
+  meaning: string;
+  /** As the card shows it: "ひと(つ)、イチ". May be empty. */
+  reading: string;
+}
+
+/** The first reading on a card, without its dots and brackets, so it can be read out. */
+export const spoken = (reading: string) => reading.split("、")[0].replace(/[().・-]/g, "");
+
+const kanjiPairs = (kanji: LessonKanji[]) => kanji.map((k) => ({ japanese: k.character, latin: k.meaning, say: spoken(k.reading) || undefined }));
+
+/** The kanji for a meaning, picked from those that look like it, filled up from the level's list. */
+function whichKanjiStep(kanji: LessonKanji, pool: LessonKanji[], random: () => number): ChoiceStep {
+  const near = new Set(lookAlikesOf(kanji.character));
+  return lookAlikeStep(kanji, pool.filter((o) => near.has(o.character)), pool, random);
+}
+
+function kanjiReadingStep(kanji: LessonKanji, pool: LessonKanji[], random: () => number): ChoiceStep {
+  const wrong = pool.filter((o) => o.reading && o.character !== kanji.character && o.reading !== kanji.reading).map((o) => o.reading);
+  return {
+    type: "choice",
+    question: "How do you read it?",
+    text: kanji.character,
+    options: pickOptions(kanji.reading, wrong, random),
+    optionsAreJapanese: true,
+    answer: kanji.reading,
+    reveal: `${kanji.character} (${kanji.reading}) means ${kanji.meaning}.`,
+  };
+}
+
+const meaningOfKanji = (kanji: LessonKanji, pool: LessonKanji[], random: () => number) => kanjiMeaningStep(kanji, pool, random);
+
+/**
+ * Practice for new kanji before they are written from memory: match them with their meanings, ask each
+ * one way or the other, then two readings. `pool` is the list the wrong answers come from.
+ */
+export function kanjiDrills(fresh: LessonKanji[], pool: LessonKanji[], random = Math.random): Drill[] {
+  if (!fresh.length) return [];
+  const match = matchStep(kanjiPairs(fresh), random);
+  const each = shuffle(fresh, random).map((k, i): Drill => ({
+    itemId: k.itemId,
+    step: i % 2 === 0 ? meaningOfKanji(k, pool, random) : whichKanjiStep(k, pool, random),
+  }));
+  const readings = shuffle(fresh.filter((k) => k.reading), random).slice(0, 2);
+  return [
+    ...(match ? [{ itemId: fresh[0].itemId, step: match }] : []),
+    ...each,
+    ...readings.map((k) => ({ itemId: k.itemId, step: kanjiReadingStep(k, pool, random) })),
+  ];
+}
+
 const MOST_AFTER = 4;
 
 /**
@@ -259,8 +314,16 @@ export function reviewDrills(
   reached: QuizKana[],
   words: KanaWord[],
   random = Math.random,
+  kanji: LessonKanji[] = [],
+  kanjiPool: LessonKanji[] = [],
 ): Drill[] {
   const drills: Drill[] = [];
+  if (kanji.length) {
+    const match = matchStep(kanjiPairs(kanji), random);
+    const [first] = shuffle(kanji, random);
+    if (match) drills.push({ itemId: kanji[0].itemId, step: match });
+    drills.push({ itemId: first.itemId, step: whichKanjiStep(first, kanjiPool, random) });
+  }
   if (reviewed.length) {
     const match = matchStep(reviewed.map((w) => ({ japanese: w.text, latin: w.meaning })), random);
     const [heard] = shuffle(reviewed, random);

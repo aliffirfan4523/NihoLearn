@@ -23,6 +23,7 @@ export const releases: Release[] = [
   {
     date: "2026-12-31",
     changes: [
+      { title: "Practice for kanji too", text: "Before you write a new kanji from memory, match it with its meaning, pick it from ones that look like it, and choose its reading. Reviewed kanji come round once more at the end." },
       { title: "More ways to practise in lessons", text: "Tap the pairs, read real words that mix your new letters with old ones, and for new words pick the meaning, listen and build them. A lesson of reviews ends with a few of these too.", kind: "new", href: "/lesson" },
       { title: "Word test and word speed test", text: "Put your letters to use: ten real words to read, understand and build, or as many words as you can type in 60 seconds. Both are at the end of a lesson and under Practice, Drills.", kind: "new", href: "/practice/word-test" },
       { title: "One player for a story and its song", text: "A new story page: one Play at the foot of the screen starts the reading and the song together, and a tap on a line takes both there." },
