@@ -14,6 +14,8 @@ import type { StoryProgress } from "@/lib/stories/progress";
 import { SONG_KEY } from "@/lib/music";
 import { useStore } from "@/lib/store";
 import { patience } from "@/lib/patience";
+import { lineAt, performanceOf } from "@/lib/stories/performances";
+import { openTake, type Take } from "@/lib/stories/take";
 import { BackLink } from "@/components/learn/BackLink";
 
 const SPEEDS = { Slow: 0.6, Normal: 0.95 } as const;
@@ -28,6 +30,11 @@ const GLOSS_OPTIONS = [
   { label: "Off", value: "off" },
 ] as const;
 const never = () => () => {};
+/** A moment before the line, so that its first sound is not cut. In seconds, as are the next two. */
+const RUN_UP = 0.4;
+const RUN_OUT = 0.25;
+/** How far the song may stray from the voice before it is brought back. */
+const ADRIFT = 2;
 
 export function StoryReader({
   story,
@@ -64,7 +71,15 @@ export function StoryReader({
   const [repeat, setRepeat] = useState<{ line: number; phase: "listen" | "speak" } | null>(null);
   const lineRefs = useRef<(HTMLLIElement | null)[]>([]);
   const song = useStorySong(story);
-  const chapters = useMemo(() => chaptersOf(story), [story]);
+  const performance = useMemo(() => performanceOf(story.id), [story]);
+  const take = useRef<Take>(undefined);
+  // A story read in one take has its parts where the voice comes to them, which may not be where the song has them.
+  const chapters = useMemo(() => {
+    const found = chaptersOf(story);
+    if (!performance) return found;
+    const begins = found.map((chapter) => (chapter.first === 0 ? 0 : performance.lines[chapter.first][0]));
+    return found.map((chapter, i) => ({ ...chapter, at: begins[i], until: begins[i + 1] ?? chapter.until }));
+  }, [story, performance]);
   const songPlaying = useSyncExternalStore(song?.subscribe ?? never, () => song?.state().playing ?? false, () => false);
   const chosenGloss = useStore((s) => s.storyGloss);
   const showRomaji = useStore((s) => s.showRomaji);
@@ -83,6 +98,7 @@ export function StoryReader({
     [progress, saves]
   );
   const newCount = newWords(story, met).length;
+  const englishShown = openLines.size === story.lines.length;
 
   const cardRef = useRef<HTMLElement>(null);
 
@@ -90,9 +106,13 @@ export function StoryReader({
     () => () => {
       clearTimeout(breath.current);
       stopJapaneseAudio();
+      take.current?.pause();
     },
     [],
   );
+
+  const voiceVolume = useStore((s) => s.voiceVolume);
+  useEffect(() => take.current?.volume(voiceVolume), [voiceVolume]);
 
   // The card floats over the story on a phone. Keep the tapped word in sight above it.
   useEffect(() => {
@@ -156,6 +176,7 @@ export function StoryReader({
   }
 
   function stop() {
+    take.current?.pause();
     song?.reading(false);
     clearTimeout(breath.current);
     stopJapaneseAudio();
@@ -190,8 +211,58 @@ export function StoryReader({
     );
   }
 
+  const runUp = (line: number) => (line === 0 ? 0 : performance!.lines[line][0] - RUN_UP);
+
+  /** Marks a line as the one being read, and brings it into sight. */
+  function show(line: number) {
+    setPlaying(line);
+    setCurrent(line);
+    lineRefs.current[line]?.scrollIntoView({ block: "nearest" });
+  }
+
+  /** Plays the take from a line: on to the end of the story, or that line only. */
+  function playTake(line: number, once: boolean, done: () => void) {
+    // The player of single words and this one are never heard at once.
+    stopJapaneseAudio();
+    setSoundFailed(false);
+    take.current ??= openTake(performance!.voice);
+    let shown = line;
+    show(line);
+    take.current.play(
+      runUp(line),
+      useStore.getState().voiceVolume,
+      {
+        time: (seconds) => {
+          if (once) return;
+          const now = lineAt(performance!.lines, seconds);
+          if (now !== shown) show((shown = now));
+          const { playing: heard, at } = song!.state();
+          if (heard && Math.abs(at - seconds) > ADRIFT) song!.play(seconds);
+        },
+        end: done,
+        stopped: pause,
+        failed: () => {
+          setSoundFailed(true);
+          pause();
+        },
+      },
+      once ? performance!.lines[line][1] + RUN_OUT : undefined,
+    );
+  }
+
   /** Reads on from a line, with the song at that line's part. */
   function start(line: number) {
+    if (performance) {
+      setRepeat(null);
+      setAll(true);
+      song!.reading(false);
+      song!.play(runUp(line));
+      return playTake(line, false, () => {
+        setPlaying(null);
+        setCurrent(0);
+        setAll(false);
+      });
+    }
     if (song) {
       const part = chapters.findLast((chapter) => chapter.first <= line)!;
       const { at } = song.state();
@@ -207,12 +278,13 @@ export function StoryReader({
     song?.pause();
   }
 
-  // Paused from the lock screen or headphones, the reading stops with the song.
-  const stopNow = useRef(stop);
+  // Paused from the lock screen or headphones, the reading stops with the song, and a take can be started there too.
+  const outside = useRef({ stop, resume: () => {} });
   useEffect(() => {
-    stopNow.current = stop;
+    outside.current = { stop, resume: () => performance && !all && !repeat && start(current) };
   });
-  useEffect(() => song?.onPausedOutside(() => stopNow.current()), [song]);
+  useEffect(() => song?.onPausedOutside(() => outside.current.stop()), [song]);
+  useEffect(() => song?.onPlayedOutside(() => outside.current.resume()), [song]);
 
   function repeatLine(line: number) {
     song?.reading(false);
@@ -220,6 +292,15 @@ export function StoryReader({
     openLine(line);
     setRepeat({ line, phase: "listen" });
     lineRefs.current[line]?.scrollIntoView({ block: "center" });
+    if (performance) {
+      // The song plays on while it is the learner's turn, and goes round if it must.
+      song!.reading(true);
+      if (!song!.state().playing) song!.play(runUp(line));
+      return playTake(line, true, () => {
+        setPlaying(null);
+        setRepeat({ line, phase: "speak" });
+      });
+    }
     player.current ??= new Audio();
     play(
       line,
@@ -244,7 +325,7 @@ export function StoryReader({
         if (e.key === "Escape" && selected) closeCard();
       }}
     >
-      <BackLink href="/stories" className="mb-3">All stories</BackLink>
+      <BackLink href={story.song ? "/stories/songs" : "/stories"} className="mb-3">{story.song ? "All songs" : "All stories"}</BackLink>
 
       {/* The player sticks to the foot of the screen for as long as this box is in sight. */}
       <div className="flex flex-col gap-5">
@@ -346,7 +427,7 @@ export function StoryReader({
                               </p>
                               <Button
                                 autoFocus
-                                onClick={() => (i + 1 < story.lines.length ? repeatLine(i + 1) : stop())}
+                                onClick={() => (i + 1 < story.lines.length ? repeatLine(i + 1) : performance ? pause() : stop())}
                               >
                                 {i + 1 < story.lines.length ? "Next line" : "Finish"}
                               </Button>
@@ -406,14 +487,17 @@ export function StoryReader({
               active={all || repeat !== null || songPlaying}
               onToggle={() => (all || repeat || songPlaying ? pause() : start(current))}
               onRepeat={() => {
-                if (repeat) return stop();
+                // A take's song was started for the repeating, and stops with it.
+                if (repeat) return performance ? pause() : stop();
                 stop();
                 repeatLine(current);
               }}
-              speeds={SPEED_OPTIONS}
+              speeds={performance ? [] : SPEED_OPTIONS}
               speed={speed}
               onSpeed={setSpeed}
               slim={selected !== null}
+              english={englishShown}
+              onEnglish={() => setOpenLines(new Set(englishShown ? [] : story.lines.keys()))}
             />
           </div>
       </div>

@@ -76,7 +76,8 @@ export function claimSound(who: "song" | "voice", claim: boolean): void {
 
 let gains: { context: AudioContext; of: WeakMap<HTMLAudioElement, GainNode> } | null = null;
 
-function setVolume(audio: HTMLAudioElement, volume: number) {
+/** Sets how loud a voice is, on an iPhone too. */
+export function setAudioVolume(audio: HTMLAudioElement, volume: number) {
   let gain = gains?.of.get(audio);
   if (!gain) {
     audio.volume = volume;
@@ -95,7 +96,7 @@ function setVolume(audio: HTMLAudioElement, volume: number) {
 
 /** Turns whoever is being heard up or down. */
 export function changeVoiceVolume(volume: number): void {
-  if (activeAudioElement) setVolume(activeAudioElement, volume);
+  if (activeAudioElement) setAudioVolume(activeAudioElement, volume);
 }
 
 /** Whether someone is being heard just now. */
@@ -190,7 +191,7 @@ export function playJapaneseAudio(
     const audio = options?.player ?? new Audio();
     audio.src = source;
     activeAudioElement = audio;
-    setVolume(audio, options?.volume ?? 1);
+    setAudioVolume(audio, options?.volume ?? 1);
     audio.playbackRate = options?.rate ?? 1;
 
     // A failed stream both fires onerror and rejects play(), so react once.
