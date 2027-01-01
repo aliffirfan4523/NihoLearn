@@ -1,11 +1,12 @@
 "use client";
 
 import { useState, useSyncExternalStore } from "react";
-import { Pause, Play, Repeat } from "lucide-react";
+import { Eye, EyeOff, Pause, Play, Repeat } from "lucide-react";
 import { SoundLevels, VolumeKey } from "@/components/stories/SoundLevels";
 import { Button } from "@/components/ui/Button";
 import { Segmented } from "@/components/ui/Segmented";
 import { SONG_KEY, type StorySong } from "@/lib/music";
+import { cn } from "@/lib/utils";
 import { clock, type Chapter } from "@/lib/stories/model";
 
 const SONG = { [SONG_KEY]: "" };
@@ -27,6 +28,8 @@ export function StoryPlayer<Speed extends string>({
   speed,
   onSpeed,
   slim = false,
+  english,
+  onEnglish,
 }: {
   song: StorySong | null;
   seconds: number;
@@ -45,6 +48,9 @@ export function StoryPlayer<Speed extends string>({
   onSpeed: (speed: Speed) => void;
   /** A word's card is open above: a phone has room for the first row only. */
   slim?: boolean;
+  /** Whether the English of every line is showing. */
+  english: boolean;
+  onEnglish: () => void;
 }) {
   const [volume, setVolume] = useState(false);
   const at = useSyncExternalStore(song?.subscribe ?? never, () => song?.state().at ?? 0, () => 0);
@@ -52,6 +58,12 @@ export function StoryPlayer<Speed extends string>({
   const part = chapters.findLast((chapter) => chapter.first <= line) ?? chapters[0];
   const idle = song ? "Play story and song" : "Play story";
   const title = active ? (reading || repeating ? (part.title ?? "Reading") : "Song playing") : idle;
+  // The second row of a phone stays one row. With a speed to choose it is full, and the English key goes up beside the
+  // volume; on the narrowest phones the keys there say less.
+  const narrow = "max-[359px]:hidden";
+  const crowded = speeds.length > 0;
+  const repeatName = repeating ? "Stop repeating" : "Repeat after me";
+  const englishName = english ? "Hide English" : "Show English";
   const share = song && (active || at > 0) ? at / seconds : line / lines;
   return (
     <section aria-label="Player" className="flex flex-col gap-2">
@@ -77,14 +89,34 @@ export function StoryPlayer<Speed extends string>({
             {song && <span>{clock(at)} / {clock(seconds)}</span>}
           </p>
         </div>
+        {crowded && (
+          <button
+            type="button"
+            aria-label={englishName}
+            onClick={onEnglish}
+            className="flex size-11 shrink-0 cursor-pointer items-center justify-center px-key bg-sheet pb-1 text-ink md:hidden"
+          >
+            {english ? <EyeOff aria-hidden size={20} /> : <Eye aria-hidden size={20} />}
+          </button>
+        )}
         <VolumeKey open={volume} onToggle={() => setVolume((open) => !open)} className="md:order-last" />
         <span aria-hidden className="basis-full md:hidden" />
         <div className={slim ? "hidden md:contents" : "contents"}>
           {/* A story read in one take has the one speed it was read at. */}
           {speeds.length > 0 && <Segmented label="Voice speed" options={speeds} value={speed} onChange={onSpeed} />}
-          <Button variant="second" className="min-h-11 flex-1 gap-1.5 px-2 py-1.5 text-[15px] whitespace-nowrap md:flex-none" onClick={onRepeat}>
-            <Repeat aria-hidden size={16} />
-            {repeating ? "Stop repeating" : "Repeat after me"}
+          <Button variant="second" aria-label={repeatName} className="min-h-11 flex-1 gap-1.5 px-2 py-1.5 text-[15px] whitespace-nowrap md:flex-none" onClick={onRepeat}>
+            <Repeat aria-hidden size={16} className={narrow} />
+            <span>
+              {repeating ? "Stop" : "Repeat"}
+              <span className={narrow}>{repeating ? " repeating" : " after me"}</span>
+            </span>
+          </Button>
+          <Button variant="second" aria-label={englishName} className={cn("min-h-11 flex-1 gap-1.5 px-2 py-1.5 text-[15px] whitespace-nowrap md:flex-none", crowded && "max-md:hidden")} onClick={onEnglish}>
+            {english ? <EyeOff aria-hidden size={16} className={narrow} /> : <Eye aria-hidden size={16} className={narrow} />}
+            <span>
+              <span className={narrow}>{english ? "Hide " : "Show "}</span>
+              English
+            </span>
           </Button>
         </div>
       </div>

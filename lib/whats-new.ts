@@ -23,7 +23,7 @@ export const releases: Release[] = [
   {
     date: "2027-01-01",
     changes: [
-      { title: "A new narrator for the song stories", text: "One voice reads each song story along with its music, and the line on screen follows it. Tap a line to hear the story from there.", kind: "new", href: "/stories/songs" },
+      { title: "A new narrator for the song stories", text: "One voice reads each song story along with its music, and the line on screen follows it. Tap a line to hear the story from there, and one button shows or hides all the English.", kind: "new", href: "/stories/songs" },
     ],
   },
   {

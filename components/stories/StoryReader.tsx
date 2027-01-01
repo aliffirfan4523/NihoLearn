@@ -98,6 +98,7 @@ export function StoryReader({
     [progress, saves]
   );
   const newCount = newWords(story, met).length;
+  const englishShown = openLines.size === story.lines.length;
 
   const cardRef = useRef<HTMLElement>(null);
 
@@ -324,7 +325,7 @@ export function StoryReader({
         if (e.key === "Escape" && selected) closeCard();
       }}
     >
-      <BackLink href="/stories" className="mb-3">All stories</BackLink>
+      <BackLink href={story.song ? "/stories/songs" : "/stories"} className="mb-3">{story.song ? "All songs" : "All stories"}</BackLink>
 
       {/* The player sticks to the foot of the screen for as long as this box is in sight. */}
       <div className="flex flex-col gap-5">
@@ -495,6 +496,8 @@ export function StoryReader({
               speed={speed}
               onSpeed={setSpeed}
               slim={selected !== null}
+              english={englishShown}
+              onEnglish={() => setOpenLines(new Set(englishShown ? [] : story.lines.keys()))}
             />
           </div>
       </div>

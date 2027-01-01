@@ -200,6 +200,18 @@ test("a song that does not load says so, and the story is still read", async ({ 
   await expect(page.getByText("The song did not load. You can still read the story.")).toHaveCount(0);
 });
 
+// Aliff: "put one button beside repeat after me so no need to click 1by1".
+test("one key shows the English of every line, and hides it again", async ({ page }) => {
+  await page.goto(`/stories/${story.id}`);
+  const english = page.locator("section[aria-labelledby] li").getByRole("button", { name: /^Show English for line/ });
+  await player(page).getByRole("button", { name: "Show English" }).click();
+  await expect(english).toHaveCount(0);
+  await expect(page.getByText(story.lines.at(-1)!.english)).toBeVisible();
+  await player(page).getByRole("button", { name: "Hide English" }).click();
+  await expect(english).toHaveCount(story.lines.length);
+  expect(await axeFailures(page)).toEqual([]);
+});
+
 test("leaving the story ends its song", async ({ page }) => {
   await page.addInitScript(() => {
     const start = HTMLMediaElement.prototype.play;
@@ -213,8 +225,8 @@ test("leaving the story ends its song", async ({ page }) => {
   await page.goto(`/stories/${story.id}`);
   await play(page).click();
   await expect(pause(page)).toBeVisible();
-  await page.getByRole("link", { name: "All stories" }).click();
-  await expect(page).toHaveURL(/\/stories$/);
+  await page.getByRole("link", { name: "All songs" }).click();
+  await expect(page).toHaveURL(/\/stories\/songs$/);
   await expect.poll(() => page.evaluate(() => [...(window as unknown as { heard: Set<HTMLMediaElement> }).heard].every((sound) => sound.paused))).toBe(true);
 });
 
