@@ -25,14 +25,14 @@ def load():
     draw.argtypes = [pointer, pointer, pointer, size_t, size_t, size_t, ctypes.c_float, size_t, pointer]
     draw.restype = None
 
-    def render(points, real, pen=PEN):
+    def render(points, real, pen=PEN, size=SIZE):
         batch, strokes, count, _ = points.shape
         points = np.ascontiguousarray(points.numpy(), np.float32)
         real = np.ascontiguousarray(real.numpy(), np.uint8)
         pens = np.ascontiguousarray(np.broadcast_to(np.asarray(pen, np.float32), (batch,)))
-        pictures = np.empty((batch, 1, SIZE, SIZE), np.float32)
+        pictures = np.empty((batch, 1, size, size), np.float32)
         draw(points.ctypes.data, real.ctypes.data, pens.ctypes.data, batch, strokes, count,
-             MARGIN, SIZE, pictures.ctypes.data)
+             MARGIN, size, pictures.ctypes.data)
         return torch.from_numpy(pictures)
 
     return render
