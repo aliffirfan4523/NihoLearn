@@ -140,7 +140,7 @@ test("the whole story can be listened to, one line after another", async ({ page
   await expect(playStory(page)).toBeVisible();
   expect(await page.evaluate(() => (window as unknown as { made: { players: number } }).made.players)).toBe(1);
   // Listening does not give the English away.
-  await expect(page.getByRole("button", { name: /^Show English/ })).toHaveCount(lines - 1);
+  await expect(page.getByRole("button", { name: /^Show English for line/ })).toHaveCount(lines - 1);
 });
 
 /** Notes when each recording starts and ends, and how loud its player is. */

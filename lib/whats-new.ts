@@ -24,6 +24,7 @@ export const releases: Release[] = [
     date: "2027-01-02",
     changes: [
       { title: "Draw to look up", text: "Seen a letter or kanji you can’t read? Draw it, pick it from eight close matches, and see what it means. Your drawing stays on your device. It is under Practice, Drills.", kind: "new", href: "/draw" },
+      { title: "A new narrator for the song stories", text: "One voice reads each song story along with its music, and the line on screen follows it. Tap a line to hear the story from there, and one button shows or hides all the English.", kind: "new", href: "/stories/songs" },
       { title: "Less scrolling on long pages", text: "Stories shows three of each level with the rest one tap away, later parts of your path are folded, Settings is five short groups, and word lists have tighter rows." },
     ],
   },
