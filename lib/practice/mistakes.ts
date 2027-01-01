@@ -1,5 +1,7 @@
 // "My mistakes": what was missed lately and not yet put right. Server only.
 import { prisma } from "@/lib/db";
+import { n5Grammar } from "@/lib/data/n5-grammar";
+import { findSentences } from "@/lib/practice/heard";
 import { findWords, type Clock } from "@/lib/reviews/server";
 import { canTrace, type MistakeKind } from "@/lib/strokes";
 
@@ -9,11 +11,11 @@ export const RIGHT_TO_CLEAR = 2;
 export const KEPT_DAYS = 90;
 
 export interface Mistake {
-  kind: "kana" | "word" | "kanji";
+  kind: "kana" | "word" | "kanji" | "grammar" | "sentence";
   itemId: string;
-  /** The letter, word or kanji itself. */
+  /** The letter, word, kanji or sentence itself, or a grammar point's name. */
   text: string;
-  /** How a letter or word sounds. Empty for kanji. */
+  /** How a letter, word or sentence sounds. Empty for kanji and grammar. */
   reading: string;
   /** Empty for letters. */
   meaning: string;
@@ -37,8 +39,8 @@ interface Row {
 const first = (list: string) => list.split(/;\s*/)[0];
 
 /**
- * Letters and kanji missed from memory and words not remembered, the most often
- * missed first. Tracing over the guide does not count either way.
+ * What was missed: letters and kanji from memory, words, grammar gaps and
+ * sentences heard, the most often missed first. Tracing over the guide does not count either way.
  */
 export async function getMistakes(userId: string, { now }: Clock): Promise<Mistake[]> {
   const since = new Date(now.getTime() - KEPT_DAYS * 86_400_000);
@@ -61,10 +63,11 @@ export async function getMistakes(userId: string, { now }: Clock): Promise<Mista
   if (rows.length === 0) return [];
 
   const idsOf = (kind: Mistake["kind"]) => rows.filter((r) => r.kind === kind).map((r) => r.itemId);
-  const [kana, words, kanji] = await Promise.all([
+  const [kana, words, kanji, sentences] = await Promise.all([
     prisma.kana.findMany({ where: { id: { in: idsOf("kana") } }, select: { id: true, character: true, romaji: true } }),
     findWords(idsOf("word")),
     prisma.kanji.findMany({ where: { character: { in: idsOf("kanji") } }, select: { character: true, meaning: true, jlpt: true } }),
+    findSentences(idsOf("sentence")),
   ]);
   const letters = new Map(kana.filter((k) => canTrace(k.character)).map((k) => [k.id, k]));
   const kanjiByCharacter = new Map(kanji.map((k) => [k.character, k]));
@@ -78,6 +81,14 @@ export async function getMistakes(userId: string, { now }: Clock): Promise<Mista
     if (row.kind === "word") {
       const word = words.get(row.itemId);
       return word ? [{ ...row, text: first(word.text), reading: first(word.reading), meaning: first(word.meaning), level: null }] : [];
+    }
+    if (row.kind === "grammar") {
+      const point = n5Grammar.find((p) => p.id === row.itemId);
+      return point ? [{ ...row, text: point.title, reading: "", meaning: point.meaning, level: null }] : [];
+    }
+    if (row.kind === "sentence") {
+      const line = sentences.get(row.itemId);
+      return line ? [{ ...row, text: line.japanese, reading: line.reading, meaning: line.translation, level: null }] : [];
     }
     const found = kanjiByCharacter.get(row.itemId);
     return found ? [{ ...row, text: found.character, reading: "", meaning: found.meaning.replace(/;\s*/g, ", "), level: found.jlpt }] : [];

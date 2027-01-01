@@ -36,7 +36,7 @@ async function learnerWho(page: Page, knows: string[]) {
 }
 
 for (const path of [
-  "/practice/vocabulary", "/practice/vocab-cloze", "/practice/listening", "/practice/kanji-quiz", "/practice/everyday",
+  "/practice/vocabulary", "/practice/numbers?kind=dates&way=read", "/practice/numbers?kind=counting", "/practice/vocab-cloze", "/practice/listening", "/practice/kanji-quiz", "/practice/everyday",
   "/practice/particles", "/practice/conjugation", "/path/10/check",
 ]) {
   test(`${path}: every answer and Next are on screen`, async ({ page }) => {
@@ -79,6 +79,7 @@ test("games can be started and played without scrolling", async ({ page }) => {
   await signUp(page.request);
   const games: [path: string, controls: (string | RegExp)[]][] = [
     ["/practice/missing-stroke", ["Show me", "Stop"]],
+    ["/practice/teach-tama", ["Well done, Tama", "Wrong order", "Wrong direction", "Watch again", "Stop"]],
     ["/practice/pairs", [/^Card 1,/, /^Card 12,/]],
     ["/practice/shiritori", ["Say it", "Help me"]],
     ["/practice/falling-words", ["Pause"]],

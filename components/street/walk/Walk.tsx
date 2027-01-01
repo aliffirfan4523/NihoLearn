@@ -82,7 +82,7 @@ function FirstTalk({ first, finish, ...shared }: TalkMenuProps) {
 }
 
 /** The streets Tama walks along, the town between them and every room in them. Where she is lives in the address, so Back works. */
-export function Walk({ houses, start, title, sky, distances, worlds, lists, owner, account }: {
+export function Walk({ houses, start, title, sky, distances, worlds, lists, owner, account, way }: {
   /** The houses of every street. */
   houses: WalkHouse[];
   /** The house Tama starts next to on the first street. */
@@ -97,6 +97,8 @@ export function Walk({ houses, start, title, sky, distances, worlds, lists, owne
   owner: string | null;
   /** The town save as the account has it. */
   account: TownSave | null;
+  /** A button under the purse, wherever Tama is. */
+  way?: ReactNode;
 }) {
   const openPage = useOpenPage();
   const params = useSearchParams();
@@ -444,6 +446,14 @@ export function Walk({ houses, start, title, sky, distances, worlds, lists, owne
       {!play && <PlayPrompt start={() => { setPressed(true); void fillScreen({ lock: true }); }} />}
     </>
   );
+  // The corner buttons arrive one by one and push each other along, so a tap could land on the wrong
+  // one. They are shown together, or after a moment if something never comes (no connection).
+  const [waited, setWaited] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setWaited(true), 3000);
+    return () => clearTimeout(timer);
+  }, []);
+  const settled = waited || (now !== null && (learning || (stories !== null && today !== null)));
   const buttons = (
     <>
         {!play && here === street && <HousesPanel key={street}>{lists[street]}</HousesPanel>}
@@ -454,7 +464,8 @@ export function Walk({ houses, start, title, sky, distances, worlds, lists, owne
     </>
   );
   const shared = {
-    area, cat: save.as, now, houses, goal, busy: panel !== null, act, did, play, overlay, children: buttons,
+    area, cat: save.as, now, houses, goal, busy: panel !== null, settled, act, did, play, overlay, children: buttons,
+    way,
     carry: moving ? furnitureArt(moving) : job?.carrying ? thingArt(findThing(job.carrying)!.thing.art, true) : null,
     worn: save.wearing && wornArt(save.wearing),
     more: (spot: Spot) => {

@@ -12,6 +12,12 @@ const SMALL = "min-h-12 px-[18px] py-2 text-base";
 
 const HAS_KANJI = /[\u4e00-\u9fff]/;
 
+/** On a small phone the card scrolls, and the drawing would start below its edge. The page stays where it is. */
+const intoView = (drawing: HTMLElement | null) => {
+  const card = drawing?.closest("section");
+  if (card) card.scrollTop = card.scrollHeight;
+};
+
 export function WordCard({
   word,
   strokes,
@@ -31,6 +37,7 @@ export function WordCard({
   const [writing, setWriting] = useState<string | null>(null);
   const text = textOf(word);
   const kanji = word.parts.filter((p): p is KanjiPart => typeof p !== "string");
+  const drawn = [...new Set(kanji.flatMap((p) => [...p.kanji]))].filter((character) => strokes[character]);
   const spelling = word.vocab?.word;
   // Only when the story shows the plain dictionary form in kana.
   const inKanji = kanji.length === 0 && !word.note && spelling && HAS_KANJI.test(spelling) ? spelling : null;
@@ -47,16 +54,16 @@ export function WordCard({
             <span data-romaji>, {romajiOf(word)}</span>
           </span>
         </div>
-        <button type="button" onClick={onClose} className="min-h-11 px-2 text-[15px] font-bold underline underline-offset-4">
+        <Button variant="quiet" small className="mr-[3px] shrink-0" onClick={onClose}>
           Close
-        </button>
+        </Button>
       </div>
 
       <div className="text-[17px] leading-normal">
         <p data-testid="word-meaning">{word.meaning}</p>
-        {kanji.length > 0 && (
+        {kanji.some((p) => p.meaning) && (
           <p className="text-muted">
-            {kanji.map((p, i) => (
+            {kanji.filter((p) => p.meaning).map((p, i) => (
               <span key={i}>
                 {i > 0 && "; "}
                 <span lang="ja">{p.kanji}</span> {p.meaning}
@@ -85,24 +92,34 @@ export function WordCard({
         <Button variant="second" className={SMALL} onClick={onHear}>
           Hear it
         </Button>
-        {[...new Set(kanji.map((p) => p.kanji))].filter((character) => strokes[character]).map((character) => (
-          <Button
-            key={character}
-            variant="second"
-            className={SMALL}
-            aria-expanded={writing === character}
-            onClick={() => setWriting(writing === character ? null : character)}
-          >
-            Strokes of {character}
-          </Button>
-        ))}
+        {drawn.length > 0 && (
+          <div className="flex flex-wrap items-center gap-2">
+            {drawn.length > 1 && <span aria-hidden className="pr-0.5 font-bold">Strokes</span>}
+            {drawn.map((character) => (
+              <Button
+                key={character}
+                variant="second"
+                className={drawn.length > 1 ? "min-h-12 min-w-12 px-2.5 py-2 text-[20px]" : SMALL}
+                aria-label={`Strokes of ${character}`}
+                aria-expanded={writing === character}
+                onClick={() => setWriting(writing === character ? null : character)}
+              >
+                {drawn.length > 1 ? <span lang="ja" className="font-kana">{character}</span> : `Strokes of ${character}`}
+              </Button>
+            ))}
+          </div>
+        )}
       </div>
       {save === "failed" && (
         <p role="alert" className="font-bold text-mark-text">
           {text} was not saved. Check your connection.
         </p>
       )}
-      {writing && <KanaSquare key={writing} character={writing} strokes={strokes[writing]} animate label={`${writing}, drawn stroke by stroke`} className="max-w-[240px]" />}
+      {writing && (
+        <div key={writing} ref={intoView} className="shrink-0">
+          <KanaSquare character={writing} strokes={strokes[writing]} animate label={`${writing}, drawn stroke by stroke`} className="max-w-[240px]" />
+        </div>
+      )}
     </>
   );
 }

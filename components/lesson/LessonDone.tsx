@@ -8,7 +8,7 @@ import { FlowerMark, RedCircle } from "@/components/ui/Marks";
 import { missReason, plural } from "@/lib/reviews/copy";
 import { placeName, useStreetSpot } from "@/lib/street/back";
 import type { Unsaved } from "@/components/lesson/useOutbox";
-import type { LessonItem, Letter } from "@/lib/reviews/lesson";
+import { MAX_REVIEWS, type LessonItem, type Letter } from "@/lib/reviews/lesson";
 
 export interface Outcome {
   item: LessonItem;
@@ -32,14 +32,17 @@ function heading(outcomes: Outcome[]): string {
   return `You remembered ${right} of ${plural(group.length, `${what}${group.every((o) => o.item.kind === "word") ? "word" : "item"}`)}`;
 }
 
-export function LessonDone({ outcomes, tomorrow, waiting, unsaved, onPractise, stage }: {
+export function LessonDone({ outcomes, tomorrow, waiting, limit = MAX_REVIEWS, unsaved, onPractise, onReviewMore, stage }: {
   outcomes: Outcome[];
   /** Items due tomorrow, including the ones from this lesson. */
   tomorrow: number;
   /** Due items this lesson had no room for. */
   waiting: number;
+  limit?: number;
   unsaved: Unsaved;
   onPractise: (letter: Letter) => void;
+  /** Starts a lesson with the items still due. */
+  onReviewMore: () => void;
   stage?: { number: number; title: string };
 }) {
   const spot = useStreetSpot();
@@ -67,6 +70,16 @@ export function LessonDone({ outcomes, tomorrow, waiting, unsaved, onPractise, s
         ))}
       </ul>
 
+      {outcomes.some((o) => o.item.kind !== "kanji") && (
+        <section aria-labelledby="use-it" className="flex flex-col gap-3">
+          <h2 id="use-it" className="font-sign text-xl leading-tight">Use what you know</h2>
+          <div className="grid grid-cols-2 gap-3">
+            <Button variant="second" href="/practice/word-test">Word test</Button>
+            <Button variant="second" href="/practice/kana-speed?pick=words">Speed test</Button>
+          </div>
+        </section>
+      )}
+
       <div className="flex flex-col gap-3 text-[17px] leading-relaxed">
         {fresh.length > 0 && reviews.length > 0 && (
           <p>From earlier days, you remembered {reviews.filter((o) => o.correct).length} of {reviews.length}.</p>
@@ -86,10 +99,13 @@ export function LessonDone({ outcomes, tomorrow, waiting, unsaved, onPractise, s
 
       <ActionBar className="gap-3 max-md:gap-2 sm:flex-row">
         <Button href={spot?.address ?? "/"}>{spot ? `Back to ${placeName(spot.address)}` : "Finish"}</Button>
-        {missedLetter && (
-          <Button variant="second" onClick={() => onPractise(missedLetter)}>Practise <span lang="ja">{missedLetter.character}</span> now</Button>
+        {waiting > 0 && !unsaved && (
+          <Button variant="second" onClick={onReviewMore}>Review {Math.min(waiting, limit)} more</Button>
         )}
-        {stage && <Button variant={missedLetter ? "quiet" : "second"} href={`/path/${stage.number}`}>Stage {stage.number}: {stage.title}</Button>}
+        {missedLetter && (
+          <Button variant="second" onClick={() => onPractise(missedLetter)}><span>Practise <span lang="ja">{missedLetter.character}</span> now</span></Button>
+        )}
+        {stage && waiting === 0 && <Button variant={missedLetter ? "quiet" : "second"} href={`/path/${stage.number}`}>Stage {stage.number}: {stage.title}</Button>}
       </ActionBar>
     </div>
   );

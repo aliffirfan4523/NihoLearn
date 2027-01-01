@@ -4,12 +4,13 @@ import { useEffect, useRef, useState, type SubmitEvent } from "react";
 import { Ja } from "@/components/path/Ja";
 import { logPractice } from "@/components/practice/log-practice";
 import { StartPanel } from "@/components/practice/StartPanel";
+import { KanaSpeedDemo } from "@/components/practice/demos/kana-speed";
 import { RoundSummary } from "@/components/practice/RoundSummary";
 import { Button } from "@/components/ui/Button";
 import { Rails } from "@/components/ui/ProgressBar";
 import { Segmented } from "@/components/ui/Segmented";
 import { shuffle } from "@/lib/practice/steps";
-import { matchesKana } from "@/lib/practice/typing";
+import { matchesKana, matchesSentence } from "@/lib/practice/typing";
 import { cn } from "@/lib/utils";
 
 const SECONDS = 60;
@@ -19,25 +20,31 @@ export interface SpeedKana {
   romaji: string;
   type: string;
   started: boolean;
+  /** Set when `character` is a whole word. */
+  meaning?: string;
 }
 
-type Pool = "mine" | "hiragana" | "katakana";
+type Pool = "mine" | "words" | "hiragana" | "katakana";
 
-export function KanaSpeedRun({ kana }: { kana: SpeedKana[] }) {
+/** Fewer words than this come round again too soon. */
+const FEWEST_WORDS = 5;
+
+export function KanaSpeedRun({ kana, words, startWith }: { kana: SpeedKana[]; words: SpeedKana[]; startWith?: "words" }) {
   const mine = kana.filter((k) => k.started);
-  const [pool, setPool] = useState<Pool>(mine.length >= 5 ? "mine" : "hiragana");
+  const hasWords = words.length >= FEWEST_WORDS;
+  const [pool, setPool] = useState<Pool>(startWith === "words" && hasWords ? "words" : mine.length >= 5 ? "mine" : "hiragana");
   const [round, setRound] = useState<SpeedKana[] | null>(null);
   const options: { label: string; value: Pool }[] = [
     ...(mine.length >= 5 ? [{ label: "Letters I know", value: "mine" as const }] : []),
+    ...(hasWords ? [{ label: "Words", value: "words" as const }] : []),
     { label: "Hiragana", value: "hiragana" },
     { label: "Katakana", value: "katakana" },
   ];
 
   if (round) return <Run key={round.map((k) => k.character).join("")} letters={round} onEnd={() => setRound(null)} />;
   return (
-    <StartPanel>
-      <Segmented label="Which letters" options={options} value={pool} onChange={setPool} />
-      <Button variant="start" className="min-h-16 px-8 text-xl" onClick={() => setRound(shuffle(pool === "mine" ? mine : kana.filter((k) => k.type === pool)))}>Start 60 seconds</Button>
+    <StartPanel demo={<KanaSpeedDemo />} choices={<Segmented label="Which letters" options={options} value={pool} onChange={setPool} />}>
+      <Button variant="start" className="min-h-16 px-8 text-xl" onClick={() => setRound(shuffle(pool === "mine" ? mine : pool === "words" ? words : kana.filter((k) => k.type === pool)))}>Start 60 seconds</Button>
     </StartPanel>
   );
 }
@@ -53,6 +60,13 @@ function Run({ letters, onEnd }: { letters: SpeedKana[]; onEnd: () => void }) {
   const over = left <= 0;
   const right = index - missed.length;
   const current = letters[index % letters.length];
+  const isWord = current.meaning !== undefined;
+  const matches = (value: string) => (isWord ? matchesSentence(value, { japanese: current.character, reading: current.character }) : matchesKana(value, current));
+  // A last "n" may be the start of "nn" or "na", so it waits for Enter.
+  const unfinished = (value: string) => {
+    const text = value.trim().toLowerCase();
+    return text === "n" || (/[んン]$/.test(current.character) && /[^n]n$/.test(text));
+  };
 
   useEffect(() => {
     field.current?.focus();
@@ -67,7 +81,7 @@ function Run({ letters, onEnd }: { letters: SpeedKana[]; onEnd: () => void }) {
   }, [over]);
 
   if (over) {
-    const again = [...new Map(missed.map((k) => [k.character, `${k.character} is ${k.romaji}.`])).values()];
+    const again = [...new Map(missed.map((k) => [k.character, `${k.character} is ${k.romaji}${k.meaning ? `: ${k.meaning}` : ""}.`])).values()];
     return <RoundSummary right={right} total={index} toReview={again} onAgain={onEnd} />;
   }
 
@@ -80,7 +94,7 @@ function Run({ letters, onEnd }: { letters: SpeedKana[]; onEnd: () => void }) {
 
   function submit(event: SubmitEvent) {
     event.preventDefault();
-    if (typed.trim()) answer(matchesKana(typed, current));
+    if (typed.trim()) answer(matches(typed));
   }
 
   return (
@@ -90,7 +104,7 @@ function Run({ letters, onEnd }: { letters: SpeedKana[]; onEnd: () => void }) {
         <span>{right} right</span>
       </p>
       <div aria-hidden className="relative h-9"><Rails percent={((SECONDS - left) / SECONDS) * 100} /></div>
-      <p key={index} lang="ja" className="card-flip flex aspect-[4/3] items-center justify-center px bg-sheet font-kana text-[110px] playing:aspect-auto playing:h-32 playing:text-[84px] leading-none font-semibold">
+      <p key={index} lang="ja" className={cn("card-flip flex aspect-[4/3] items-center justify-center px bg-sheet font-kana playing:aspect-auto playing:h-32 leading-none font-semibold", isWord ? "text-[56px] playing:text-[48px]" : "text-[110px] playing:text-[84px]")}>
         {current.character}
       </p>
       <label className="flex flex-col gap-1.5 font-bold">
@@ -105,8 +119,8 @@ function Run({ letters, onEnd }: { letters: SpeedKana[]; onEnd: () => void }) {
           onChange={(event) => {
             const { value } = event.target;
             const composing = (event.nativeEvent as InputEvent).isComposing;
-            // A right answer moves on by itself. "n" waits for Enter, since it may be the start of "na".
-            if (!composing && value.trim().toLowerCase() !== "n" && matchesKana(value, current)) answer(true);
+            // A right answer moves on by itself.
+            if (!composing && !unfinished(value) && matches(value)) answer(true);
             else setTyped(value);
           }}
           className="min-h-14 px-field bg-sheet px-3.5 text-2xl font-medium"

@@ -1,14 +1,17 @@
+import { SongCover } from "@/components/stories/SongCover";
 import { Prop } from "@/components/street/Pixels";
 import { StreetPicture } from "@/components/street/StreetPicture";
 import { GROUND, StreetTerrace } from "@/components/street/StreetTerrace";
 import { STORY_COVERS } from "@/lib/stories/covers";
+import type { Story } from "@/lib/stories/model";
 import { HIRAGANA_SHOPS } from "@/lib/street/shops";
 
 const ALONE = 66;
 const WIDE = 78;
 
-/** The shop this story lives in, with Tama outside and the next shop beside it. Other stories have a scene of their own. */
-export function StoryPicture({ storyId, alone = false }: { storyId: string; alone?: boolean }) {
+/** The shop this story lives in, with Tama outside and the next shop beside it. Other stories have a scene of their own, or the cover of their song. */
+export function StoryPicture({ story: { id: storyId, song }, alone = false }: { story: Pick<Story, "id" | "song">; alone?: boolean }) {
+  if (song) return <SongCover file={song.file} titled={!alone} />;
   const cover = STORY_COVERS[storyId];
   if (cover) {
     const width = alone ? ALONE : WIDE;

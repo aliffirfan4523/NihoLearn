@@ -1,3 +1,4 @@
+import { skyline } from "@/lib/street/roofs";
 import { describe, expect, it } from "vitest";
 import { cameraX, groundAt, moveCat, placeCat, within, type Cat, type Ground, type Keys } from "./walk";
 import { MAPS, STREET } from "./street-map";
@@ -96,4 +97,18 @@ it("finds the nearest thing within reach", () => {
   expect(within(spots, 14)?.id).toBe("a");
   expect(within(spots, 16)?.id).toBe("b");
   expect(within(spots, 40)).toBeNull();
+});
+
+it("never leaves a gap between the cat and the house it stands on", () => {
+  for (const { houses, ground } of Object.values(MAPS)) {
+    for (const house of houses) {
+      const roof = ground.ledges.find((l) => l.kind === "roof" && Math.abs(l.x + l.width / 2 - house.x) < 1)!;
+      const row = roof.y - (house.y - 27);
+      const top = skyline(house.id);
+      // The cat is about six squares wide at its feet.
+      for (let x = roof.x - (house.x - 12); x <= roof.x + roof.width - (house.x - 12); x++) {
+        expect(Math.min(...top.slice(x - 3, x + 4)), `${house.id} at ${x}`).toBeLessThanOrEqual(row);
+      }
+    }
+  }
 });

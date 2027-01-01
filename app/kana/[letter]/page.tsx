@@ -3,10 +3,12 @@ import { BackLink } from "@/components/learn/BackLink";
 import { SavedKanaWriter } from "@/components/learn/SavedKanaWriter";
 import { StrokeOrder } from "@/components/learn/StrokeOrder";
 import { Ja } from "@/components/path/Ja";
+import { Button } from "@/components/ui/Button";
 import { KanaSquare } from "@/components/ui/KanaSquare";
 import { RedCircle } from "@/components/ui/Marks";
 import { SoundButton } from "@/components/ui/SoundButton";
 import { requireUser } from "@/lib/auth";
+import { BASIC_ROWS, DAKUTEN_ROWS } from "@/lib/kana-groups";
 import { kanaMnemonicMap } from "@/lib/data/kana-mnemonics";
 import { prisma } from "@/lib/db";
 import { getStatusLookup } from "@/lib/learn/server";
@@ -44,6 +46,9 @@ export default async function LetterPage({ params }: Props) {
                 <KanaSquare key={part} character={part} className={i > 0 ? "border-l-0" : undefined} />
               ))}
             </div>
+          )}
+          {BASIC_ROWS.concat(DAKUTEN_ROWS).includes(kana.row) && (
+            <Button variant="second" href={`/kana/ways?script=${kana.type}&row=${kana.row}`} full>Six ways to learn this row</Button>
           )}
         </div>
 

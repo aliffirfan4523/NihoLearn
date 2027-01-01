@@ -11,6 +11,7 @@ import { requireUser } from "@/lib/auth";
 import { readPicture } from "@/lib/profile/pictures";
 import { cleanCode } from "@/lib/social/code";
 import { getFriends, getSharing, noTable, shownName, type Person } from "@/lib/social/server";
+import { Button } from "@/components/ui/Button";
 
 export const metadata = { title: "Friends | NihoLearn" };
 
@@ -74,7 +75,7 @@ export default async function FriendsPage({ searchParams }: { searchParams: Prom
           </p>
         </div>
         <p>Friends see your progress, badges and Tama&apos;s house. Never your email, answers, handwriting or money.</p>
-        <Link href="/friends/me" className="inline-flex min-h-11 items-center self-start font-bold text-main underline underline-offset-4">See your profile as others do</Link>
+        <Button variant="quiet" small href="/friends/me" className="mx-[3px] self-start">See your profile as others do</Button>
         <Sharing code={sharing.code} isPublic={sharing.isPublic} site={site} />
       </Part>
     </div>

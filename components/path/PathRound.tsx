@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Round } from "@/components/practice/Round";
 import { Button } from "@/components/ui/Button";
 import type { Step } from "@/lib/practice/steps";
+import { patience } from "@/lib/patience";
 
 interface Goto {
   href: string;
@@ -31,7 +32,7 @@ export function PathRound({ steps, userId, stage, part, pass, next, back, play }
   async function save() {
     setState("saving");
     try {
-      const response = await fetch("/api/path", {
+      const response = await fetch("/api/path", { signal: patience(),
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ stage, part }),

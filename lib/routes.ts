@@ -19,7 +19,7 @@ export interface NavItem {
 
 export const mainNav: NavItem[] = [
   { label: "Today", href: "/", match: ["/word", "/whats-new"] },
-  { label: "Learn", href: "/path", match: ["/path", "/kana", "/everyday", ...jlptLevels.map((level) => `/${level}`)] },
+  { label: "Learn", href: "/path", match: ["/path", "/kana", "/kanji", "/everyday", ...jlptLevels.map((level) => `/${level}`)] },
   { label: "Stories", href: "/stories", match: ["/stories"] },
   { label: "Practice", href: "/practice", match: ["/practice"] },
   { label: "Street", href: "/street", match: ["/street"] },
@@ -29,7 +29,7 @@ export const secondaryNav: NavItem[] = [
   { label: "Profile", href: "/profile", match: ["/profile"] },
   { label: "Friends", href: "/friends", match: ["/friends"] },
   { label: "Progress", href: "/progress", match: ["/progress"] },
-  { label: "Settings", href: "/settings", match: ["/settings", "/sources"] },
+  { label: "Settings", href: "/settings", match: ["/settings", "/sources", "/suggest", "/admin"] },
 ];
 
 /** The menu item for a page. The first match wins, so list narrower prefixes earlier. */

@@ -52,12 +52,15 @@ test("every word on the path is in the word list", async () => {
   expect(await prisma.shadowingExercise.count({ where: { id: { in: talks } } })).toBe(talks.length);
 });
 
-test("a new learner sees all 24 stages and starts at the first", async ({ page }) => {
+test("a new learner sees all 32 stages and starts at the first", async ({ page }) => {
   await learner(page);
   await page.getByRole("link", { name: "Stage 1: Your first letters" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Your first letters" })).toBeVisible();
   await page.getByRole("link", { name: "Your path" }).click();
-  await expect(page.getByRole("heading", { level: 3 })).toHaveCount(24);
+  // The part they are on is open; the three after it are shut until asked for.
+  await expect(page.getByRole("heading", { level: 3 })).toHaveCount(8);
+  for (const part of await page.locator("main details summary").all()) await part.click();
+  await expect(page.getByRole("heading", { level: 3 })).toHaveCount(32);
   await expect(page.getByText("0 of 4 lessons done").or(page.getByText("0 of 3 lessons done"))).toBeVisible();
   await page.getByRole("link", { name: "Continue" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "a", exact: true })).toBeVisible();
@@ -71,7 +74,7 @@ test("someone who already uses the app starts where they are, and loses nothing"
     data: letters.map((k) => ({ userId: user.id, kind: "kana", itemId: k.id, stage: 2, learnedAt: last, lastReviewedAt: last, createdAt: last, dueAt: new Date(Date.now() + 5 * 86_400_000) })),
   });
   await page.goto("/path");
-  await expect(page.getByText("Stage 2 of 24.")).toBeVisible();
+  await expect(page.getByText("Stage 2 of 32.")).toBeVisible();
   await page.goto("/path/2");
   await expect(page.getByRole("link", { name: /さ し す せ そ/ }).getByRole("img", { name: "Done" })).toBeVisible();
   await page.goto("/lesson");
@@ -83,14 +86,14 @@ test("a passed check opens the next stage, a failed one does not", async ({ page
   test.setTimeout(90_000);
   await learner(page, { knowsKana: true });
   await page.goto("/path");
-  await expect(page.getByText("Stage 9 of 24.")).toBeVisible();
+  await expect(page.getByText("Stage 9 of 32.")).toBeVisible();
 
   await page.goto("/path/9/check");
   await answerRound(page, false, 10);
   await expect(page.getByRole("heading", { name: "0 of 10 right" })).toBeVisible();
   await expect(page.getByText("You need 8 right.")).toBeVisible();
   await page.goto("/path");
-  await expect(page.getByText("Stage 9 of 24.")).toBeVisible();
+  await expect(page.getByText("Stage 9 of 32.")).toBeVisible();
 
   await page.goto("/path/9/check");
   await page.route("**/api/path", (route) => route.abort(), { times: 1 });
@@ -103,7 +106,7 @@ test("a passed check opens the next stage, a failed one does not", async ({ page
   await page.getByRole("link", { name: "Go to stage 10" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Order food" })).toBeVisible();
   await page.goto("/path");
-  await expect(page.getByText("Stage 10 of 24.")).toBeVisible();
+  await expect(page.getByText("Stage 10 of 32.")).toBeVisible();
 });
 
 test("a pattern lesson is ticked off once its questions are answered", async ({ page }) => {
@@ -124,7 +127,7 @@ test("the daily lesson teaches the words of the current stage", async ({ page })
 
 test("only real lessons can be saved", async ({ page }) => {
   await learner(page);
-  for (const data of [{}, { stage: 25, part: "check" }, { stage: 1, part: "combined" }, { stage: 9, part: "talk_teru" }, { stage: "1", part: "check" }]) {
+  for (const data of [{}, { stage: 33, part: "check" }, { stage: 1, part: "combined" }, { stage: 9, part: "talk_teru" }, { stage: "1", part: "check" }]) {
     expect((await page.request.post("/api/path", { data })).status(), JSON.stringify(data)).toBe(400);
   }
 });

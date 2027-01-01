@@ -11,6 +11,9 @@ import { Button } from "@/components/ui/Button";
 import { KanaSquare } from "@/components/ui/KanaSquare";
 import { RedCircle } from "@/components/ui/Marks";
 import type { AuthedUser } from "@/lib/auth";
+import { pastN5, studyLevel } from "@/lib/level";
+import { getMistakes } from "@/lib/practice/mistakes";
+import { nextPractice, type Suggestion } from "@/lib/practice/next";
 import { readPicture } from "@/lib/profile/pictures";
 import { PURPOSES } from "@/lib/settings";
 import { buildStreet, type StreetProgress } from "@/lib/street/progress";
@@ -22,13 +25,21 @@ import { getToday, learnerClock, startingPoint, type TodayData } from "@/lib/rev
 
 // The signed-in home page.
 export async function Today({ user }: { user: AuthedUser }) {
-  const data = await getToday(user, await learnerClock());
+  const clock = await learnerClock();
+  const data = await getToday(user, clock);
   const { plan, upcoming, rows, today, nextDue } = data;
   const hasLesson = plan.reviews.length + plan.fresh.length > 0;
   // Letters about to be asked from memory are not shown here first.
   const newLetters = plan.check ? [] : letters(plan.fresh).length > 0 ? letters(plan.fresh) : upcoming;
 
   const street = buildStreet(rows);
+  // With the lesson done, one other thing to do.
+  const practice = hasLesson ? null : nextPractice({
+    mistakes: (await getMistakes(user.id, clock)).length,
+    written: rows.reduce((sum, row) => sum + row.written, 0),
+    today,
+    level: studyLevel(user.japaneseLevel),
+  });
 
   return (
     <div className="flex flex-col gap-10">
@@ -39,21 +50,24 @@ export async function Today({ user }: { user: AuthedUser }) {
           <span className="sr-only">Your profile</span>
           <Avatar picture={readPicture(user.avatarUrl)} className="w-12" />
         </Link>
-        <Link href="/street" className="bleed -mt-6 block border-b-[3px] border-edge lg:-mt-11">
+        {/* On a short phone the sky is cut from the top, so the lesson button stays above the menu. */}
+        <Link href="/street" className="bleed -mt-6 flex max-h-[max(120px,calc(100svh-350px))] flex-col justify-end overflow-hidden border-b-[3px] border-edge sm:max-h-none lg:-mt-11">
           <span className="sr-only">Open your street. </span>
           <span className="block sm:hidden"><TownScene shops={around(street, 4)} width={118} corner={false} /></span>
           <span className="hidden sm:block"><TownScene shops={street.shops.slice(0, 8)} width={300} /></span>
         </Link>
         {hasLesson ? (
-          <LessonHero plan={plan} stage={data.stage?.stage} level={data.level} />
+          <LessonHero plan={plan} stage={data.stage?.stage} level={data.level} away={data.week.every((d) => !d.studied)} />
         ) : (
-          <div className="px relative z-10 -mt-8 bg-sheet p-5 lg:mx-auto lg:max-w-[760px] lg:p-9">
+          // NothingDue draws its own panel.
+          <div className="relative z-10 -mt-8 lg:mx-auto lg:max-w-[760px]">
             <NothingDue headingLevel="h1" nextDue={nextDue} today={today} noun={startingPoint(user) === "all" || upcoming.length === 0 ? "words" : "letters"} />
           </div>
         )}
       </div>
       <MovementNote />
-      <ForYou purpose={user.purpose} />
+      {practice && <Suggested {...practice} />}
+      <ForYou purpose={user.purpose} japaneseLevel={user.japaneseLevel} />
       <NextShop street={street} />
       <WhatsNew />
       <div className="grid gap-x-9 gap-y-10 lg:grid-cols-2">
@@ -68,8 +82,8 @@ export async function Today({ user }: { user: AuthedUser }) {
 
 const letters = (items: LessonPlan["fresh"]) => items.filter((i): i is Letter => i.kind === "kana");
 
-function LessonHero({ plan, stage, level }: { plan: LessonPlan; stage?: Stage; level?: string }) {
-  const { reviews, fresh, check } = plan;
+function LessonHero({ plan, stage, level, away }: { plan: LessonPlan; stage?: Stage; level?: string; /** Nothing studied for a week. */ away: boolean }) {
+  const { reviews, fresh, check, waiting } = plan;
   const how =
     [...reviews, ...fresh].every((i) => i.kind === "word") ? "You will recall each one before you see the answer."
     : reviews.length > 0 || check ? "You will write each one from memory."
@@ -79,6 +93,11 @@ function LessonHero({ plan, stage, level }: { plan: LessonPlan; stage?: Stage; l
       <BigTama className="absolute -top-[92px] right-1 w-[112px] lg:-top-[148px] lg:right-8 lg:w-[180px]" />
       <h1 className="font-sign text-[32px] leading-[1.1] text-balance lg:text-[52px]">{lessonTitle(plan)}</h1>
       <p className="text-[17px] leading-relaxed lg:text-xl">About {plural(estimateMinutes(plan), "minute")}. {how}</p>
+      {waiting > 0 && (
+        <p className="text-[17px] leading-relaxed">
+          {away && "Welcome back. These are plenty for one day. "}{waiting} more {waiting === 1 ? "is" : "are"} waiting after these. New ones start once you have caught up.
+        </p>
+      )}
       <Button ahead variant="start" href="/lesson" className="min-h-16 text-xl lg:self-start lg:px-12">Start today&apos;s lesson</Button>
       {stage && (
         <Link href={`/path/${stage.number}`} className="inline-flex min-h-11 items-center self-center font-bold underline underline-offset-4 hover:no-underline lg:self-start">
@@ -97,23 +116,30 @@ function WhatsNew() {
     <Link href="/whats-new" className="px group flex min-h-16 flex-col justify-center gap-0.5 bg-sheet p-4">
       <span className="font-sign text-xl">What&apos;s new</span>
       <span className="leading-snug">
-        {latest.title}, {releaseDate(latest.date)}. <span className="font-bold text-main underline underline-offset-4 group-hover:no-underline">See all</span>
+        {latest.title} <span className="whitespace-nowrap">({releaseDate(latest.date)})</span> <span className="font-bold text-main underline underline-offset-4 group-hover:no-underline">See all</span>
       </span>
     </Link>
   );
 }
 
 /** One place to go next, chosen by why the learner said they are here. */
-function ForYou({ purpose }: { purpose: string | null }) {
-  const suggestion = PURPOSES.find((p) => p.value === purpose)?.suggestion;
-  if (!suggestion) return null;
+function ForYou({ purpose, japaneseLevel }: { purpose: string | null; japaneseLevel: string }) {
+  const level = studyLevel(japaneseLevel);
+  // Someone past N5 is pointed at the lists for their own level.
+  const suggestion = purpose === "work" && pastN5(japaneseLevel)
+    ? { title: "Keep your level in sight", text: `See the ${level} words, kanji and grammar.`, href: `/${level.toLowerCase()}`, action: `Open ${level}` }
+    : PURPOSES.find((p) => p.value === purpose)?.suggestion;
+  return suggestion ? <Suggested {...suggestion} /> : null;
+}
+
+function Suggested({ title, text, href, action }: Suggestion) {
   return (
     <section className="px flex flex-wrap items-center justify-between gap-x-6 gap-y-3 bg-sheet p-4 lg:p-6">
       <div className="min-w-0 flex-[1_1_220px]">
-        <h2 className="text-lg leading-snug font-black lg:text-2xl">{suggestion.title}</h2>
-        <p className="text-muted">{suggestion.text}</p>
+        <h2 className="text-lg leading-snug font-black lg:text-2xl">{title}</h2>
+        <p className="text-muted">{text}</p>
       </div>
-      <Button variant="second" href={suggestion.href}>{suggestion.action}</Button>
+      <Button variant="second" href={href}>{action}</Button>
     </section>
   );
 }

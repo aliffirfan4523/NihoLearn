@@ -245,7 +245,7 @@ export const verbsDatabase: VerbEntry[] = [
       polite_past: { japanese: "書きました", reading: "かきました", romaji: "kakimashita", rule: "く ➔ き + ました" },
       polite_negative: { japanese: "書きません", reading: "かきません", romaji: "kakimasen", rule: "く ➔ き + ません" },
       polite_past_negative: { japanese: "書きませんでした", reading: "かきませんでした", romaji: "kakimasendeshita", rule: "く ➔ き + ませんでした" },
-      plain_past_negative: { japanese: "書かなかった", reading: "かなか​​った", romaji: "kakanakatta", rule: "く ➔ か + なかった" },
+      plain_past_negative: { japanese: "書かなかった", reading: "かかなかった", romaji: "kakanakatta", rule: "く ➔ か + なかった" },
       te_form: { japanese: "書いて", reading: "かいて", romaji: "kaite", rule: "く ➔ いて" },
       progressive: { japanese: "書いている", reading: "かいている", romaji: "kaiteiru", rule: "Te-form + いる" },
       potential: { japanese: "書ける", reading: "かける", romaji: "kakeru", rule: "く ➔ け + る" },

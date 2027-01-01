@@ -18,6 +18,8 @@ export default defineConfig({
     baseURL: `http://localhost:${port}`,
     launchOptions: chrome ? { executablePath: chrome, args: ["--no-sandbox"] } : {},
     trace: "retain-on-failure",
+    // Most tests are about the older walking street, which a device has to ask for.
+    storageState: { cookies: [{ name: "niholearn-new-town", value: "off", domain: "localhost", path: "/", expires: -1, httpOnly: false, secure: false, sameSite: "Lax" }], origins: [] },
   },
   projects: [
     { name: "phone", use: { ...devices["Pixel 7"], viewport: { width: 390, height: 844 } } },
@@ -38,6 +40,10 @@ export default defineConfig({
         DIRECT_URL: database,
         NEXT_PUBLIC_SUPABASE_URL: `http://localhost:${authPort}`,
         NEXT_PUBLIC_SUPABASE_ANON_KEY: "test",
+        // Suggestions go to the stand-in server, never to GitHub.
+        GITHUB_API_URL: `http://localhost:${authPort}/github`,
+        GITHUB_ISSUES_TOKEN: "test",
+        ADMIN_USER_IDS: "00000000-0000-4000-8000-000000000001",
       },
       url: `http://localhost:${port}/login`,
       reuseExistingServer: true,

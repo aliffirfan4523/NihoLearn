@@ -8,6 +8,7 @@ import { FarStreetWorld, StreetDistance, StreetSky, StreetWorld } from "@/compon
 import { SeasideWorld, TownWorld } from "@/components/street/walk/TownWorld";
 import { Walk } from "@/components/street/walk/Walk";
 import { Button } from "@/components/ui/Button";
+import { NewTownButton } from "@/components/street/NewTown";
 import { addressOf, stopOf } from "@/lib/street/line";
 import type { TownSave } from "@/lib/street/save";
 import { STREET_IDS, type StreetId } from "@/lib/street/shops";
@@ -41,6 +42,7 @@ export function Street({ streets, title, owner = null, town = null }: {
           }}
           owner={owner}
           account={town}
+          way={<NewTownButton />}
           lists={{
             street: <HouseList id="street" street={streets.street} />,
             katakana: <HouseList id="katakana" street={streets.katakana} />,

@@ -1,4 +1,5 @@
 // What goes into one day's lesson, and in what order. Pure functions.
+import type { Drill } from "@/lib/learn/ways";
 import { BASIC_ROWS, DAKUTEN_ROWS } from "@/lib/kana-groups";
 import type { Day } from "./schedule";
 
@@ -12,6 +13,18 @@ const MAX_CHECK_MISSES = 3;
 
 /** New items a day from the learner's goal, within what a day can hold. */
 export const newPerDay = (goal: number) => Math.min(MOST_NEW, Math.max(NEW_LETTERS, goal));
+
+/** Missed days in a row that count as a break. */
+export const BREAK_DAYS = 3;
+
+/**
+ * Reviews in one lesson. More new things a day come back as more reviews, so a bigger goal gets
+ * a longer lesson, or a backlog would hold the new ones up most days. The first day back
+ * after a break stays short.
+ */
+export function reviewLimit(perDay: number, afterBreak: boolean): number {
+  return afterBreak ? MAX_REVIEWS : Math.max(MAX_REVIEWS, perDay * 4);
+}
 
 /** The learner's answer to "What can you read today?" */
 export type StartingPoint = "nothing" | "some" | "all";
@@ -59,11 +72,13 @@ export type StepType =
   | "write" // from memory
   | "check" // from memory, before being taught
   | "learn" // a new word with its meaning
-  | "card"; // recall a word, then say whether it was known
+  | "card" // recall a word, then say whether it was known
+  | "drill"; // another way to practise a letter or word; nothing is saved
 
 export interface Step {
   type: StepType;
   item: LessonItem;
+  drill?: Drill["step"];
 }
 
 export interface PlanInput {
@@ -78,6 +93,8 @@ export interface PlanInput {
   perDay?: number;
   /** The learner asked for another set. */
   more?: boolean;
+  /** Nothing has been reviewed for a few days. */
+  afterBreak?: boolean;
 }
 
 export interface LessonPlan {
@@ -87,10 +104,17 @@ export interface LessonPlan {
   check: boolean;
   /** Due items left for the next lesson. */
   waiting: number;
+  /** The most reviews a lesson holds for this learner today. */
+  limit?: number;
+  /** Practice between meeting the new letters or words and recalling them. */
+  drills?: Drill[];
+  /** A few questions after everything else, from what was reviewed. */
+  after?: Drill[];
 }
 
 export function planLesson(input: PlanInput): LessonPlan {
-  const reviews = input.due.slice(0, MAX_REVIEWS);
+  const limit = reviewLimit(input.perDay ?? NEW_LETTERS, input.afterBreak ?? false);
+  const reviews = input.due.slice(0, limit);
   const waiting = input.due.length - reviews.length;
   const next = input.start === "all" ? input.next.filter((item) => item.kind !== "kana") : input.next;
 
@@ -105,7 +129,7 @@ export function planLesson(input: PlanInput): LessonPlan {
     room -= cost;
     fresh.push(tryFirst ? { ...item, tryFirst } : item);
   }
-  return { reviews, fresh, check: fresh.length > 0 && fresh.every(triedFirst), waiting };
+  return { reviews, fresh, check: fresh.length > 0 && fresh.every(triedFirst), waiting, limit };
 }
 
 const triedFirst = (item: LessonItem) => item.kind === "kana" && item.tryFirst === true;
@@ -114,13 +138,20 @@ export function startSteps(plan: LessonPlan): Step[] {
   const ask = (item: LessonItem): Step => ({ type: item.kind === "word" ? "card" : "write", item });
   const checks = plan.fresh.filter(triedFirst);
   const taught = plan.fresh.filter((item) => !triedFirst(item));
+  const practise = (drills: Drill[] | undefined, items: LessonItem[]) =>
+    (drills ?? []).flatMap((drill): Step[] => {
+      const item = items.find((t) => t.itemId === drill.itemId);
+      return item ? [{ type: "drill", item, drill: drill.step }] : [];
+    });
   return [
     ...plan.reviews.map(ask),
     ...checks.map((item): Step => ({ type: "check", item })),
     ...taught.flatMap((item): Step[] =>
       item.kind === "word" ? [{ type: "learn", item }] : [{ type: "meet", item }, { type: "trace", item }]
     ),
+    ...practise(plan.drills, taught),
     ...taught.map(ask),
+    ...practise(plan.after, [...plan.reviews, ...plan.fresh]),
   ];
 }
 

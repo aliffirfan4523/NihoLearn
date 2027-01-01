@@ -2,10 +2,11 @@
 
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
+import { patience } from "@/lib/patience";
 import { tokensText, type Story } from "@/lib/stories/model";
 import { useStudyTimer } from "@/lib/use-study-timer";
 
-export function StoryQuiz({ story }: { story: Story }) {
+export function StoryQuiz({ story, next }: { story: Story; next: { id: string; title: string } | null }) {
   const [answers, setAnswers] = useState<Record<number, number>>({});
   const [checked, setChecked] = useState(false);
   const studyMinutes = useStudyTimer();
@@ -13,12 +14,17 @@ export function StoryQuiz({ story }: { story: Story }) {
   const total = story.questions.length;
   const score = story.questions.filter((q, i) => answers[i] === q.correctIndex).length;
 
-  function check() {
-    setChecked(true);
-    // The record is a bonus: reading still counts for the learner if it fails.
-    fetch("/api/sessions", {
+  const [unsaved, setUnsaved] = useState(false);
+
+  // Still sent if the learner leaves the story at once. A score that does not arrive is said, or the
+  // story would quietly stay unfinished.
+  async function save() {
+    setUnsaved(false);
+    const response = await fetch("/api/sessions", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
+      keepalive: true,
+      signal: patience(),
       body: JSON.stringify({
         durationMinutes: studyMinutes(),
         level: story.level,
@@ -31,7 +37,13 @@ export function StoryQuiz({ story }: { story: Story }) {
           accuracy: Math.round((score / total) * 100),
         }),
       }),
-    }).catch(() => {});
+    }).catch(() => null);
+    if (!response?.ok) setUnsaved(true);
+  }
+
+  function check() {
+    setChecked(true);
+    void save();
   }
 
   return (
@@ -76,6 +88,7 @@ export function StoryQuiz({ story }: { story: Story }) {
             onClick={() => {
               setAnswers({});
               setChecked(false);
+              setUnsaved(false);
             }}
           >
             Answer again
@@ -89,6 +102,17 @@ export function StoryQuiz({ story }: { story: Story }) {
           {checked && `${score} of ${total} correct`}
         </p>
       </div>
+      {unsaved && (
+        <div className="flex flex-wrap items-center gap-4">
+          <p role="alert" className="font-bold text-mark-text">Your score did not save. Check your connection.</p>
+          <Button variant="second" onClick={() => void save()}>Save again</Button>
+        </div>
+      )}
+      {checked && next && (
+        <Button href={`/stories/${next.id}`} variant="start" className="self-start">
+          Next story: {next.title}
+        </Button>
+      )}
     </section>
   );
 }

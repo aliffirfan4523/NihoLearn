@@ -4,7 +4,9 @@ import { expect, test, type Page } from "@playwright/test";
 import { referenceStrokes } from "@/lib/strokes/judge";
 import strokes from "@/lib/data/kanji-strokes/n5.json";
 import { signUp } from "../support/account";
+import { passDrills } from "../support/drills";
 import { drawWithFinger, drawWithMouse } from "../support/handwriting";
+import { openSettings } from "../support/settings";
 
 const VOWELS = [["a", "あ"], ["i", "い"], ["u", "う"], ["e", "え"], ["o", "お"]] as const;
 const DAY = 86_400_000;
@@ -32,7 +34,7 @@ async function expectAccessible(page: Page) {
   await page.waitForTimeout(400);
   const { violations } = await new AxeBuilder({ page }).analyze();
   expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(" ")}`)).toEqual([]);
-  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  expect(await page.evaluate((width) => document.documentElement.scrollWidth - width, page.viewportSize()!.width)).toBeLessThanOrEqual(0);
 }
 
 const picture = (page: Page, name: string) =>
@@ -91,6 +93,7 @@ test("a new learner reaches the first letter after the start questions, and fini
     await draw(page, character);
     await page.getByRole("button", { name: "Next", exact: true }).click();
   }
+  await passDrills(page);
   for (const [romaji, character] of VOWELS.slice(0, 4)) await writeFromMemory(page, romaji, character);
   await expect(page.getByText("Write from memory, in hiragana")).toBeVisible();
   await page.getByRole("button", { name: "I don't remember" }).click();
@@ -99,6 +102,7 @@ test("a new learner reaches the first letter after the start questions, and fini
 
   await expect(page.getByRole("heading", { name: "You wrote 4 of 5 new letters from memory" })).toBeVisible();
   await expect(page.getByText("お comes back tomorrow.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Practise お now" })).toBeVisible();
   await expect(page.getByText("Tomorrow: 5 reviews, about 1 minute.")).toBeVisible();
   await page.waitForTimeout(1500);
   await expectAccessible(page);
@@ -172,10 +176,14 @@ test("someone who knows all kana gets words", async ({ page }) => {
   await expect(page.getByText("New kanji 5 of 5")).toBeVisible();
   await page.getByRole("button", { name: "Trace 一" }).click();
   await page.getByRole("button", { name: "Skip tracing" }).click();
+  // The new words are matched, heard and built before they are asked for.
+  await passDrills(page);
   await page.getByRole("button", { name: "Show the answer" }).click();
   await expectAccessible(page);
   await picture(page, "word-card");
-  await page.getByRole("button", { name: "Knew it" }).click();
+  // A mis-tapped "Forgot" can be taken back.
+  await page.getByRole("button", { name: "Forgot" }).click();
+  await page.getByRole("button", { name: "I did know it" }).click();
   await expect(page.getByText("From memory 2 of 5")).toBeVisible();
 });
 
@@ -293,6 +301,7 @@ test("a hardcore learner meets hiragana, katakana and a kanji on the first day",
   await draw(page, "一", strokes["一"]);
   await picture(page, "kanji-trace");
   await page.getByRole("button", { name: "Next", exact: true }).click();
+  await passDrills(page);
   for (let i = 0; i < 4; i++) {
     await page.getByRole("button", { name: "I don't remember" }).click();
     await page.getByRole("button", { name: "Skip tracing" }).click();
@@ -309,10 +318,36 @@ test("a hardcore learner meets hiragana, katakana and a kanji on the first day",
 
   await page.goto("/");
   await expect(page.getByRole("link", { name: "Exam practice" })).toBeVisible();
-  await page.goto("/settings");
+  await openSettings(page, "Lessons");
   await expect(page.getByRole("button", { name: "Hardcore" })).toHaveAttribute("aria-pressed", "true");
   const saved = page.waitForResponse("**/api/user/settings");
   await page.getByRole("button", { name: "Medium" }).click();
   expect((await saved).ok()).toBe(true);
   expect((await page.request.patch("/api/user/settings", { data: { studyWay: "extreme" } })).status()).toBe(400);
+});
+
+test("a backlog is named on Today, and the rest can be reviewed straight after", async ({ page }) => {
+  test.setTimeout(150_000);
+  const sounds = ["a", "i", "u", "e", "o", "ka", "ki", "ku", "ke", "ko", "sa", "shi", "su", "se", "so", "ta", "chi", "tsu", "te", "to", "na", "ni"];
+  await learnerWithDue(page, sounds.map((r) => `hira_${r}`), { stage: 2, daysAgo: 9 });
+  await page.reload();
+  await expect(page.getByRole("heading", { level: 1, name: "20 letters are due" })).toBeVisible();
+  await expect(page.getByText("2 more are waiting after these.")).toBeVisible();
+  await expectAccessible(page);
+
+  await page.getByRole("link", { name: "Start today's lesson" }).click();
+  const characters = [..."あいうえおかきくけこさしすせそたちつてとなに"];
+  for (let i = 1; i <= 20; i++) {
+    await expect(page.getByText(`Review ${i} of 20`)).toBeVisible();
+    // The order of letters due at the same moment is not fixed.
+    const sound = await page.getByRole("heading", { level: 1 }).innerText();
+    await writeFromMemory(page, sound, characters[sounds.indexOf(sound)]);
+  }
+  // A few questions use the letters just reviewed.
+  await passDrills(page);
+  await expect(page.getByText("2 more items are still due.")).toBeVisible();
+  await expectAccessible(page);
+  await picture(page, "done-backlog");
+  await page.getByRole("button", { name: "Review 2 more" }).click();
+  await expect(page.getByText("Review 1 of 2")).toBeVisible();
 });

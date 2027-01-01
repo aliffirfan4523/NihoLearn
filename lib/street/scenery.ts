@@ -212,6 +212,11 @@ const GAME_ART = {
   kanji: (g) => {
     g.rect(2, 1, 16, 17, CORAL).outline(INK).rect(4, 3, 12, 13, CREAM).rect(9, 4, 2, 11, INK).rect(5, 6, 10, 2, INK).rect(7, 9, 2, 2, INK).rect(5, 11, 2, 2, INK).rect(11, 9, 2, 2, INK).rect(13, 11, 2, 2, INK);
   },
+  exam: (g) => {
+    g.rect(3, 1, 14, 18, WHITE).outline(INK);
+    for (const y of [4, 7]) g.rect(5, y, 10, 1, WISTERIA);
+    g.ellipse(10, 13, 4.5, 4.5, RED).ellipse(10, 13, 3, 3, WHITE).rect(9, 12, 2, 2, RED);
+  },
   brush: (g) => {
     for (let i = 0; i < 9; i++) g.rect(15 - i, 2 + i, 3, 2, i < 7 ? WOOD : GOLD);
     g.rect(4, 11, 4, 4, INK).rect(3, 13, 3, 3, INK).rect(2, 15, 2, 2, INK).rect(8, 17, 10, 1, WISTERIA).rect(5, 18, 7, 1, WISTERIA);
@@ -250,6 +255,13 @@ const GAME_ART = {
   shiritori: (g) => {
     g.rect(1, 2, 11, 7, WHITE).rect(3, 9, 2, 2, WHITE).rect(8, 10, 11, 7, WISTERIA).rect(15, 17, 2, 2, WISTERIA).outline(INK);
     g.rect(3, 4, 3, 3, INK).rect(8, 4, 2, 3, CORAL).rect(10, 12, 2, 3, CORAL).rect(14, 12, 3, 3, WHITE);
+  },
+  screen: (g) => {
+    g.rect(1, 3, 18, 13, DARK_WISTERIA).rect(5, 17, 10, 1, INK).outline(INK).rect(3, 5, 14, 9, CREAM);
+    for (let i = 0; i < 4; i++) g.rect(8 + i, 6 + i, 1, 7 - i * 2, CORAL);
+  },
+  record: (g) => {
+    g.ellipse(10, 10, 8, 8, DARK_WISTERIA).outline(INK).ellipse(10, 10, 6, 6, WISTERIA).ellipse(10, 10, 5, 5, DARK_WISTERIA).ellipse(10, 10, 3, 3, CORAL).rect(9, 9, 2, 2, WHITE);
   },
   till: (g) => {
     g.rect(5, 2, 9, 5, DARK_WISTERIA).rect(2, 8, 16, 6, WISTERIA).rect(1, 14, 18, 4, DARK_WOOD).outline(INK).rect(6, 3, 7, 3, CREAM).rect(11, 4, 1, 1, INK);

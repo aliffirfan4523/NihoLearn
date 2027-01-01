@@ -1,9 +1,9 @@
 "use client";
 
-import Link from "next/link";
 import { BigTama } from "@/components/street/BigTama";
 import { Button } from "@/components/ui/Button";
 import { Notice } from "@/components/ui/Notice";
+import { BackLink } from "@/components/learn/BackLink";
 
 export default function LessonError({ retry }: { error: Error; retry: () => void }) {
   return (
@@ -11,7 +11,7 @@ export default function LessonError({ retry }: { error: Error; retry: () => void
       <Notice alert headingLevel="h1" picture={<BigTama pose="sad" />} title="Your lesson did not load" action={<Button onClick={retry}>Try again</Button>}>
         Our server did not answer. Nothing you wrote was lost.
       </Notice>
-      <Link href="/" className="self-start text-base font-bold text-main underline underline-offset-4">Back to Today</Link>
+      <BackLink href="/">Back to Today</BackLink>
     </main>
   );
 }

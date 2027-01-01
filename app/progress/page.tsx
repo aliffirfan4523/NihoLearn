@@ -4,12 +4,15 @@ import { KanaSquare } from "@/components/ui/KanaSquare";
 import { PageHeading } from "@/components/ui/PageHeading";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { requireUser } from "@/lib/auth";
+import { passedLevel } from "@/lib/level";
+import type { ComingDay } from "@/lib/progress/coming";
 import { monthAfter, monthBefore, monthGrid, monthName, monthOf, readMonth, type Month } from "@/lib/progress/calendar";
-import { getKnownCounts, getStudyDays, getTroubleSpots } from "@/lib/progress/server";
+import { getComingReviews, getKnownCounts, getStudyDays, hasStudiedBefore, getTroubleSpots } from "@/lib/progress/server";
 import { missReason, plural } from "@/lib/reviews/copy";
 import { localDay, type Day } from "@/lib/reviews/schedule";
 import { learnerClock } from "@/lib/reviews/server";
 import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/Button";
 
 export const metadata = { title: "Progress | NihoLearn" };
 
@@ -18,24 +21,29 @@ export default async function ProgressPage({ searchParams }: { searchParams: Pro
   const clock = await learnerClock();
   const today = localDay(clock.now, clock.offset);
   const month = readMonth((await searchParams).month, today);
-  const [studied, known, trouble] = await Promise.all([
+  const [studied, earlier, known, trouble, coming] = await Promise.all([
     getStudyDays(user.id, month, clock),
-    getKnownCounts(user.id),
+    hasStudiedBefore(user.id, month, clock),
+    getKnownCounts(user.id, user.japaneseLevel),
     getTroubleSpots(user.id, clock),
+    getComingReviews(user.id, clock),
   ]);
 
   return (
     <div className="flex flex-col gap-7">
       <PageHeading place="mountain" phoneLink={{ label: "Settings", href: "/settings" }}>Progress</PageHeading>
       <div className="grid gap-9 lg:grid-cols-2 lg:gap-14">
-        <Calendar month={month} today={today} studied={studied} />
+        <div className="flex min-w-0 flex-col gap-9">
+          <Calendar month={month} today={today} studied={studied} earlier={earlier} />
+          <ComingUp days={coming} />
+        </div>
         <div className="flex min-w-0 flex-col gap-9">
           <section className="px flex flex-col gap-4 bg-sheet p-5">
             <h2 className="font-sign text-[22px] leading-tight lg:text-[26px]">What you know</h2>
             {known.map(({ label, known: value, total }) => (
               <ProgressBar key={label} label={label} value={value} total={total} />
             ))}
-            <p className="text-[15px] text-muted">Known means right from memory on three different days, or marked as known by you.</p>
+            <p className="text-[15px] text-muted">Known means right from memory on three different days, or marked as known by you.{passedLevel(user.japaneseLevel) && " What your skip test passed over counts too."}</p>
           </section>
           <section className="flex flex-col gap-3.5">
             <h2 className="font-sign text-[22px] leading-tight lg:text-[26px]">What keeps going wrong</h2>
@@ -55,9 +63,9 @@ export default async function ProgressPage({ searchParams }: { searchParams: Pro
                 </li>
               ))}
             </ul>
-            <Link href="/practice/mistakes" className="inline-flex min-h-11 items-center self-start font-bold text-main underline underline-offset-4">
+            <Button variant="quiet" small href="/practice/mistakes" className="mx-[3px] self-start">
               See all my mistakes
-            </Link>
+            </Button>
           </section>
         </div>
       </div>
@@ -65,24 +73,57 @@ export default async function ProgressPage({ searchParams }: { searchParams: Pro
   );
 }
 
+function ComingUp({ days }: { days: ComingDay[] }) {
+  const most = Math.max(...days.map((d) => d.count));
+  return (
+    <section aria-labelledby="coming" className="flex flex-col gap-3.5">
+      <h2 id="coming" className="font-sign text-[22px] leading-tight lg:text-[26px]">Reviews coming up</h2>
+      {most === 0 ? (
+        <p>None in the next 7 days. What you learn in a lesson comes back here.</p>
+      ) : (
+        <>
+          <ul className="px flex flex-col gap-1 bg-sheet p-4">
+            {days.map(({ name, count }) => (
+              <li key={name} className="grid grid-cols-[6.5rem_1fr_2.5rem] items-center gap-3">
+                <span className={cn(name === "Today" && "font-black")}>{name}</span>
+                <span aria-hidden className="h-4">
+                  {count > 0 && <span className="block h-full min-w-2 bg-start" style={{ width: `${(count / most) * 100}%` }} />}
+                </span>
+                <span className="text-right font-black tabular-nums">{count}</span>
+              </li>
+            ))}
+          </ul>
+          {days[0].count > 0 && (
+            <Button variant="quiet" small href="/lesson" className="mx-[3px] self-start">
+              Do today&apos;s reviews
+            </Button>
+          )}
+          <p className="text-[15px] text-muted">A lesson takes up to 20 at a time. Missing a day costs nothing.</p>
+        </>
+      )}
+    </section>
+  );
+}
+
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
-function Calendar({ month, today, studied }: { month: Month; today: Day; studied: Set<Day> }) {
+function Calendar({ month, today, studied, earlier }: { month: Month; today: Day; studied: Set<Day>; earlier: boolean }) {
   const { days, skip } = monthGrid(month);
   const isNow = month === monthOf(today);
-  const link = "inline-flex min-h-11 items-center font-bold text-main underline underline-offset-4";
   return (
     <section className="flex min-w-0 flex-col gap-4">
       <div className="flex items-center justify-between gap-4">
         <h2 className="font-sign text-[22px] leading-tight lg:text-[26px]">{monthName(month, today)}</h2>
-        <nav aria-label="Months" className="-my-2 flex gap-5">
-          <Link href={`/progress?month=${monthBefore(month)}`} className={link}>
-            Earlier
-          </Link>
+        <nav aria-label="Months" className="-my-2 mr-[3px] flex gap-4">
+          {earlier && (
+            <Button variant="quiet" small href={`/progress?month=${monthBefore(month)}`}>
+              Earlier
+            </Button>
+          )}
           {!isNow && (
-            <Link href={`/progress?month=${monthAfter(month)}`} className={link}>
+            <Button variant="quiet" small href={`/progress?month=${monthAfter(month)}`}>
               Later
-            </Link>
+            </Button>
           )}
         </nav>
       </div>

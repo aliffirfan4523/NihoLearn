@@ -1,5 +1,8 @@
+import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
+  chaptersOf,
+  clock,
   isWord,
   lineAudioText,
   newWords,
@@ -13,8 +16,8 @@ import {
 } from "./model";
 import { STAGES } from "@/lib/path/stages";
 import { HIRAGANA_SHOPS } from "@/lib/street/shops";
-import { STORY_COVERS } from "./covers";
-import { getStory, stories } from "./stories";
+import { SONG_COVERS, STORY_COVERS } from "./covers";
+import { getStory, practiceStories, stories, storiesWithSong } from "./stories";
 
 const KANJI = /[\u4e00-\u9fff]/;
 const KANA_ONLY = /^[\u3041-\u309f\u30a1-\u30ff]+$/;
@@ -38,8 +41,9 @@ describe("the stories", () => {
   });
 
   it("gives every story a picture, and a level that has a shelf", () => {
-    for (const { id, level } of stories) {
-      expect(HIRAGANA_SHOPS.some((shop) => shop.storyId === id) || id in STORY_COVERS, id).toBe(true);
+    for (const { id, level, song } of stories) {
+      const drawn = song ? song.file in SONG_COVERS : HIRAGANA_SHOPS.some((shop) => shop.storyId === id) || id in STORY_COVERS;
+      expect(drawn, id).toBe(true);
       expect(["N5", "N4", "N3", "N2", "N1"], id).toContain(level);
     }
   });
@@ -110,6 +114,44 @@ describe("the stories", () => {
     for (const story of stories) {
       for (const q of story.questions) expect(q.options[q.correctIndex]).toBeDefined();
     }
+  });
+});
+
+describe("stories with a song", () => {
+  it("has the song and both of its covers", () => {
+    expect(storiesWithSong).toHaveLength(7);
+    for (const { id, song } of storiesWithSong)
+      for (const file of [`${song!.file}.mp3`, `covers/${song!.file}.webp`, `covers/${song!.file}-plain.webp`]) expect(existsSync(`public/music/${file}`), `${id}: ${file}`).toBe(true);
+  });
+
+  it("puts every line in a part, and the parts in the order of the song", () => {
+    for (const story of storiesWithSong) {
+      const chapters = chaptersOf(story);
+      expect(chapters.flatMap(({ lines }) => lines), story.id).toEqual(story.lines);
+      expect(chapters[0].at, story.id).toBe(0);
+      expect(chapters.at(-1)!.until, story.id).toBe(story.song!.seconds);
+      for (const { title, at, until } of chapters) {
+        expect(title, story.id).toBeTruthy();
+        expect(until, `${story.id}: ${title}`).toBeGreaterThan(at);
+      }
+    }
+  });
+
+  it("leaves the other stories in one piece", () => {
+    const [whole, ...more] = chaptersOf(getStory("story_tama_me")!);
+    expect(more).toEqual([]);
+    expect(whole).toMatchObject({ first: 0, title: undefined });
+    expect(whole.lines).toHaveLength(5);
+  });
+
+  it("keeps lines from stories with a warning out of practice, where they would come without one", () => {
+    expect(practiceStories.map((story) => story.id)).not.toContain("story_yukis_lullaby");
+    expect(practiceStories.filter((story) => story.note)).toEqual([]);
+    expect(practiceStories.length).toBeGreaterThan(45);
+  });
+
+  it("writes seconds as minutes", () => {
+    expect([0, 9, 75, 474].map(clock)).toEqual(["0:00", "0:09", "1:15", "7:54"]);
   });
 });
 

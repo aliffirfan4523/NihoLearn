@@ -1,9 +1,10 @@
 import { expect, test } from "@playwright/test";
 import { signUp } from "../support/account";
+import { openGroup, openSettings } from "../support/settings";
 
 test("settings are still there after a reload", async ({ page }) => {
   await signUp(page.request);
-  await page.goto("/settings");
+  await openSettings(page, "Lessons", "Writing", "Screen and app");
   const saved = page.waitForResponse("**/api/user/settings");
   await page.getByRole("button", { name: "10", exact: true }).click();
   expect((await saved).ok()).toBe(true);
@@ -12,6 +13,7 @@ test("settings are still there after a reload", async ({ page }) => {
   await page.getByRole("switch", { name: "Show romaji" }).click();
 
   await page.reload();
+  for (const group of ["Lessons", "Writing", "Screen and app"] as const) await openGroup(page, group);
   for (const name of ["10", "Strict", "Night"]) {
     await expect(page.getByRole("button", { name, exact: true })).toHaveAttribute("aria-pressed", "true");
   }
@@ -64,7 +66,7 @@ test("a wrong password is explained, and a new one can be set", async ({ page })
   await page.getByRole("button", { name: "Save new password" }).click();
   await expect(page.getByText("Your new password is saved.")).toBeVisible();
 
-  await page.goto("/settings");
+  await openSettings(page, "Account and help");
   await page.getByRole("button", { name: "Log out" }).click();
   await page.waitForURL("**/login");
   await page.goto("/practice");
@@ -100,7 +102,7 @@ test("asking for a reset link says the same for any address", async ({ page }) =
 test("movement follows the device until the learner chooses", async ({ page }) => {
   const train = () => page.locator(".town-train").first().evaluate((el) => getComputedStyle(el).animationName);
   const choose = async (name: string) => {
-    await page.goto("/settings");
+    await openSettings(page, "Screen and app");
     await page.getByRole("group", { name: "Movement" }).getByRole("button", { name, exact: true }).click();
     await page.goto("/street");
   };

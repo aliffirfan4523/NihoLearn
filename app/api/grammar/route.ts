@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
-import { unauthorized } from "@/lib/api";
+import { MOST_AT_ONCE, tooManyAtOnce, unauthorized } from "@/lib/api";
 import { getCurrentUser } from "@/lib/auth";
 import type { ProgressStatus } from "@/types";
 
@@ -42,6 +42,7 @@ export async function POST(request: NextRequest) {
 
     // Handle batch update
     if (body.batch && Array.isArray(body.batch)) {
+      if (body.batch.length > MOST_AT_ONCE) return tooManyAtOnce();
       const updates = body.batch.filter((item) => item.grammarId && item.level && statuses.includes(item.status));
       await Promise.all(
         updates.map((item) =>

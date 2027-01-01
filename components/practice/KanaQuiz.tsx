@@ -46,14 +46,15 @@ export function KanaQuiz({ kana, userId }: { kana: QuizKana[]; userId: string })
           <section key={group.name} className="flex flex-col gap-2">
             <div className="flex items-center justify-between gap-4">
               <h2 className="font-sign text-xl leading-tight">{group.name}</h2>
-              <button
-                type="button"
+              <Button
+                variant="quiet"
+                small
+                className="mr-[3px] shrink-0"
                 aria-label={`${all ? "Clear" : "Pick all"}: ${group.name}`}
                 onClick={() => setRows(all ? others : [...others, ...group.rows])}
-                className="min-h-11 font-bold text-main underline underline-offset-4"
               >
                 {all ? "Clear" : "Pick all"}
-              </button>
+              </Button>
             </div>
             <div className="flex flex-wrap gap-3.5">
               {group.rows.map((row) => {

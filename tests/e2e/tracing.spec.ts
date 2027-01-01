@@ -80,6 +80,6 @@ for (const colorScheme of ["light", "dark"] as const) {
 }
 
 test("nothing spills sideways", async ({ page }) => {
-  const spill = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  const spill = await page.evaluate((width) => document.documentElement.scrollWidth - width, page.viewportSize()!.width);
   expect(spill).toBeLessThanOrEqual(0);
 });

@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { signUp } from "../support/account";
 import { pressMap } from "../support/map";
 import { axeFailures } from "../support/axe";
+import { standingIn } from "../support/street";
 
 /** The note next to Tama. The list of houses has links with similar names. */
 const note = (page: Page) => page.locator("[data-note]");
@@ -25,6 +26,7 @@ test("the keyboard walks Tama into a house and out again", async ({ page }) => {
   await expect(page).toHaveURL(/house=house/);
   await expect(page.getByRole("heading", { level: 1 })).toContainText("your house");
 
+  await standingIn(page, "Inside your house");
   await page.keyboard.down("ArrowRight");
   await expect(note(page)).toContainText("0 of 5 letters written");
   await expect(note(page)).toContainText("What could this be?");
@@ -86,12 +88,15 @@ for (const [held, size] of Object.entries(HELD)) {
     const middle = { x: stick.x + stick.width / 2, y: stick.y + stick.height / 2 };
     // Along the long side of the phone, whichever way it is held.
     const push = held === "upright" ? { x: middle.x, y: middle.y + 30 } : { x: middle.x + 30, y: middle.y };
-    await page.mouse.move(middle.x, middle.y);
-    await page.mouse.down();
-    await page.mouse.move(push.x, push.y);
-    // Let go in time: Tama passes the house in half a second.
-    await page.waitForFunction(() => document.querySelector("[data-note]")?.textContent?.includes("かき"));
-    await page.mouse.up();
+    // Short pushes: Tama passes the house in half a second, too fast to let go in time on a busy machine.
+    await expect(async () => {
+      await page.mouse.move(middle.x, middle.y);
+      await page.mouse.down();
+      await page.mouse.move(push.x, push.y);
+      await page.waitForTimeout(80);
+      await page.mouse.up();
+      await expect(note(page)).toContainText("かき", { timeout: 300 });
+    }).toPass({ intervals: [0], timeout: 30_000 });
     await expect(tutorial).toContainText("Press Jump");
     await expect(page.getByTestId("tama")).toHaveAttribute("data-now", "stand");
 
@@ -180,6 +185,18 @@ test("on a small phone every control is in view without scrolling", async ({ pag
         expect(box.y + box.height, path).toBeLessThanOrEqual(menu.y);
       }
     }
+  }
+});
+
+test("on a phone that has played before, every corner button is on the screen", async ({ page, isMobile }) => {
+  test.skip(!isMobile, "Phones only");
+  // The finished tutorial brings the other buttons up beside "Houses".
+  await page.addInitScript(() => localStorage.setItem("niholearn-street-tutorial", "done"));
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.goto("/street");
+  await expect(note(page)).toBeInViewport();
+  for (const name of ["Houses", "Quests", "Events of the year", "New town"]) {
+    await expect(page.getByRole("button", { name }), name).toBeInViewport({ ratio: 1 });
   }
 });
 

@@ -25,6 +25,8 @@ test("a new learner has nothing to fix", async ({ page }) => {
   await page.goto("/practice/mistakes");
   await expect(page.getByRole("heading", { name: "Nothing to fix" })).toBeVisible();
   await page.goto("/practice");
+  // Wait past the loading screen, which also has no link and has no heading.
+  await expect(page.getByRole("heading", { level: 1, name: "Practice" })).toBeVisible();
   await expect(page.getByRole("link", { name: "My mistakes" })).toHaveCount(0);
   expect(await axeFailures(page)).toEqual([]);
 });
@@ -78,4 +80,35 @@ test("only what is still being missed is listed and practised", async ({ page })
   await page.getByRole("link", { name: "Back to my mistakes" }).last().click();
   // Written with help is a new miss.
   await expect(page.getByText(/^Missed 3 times\./)).toBeVisible();
+});
+
+test("a missed grammar gap and a missed sentence come back", async ({ page }) => {
+  const userId = await learner(page);
+  await page.goto("/practice/grammar");
+  // A sentence step also has a "Slower" button, so the choices are picked by their number.
+  const options = page.locator('main section button[data-key="1"]:enabled');
+  // Which option is right is not known here, so answer until one is missed.
+  for (let question = 1; question <= 10; question++) {
+    await expect(page.getByText(`${question} of 10`, { exact: true })).toBeVisible();
+    await options.first().click();
+    if (await page.getByText("Not this one.").isVisible()) break;
+    await page.getByRole("button", { name: "Next", exact: true }).click();
+  }
+  await page.goto("/practice/dictation");
+  await page.getByRole("button", { name: "Show me" }).click();
+  await expect.poll(() => prisma.answer.count({ where: { userId, kind: { in: ["grammar", "sentence"] }, correct: false } })).toBe(2);
+  // Neither is something to review.
+  expect(await prisma.reviewItem.count({ where: { userId } })).toBe(0);
+
+  await page.goto("/practice/mistakes");
+  await expect(page.getByRole("heading", { name: "Grammar (1)" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Sentences (1)" })).toBeVisible();
+  expect(await axeFailures(page)).toEqual([]);
+  await page.getByRole("link", { name: "Practise these 2" }).click();
+  for (let question = 1; question <= 2; question++) {
+    await expect(page.getByText(`${question} of 2`, { exact: true })).toBeVisible();
+    await options.first().click();
+    await page.getByRole("button", { name: question === 2 ? "See how it went" : "Next", exact: true }).click();
+  }
+  await expect(page.getByRole("heading", { name: /^\d of 2 right$/ })).toBeVisible();
 });

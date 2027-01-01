@@ -5,7 +5,7 @@ import { prisma } from "@/lib/db";
 import { cleanName, LONGEST_NAME, readPicture, type PictureId } from "@/lib/profile/pictures";
 import { getProfile } from "@/lib/profile/server";
 import type { Clock } from "@/lib/reviews/server";
-import { getTownSave } from "@/lib/street/save-server";
+import { getStanding } from "@/lib/town25-save-server";
 import { newCode } from "./code";
 
 export const MOST_FRIENDS = 100;
@@ -129,7 +129,7 @@ export async function removeFriend(userId: string, id: string): Promise<boolean>
  */
 export async function getShared(userId: string, clock: Clock) {
   const user = await prisma.user.findUniqueOrThrow({ where: { id: userId } });
-  const [{ joined, stage, currentRun, totals, badges }, town] = await Promise.all([getProfile(user, clock), getTownSave(userId)]);
+  const [{ joined, stage, currentRun, totals, badges }, town] = await Promise.all([getProfile(user, clock), getStanding(userId)]);
   return {
     name: shownName(user.name),
     picture: readPicture(user.avatarUrl),

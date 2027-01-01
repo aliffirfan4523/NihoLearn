@@ -1,3 +1,4 @@
+import { STAGES } from "@/lib/path/stages";
 import { Avatar } from "@/components/profile/Avatar";
 import { TamaHouseRoom } from "@/components/street/walk/TamaHouseRoom";
 import { SoundButton } from "@/components/ui/SoundButton";
@@ -26,7 +27,7 @@ export function SharedProfile({ shared: { name, picture, joined, stage, numbers,
         <div className="flex min-w-0 flex-col gap-1">
           <Heading className="font-sign text-[26px] leading-tight break-words lg:text-[38px]">{name}</Heading>
           <p>Learning here since {monthAndYear(joined)}</p>
-          <p className="font-bold">{stage ? `Stage ${stage.number}: ${stage.title}` : "All 24 stages finished"}</p>
+          <p className="font-bold">{stage ? `Stage ${stage.number}: ${stage.title}` : `All ${STAGES.length} stages finished`}</p>
         </div>
       </section>
 

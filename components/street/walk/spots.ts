@@ -1,4 +1,5 @@
 import { CATS, type CatId } from "@/lib/street/cats";
+import { whichOne } from "@/lib/kana-twins";
 import type { WalkHouse } from "@/components/street/walk/houses";
 import { tamaDoor } from "@/components/street/walk/tama-spots";
 import type { Job, Jobs } from "@/components/street/walk/jobs";
@@ -117,7 +118,7 @@ export function streetSpots(street: StreetId, houses: WalkHouse[]): Spot[] {
     return [train, { id: "board", x: boardX!, reach: 15, top: foot - 27, foot, ...BOARDS[street] }, ...doors];
   }
   return [
-    { id: "gate", x: GATE_X, reach: 15, top: gateFoot - 29, foot: gateFoot, text: "The path", detail: "All 24 stages, in order.", action: "Open the path", href: "/path" },
+    { id: "gate", x: GATE_X, reach: 15, top: gateFoot - 29, foot: gateFoot, text: "The path", detail: "Every stage, in order.", action: "Open the path", href: "/path" },
     tamaDoor(),
     ...doors,
     { id: "stall", x: STALL_X, reach: 16, top: stallFoot - 30, foot: stallFoot, text: "The games stall", detail: "Play with what you know.", action: "Play a game", href: "/practice" },
@@ -162,7 +163,7 @@ export function letterSpots(hidden: HiddenLetter[], known: string[], save: TownS
     const romaji = kanaToRomaji(character);
     const { found, all } = countFound(save);
     const at = { id: `letter-${place}`, x, reach: 8, stand, top: y, foot: y + TILE_HEIGHT, deed: { kind: "letter", letter } as const, detail: `${found} of ${all} found so far.` };
-    if (known.includes(character)) return { ...at, text: `This one says ${romaji}. Can you still write it?`, action: `Write ${romaji}` };
+    if (known.includes(character)) return { ...at, text: `This one says ${romaji}. Can you still write it?`, action: `Write ${romaji}${whichOne(character)}` };
     return { ...at, japanese: character, romaji, text: "a hidden letter!", action: "Write it" };
   });
 }

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BackLink } from "@/components/learn/BackLink";
 import { SourcesLink } from "@/components/learn/SourcesLink";
@@ -10,6 +11,7 @@ import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { getKanjiStrokes, listReadings } from "@/lib/learn/kanji";
 import { readLevel } from "@/lib/learn/levels";
+import { lookAlikesOf } from "@/lib/learn/look-alikes";
 import type { Marked } from "@/lib/learn/status";
 
 const EXAMPLES = 5;
@@ -28,7 +30,7 @@ export default async function KanjiDetailPage({ params }: Props) {
   const kanji = await prisma.kanji.findFirst({ where: { character, jlpt: label } });
   if (!kanji) notFound();
 
-  const [strokeFile, mark, words, next] = await Promise.all([
+  const [strokeFile, mark, words, next, alike] = await Promise.all([
     getKanjiStrokes(slug),
     prisma.kanjiProgress.findUnique({ where: { userId_kanjiId: { userId: user.id, kanjiId: character } } }),
     prisma.vocabulary.findMany({ where: { word: { contains: character } }, orderBy: [{ level: "desc" }, { id: "asc" }], take: 60 }),
@@ -37,11 +39,15 @@ export default async function KanjiDetailPage({ params }: Props) {
       orderBy: { frequency: "asc" },
       select: { character: true },
     }),
+    prisma.kanji.findMany({ where: { character: { in: lookAlikesOf(character) } }, select: { character: true, meaning: true, jlpt: true }, orderBy: { jlpt: "desc" } }),
   ]);
   // Easiest level first, then the shortest word, so 日 comes before 明後日.
   const examples = words.sort((a, b) => b.level.localeCompare(a.level) || a.word.length - b.word.length).slice(0, EXAMPLES);
   const strokes = strokeFile[character];
-  const readings = listReadings(kanji.onyomi, kanji.kunyomi);
+  const readings = [
+    { name: "Kun", note: "the Japanese reading", list: listReadings(kanji.kunyomi) },
+    { name: "On", note: "the reading from Chinese", list: listReadings(kanji.onyomi) },
+  ].filter((kind) => kind.list.length > 0);
   const meaning = kanji.meaning.replace(/;\s*/g, ", ");
 
   return (
@@ -66,9 +72,24 @@ export default async function KanjiDetailPage({ params }: Props) {
           {readings.length > 0 && (
             <section className="flex flex-col gap-1.5">
               <h2 className="font-sign text-xl leading-tight">How it is read</h2>
-              <p lang="ja" className="font-kana text-2xl font-semibold">
-                {readings.join("、")}
-              </p>
+              <dl className="flex flex-col gap-2">
+                {readings.map((kind) => (
+                  <div key={kind.name}>
+                    <dt className="text-muted">
+                      <b className="text-ink">{kind.name}</b>, {kind.note}
+                    </dt>
+                    <dd lang="ja" className="font-kana text-2xl font-semibold">
+                      {/* One box a reading, so a line never breaks inside one. */}
+                      {kind.list.map((reading, i) => (
+                        <span key={reading} className="inline-block">
+                          {reading}
+                          {i < kind.list.length - 1 && "、"}
+                        </span>
+                      ))}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
               <p className="text-muted">Learn the reading together with a word. The word tells you which one to use.</p>
             </section>
           )}
@@ -84,6 +105,24 @@ export default async function KanjiDetailPage({ params }: Props) {
               <p className="text-muted">None of the words in our lists use this kanji.</p>
             )}
           </section>
+          {alike.length > 0 && (
+            <section className="flex flex-col gap-2.5">
+              <h2 className="font-sign text-xl leading-tight">Easy to mix up with</h2>
+              <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                {alike.map((other) => (
+                  <li key={other.character}>
+                    <Link href={`/${other.jlpt.toLowerCase()}/kanji/${other.character}`} className="px-key flex h-full items-center gap-3 bg-sheet px-3 pt-2 pb-3">
+                      <span lang="ja" className="font-kana text-4xl font-semibold">{other.character}</span>
+                      <span className="min-w-0 text-[15px] leading-snug break-words">{other.meaning.replace(/;\s*/g, ", ")}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+              <Button variant="quiet" small href={`/practice/kanji-quiz?level=${slug}&ask=alike`} className="mx-[3px] self-start">
+                Practise look-alikes
+              </Button>
+            </section>
+          )}
           <section className="flex flex-col gap-2.5">
             <h2 className="font-sign text-xl leading-tight">How well do you know it?</h2>
             <StatusPicker

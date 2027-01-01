@@ -1,11 +1,11 @@
 // ─── High-Fidelity Japanese Audio Player Utility ─────────────────────────────
 // Recordings made ahead of time come first (lib/voices): everyone on the street has a voice of
-// their own, and the learner picks one for the rest. Lines without a recording use SpeechSynthesis (with ja-JP voice auto-detection) and online fallback
+// their own, the stories have a narrator, and the learner picks one for the rest. Lines without a recording use SpeechSynthesis (with ja-JP voice auto-detection) and online fallback
 // streaming (Google Japanese Studio Voice / Youdao JP Voice) with automatic text cleaning.
 
 import { useStore } from "@/lib/store";
 import type { Speaker, VoiceChoice } from "@/lib/voices/cast";
-import { findRecording, WORDS_APART } from "@/lib/voices/recording";
+import { findRecording, storyRecordingOf, WORDS_APART } from "@/lib/voices/recording";
 
 /**
  * Strips non-Japanese annotations, brackets, translation notes, and punctuation.
@@ -59,6 +59,45 @@ if (typeof window !== "undefined") {
   window.addEventListener("keydown", flushGestureRetry, opts);
 }
 
+// ── How loud ────────────────────────────────────────────────────────────────
+const claims = new Set<string>();
+
+/**
+ * An iPhone silences sound that goes through a gain node when the page is out of sight or the silent switch is on,
+ * unless the page says that sound is what it is for. A sound from a player itself needs no such word, and other
+ * browsers have no such thing.
+ */
+export function claimSound(who: "song" | "voice", claim: boolean): void {
+  if (claim) claims.add(who);
+  else claims.delete(who);
+  const session = (navigator as Navigator & { audioSession?: { type: string } }).audioSession;
+  if (session) session.type = claims.size ? "playback" : "auto";
+}
+
+let gains: { context: AudioContext; of: WeakMap<HTMLAudioElement, GainNode> } | null = null;
+
+function setVolume(audio: HTMLAudioElement, volume: number) {
+  let gain = gains?.of.get(audio);
+  if (!gain) {
+    audio.volume = volume;
+    // An iPhone's player stays at full volume, so there a quieter voice goes through a gain node.
+    if (audio.volume === volume || typeof AudioContext === "undefined") return;
+    gains ??= { context: new AudioContext(), of: new WeakMap() };
+    gain = gains.context.createGain();
+    gain.connect(gains.context.destination);
+    gains.context.createMediaElementSource(audio).connect(gain);
+    gains.of.set(audio, gain);
+  }
+  claimSound("voice", true);
+  if (gains!.context.state !== "running") void gains!.context.resume().catch(() => {});
+  gain.gain.value = volume;
+}
+
+/** Turns whoever is being heard up or down. */
+export function changeVoiceVolume(volume: number): void {
+  if (activeAudioElement) setVolume(activeAudioElement, volume);
+}
+
 /** Whether someone is being heard just now. */
 export function voicePlaying(): boolean {
   return Boolean(activeUtterance) || Boolean(activeAudioElement && !activeAudioElement.paused && !activeAudioElement.ended);
@@ -81,6 +120,7 @@ export function stopJapaneseAudio(): void {
   const audio = activeAudioElement;
   activeAudioElement = null;
   audio?.pause();
+  if (typeof navigator !== "undefined") claimSound("voice", false);
   if (typeof window !== "undefined" && "speechSynthesis" in window) {
     activeUtterance = null;
     window.speechSynthesis.cancel();
@@ -96,10 +136,19 @@ export interface PlayOptions {
   onError?: () => void;
   /** Who says it, when it is someone on the street. */
   speaker?: Speaker;
+  /** A line of a story, which its narrator reads. The voice in the settings is the second choice. */
+  story?: boolean;
   /** The word that `text` is the reading of, for words that are read alike but stressed differently. */
   word?: string;
+  /**
+   * The player to use, for lines that follow one another by themselves: an iPhone lets a player
+   * that a tap once started carry on, and refuses a new one.
+   */
+  player?: HTMLAudioElement;
   /** A voice to try out, instead of the one in the settings. */
   voice?: VoiceChoice;
+  /** From 0 to 1. Full unless said otherwise. */
+  volume?: number;
 }
 
 export function playJapaneseAudio(
@@ -138,9 +187,10 @@ export function playJapaneseAudio(
       return;
     }
 
-    const audio = new Audio(source);
+    const audio = options?.player ?? new Audio();
+    audio.src = source;
     activeAudioElement = audio;
-    audio.volume = 1.0;
+    setVolume(audio, options?.volume ?? 1);
     audio.playbackRate = options?.rate ?? 1;
 
     // A failed stream both fires onerror and rejects play(), so react once.
@@ -202,7 +252,7 @@ export function playJapaneseAudio(
           utterance.voice = jaVoice;
           utterance.lang = "ja-JP";
           utterance.rate = options?.rate ?? 0.85;
-          utterance.volume = 1.0;
+          utterance.volume = options?.volume ?? 1;
 
           activeUtterance = utterance;
 
@@ -263,8 +313,8 @@ export function playJapaneseAudio(
   const voice = options?.voice ?? useStore.getState().voice;
   const who = options?.speaker ?? (voice === "device" ? null : voice);
   const line = options?.word && WORDS_APART.has(options.word) ? options.word : cleanText;
-  const recording = who && findRecording(who, line);
-  if (!recording) return playDeviceVoice();
+  const recordings = [options?.story ? storyRecordingOf(cleanText) : null, who ? findRecording(who, line) : null].filter((file) => file !== null);
+  if (!recordings.length) return playDeviceVoice();
   if ("speechSynthesis" in window) window.speechSynthesis.cancel();
-  playFrom([recording], playDeviceVoice);
+  playFrom(recordings, playDeviceVoice);
 }

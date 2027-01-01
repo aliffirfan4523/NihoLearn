@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
 import { placeName, useStreetSpot } from "@/lib/street/back";
+import { BackLink } from "@/components/learn/BackLink";
 import { MeetKanji, TraceKanji, WriteKanji } from "@/components/lesson/KanjiSteps";
 import { LessonDone, type Outcome } from "@/components/lesson/LessonDone";
 import { MeetLetter, TraceLetter, WriteLetter } from "@/components/lesson/LetterSteps";
@@ -10,6 +10,9 @@ import { LearnWord, RecallWord } from "@/components/lesson/WordSteps";
 import { TownFoot } from "@/components/street/TownScene";
 import { Rails } from "@/components/ui/ProgressBar";
 import { useOutbox } from "@/components/lesson/useOutbox";
+import { ChoiceQuestion } from "@/components/practice/Round";
+import { WayQuestion } from "@/components/practice/WayQuestions";
+import { Button } from "@/components/ui/Button";
 import { afterStep, startSteps, type LessonPlan, type Letter, type Step } from "@/lib/reviews/lesson";
 import type { Day } from "@/lib/reviews/schedule";
 import type { TraceResult } from "@/lib/strokes";
@@ -26,7 +29,7 @@ export function Lesson({ userId, plan, today, dueTomorrow, stage }: {
   const [steps, setSteps] = useState<Step[]>(() => startSteps(plan));
   const [index, setIndex] = useState(0);
   const [outcomes, setOutcomes] = useState<Outcome[]>([]);
-  const { save, unsaved } = useOutbox(userId);
+  const { save, flush, unsaved } = useOutbox(userId);
   // The last step answered: only its first attempt changes the lesson.
   const answeredStep = useRef(-1);
   const top = useRef<HTMLElement>(null);
@@ -79,7 +82,7 @@ export function Lesson({ userId, plan, today, dueTomorrow, stage }: {
     <div data-play className="flex min-h-dvh flex-col bg-paper text-ink">
       <header className="sticky top-0 z-10 border-b-[3px] border-edge bg-cocoa text-on-cocoa">
         <div className="mx-auto flex max-w-[1040px] items-center gap-5 px-5 py-2.5">
-          <Link href={spot?.address ?? "/"} className="-mx-1.5 inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center px-1.5 text-base font-bold underline underline-offset-4">{spot ? `\u2190 ${placeName(spot.address) === "the town" ? "Town" : "Street"}` : "Stop"}</Link>
+          <BackLink href={spot?.address ?? "/"} className="shrink-0 self-center">{spot ? (placeName(spot.address) === "the town" ? "Town" : "Street") : "Stop"}</BackLink>
           <Squares done={Math.min(index, steps.length)} total={steps.length} />
           <span className="ml-auto shrink-0 text-base font-bold">{step ? label(steps, index, plan) : "Finished"}</span>
         </div>
@@ -106,8 +109,13 @@ export function Lesson({ userId, plan, today, dueTomorrow, stage }: {
             outcomes={outcomes}
             tomorrow={new Set([...dueTomorrow, ...outcomes.filter(comesBackTomorrow).map((o) => o.item.itemId)]).size}
             waiting={plan.waiting}
+            limit={plan.limit}
             unsaved={unsaved}
             onPractise={practise}
+            onReviewMore={async () => {
+              // The next lesson is made from what the server has, so save first. A full load starts it afresh.
+              if ((await flush()) === "saved") window.location.assign("/lesson");
+            }}
             stage={stage}
           />
         )}
@@ -131,6 +139,7 @@ function CurrentStep({ step, again, today, onAnswer, onTrace, onNext }: {
   onNext: () => void;
 }) {
   const { type, item } = step;
+  if (step.drill) return <DrillStep drill={step.drill} onNext={onNext} />;
   if (item.kind === "word") {
     return type === "learn"
       ? <LearnWord word={item} onNext={onNext} />
@@ -146,9 +155,24 @@ function CurrentStep({ step, again, today, onAnswer, onTrace, onNext }: {
   return <WriteLetter letter={item} today={today} isCheck={type === "check"} onResult={onAnswer} onNext={onNext} />;
 }
 
+/** Another way to practise a letter or word. The answer is shown and not saved. */
+function DrillStep({ drill, onNext }: { drill: NonNullable<Step["drill"]>; onNext: () => void }) {
+  const next = <Button full onClick={onNext}>Next</Button>;
+  return (
+    <div className="mx-auto flex max-w-[560px] flex-col gap-4 pt-2">
+      <h1 className="sr-only">Practice</h1>
+      {drill.type === "choice" ? <ChoiceQuestion step={drill} onDone={() => {}} next={next} /> : <WayQuestion step={drill} onDone={() => {}} next={next} />}
+    </div>
+  );
+}
+
 /** "Review 3 of 12", "New letter 1 of 5". */
 function label(steps: Step[], index: number, plan: LessonPlan): string {
   const { type, item } = steps[index];
+  if (type === "drill") {
+    const drills = steps.filter((s) => s.type === "drill");
+    return `Practice ${drills.indexOf(steps[index]) + 1} of ${drills.length}`;
+  }
   const place = (list: { itemId: string }[]) => `${list.findIndex((x) => x.itemId === item.itemId) + 1} of ${list.length}`;
   if (plan.reviews.some((r) => r.itemId === item.itemId)) return `Review ${place(plan.reviews)}`;
   if (type === "check") return `Letter ${place(plan.fresh)}`;

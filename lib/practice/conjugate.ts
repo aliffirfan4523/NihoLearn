@@ -1,5 +1,5 @@
 import type { Verb } from "@/lib/everyday/verbs";
-import { shuffle, type ChoiceStep } from "@/lib/practice/steps";
+import { shuffle, type ChoiceStep, type RecallStep } from "@/lib/practice/steps";
 
 export type FormKey =
   | "polite" | "negative" | "past" | "negativePast" | "te"
@@ -11,7 +11,7 @@ export type FormSet = "basic" | "next" | "spoken";
 export const FORM_SETS: Record<FormSet, { label: string; forms: FormKey[] }> = {
   spoken: { label: "Spoken", forms: ["doing", "done", "must", "ahead"] },
   basic: { label: "Basic", forms: ["polite", "negative", "past", "negativePast", "te"] },
-  next: { label: "Next", forms: ["want", "can", "lets", "if", "passive", "causative"] },
+  next: { label: "More", forms: ["want", "can", "lets", "if", "passive", "causative"] },
 };
 
 /** What each form is for, and how it is made. */
@@ -108,8 +108,26 @@ export function verbStep(verb: Verb, form: FormKey, random = Math.random): Choic
   };
 }
 
-export function verbRound(verbs: Verb[], set: FormSet, count: number, random = Math.random): ChoiceStep[] {
+const dropRa = (form: string) => form.replace(/られる$/, "れる");
+
+/** The same question with the form to be typed. */
+export function typedVerbStep(verb: Verb, form: FormKey): RecallStep {
+  const japanese = conjugate(verb.word, verb.type, form);
+  const reading = conjugate(verb.reading, verb.type, form);
+  const { name, rule } = FORMS[form];
+  return {
+    type: "recall",
+    question: `Type ${name}`,
+    text: verb.word,
+    clue: `${verb.reading}, ${verb.english}`,
+    // Speech drops the ら from られる (食べれる), so that is right too.
+    accept: [{ japanese, reading }, ...(form === "can" && (verb.type === "1" || verb.type === "kuru") ? [{ japanese: dropRa(japanese), reading: dropRa(reading) }] : [])],
+    reveal: `${verb.word} becomes ${japanese} (${reading}). ${rule}`,
+  };
+}
+
+export function verbRound<S = ChoiceStep>(verbs: Verb[], set: FormSet, count: number, random = Math.random, step: (verb: Verb, form: FormKey, random: () => number) => S = verbStep as never): S[] {
   const { forms } = FORM_SETS[set];
   const start = Math.floor(random() * forms.length);
-  return shuffle(verbs, random).slice(0, count).map((verb, i) => verbStep(verb, forms[(start + i) % forms.length], random));
+  return shuffle(verbs, random).slice(0, count).map((verb, i) => step(verb, forms[(start + i) % forms.length], random));
 }

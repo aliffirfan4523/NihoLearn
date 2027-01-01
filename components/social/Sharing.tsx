@@ -38,7 +38,8 @@ export function Sharing({ code, isPublic, site }: { code: string; isPublic: bool
   return (
     <div className="px flex flex-col gap-5 bg-sheet p-5">
       <div className="flex flex-wrap items-center gap-4">
-        <p className="min-w-0 flex-1">
+        {/* As wide as the code, so that on a narrow phone the button goes under it. */}
+        <p className="flex-auto">
           <span className="block font-bold">Your code</span>
           <strong data-code className="block font-sign text-[24px] leading-tight tracking-wider whitespace-nowrap select-all sm:text-[30px]">{showCode(code)}</strong>
         </p>

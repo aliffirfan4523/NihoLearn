@@ -1,10 +1,21 @@
 import { prisma } from "@/lib/db";
 import { getKnownIds } from "@/lib/learn/server";
+import { passedLevel, studyLevel } from "@/lib/level";
 import { monthAfter, type Month } from "@/lib/progress/calendar";
+import { comingEnd, comingUp } from "@/lib/progress/coming";
 import { dayStart, localDay, type Day } from "@/lib/reviews/schedule";
 import type { Clock } from "@/lib/reviews/server";
+import type { ReviewKind } from "@/lib/reviews/types";
 import { formatLevel, jlptLevels } from "@/lib/routes";
 import { canTrace, type MistakeKind } from "@/lib/strokes";
+
+/** What the lessons will ask for over the next week. */
+export async function getComingReviews(userId: string, clock: Clock) {
+  // The same kinds a lesson asks.
+  const kinds: ReviewKind[] = ["kana", "word", "kanji"];
+  const items = await prisma.reviewItem.findMany({ where: { userId, kind: { in: kinds }, dueAt: { lt: comingEnd(clock) } }, select: { dueAt: true } });
+  return comingUp(items.map((i) => i.dueAt), clock);
+}
 
 /** The days of a month with at least one answer or finished practice round. */
 export async function getStudyDays(userId: string, month: Month, { offset }: Clock): Promise<Set<Day>> {
@@ -18,18 +29,43 @@ export async function getStudyDays(userId: string, month: Month, { offset }: Clo
   return new Set([...answers.map((a) => a.day), ...sessions.map((s) => localDay(s.date, offset))]);
 }
 
+/** Whether anything was studied before a month, so the calendar stops at the first one. */
+export async function hasStudiedBefore(userId: string, month: Month, { offset }: Clock): Promise<boolean> {
+  const before = { lt: dayStart(`${month}-01`, offset) };
+  const [answer, session] = await Promise.all([
+    prisma.answer.findFirst({ where: { userId, createdAt: before }, select: { id: true } }),
+    prisma.studySession.findFirst({ where: { userId, date: before }, select: { id: true } }),
+  ]);
+  return Boolean(answer || session);
+}
+
 export interface Known {
   label: string;
   known: number;
   total: number;
 }
 
-/** What is known out of everything the app holds. Levels after N5 appear once something in them is known. */
-export async function getKnownCounts(userId: string): Promise<Known[]> {
+/**
+ * What is known out of everything the app holds. What a skip test passed over counts as known, unless
+ * it is in reviews. Levels after N5 appear once something in them is known, or once they are being studied.
+ */
+export async function getKnownCounts(userId: string, japaneseLevel: string): Promise<Known[]> {
+  const passed = passedLevel(japaneseLevel);
+  // The levels tested out of: none for kana only, N5 and N4 for someone who passed N4.
+  const tested: string[] = passed && passed !== "kana" ? jlptLevels.map(formatLevel).slice(0, jlptLevels.map(formatLevel).indexOf(passed) + 1) : [];
+  const studying = studyLevel(japaneseLevel);
   const [knownKana, knownKanji, knownWords] = await Promise.all([
     getKnownIds(userId, "kana"),
     getKnownIds(userId, "kanji"),
     getKnownIds(userId, "word"),
+  ]);
+  // In reviews and not yet known: the only things a tested level still lacks.
+  const inReviews = tested.length ? await prisma.reviewItem.findMany({ where: { userId }, select: { kind: true, itemId: true } }) : [];
+  const kanaInReviews = new Set(passed ? (await prisma.reviewItem.findMany({ where: { userId, kind: "kana" }, select: { itemId: true } })).map((i) => i.itemId) : []);
+  const learning = (kind: string, known: string[]) => inReviews.filter((i) => i.kind === kind && !known.includes(i.itemId)).map((i) => i.itemId);
+  const [kanjiLearning, wordsLearning] = await Promise.all([
+    prisma.kanji.groupBy({ by: ["jlpt"], where: { character: { in: learning("kanji", knownKanji) } }, _count: true }),
+    prisma.vocabulary.groupBy({ by: ["level"], where: { id: { in: learning("word", knownWords) } }, _count: true }),
   ]);
   const [kana, kanji, kanjiDone, words, wordsDone] = await Promise.all([
     prisma.kana.findMany({ select: { id: true, character: true, type: true } }),
@@ -42,26 +78,31 @@ export async function getKnownCounts(userId: string): Promise<Known[]> {
   const basic = kana.filter((k) => canTrace(k.character) && k.character.normalize("NFD").length === 1);
   const kanaRow = (label: string, type: string): Known => {
     const letters = basic.filter((k) => k.type === type);
-    return { label, known: letters.filter((k) => knownKana.includes(k.id)).length, total: letters.length };
+    const known = letters.filter((k) => knownKana.includes(k.id) || (passed !== null && !kanaInReviews.has(k.id)));
+    return { label, known: known.length, total: letters.length };
   };
 
   return [
     kanaRow("Hiragana", "hiragana"),
     kanaRow("Katakana", "katakana"),
-    ...jlptLevels.map(formatLevel).flatMap((level) =>
-      [
-        {
-          label: `${level} kanji`,
-          known: kanjiDone.find((row) => row.jlpt === level)?._count ?? 0,
-          total: kanji.find((row) => row.jlpt === level)?._count ?? 0,
-        },
-        {
-          label: `${level} words`,
-          known: wordsDone.find((row) => row.level === level)?._count ?? 0,
-          total: words.find((row) => row.level === level)?._count ?? 0,
-        },
-      ].filter((row) => level === "N5" || row.known > 0),
-    ),
+    ...jlptLevels.map(formatLevel).flatMap((level) => {
+      const out = tested.includes(level);
+      const row = (label: string, total: number, done: number, lacking: number): Known => ({ label, known: out ? total - lacking : done, total });
+      return [
+        row(
+          `${level} kanji`,
+          kanji.find((r) => r.jlpt === level)?._count ?? 0,
+          kanjiDone.find((r) => r.jlpt === level)?._count ?? 0,
+          kanjiLearning.find((r) => r.jlpt === level)?._count ?? 0,
+        ),
+        row(
+          `${level} words`,
+          words.find((r) => r.level === level)?._count ?? 0,
+          wordsDone.find((r) => r.level === level)?._count ?? 0,
+          wordsLearning.find((r) => r.level === level)?._count ?? 0,
+        ),
+      ].filter((r) => level === "N5" || level === studying || r.known > 0);
+    }),
   ];
 }
 

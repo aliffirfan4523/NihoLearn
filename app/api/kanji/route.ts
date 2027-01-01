@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
+import { MOST_AT_ONCE, tooManyAtOnce } from "@/lib/api";
 import { getCurrentUser } from "@/lib/auth";
 import type { ProgressStatus } from "@/types";
 
@@ -130,10 +131,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ data, error: null });
   } catch (error: any) {
     console.error("GET /api/kanji error:", error);
-    return NextResponse.json(
-      { data: null, error: error?.message || "Failed to load kanji." },
-      { status: 500 }
-    );
+    return NextResponse.json({ data: null, error: "Failed to load kanji." }, { status: 500 });
   }
 }
 
@@ -154,6 +152,7 @@ export async function POST(request: NextRequest) {
 
     // Handle batch update
     if (body.batch && Array.isArray(body.batch)) {
+      if (body.batch.length > MOST_AT_ONCE) return tooManyAtOnce();
       const updates = body.batch.filter((item) => item.kanjiId && item.level && statuses.includes(item.status));
       await Promise.all(
         updates.map((item) =>
@@ -205,9 +204,6 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ data, error: null });
   } catch (error: any) {
     console.error("POST /api/kanji error:", error);
-    return NextResponse.json(
-      { data: null, error: error?.message || "Failed to update kanji." },
-      { status: 500 }
-    );
+    return NextResponse.json({ data: null, error: "Failed to update kanji." }, { status: 500 });
   }
 }

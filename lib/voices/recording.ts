@@ -18,12 +18,15 @@ export function nameOfLine(line: string): string {
 /** Spaces only help a beginner to read, so they do not make another recording. */
 export const spokenLine = (text: string) => text.normalize("NFC").replace(/\s+/g, "");
 
-/** People who got another voice later. Browsers keep a recording for a month, so theirs went to a new folder. */
-const NEW_VOICE: Partial<Record<string, number>> = { kuroda: 2, tanaka: 2, ryou: 2, clerk: 2, "host-phone": 2 };
+/** People who got another voice later, and the voices for letters and words after their short lines were recorded again. Browsers keep a recording for a month, so theirs went to a new folder. */
+const NEW_VOICE: Partial<Record<string, number>> = { sora: 2, cul: 2, takehiro: 2, sourin: 2, kuroda: 2, tanaka: 2, ryou: 2, clerk: 2, "host-phone": 2 };
 const folderOf = (who: string) => (NEW_VOICE[who] ? `${who}-${NEW_VOICE[who]}` : who);
 
 export const recordingOf = (who: Speaker | NarratorId, text: string) =>
-  `/voices/${who in NARRATORS ? who : `people/${folderOf(who)}`}/${nameOfLine(spokenLine(text))}.mp3`;
+  `/voices/${who in NARRATORS ? "" : "people/"}${folderOf(who)}/${nameOfLine(spokenLine(text))}.mp3`;
+
+/** The stories have a narrator of their own, whoever is picked in the settings. */
+export const storyRecordingOf = (text: string) => `/voices/story/${nameOfLine(spokenLine(text))}.mp3`;
 
 /** Words read like an easier word but stressed another way, such as 飴 and 雨. Their recording goes by the word, not the reading. */
 export const WORDS_APART = new Set(["厚い", "飴", "億", "変える", "急", "着る", "～代", "漬ける", "鳴る", "箸", "貼る", "服", "寄る", "様"]);

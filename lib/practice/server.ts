@@ -1,14 +1,25 @@
+import { whichOne } from "@/lib/kana-twins";
 import { prisma } from "@/lib/db";
+import { passedLevel } from "@/lib/level";
+import { getSingleKana, skippedKana } from "@/lib/path/server";
 import { getKanjiStrokes } from "@/lib/learn/kanji";
 import { buildCloze, type StorySentence } from "@/lib/practice/cloze";
 import { orderSentences, type OrderSentence } from "@/lib/everyday/sentences";
 import { everydayParticles } from "@/lib/everyday/particles";
 import type { Mistake } from "@/lib/practice/mistakes";
+import { findSentences } from "@/lib/practice/heard";
+import { heardStep, storySentences } from "@/lib/practice/listening";
+import { pointRound } from "@/lib/practice/n5-points";
 import { gapStep, orderStep, particleQuestion } from "@/lib/practice/grammar";
-import { kanjiMeaningStep, readingStep, wordReveal, wordStep, type QuizWord, type WordWay } from "@/lib/practice/words";
+import otherReadings from "@/lib/data/other-readings.json";
+import { meanTheSame } from "@/lib/practice/meaning";
+import { kanjiMeaningStep, readingStep, wordReveal, wordStep, type QuizWord, type WordWay, canType, lookAlikeStep, recallStep } from "@/lib/practice/words";
+import { HAS_LOOK_ALIKE, lookAlikesOf } from "@/lib/learn/look-alikes";
 import { pickOptions, shuffle, type ChoiceStep, type Step, type WriteStep } from "@/lib/practice/steps";
 import type { JlptLevelSlug } from "@/lib/routes";
 import { canTrace } from "@/lib/strokes";
+import { isWord, readingOf, textOf, type StoryLevel } from "@/lib/stories/model";
+import { practiceStories } from "@/lib/stories/stories";
 
 export const ROUND = 10;
 
@@ -27,7 +38,7 @@ async function kanaSteps(itemIds: string[]): Promise<Map<string, WriteStep>> {
   return new Map(
     rows.filter((k) => canTrace(k.character)).map((k) => [k.id, {
       type: "write",
-      prompt: `${k.romaji}, in ${k.type}`,
+      prompt: `${k.romaji}${whichOne(k.character)}, in ${k.type}`,
       character: k.character,
       romaji: k.romaji,
       mode: "memory",
@@ -36,14 +47,23 @@ async function kanaSteps(itemIds: string[]): Promise<Map<string, WriteStep>> {
   );
 }
 
-export async function getKanaRound(userId: string): Promise<Step[]> {
-  const items = await weakest(userId, ["kana"]);
-  const steps = await kanaSteps(items.map((i) => i.itemId));
-  return shuffle(items.flatMap((i) => steps.get(i.itemId) ?? []).slice(0, ROUND));
+/** Kana the skip test passed over: they have no review schedule, and can still be practised. */
+async function skippedForPractice(userId: string, japaneseLevel: string): Promise<string[]> {
+  if (!passedLevel(japaneseLevel)) return [];
+  const [kana, items] = await Promise.all([getSingleKana(), prisma.reviewItem.findMany({ where: { userId, kind: "kana" }, select: { itemId: true } })]);
+  const traceable = kana.filter((k) => canTrace(k.character));
+  return skippedKana(traceable, items);
+}
+
+export async function getKanaRound(userId: string, japaneseLevel: string): Promise<Step[]> {
+  const [items, skipped] = await Promise.all([weakest(userId, ["kana"]), skippedForPractice(userId, japaneseLevel)]);
+  const ids = [...items.map((i) => i.itemId), ...shuffle(skipped).slice(0, ROUND)];
+  const steps = await kanaSteps(ids);
+  return shuffle(ids.flatMap((id) => steps.get(id) ?? []).slice(0, ROUND));
 }
 
 /** Kanji the learner has written or marked, for "Kanji from memory". */
-async function startedKanji(userId: string): Promise<string[]> {
+export async function startedKanji(userId: string): Promise<string[]> {
   const [reviews, marks] = await Promise.all([
     weakest(userId, ["kanji"]),
     prisma.kanjiProgress.findMany({ where: { userId, status: { not: "unlearned" } }, orderBy: { updatedAt: "asc" }, select: { kanjiId: true } }),
@@ -80,7 +100,8 @@ function meaningStep(w: QuizWord, others: QuizWord[], change: Partial<ChoiceStep
   return {
     type: "choice",
     question: "What does it mean?",
-    options: pickOptions(answer, others.filter((o) => o.id !== w.id).map((o) => firstOf(o.meaning))),
+    // Not a word that means the same, nor one that sounds the same: either would be a right answer too.
+    options: pickOptions(answer, others.filter((o) => o.id !== w.id && !meanTheSame(o.meaning, w.meaning) && firstOf(o.reading) !== firstOf(w.reading)).map((o) => firstOf(o.meaning))),
     answer,
     reveal: wordReveal(w),
     ...change,
@@ -116,34 +137,63 @@ export async function getMixedRound(userId: string): Promise<Step[]> {
   return items.flatMap((i) => byId.get(i.itemId) ?? []).slice(0, ROUND);
 }
 
-/** The most missed letters, words and kanji, asked in a mixed order. */
+/** The most missed things of every kind, asked in a mixed order. */
 export async function getMistakeRound(mistakes: Mistake[]): Promise<Step[]> {
   const chosen = mistakes.slice(0, ROUND);
-  const [letters, others, kanji] = await Promise.all([
-    kanaSteps(chosen.filter((m) => m.kind === "kana").map((m) => m.itemId)),
+  const idsOf = (kind: Mistake["kind"]) => chosen.filter((m) => m.kind === kind).map((m) => m.itemId);
+  const [letters, others, kanji, sentences] = await Promise.all([
+    kanaSteps(idsOf("kana")),
     randomWords(40),
-    Promise.all(chosen.filter((m) => m.kind === "kanji").map((m) => kanjiStep(m.itemId, "memory"))),
+    Promise.all(idsOf("kanji").map((id) => kanjiStep(id, "memory"))),
+    findSentences(idsOf("sentence")),
   ]);
+  // Wrong meanings for a sentence come from the other story lines.
+  const meanings = [...new Set([...storySentences().values()].map((s) => s.translation))];
   const kanjiSteps = new Map(kanji.flatMap((step) => (step ? [[step.character, step] as const] : [])));
   return shuffle(chosen.flatMap((m): Step[] => {
     if (m.kind === "word") {
       const word = { id: m.itemId, word: m.text, reading: m.reading, meaning: m.meaning };
       return [meaningStep(word, others, { text: m.text, save: { kind: "word", itemId: m.itemId } })];
     }
+    if (m.kind === "grammar") return pointRound(1, Math.random, [m.itemId]);
+    if (m.kind === "sentence") {
+      const line = sentences.get(m.itemId);
+      return line ? [heardStep(line, meanings)] : [];
+    }
     const step = m.kind === "kana" ? letters.get(m.itemId) : kanjiSteps.get(m.itemId);
     return step ? [step] : [];
   }));
 }
 
+/** A round from the learner's own list. Words already in their reviews count there too. */
+export async function listRound(userId: string, words: QuizWord[], way: WordWay): Promise<Step[]> {
+  const picked = shuffle(words).slice(0, ROUND);
+  // Wrong answers from the whole list first, and from the word list at large when it is short.
+  const [others, items] = await Promise.all([
+    randomWords(40, "N5"),
+    prisma.reviewItem.findMany({ where: { userId, kind: "word", itemId: { in: picked.map((w) => w.id) } }, select: { itemId: true } }),
+  ]);
+  const reviewed = new Set(items.map((i) => i.itemId));
+  return picked.map((w) => ({
+    // A pattern such as ～円 cannot be typed, so it is picked instead.
+    ...(way === "type" && canType(w) ? recallStep(w, words) : wordStep(w, words.length > 3 ? words : [...words, ...others], way === "type" ? "japanese" : way)),
+    ...(reviewed.has(w.id) ? { save: { kind: "word" as const, itemId: w.id } } : { offer: { itemId: w.id, text: w.word.split(/;\s*/)[0] } }),
+  }));
+}
+
 /** Words of one level. The ones being learned come first, up to half the round, so there is always something new. */
 export async function getWordRound(userId: string, level: string, way: WordWay): Promise<Step[]> {
-  const [items, others] = await Promise.all([weakest(userId, ["word"]), randomWords(60, level)]);
+  // Typing needs the whole level, to know every other word that means the same.
+  const [items, others] = await Promise.all([
+    weakest(userId, ["word"]),
+    way === "type" ? prisma.vocabulary.findMany({ where: { level }, select: { id: true, word: true, reading: true, meaning: true } }).then((all) => shuffle(all.filter(canType))) : randomWords(60, level),
+  ]);
   const started = await prisma.vocabulary.findMany({ where: { level, id: { in: items.map((i) => i.itemId) } } });
   const byId = new Map(started.map((w) => [w.id, w]));
   const learning = items.flatMap((i) => byId.get(i.itemId) ?? []).slice(0, ROUND / 2);
-  const words = [...learning, ...others.filter((w) => !byId.has(w.id))].slice(0, ROUND);
+  const words = [...learning.filter((w) => way !== "type" || canType(w)), ...others.filter((w) => !byId.has(w.id))].slice(0, ROUND);
   return shuffle(words).map((w) => ({
-    ...wordStep(w, others, way),
+    ...(way === "type" ? recallStep(w, others) : wordStep(w, others, way)),
     ...(byId.has(w.id) ? { save: { kind: "word" as const, itemId: w.id } } : { offer: { itemId: w.id, text: firstOf(w.word) } }),
   }));
 }
@@ -157,12 +207,22 @@ export async function getKanjiMeaningRound(level: string): Promise<Step[]> {
   return kanji.slice(0, ROUND).map((k) => kanjiMeaningStep(k, kanji));
 }
 
+/** Kanji of the level that have a double, asked against it. The double may be from another level. */
+export async function getLookAlikeRound(level: string): Promise<Step[]> {
+  const select = { character: true, meaning: true, jlpt: true };
+  const signs = await prisma.kanji.findMany({ where: { OR: [{ jlpt: level }, { character: { in: HAS_LOOK_ALIKE } }] }, select });
+  const byCharacter = new Map(signs.map((k) => [k.character, k]));
+  const ofLevel = signs.filter((k) => k.jlpt === level);
+  const asked = shuffle(ofLevel.filter((k) => lookAlikesOf(k.character).some((c) => byCharacter.has(c)))).slice(0, ROUND);
+  return asked.map((k) => lookAlikeStep(k, lookAlikesOf(k.character).flatMap((c) => byCharacter.get(c) ?? []), ofLevel));
+}
+
 /** Words of the level that are written in kanji. The kanji table's own readings have gaps, the word list's do not. */
 export async function getKanjiReadingRound(level: string): Promise<Step[]> {
   const words = await prisma.$queryRaw<QuizWord[]>`
     SELECT id, word, reading, meaning FROM "Vocabulary"
     WHERE level = ${level} AND word NOT LIKE '%～%' AND word ~ '[一-龠]' ORDER BY random() LIMIT 200`;
-  return words.slice(0, ROUND).map((w) => readingStep(w, words));
+  return words.slice(0, ROUND).map((w) => readingStep(w, words, Math.random, otherReadings));
 }
 
 export async function getParticleRound(level: OrderSentence["level"]): Promise<Step[]> {
@@ -174,14 +234,24 @@ export async function getParticleRound(level: OrderSentence["level"]): Promise<S
 export const getOrderRound = (level: OrderSentence["level"]): Step[] =>
   shuffle(orderSentences.filter((sentence) => sentence.level === level)).slice(0, ROUND).map((sentence) => orderStep(sentence));
 
-export async function getClozeRound(): Promise<Step[]> {
+/** A level's stories from the app, in the shape the gap questions are built from. Only real words can be the gap. */
+function storyGaps(level: StoryLevel): StorySentence[] {
+  return practiceStories.filter((story) => story.level === level).flatMap((story) =>
+    story.lines.map((line) => ({
+      fullEnglish: line.english,
+      tokens: line.tokens.map((t) => (isWord(t) ? { text: textOf(t), furigana: readingOf(t), meaning: t.kind === "word" ? t.meaning : undefined } : { text: t })),
+    })));
+}
+
+export async function getClozeRound(level: StoryLevel = "N5"): Promise<Step[]> {
+  if (level !== "N5") return buildCloze(storyGaps(level), ROUND);
   const stories = await prisma.readingStory.findMany({ where: { level: "N5" }, select: { sentences: true } });
   return buildCloze(stories.flatMap((s) => JSON.parse(s.sentences) as StorySentence[]), ROUND);
 }
 
 /** How much there is to practise, for the Practice page. */
-export async function getReadyCounts(userId: string) {
-  const [items, kanji] = await Promise.all([weakest(userId, ["kana", "word"]), startedKanji(userId)]);
-  const kana = items.filter((i) => i.kind === "kana").length;
+export async function getReadyCounts(userId: string, japaneseLevel: string) {
+  const [items, kanji, skipped] = await Promise.all([weakest(userId, ["kana", "word"]), startedKanji(userId), skippedForPractice(userId, japaneseLevel)]);
+  const kana = items.filter((i) => i.kind === "kana").length + skipped.length;
   return { kana, kanji: kanji.length, mixed: items.length };
 }

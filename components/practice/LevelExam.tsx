@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation"
 import Link from "next/link"
 import { ArrowLeft, Clock, CheckCircle2, XCircle, AlertCircle, RefreshCcw } from "lucide-react"
 
+import { examKanjiMeaning, examKanjiReading, examWord } from "@/lib/practice/exam"
 import { n5Grammar } from "@/lib/data/n5-grammar"
 
 import { lineAudioText } from "@/lib/stories/model"
@@ -130,10 +131,8 @@ export default function LevelExam({ level = "n5" }: { level?: ExamLevel }) {
 
           if (dbVocabList.length > 0) {
             const vocabData = shuffle(dbVocabList).slice(0, 20)
-            const allVocabMeanings = dbVocabList.map((v: any) => (Array.isArray(v.meaning) ? v.meaning[0] : String(v.meaning)))
             vocabData.forEach((v: any, i: number) => {
-              const correct = Array.isArray(v.meaning) ? v.meaning[0] : String(v.meaning)
-              const options = getRandomOptions(correct, allVocabMeanings, 4)
+              const { answer: correct, options } = examWord(v, dbVocabList)
               generated.push({
                 id: `vocab_${i}`,
                 type: "vocab",
@@ -157,37 +156,19 @@ export default function LevelExam({ level = "n5" }: { level?: ExamLevel }) {
           
           if (dbKanjiList.length > 0) {
             const kanjiData = shuffle(dbKanjiList).slice(0, 15)
-            const allKanjiReadings = dbKanjiList.flatMap((k: any) => [...(k.onyomi || []), ...(k.kunyomi || [])])
-            const allKanjiMeanings = dbKanjiList.map((k: any) => k.meaning)
 
             kanjiData.forEach((k: any, i: number) => {
               const askMeaning = Math.random() > 0.5
-              if (askMeaning) {
-                const correct = k.meaning
-                const options = getRandomOptions(correct, allKanjiMeanings, 4)
-                generated.push({
-                  id: `kanji_${i}`,
-                  type: "kanji",
-                  section: "Kanji",
-                  prompt: `What is the meaning of the kanji ${k.character}?`,
-                  options,
-                  correctIndex: options.indexOf(correct),
-                  metadata: k
-                })
-              } else {
-                const readings = [...(k.onyomi || []), ...(k.kunyomi || [])]
-                const correct = readings[0] || k.meaning
-                const options = getRandomOptions(correct, allKanjiReadings.length > 3 ? allKanjiReadings : allKanjiMeanings, 4)
-                generated.push({
-                  id: `kanji_${i}`,
-                  type: "kanji",
-                  section: "Kanji",
-                  prompt: `What is a correct reading for the kanji ${k.character}?`,
-                  options,
-                  correctIndex: options.indexOf(correct),
-                  metadata: k
-                })
-              }
+              const { answer: correct, options } = (askMeaning ? examKanjiMeaning : examKanjiReading)(k, dbKanjiList)
+              generated.push({
+                id: `kanji_${i}`,
+                type: "kanji",
+                section: "Kanji",
+                prompt: askMeaning ? `What is the meaning of the kanji ${k.character}?` : `What is a correct reading for the kanji ${k.character}?`,
+                options,
+                correctIndex: options.indexOf(correct),
+                metadata: k
+              })
             })
           }
         } catch (err) {

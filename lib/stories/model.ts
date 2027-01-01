@@ -30,6 +30,8 @@ export interface StoryLine {
   english: string;
   /** Written ahead of time, only where the grammar is new. */
   grammar?: { title: string; text: string };
+  /** On the first line of each part of a story with a song: its heading, and the second of the song where it starts. */
+  part?: { title: string; at: number };
 }
 
 export interface StoryQuestion {
@@ -47,8 +49,39 @@ export interface Story {
   description: string;
   /** The fluent reader who checked every reading and meaning, or null until then. */
   checkedBy: string | null;
+  /** The song this story was written for. It plays while the story is read: public/music/<file>.mp3, its cover beside it. */
+  song?: { file: string; seconds: number };
+  /** Said before the story starts, when it deals with something hard to read. */
+  note?: string;
   lines: StoryLine[];
   questions: StoryQuestion[];
+}
+
+/** Lines that belong together: one part of the song, or the whole of a story without one. */
+export interface Chapter {
+  /** Counted from 0, for keys. */
+  index: number;
+  title?: string;
+  /** Seconds of the song, from its start to the start of the next one. */
+  at: number;
+  until: number;
+  /** The index of its first line in the story. */
+  first: number;
+  lines: StoryLine[];
+}
+
+/** 75 seconds as 1:15. */
+export const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
+
+export function chaptersOf(story: Story): Chapter[] {
+  const chapters: Chapter[] = [];
+  story.lines.forEach((line, i) => {
+    const last = chapters.at(-1);
+    if (last && !line.part) return last.lines.push(line);
+    if (last) last.until = line.part!.at;
+    chapters.push({ index: chapters.length, title: line.part?.title, at: line.part?.at ?? 0, until: story.song?.seconds ?? Infinity, first: i, lines: [line] });
+  });
+  return chapters;
 }
 
 export const isWord = (token: StoryToken): token is StoryWord => typeof token !== "string";
@@ -65,9 +98,13 @@ export const tokensText = (tokens: StoryToken[]) =>
 // Particles whose sound differs from their spelling.
 const PARTICLE_SOUND: Record<string, string> = { は: "wa", へ: "e", を: "o", には: "niwa", では: "dewa" };
 
+// Words that end in one of those particles.
+const WORD_SOUND: Record<string, string> = { こんにちは: "konnichiwa", こんばんは: "konbanwa", まずは: "mazuwa" };
+
 export function romajiOf(word: StoryWord): string {
   const reading = readingOf(word);
   if (word.kind === "particle" && PARTICLE_SOUND[reading]) return PARTICLE_SOUND[reading];
+  if (WORD_SOUND[reading]) return WORD_SOUND[reading];
   return kanaToRomaji(reading.replace(/([んン])(?=[あいうえおやゆよアイウエオヤユヨ])/g, "$1'")).replace(
     /([aiueo])-/g,
     "$1$1"
@@ -79,7 +116,7 @@ export function rubyFor(word: StoryWord, knownKanji: ReadonlySet<string>) {
   return word.parts.map((p) =>
     typeof p === "string"
       ? { base: p, ruby: null }
-      : { base: p.kanji, ruby: knownKanji.has(p.kanji) ? null : p.kana }
+      : { base: p.kanji, ruby: [...p.kanji].every((c) => knownKanji.has(c)) ? null : p.kana }
   );
 }
 

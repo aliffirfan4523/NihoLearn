@@ -48,9 +48,18 @@ export default function SourcesPage() {
         </p>
       </section>
       <section>
+        <h2>Videos</h2>
+        <p>
+          The videos on the Watch page belong to their makers and play in YouTube&apos;s own player. Each one names its maker, whose
+          Japanese and English subtitles appear under it. The word meanings come from JMdict and KANJIDIC (above), and the words are
+          split with kuromoji.js (below). A maker who wants a video taken off can{" "}
+          <Out href="https://github.com/aliffirfan4523/NihoLearn/issues">open an issue on GitHub</Out>.
+        </p>
+      </section>
+      <section>
         <h2>Speaking</h2>
         <p>
-          To check a reply you say, its kanji are read with <Out href="https://github.com/sglkc/kuromoji.js">kuromoji.js</Out> (Apache License 2.0) and the IPADIC dictionary,
+          To check a reply you say, and to read text you paste, kanji are read with <Out href="https://github.com/sglkc/kuromoji.js">kuromoji.js</Out> (Apache License 2.0) and the IPADIC dictionary,
           copyright Nara Institute of Science and Technology, under its own <Out href="https://github.com/sglkc/kuromoji.js/blob/master/NOTICE.md">notice</Out>.
         </p>
       </section>
@@ -78,6 +87,19 @@ export default function SourcesPage() {
         </p>
       </section>
       <section>
+        <h2>Songs</h2>
+        <p>
+          The songs of the stories are played by a computer, on instruments that real people recorded: the <Out href="https://github.com/sfzinstruments/SalamanderGrandPiano">Salamander Grand Piano</Out>{" "}
+          by Alexander Holm and <Out href="https://github.com/nbrosowsky/tonejs-instruments">tonejs-instruments</Out> by Nicholaus Brosowsky, both under{" "}
+          <Out href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</Out>, <Out href="https://versilian-studios.com/vsco-community/">VSCO 2 Community Edition</Out> by
+          Versilian Studios, under <Out href="https://creativecommons.org/publicdomain/zero/1.0/">CC0</Out>, and{" "}
+          <Out href="https://www.npmjs.com/package/soundfont-for-samplers">FluidR3 GM</Out> by Frank Wen, under the MIT licence. The recordings were cut, tuned and mixed here.
+        </p>
+        <p>
+          The message in “Voicemail” is a computer voice, made with <Out href="https://github.com/Aratako/Irodori-TTS">Irodori-TTS</Out> by Aratako.
+        </p>
+      </section>
+      <section>
         <h2>Voices</h2>
         <p>
           Letters, common words and sentences were recorded ahead of time with <Out href="https://voicevox.hiroshiba.jp">VOICEVOX</Out>, a free
@@ -85,7 +107,7 @@ export default function SourcesPage() {
           <span lang="ja">{SPEAKERS.map((speaker) => `VOICEVOX:${speaker}`).join("、")}</span>.
         </p>
         <p>
-          The people on the street speak with <Out href="https://github.com/Aratako/Irodori-TTS">Irodori-TTS</Out> by Aratako, under the MIT licence. These are computer voices
+          The people on the street, and the narrator who reads the stories, speak with <Out href="https://github.com/Aratako/Irodori-TTS">Irodori-TTS</Out> by Aratako, under the MIT licence. These are computer voices
           too. Each was made up from a written description, not copied from a person.
         </p>
         <p>

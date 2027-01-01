@@ -1,3 +1,4 @@
+import { STAGES } from "@/lib/path/stages";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Avatar } from "@/components/profile/Avatar";
@@ -36,7 +37,7 @@ export default async function ProfilePage() {
             {stage ? (
               <Link href={`/path/${stage.number}`} className="inline-flex min-h-11 items-center font-bold text-main underline underline-offset-4">Stage {stage.number}: {stage.title}</Link>
             ) : (
-              "All 24 stages finished"
+              `All ${STAGES.length} stages finished`
             )}
           </p>
         </ProfileCard>

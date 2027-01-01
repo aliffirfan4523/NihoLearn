@@ -4,6 +4,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { referenceStrokes } from "@/lib/strokes/judge";
 import { signUp } from "../support/account";
 import { drawWithFinger, drawWithMouse } from "../support/handwriting";
+import { openSettings } from "../support/settings";
 
 const prisma = new PrismaClient({
   datasourceUrl: process.env.TEST_DATABASE_URL ?? "postgresql://lab:lab@localhost:5432/niho",
@@ -14,7 +15,7 @@ async function expectAccessible(page: Page) {
   await page.waitForTimeout(400);
   const { violations } = await new AxeBuilder({ page }).analyze();
   expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(" ")}`)).toEqual([]);
-  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  expect(await page.evaluate((width) => document.documentElement.scrollWidth - width, page.viewportSize()!.width)).toBeLessThanOrEqual(0);
 }
 
 const picture = (page: Page, name: string) =>
@@ -32,9 +33,11 @@ async function takeKanaTest(page: Page, wrong: number) {
     const heading = page.getByRole("heading", { level: 2 });
     await expect(heading).toBeVisible();
     const title = (await heading.innerText()).trim();
-    const write = title.match(/^Write (\w+), in (\w+)/);
+    const write = title.match(/^Write (\w+)(?:, the one made from (.))?, in (\w+)/);
     if (write) {
-      const letter = kana.find((k) => k.romaji === write[1] && k.type === write[2])!;
+      // じ and ぢ are both "ji": the question says which letter it is made from.
+      const alike = kana.filter((k) => k.romaji === write[1] && k.type === write[3]);
+      const letter = alike.find((k) => k.character.normalize("NFD")[0] === write[2]) ?? alike[0];
       const square = page.getByRole("img", { name: /^Writing square/ });
       const draw = test.info().project.name === "phone" ? drawWithFinger : drawWithMouse;
       for (const stroke of referenceStrokes(letter.character)) await draw(page, square, stroke);
@@ -100,7 +103,7 @@ test("a passed level can be given up in Settings", async ({ page }) => {
   const { email } = await signUp(page.request);
   await page.goto("/");
   await prisma.user.update({ where: { email }, data: { japaneseLevel: "Passed N4", knowsKana: true } });
-  await page.goto("/settings");
+  await openSettings(page, "Lessons");
   await expect(page.getByText("Passed N4.")).toBeVisible();
   await page.getByRole("link", { name: "Change" }).click();
   await page.getByText("Beginner", { exact: true }).click();

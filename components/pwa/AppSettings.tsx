@@ -7,6 +7,7 @@ import { Switch } from "@/components/ui/Switch";
 import { isApple, isStandalone, useInstall } from "@/lib/pwa";
 import { DEFAULT_HOUR, REMINDER_HOURS } from "@/lib/reminders/rules";
 import { currentSubscription, subscribe, unsubscribeThisDevice } from "@/lib/reminders/client";
+import { patience } from "@/lib/patience";
 
 export function InstallSetting() {
   const { state, install } = useInstall();
@@ -79,7 +80,7 @@ export function ReminderSetting() {
   async function test() {
     setMessage("");
     const subscription = await (await navigator.serviceWorker.ready).pushManager.getSubscription();
-    const response = await fetch("/api/reminders/test", {
+    const response = await fetch("/api/reminders/test", { signal: patience(),
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ endpoint: subscription?.endpoint }),

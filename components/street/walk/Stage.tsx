@@ -22,7 +22,7 @@ import { keepSpot, readSpot } from "@/lib/street/back";
 import type { Picture } from "@/lib/street/scenery";
 import type { Sky } from "@/lib/street/sky";
 import type { AreaId } from "@/lib/street/shops";
-import { cameraX, moveCat, placeCat, within, type Cat, type Ground } from "@/lib/street/walk";
+import { cameraX, moveCat, placeCat, within, type Cat, type Ground, SPEED } from "@/lib/street/walk";
 
 const STEPS: TamaStep[] = ["stand", "step", "stride", "jump"];
 const CAT_SCALE = 0.86;
@@ -56,7 +56,7 @@ interface Walking { cat: Cat; camera: number; keys: Set<Pad>; jump: boolean; dro
 
 const KEYS: Record<string, Pad> = { ArrowLeft: "left", KeyA: "left", ArrowRight: "right", KeyD: "right", ArrowUp: "jump", KeyW: "jump", Space: "jump", ArrowDown: "drop", KeyS: "drop" };
 
-export function Stage({ address, resume, ground, view, tallView, depth, startX, spots, act, arrived, label, title, sky, distance, world, play, did, houses, inside, goal, carry, worn, area, cat: as, now: today, purse, more, talk, busy, overlay, pastStart = 0, children }: {
+export function Stage({ address, resume, ground, view, tallView, depth, startX, spots, act, arrived, label, title, sky, distance, world, play, did, houses, inside, goal, carry, worn, area, cat: as, now: today, purse, way, more, talk, busy, settled, overlay, pastStart = 0, children }: {
   /** Where this place is, for finding the way back to it. */
   address: string;
   /** The page has only just opened, so Tama may still belong where she was left. */
@@ -101,12 +101,16 @@ export function Stage({ address, resume, ground, view, tallView, depth, startX, 
   now: Sky | null;
   /** Under the map. */
   purse: ReactNode;
+  /** A button under the purse. */
+  way?: ReactNode;
   /** The second thing to do at a spot. */
   more: (spot: Spot) => void;
   /** A chat with someone who has something else to do as well. */
   talk: (spot: Spot) => void;
   /** A game is open over the room, so nothing else takes a press. */
   busy: boolean;
+  /** Everything for the top corner has arrived, so its buttons will stay where they are. */
+  settled: boolean;
   overlay?: ReactNode;
   /** How much of the left end the thumb of a phone player covers, in scene units: the picture goes on that far. */
   pastStart?: number;
@@ -122,6 +126,22 @@ export function Stage({ address, resume, ground, view, tallView, depth, startX, 
   const mapTama = useRef<SVGGElement>(null);
   const walking = useRef<Walking | null>(null);
   const wake = useRef<(forget?: boolean) => void>(() => {});
+  // On a phone held upright the corner's buttons stack over the boxes at the top left, so those hang lower (walk.css).
+  // A quest is one long sentence and goes under every button. A job only under those that reach its first buttons,
+  // which end 125px across. 56px is the foot of one row, so with nothing wrapped both stay where they were.
+  const measureButtons = useCallback((row: HTMLDivElement) => {
+    const sizes = new ResizeObserver(() => {
+      const corner = row.offsetParent as HTMLElement | null;
+      if (!corner) return;
+      const buttons = [...row.querySelectorAll<HTMLElement>(":scope > button")].filter((button) => button.offsetWidth);
+      const under = (reach: number) => Math.max(56, ...buttons.filter((button) => corner.offsetLeft + button.offsetLeft < reach).map((button) => corner.offsetTop + button.offsetTop + button.offsetHeight)) + 12;
+      stage.current?.style.setProperty("--job-top", `${under(125)}px`);
+      stage.current?.style.setProperty("--quest-top", `${under(Infinity)}px`);
+      wake.current();
+    });
+    sizes.observe(row);
+    return () => sizes.disconnect();
+  }, []);
   const [first] = useState(() => placeCat(ground, startX));
   const [nearId, setNearId] = useState(() => within(spots, first.x, first.y)?.id ?? null);
   const near = spots.find((s) => s.id === nearId) ?? null;
@@ -236,7 +256,9 @@ export function Stage({ address, resume, ground, view, tallView, depth, startX, 
           done = target.spot;
         } else way = target.x > cat.x ? 1 : -1;
       }
-      now.cat = moveCat(ground, cat, { way, jump: now.jump || keys.has("jump"), drop: now.drop }, seconds);
+      // No further than the spot: a slow phone would otherwise step past it, back and forth, for ever.
+      const walked = now.target && cat.standing ? Math.min(seconds, Math.abs(now.target.x - cat.x) / SPEED) : seconds;
+      now.cat = moveCat(ground, cat, { way, jump: now.jump || keys.has("jump"), drop: now.drop }, walked);
       if (cat.standing && now.cat.fall < 0) tell("jump");
       now.jump = false;
       now.drop = false;
@@ -457,12 +479,15 @@ export function Stage({ address, resume, ground, view, tallView, depth, startX, 
           </div>
         </div>
       )}
-      {!busy && <div data-corner className="absolute top-3 right-3 flex items-start gap-3 lg:top-5 lg:right-5">
-        {children}
-        <div data-column className="flex flex-col items-end gap-2">
+      {/* Only what is drawn takes a press: the empty parts of this box lie over the job and the street. */}
+      {!busy && <div data-corner className={`${settled ? "" : "invisible "}pointer-events-none absolute top-3 right-3 flex max-w-[calc(100%-24px)] items-start gap-3 lg:top-5 lg:right-5`}>
+        {/* On a narrow phone these stack, so none is pushed off the left of the screen. */}
+        <div ref={measureButtons} className="flex min-w-0 flex-wrap justify-end gap-3 *:pointer-events-auto">{children}</div>
+        <div data-column className="flex shrink-0 flex-col items-end gap-2 *:pointer-events-auto">
           {/* The note keeps clear of each of these, and a drawing has no box of its own to measure. */}
           <div><MiniMap area={area} houses={houses} inside={inside} colours={as && mapFace(as)} tama={mapTama} goal={goal} walkTo={walkTo} /></div>
           {purse}
+          {way && <div>{way}</div>}
           {/* With a mouse only. A phone has no room up here: its switch is beside Play, and at the bottom when full screen. */}
           {!play && <div className="pointer-coarse:hidden"><MusicSwitch /></div>}
         </div>

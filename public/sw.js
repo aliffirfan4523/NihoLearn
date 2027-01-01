@@ -8,7 +8,7 @@ const MAX_PAGES = 30;
 const MAX_FILES = 400;
 const PRECACHE = ["/offline.html", "/icons/icon-192.png"];
 /** Never kept: signing in, and pages about the account itself. */
-const PRIVATE = ["/login", "/signup", "/settings", "/api"];
+const PRIVATE = ["/login", "/signup", "/settings", "/admin", "/api"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(SHELL).then((cache) => cache.addAll(PRECACHE)).then(() => self.skipWaiting()));
@@ -24,7 +24,8 @@ self.addEventListener("activate", (event) => {
 });
 
 const isPrivate = (path) => PRIVATE.some((start) => path === start || path.startsWith(`${start}/`));
-const isFile = (path) => path.startsWith("/_next/static/") || path.startsWith("/icons/");
+const isFile = (path) =>
+  path.startsWith("/_next/static/") || path.startsWith("/icons/") || path.startsWith("/town25/fonts/");
 
 async function trim(name, most) {
   const cache = await caches.open(name);
@@ -75,7 +76,9 @@ async function openPage(event) {
     if (!isPrivate(url.pathname) && keepable(response)) event.waitUntil(keepPage(url.href, response.clone()));
     return response;
   } catch {
-    const kept = await caches.match(url.href, { cacheName: PAGES, ignoreVary: true });
+    // The street is one page whatever house a link asks for, so any kept copy of it will do.
+    const kept = (await caches.match(url.href, { cacheName: PAGES, ignoreVary: true })) ||
+      (url.pathname === "/street" && (await caches.match(url.href, { cacheName: PAGES, ignoreVary: true, ignoreSearch: true })));
     return kept || (await caches.match("/offline.html")) || Response.error();
   }
 }

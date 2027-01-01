@@ -3,6 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { signUp } from "../support/account";
 import { axeFailures } from "../support/axe";
 import { everydayPoints } from "@/lib/everyday/points";
+import { PARTS } from "@/lib/path/stages";
 
 const prisma = new PrismaClient({
   datasourceUrl: process.env.TEST_DATABASE_URL ?? "postgresql://lab:lab@localhost:5432/niho",
@@ -26,21 +27,27 @@ for (const passed of [8, 11, 19]) {
     // Not under the menu at the bottom of a phone either.
     await go.click({ trial: true });
     expect(await page.evaluate(() => scrollY)).toBe(0);
-    await expect(page.getByRole("heading", { level: 3 })).toHaveCount(24 - passed);
+    // The part being studied is on the page; the parts after it are shut.
+    const inPart = PARTS.find((part) => passed < part.to)!.to - passed;
+    await expect(page.getByRole("heading", { level: 3 })).toHaveCount(inPart);
+    expect(await axeFailures(page)).toEqual([]);
+
+    for (const part of await page.locator("main details summary").all()) await part.click();
+    await expect(page.getByRole("heading", { level: 3 })).toHaveCount(32 - passed);
     expect(await axeFailures(page)).toEqual([]);
 
     await page.getByRole("link", { name: "Show finished stages" }).click();
-    await expect(page.getByRole("heading", { level: 3 })).toHaveCount(24);
+    await expect(page.getByRole("heading", { level: 3 })).toHaveCount(32);
     expect(await axeFailures(page)).toEqual([]);
     await page.getByRole("link", { name: "Hide finished stages" }).click();
-    await expect(page.getByRole("heading", { level: 3 })).toHaveCount(24 - passed);
+    await expect(page.getByRole("link", { name: "Show finished stages" })).toBeVisible();
   });
 }
 
 test("with every stage finished, the whole road shows", async ({ page }) => {
-  await learner(page, [{ grammarId: "path_24", level: "Path" }]);
+  await learner(page, [{ grammarId: "path_32", level: "Path" }]);
   await page.goto("/path");
-  await expect(page.getByRole("heading", { level: 3 })).toHaveCount(24);
+  await expect(page.getByRole("heading", { level: 3 })).toHaveCount(32);
 });
 
 test("Everyday opens at the next point, and goes on from there", async ({ page }) => {
@@ -68,7 +75,7 @@ test("the test levels show once JLPT is chosen", async ({ page }) => {
   await learner(page, []);
   await page.goto("/path");
   const menu = page.getByRole("navigation", { name: "Ways to learn" });
-  await expect(menu.getByRole("link")).toHaveCount(4);
+  await expect(menu.getByRole("link")).toHaveCount(5);
   await menu.getByRole("link", { name: "JLPT" }).click();
   await expect(page).toHaveURL(/\/n5$/);
   await menu.getByRole("link", { name: "N3" }).click();

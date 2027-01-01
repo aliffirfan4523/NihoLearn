@@ -4,6 +4,7 @@ import { talksOf } from "@/lib/street/talks/read";
 import { signUp } from "../support/account";
 import { pressMap } from "../support/map";
 import { axeFailures } from "../support/axe";
+import { openSettings } from "../support/settings";
 
 const note = (page: Page) => page.locator("[data-note]");
 const panel = (page: Page) => page.locator("[data-street-game]");
@@ -38,7 +39,7 @@ for (const [how, size] of Object.entries(SIZES)) {
     test.skip(!isMobile && size !== null, "Phones only");
     test.slow();
     if (size) await page.setViewportSize(size);
-    await page.goto("/settings");
+    await openSettings(page, "Sound");
     await page.getByRole("switch", { name: "Listening mode" }).click();
     await page.goto("/street");
     await walkOnMap(page, 77);
@@ -50,6 +51,8 @@ for (const [how, size] of Object.entries(SIZES)) {
     const job = page.locator("[data-job]");
     await expect(job.getByRole("button", { name: "Show the words" })).toBeInViewport({ ratio: 1 });
     await expect(job).not.toContainText("え");
+    // Nothing in the top corner lies over the job: each of its buttons gets the tap meant for it.
+    for (const button of await job.getByRole("button").all()) await button.click({ trial: true, timeout: 5000 });
     await job.getByRole("button", { name: "Show the words" }).click();
     await expect(job).toContainText("え");
 

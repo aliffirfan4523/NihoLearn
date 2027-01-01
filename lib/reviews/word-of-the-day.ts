@@ -10,6 +10,8 @@ export interface DailyWord {
   /** Written in kana, with spaces between words. */
   sentence: string;
   translation: string;
+  /** How the sentence is read, where it is written with kanji. */
+  sentenceReading?: string;
 }
 
 const w = (word: string, reading: string, romaji: string, meaning: string, hint: string, sentence: string, translation: string): DailyWord =>
@@ -62,13 +64,13 @@ export const DAILY_WORDS: DailyWord[] = [
 ];
 
 /** The word for this day. It moves past words the learner met on an earlier day. */
-export function pickDailyWord(day: Day, metBefore: ReadonlySet<string>): DailyWord {
-  const start = Math.floor(Date.parse(day) / 86_400_000) % DAILY_WORDS.length;
-  for (let i = 0; i < DAILY_WORDS.length; i++) {
-    const word = DAILY_WORDS[(start + i) % DAILY_WORDS.length];
+export function pickDailyWord<W extends DailyWord>(day: Day, metBefore: ReadonlySet<string>, words: W[] = DAILY_WORDS as W[]): W {
+  const start = Math.floor(Date.parse(day) / 86_400_000) % words.length;
+  for (let i = 0; i < words.length; i++) {
+    const word = words[(start + i) % words.length];
     if (!metBefore.has(word.word)) return word;
   }
-  return DAILY_WORDS[start];
+  return words[start];
 }
 
 export function findDailyWord(word: string): DailyWord | undefined {

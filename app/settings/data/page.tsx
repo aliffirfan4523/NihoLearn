@@ -20,6 +20,17 @@ export default async function YourDataPage() {
           Download my data
         </a>
       </section>
+      <section className="flex max-w-[40em] flex-col items-start gap-3">
+        <h2 className="font-sign text-[22px] leading-tight lg:text-[26px]">Take your words to Anki</h2>
+        <p>The words and kanji in your reviews, with their readings and meanings. In Anki, choose Import and pick the file.</p>
+        <a
+          href="/api/user/words"
+          download
+          className="inline-flex min-h-13 items-center px-key bg-sheet px-6 pt-3 pb-4 text-[17px] font-black"
+        >
+          Download my words
+        </a>
+      </section>
       <section className="flex max-w-[40em] flex-col gap-3 px bg-sheet p-5 lg:p-7">
         <h2 className="font-sign text-[22px] leading-tight lg:text-[26px]">Delete it</h2>
         <p>

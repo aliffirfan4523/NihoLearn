@@ -12,6 +12,7 @@ import { useStore } from "@/lib/store";
 import { WHERE_VOICE_GOES } from "@/lib/speech/notice";
 import { unsubscribeThisDevice } from "@/lib/reminders/client";
 import { NARRATORS, type NarratorId, type VoiceChoice } from "@/lib/voices/cast";
+import { patience } from "@/lib/patience";
 
 /** Saved with the account, so it is the same on every device. */
 export function DailyAmountSetting({ initial }: { initial: number }) {
@@ -22,7 +23,7 @@ export function DailyAmountSetting({ initial }: { initial: number }) {
     const before = amount;
     setAmount(next);
     setMessage("");
-    const response = await fetch("/api/user/settings", {
+    const response = await fetch("/api/user/settings", { signal: patience(),
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ dailyVocabGoal: next }),
@@ -60,7 +61,7 @@ export function StudyWaySetting({ initial }: { initial: StudyWay | null }) {
     const before = way;
     setWay(next);
     setMessage("");
-    const response = await fetch("/api/user/settings", {
+    const response = await fetch("/api/user/settings", { signal: patience(),
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ studyWay: next }),
@@ -99,7 +100,7 @@ const VOICES: { label: string; value: VoiceChoice }[] = [
 function VoiceSetting() {
   const { voice, setPreference } = useStore();
   return (
-    <SettingRow title="Voice" detail="Reads letters, words and sentences. Harder words, from N3 up, use your device's voice. People on the street have their own.">
+    <SettingRow title="Voice" detail="Reads letters, words and sentences. Harder words, from N3 up, use your device's voice. People on the street and the stories have their own.">
       <div role="group" aria-label="Voice" className="flex flex-wrap gap-2.5">
         {VOICES.map(({ label, value }) => (
           <button
@@ -120,12 +121,12 @@ function VoiceSetting() {
   );
 }
 
-/** Kept on this device. */
-export function DeviceSettings() {
-  const { strokeChecking, showRomaji, listening, music, appearance, movement, speaking, setPreference } = useStore();
+/** Kept on this device, as are the sound and screen choices below. */
+export function WritingSettings() {
+  const { strokeChecking, anyOrder, showRomaji, setPreference } = useStore();
   return (
     <>
-      <SettingRow title="Stroke checking" detail="Relaxed forgives shaky lines. Order and direction always count.">
+      <SettingRow title="Stroke checking" detail="Relaxed forgives shaky lines.">
         <Segmented
           label="Stroke checking"
           options={[
@@ -137,19 +138,46 @@ export function DeviceSettings() {
           onChange={(value) => setPreference({ strokeChecking: value })}
         />
       </SettingRow>
+      <SettingRow title="Stroke order" detail="Any order lets you write the strokes your own way round. The letter still has to look right.">
+        <Segmented
+          label="Stroke order"
+          options={[
+            { label: "Follow it", value: "follow" },
+            { label: "Any order", value: "any" },
+          ]}
+          value={anyOrder ? "any" : "follow"}
+          onChange={(value) => setPreference({ anyOrder: value === "any" })}
+        />
+      </SettingRow>
       <SettingRow title="Show romaji" detail="Turn off once you can read kana.">
         <Switch label="Show romaji" checked={showRomaji} onChange={(value) => setPreference({ showRomaji: value })} />
       </SettingRow>
+    </>
+  );
+}
+
+export function SoundSettings() {
+  const { listening, music, speaking, setPreference } = useStore();
+  return (
+    <>
       <VoiceSetting />
       <SettingRow title="Listening mode" detail="People on the street are heard first. Their words show when you answer, or when you ask.">
         <Switch label="Listening mode" checked={listening} onChange={(value) => setPreference({ listening: value })} />
       </SettingRow>
-      <SettingRow title="Music" detail="The theme song on the street. It turns down while someone speaks.">
+      <SettingRow title="Music" detail="The theme on the street. It turns down while someone speaks. A story’s song plays when you press Play.">
         <Switch label="Music" checked={music} onChange={(value) => setPreference({ music: value })} />
       </SettingRow>
       <SettingRow title="Speak your replies" detail={WHERE_VOICE_GOES}>
         <Switch label="Speak your replies" checked={speaking !== "off"} onChange={(value) => setPreference({ speaking: value ? "ask" : "off" })} />
       </SettingRow>
+    </>
+  );
+}
+
+export function ScreenSettings() {
+  const { appearance, movement, setPreference } = useStore();
+  return (
+    <>
       <SettingRow title="Appearance" detail="Auto follows your device.">
         <Segmented
           label="Appearance"
@@ -184,7 +212,7 @@ export function LogOut() {
     setState("working");
     // Never keeps anyone from logging out.
     await unsubscribeThisDevice().catch(() => {});
-    const response = await fetch("/api/auth/logout", { method: "POST" }).catch(() => null);
+    const response = await fetch("/api/auth/logout", { signal: patience(), method: "POST" }).catch(() => null);
     if (!response?.ok) return setState("failed");
     // A full load, so nothing of this account stays in memory.
     window.location.assign("/login");

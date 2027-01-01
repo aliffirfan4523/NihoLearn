@@ -97,7 +97,7 @@ export function PointList({ groups, level, action, note }: { groups: PointGroup[
   );
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-3 sm:gap-6">
       <div className="flex flex-wrap items-center gap-4">
         {next && (
           <Button variant="start" onClick={() => goTo(next.id)}>
@@ -114,16 +114,16 @@ export function PointList({ groups, level, action, note }: { groups: PointGroup[
         return (
           <section key={group.id} id={group.id} className="scroll-mt-24">
             <h2>
-              <button type="button" aria-expanded={open} onClick={() => setOpenGroups((set) => toggled(set, group.id))} className={cn("px-key flex min-h-16 w-full items-center gap-3 px-4 pt-2.5 pb-4 text-left lg:px-6", known === group.points.length ? "bg-gold text-cocoa" : "bg-tint text-ink")}>
-                <span className="min-w-0 flex-1 font-sign text-xl leading-tight lg:text-2xl">{group.name}</span>
-                <span className="shrink-0 font-bold">{known} of {group.points.length} known</span>
+              <button type="button" aria-expanded={open} onClick={() => setOpenGroups((set) => toggled(set, group.id))} className={cn("px-key flex min-h-14 w-full items-center gap-3 px-4 pt-1.5 pb-3 text-left sm:min-h-16 sm:pt-2.5 sm:pb-4 lg:px-6", known === group.points.length ? "bg-gold text-cocoa" : "bg-tint text-ink")}>
+                <span className="min-w-0 flex-1 font-sign text-[16px] leading-tight sm:text-xl lg:text-2xl">{group.name}</span>
+                <span className="shrink-0 text-[14px] font-bold sm:text-[length:inherit]">{known} of {group.points.length} known</span>
                 <Arrow open={open} />
               </button>
             </h2>
             {open && (
               <div className="flex flex-col gap-4 pt-4 pb-2">
                 {list(group)}
-                {group.practise && <Button variant="quiet" href={group.practise} className="self-start px-0">Practise these</Button>}
+                {group.practise && <Button variant="quiet" href={group.practise} small className="mx-[3px] self-start">Practise these</Button>}
               </div>
             )}
           </section>

@@ -25,6 +25,8 @@ model User {
   answers         Answer[]
   kanaWritings    KanaWriting[]
   townSave        TownSave?
+  town25Save Town25Save?
+  wordLists WordList[]
   pushSubscriptions PushSubscription[]
   socialProfile   SocialProfile?
   friendsAsked    Friendship[]      @relation("friendsAsked")
@@ -435,6 +437,16 @@ model TownSave {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
+// Money, bag and everything done in the town seen from above (lib/town25-save.ts).
+model Town25Save {
+  userId    String   @id
+  rev       Int // goes up with every change: a copy made from an older one is joined to it first
+  data      Json
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
 // A device that asked for a daily reminder.
 model PushSubscription {
   endpoint   String   @id // the push service's address for this device
@@ -482,4 +494,39 @@ model Friendship {
 
   @@unique([fromId, toId])
   @@index([toId])
+}
+
+// A video on the Watch page. The lines are the maker's subtitles cut into words,
+// kept here and not in the code. See scripts/videos/build.mjs.
+model Video {
+  id        String   @id // the YouTube id
+  level     String
+  title     String
+  maker     String
+  seconds   Int
+  lines     Json
+  createdAt DateTime @default(now())
+}
+
+// A learner's own list of words.
+model WordList {
+  id        String   @id @default(cuid())
+  userId    String
+  name      String
+  createdAt DateTime @default(now())
+
+  user  User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  words WordListWord[]
+
+  @@index([userId])
+}
+
+model WordListWord {
+  listId  String
+  wordId  String // Vocabulary.id
+  addedAt DateTime @default(now())
+
+  list WordList @relation(fields: [listId], references: [id], onDelete: Cascade)
+
+  @@id([listId, wordId])
 }

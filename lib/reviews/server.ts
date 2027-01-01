@@ -3,8 +3,9 @@ import type { Prisma } from "@prisma/client";
 import { cookies } from "next/headers";
 import { prisma } from "@/lib/db";
 import kanjiReadings from "@/lib/data/kanji-readings.json";
-import { findKanjiStrokes, listReadings } from "@/lib/learn/kanji";
-import { passedLevel, pastN5 } from "@/lib/level";
+import { findKanjiStrokes, cardReading } from "@/lib/learn/kanji";
+import { fitsFish, type LessonWord, type StartedLetter } from "@/lib/town25-learning";
+import { passedLevel, pastN5, studyLevel } from "@/lib/level";
 import { levelsToTeach, type BeyondLevel } from "@/lib/level-lessons/order";
 import { loadLevelItems } from "@/lib/level-lessons/server";
 import { readStudyWay } from "@/lib/settings";
@@ -15,9 +16,13 @@ import { getPathWordIds, getSingleKana, loadPath, skippedKana } from "@/lib/path
 import { LAST_LETTER_STAGE, STAGES, getStage } from "@/lib/path/stages";
 import { getStoryWord } from "@/lib/stories/words";
 import type { Point } from "@/lib/strokes";
-import { CHECK_LETTERS, NEW_LETTERS, letterOrder, newPerDay, planLesson, type LessonItem, type KanjiCard, type LessonPlan, type Letter, type StartingPoint, type WordCard } from "./lesson";
-import { KNOWN_STAGE, addDays, applyAnswer, dayStart, localDay, type Day, type ReviewState } from "./schedule";
+import { wordInLines, type VideoLine } from "@/lib/videos/model";
+import { BREAK_DAYS, CHECK_LETTERS, NEW_LETTERS, letterOrder, newPerDay, planLesson, type LessonItem, type KanjiCard, type LessonPlan, type Letter, type StartingPoint, type WordCard } from "./lesson";
+import { KNOWN_STAGE, addDays, applyAnswer, dayStart, daysBetween, localDay, type Day, type ReviewState } from "./schedule";
+import { findSentences } from "@/lib/practice/heard";
+import { GAPS } from "@/lib/practice/n5-points";
 import type { IncomingAnswer, ReviewKind } from "./types";
+import { levelWords, type LevelWord } from "./level-words";
 import { DAILY_WORDS, findDailyWord, pickDailyWord, type DailyWord } from "./word-of-the-day";
 
 export interface Clock {
@@ -65,8 +70,10 @@ function vocabularyInfo(row: { word: string; reading: string; meaning: string })
 export async function findWords(itemIds: string[]): Promise<Map<string, WordInfo>> {
   const found = new Map<string, WordInfo>();
   const inTable: string[] = [];
+  const inVideos: string[] = [];
   for (const id of itemIds) {
-    if (!id.startsWith("story:")) inTable.push(id);
+    if (id.startsWith("video:")) inVideos.push(id);
+    else if (!id.startsWith("story:")) inTable.push(id);
     else {
       const word = getStoryWord(id);
       if (word) found.set(id, word);
@@ -74,6 +81,16 @@ export async function findWords(itemIds: string[]): Promise<Map<string, WordInfo
   }
   if (inTable.length > 0) {
     for (const row of await prisma.vocabulary.findMany({ where: { id: { in: inTable } } })) found.set(row.id, vocabularyInfo(row));
+  }
+  if (inVideos.length > 0) {
+    // "video:<YouTube id>:<word>|<reading>"
+    const videoOf = (id: string) => id.split(":")[1];
+    const videos = await prisma.video.findMany({ where: { id: { in: [...new Set(inVideos.map(videoOf))] } }, select: { id: true, lines: true } });
+    for (const id of inVideos) {
+      const video = videos.find((v) => v.id === videoOf(id));
+      const word = video && wordInLines(video.lines as unknown as VideoLine[], id);
+      if (word) found.set(id, word);
+    }
   }
   return found;
 }
@@ -142,7 +159,7 @@ export async function loadLesson(user: Learner, clock: Clock, options: { more?: 
   const way = readStudyWay(user.studyWay);
   const [items, kana, wordIds, oldProgress, kanjiOrder] = await Promise.all([
     prisma.reviewItem.findMany({
-      where: { userId: user.id, kind: { in: way ? ["kana", "word", "kanji"] : ["kana", "word"] } },
+      where: { userId: user.id, kind: { in: ["kana", "word", "kanji"] } },
       // Missed items have the lowest stage, so they come first within a day.
       orderBy: [{ dueAt: "asc" }, { stage: "asc" }, { learnedAt: { sort: "asc", nulls: "first" } }, { itemId: "asc" }],
     }),
@@ -163,7 +180,7 @@ export async function loadLesson(user: Learner, clock: Clock, options: { more?: 
   const start = startingPoint(user);
   const path = await loadPath(user, items);
   const stage = currentStage(path);
-  const waiting = newItems(path, { letters: kana, wordIds, way }, started, kanjiOrder);
+  const waiting = newItems(path, { letters: kana, wordIds, way, allDone: pastN5(user.japaneseLevel) }, started, kanjiOrder);
   const dailyIds = new Set((await findDailyWordIds()).values());
   // Words saved from a story but not studied yet do not use up today's new ones,
   // and neither does the word of the day while letters are being learned.
@@ -207,11 +224,19 @@ export async function loadLesson(user: Learner, clock: Clock, options: { more?: 
     start,
     perDay,
     more: options.more,
+    afterBreak: awayFor(items, today, clock.offset) > BREAK_DAYS,
   });
   const inPlan = new Set(plan.fresh.map((f) => f.itemId));
   const upcoming = next.filter((item): item is Letter => item.kind === "kana" && !inPlan.has(item.itemId));
   const level = beyond.find((i) => inPlan.has(i.itemId))?.level;
   return { plan, upcoming: upcoming.slice(0, NEW_LETTERS), stage, level };
+}
+
+/** Days since something was last reviewed, before today. 0 for someone who has not started. */
+function awayFor(items: { lastReviewedAt: Date | null }[], today: Day, offset: number): number {
+  const startOfDay = dayStart(today, offset).getTime();
+  const last = Math.max(0, ...items.map((i) => i.lastReviewedAt?.getTime() ?? 0).filter((at) => at < startOfDay));
+  return last ? daysBetween(localDay(new Date(last), offset), today) : 0;
 }
 
 // The kanji town's order first, so its shops open early, then the rest of N5.
@@ -233,7 +258,7 @@ function getKanjiOrder(): Promise<string[]> {
   return kanjiOrder;
 }
 
-/** Reading and meaning by character, N4 to N1. */
+/** Reading by character, and from N4 on a meaning. */
 const readings: Partial<Record<string, string[]>> = kanjiReadings;
 
 async function toKanji(characters: string[], lastDays: Map<string, Day>): Promise<Map<string, KanjiCard>> {
@@ -242,19 +267,38 @@ async function toKanji(characters: string[], lastDays: Map<string, Day>): Promis
     prisma.kanji.findMany({ where: { character: { in: characters } }, select: { character: true, meaning: true, onyomi: true, kunyomi: true } }),
     findKanjiStrokes(characters),
   ]);
-  return new Map(rows.flatMap(({ character, meaning, onyomi, kunyomi }) =>
-    strokes[character]
+  return new Map(rows.flatMap((row) => {
+    const { character } = row;
+    return strokes[character]
       ? [[character, {
           kind: "kanji" as const,
           itemId: character,
           character,
-          // N4 and later have their own list: the table's readings miss most of them.
-          meaning: readings[character]?.[1] ?? meaning.split(/[;,]\s*/).slice(0, 2).join(", "),
-          reading: readings[character]?.[0] ?? listReadings(kunyomi, onyomi).slice(0, 2).join("、"),
+          ...kanjiFace(row),
           strokes: strokes[character],
           lastDay: lastDays.get(character) ?? null,
         }] as const]
-      : []));
+      : [];
+  }));
+}
+
+/** What a kanji's card says. Readings come from our own KANJIDIC list: the table's are wrong for many kanji. */
+function kanjiFace({ character, meaning, onyomi, kunyomi }: { character: string; meaning: string; onyomi: string | null; kunyomi: string | null }) {
+  return {
+    meaning: readings[character]?.[1] ?? meaning.split(/[;,]\s*/).slice(0, 2).join(", "),
+    reading: readings[character]?.[0] ?? cardReading(kunyomi, onyomi),
+  };
+}
+
+/** Every kanji of the levels these ones belong to, as their cards show them: wrong answers for practice. */
+export async function getKanjiPool(characters: string[]) {
+  if (characters.length === 0) return [];
+  const levels = await prisma.kanji.findMany({ where: { character: { in: characters } }, select: { jlpt: true }, distinct: ["jlpt"] });
+  const rows = await prisma.kanji.findMany({
+    where: { jlpt: { in: levels.map((l) => l.jlpt) } },
+    select: { character: true, meaning: true, onyomi: true, kunyomi: true },
+  });
+  return rows.map((row) => ({ itemId: row.character, character: row.character, ...kanjiFace(row) }));
 }
 
 /** A learner still on the letters sees a word in kana, unless there is a picture hint for its kanji. */
@@ -310,11 +354,10 @@ async function loadNewWords(started: ReadonlySet<string>, count: number): Promis
 }
 
 /** Ids of the letters and words due by the end of tomorrow. */
-export async function loadDueTomorrow(userId: string, clock: Clock, studyWay?: string | null): Promise<string[]> {
-  const kinds: ReviewKind[] = readStudyWay(studyWay) ? ["kana", "word", "kanji"] : ["kana", "word"];
+export async function loadDueTomorrow(userId: string, clock: Clock): Promise<string[]> {
   const dayAfter = addDays(localDay(clock.now, clock.offset), 2);
   const items = await prisma.reviewItem.findMany({
-    where: { userId, kind: { in: kinds }, dueAt: { lt: dayStart(dayAfter, clock.offset) } },
+    where: { userId, kind: { in: ["kana", "word", "kanji"] }, dueAt: { lt: dayStart(dayAfter, clock.offset) } },
     select: { itemId: true },
   });
   return items.map((i) => i.itemId);
@@ -352,6 +395,36 @@ export async function loadRow(userId: string, row: string, script: "hiragana" | 
   return { reviews, fresh, check: false, waiting: 0 };
 }
 
+/** Kanji learned five at a time, in one fixed order for each level. */
+export const KANJI_SET = 5;
+
+/** Every kanji of a level that can be traced, in the order the sets teach them. */
+export async function getKanjiLevel(level: string): Promise<string[]> {
+  if (level === "N5") return getKanjiOrder();
+  const rows = await prisma.kanji.findMany({ where: { jlpt: level }, select: { character: true }, orderBy: [{ frequency: { sort: "asc", nulls: "last" } }, { character: "asc" }] });
+  const strokes = await findKanjiStrokes(rows.map((r) => r.character));
+  return rows.map((r) => r.character).filter((character) => strokes[character]);
+}
+
+/**
+ * One set of kanji on its own, from the Kanji section. New kanji are taught and the ones
+ * not yet written from memory are asked. When all are written, the whole set is asked.
+ */
+export async function loadKanjiSet(userId: string, level: string, set: number, clock: Clock): Promise<LessonPlan | null> {
+  const characters = (await getKanjiLevel(level)).slice((set - 1) * KANJI_SET, set * KANJI_SET);
+  if (set < 1 || characters.length === 0) return null;
+  const items = await prisma.reviewItem.findMany({ where: { userId, kind: "kanji", itemId: { in: characters } } });
+  const byId = new Map(items.map((i) => [i.itemId, i]));
+  const lastDays = new Map(items.flatMap((i) => (i.lastReviewedAt ? [[i.itemId, localDay(i.lastReviewedAt, clock.offset)] as const] : [])));
+  const cards = await toKanji(characters, lastDays);
+  const pick = (test: (id: string) => boolean) => characters.filter(test).flatMap((id) => cards.get(id) ?? []);
+
+  const fresh = pick((id) => !byId.has(id));
+  const unwritten = pick((id) => byId.has(id) && !byId.get(id)!.learnedAt);
+  const reviews = fresh.length + unwritten.length > 0 ? unwritten : pick(() => true);
+  return { reviews, fresh, check: false, waiting: 0 };
+}
+
 // ─── Saving answers ──────────────────────────────────────────────────────────
 
 const MISTAKES: readonly string[] = ["order", "direction", "shape"];
@@ -366,7 +439,7 @@ export function isAnswer(value: unknown): value is IncomingAnswer {
     typeof a.itemId === "string" && a.itemId.length > 0 && a.itemId.length <= 100 &&
     typeof a.correct === "boolean" &&
     typeof a.answeredAt === "string" && !Number.isNaN(Date.parse(a.answeredAt)) &&
-    ((a.kind === "kana" && (a.mode === "trace" || a.mode === "write")) || (a.kind === "word" && a.mode === "read") || (a.kind === "kanji" && a.mode === "write")) &&
+    ((a.kind === "kana" && (a.mode === "trace" || a.mode === "write")) || (a.kind === "word" && a.mode === "read") || (a.kind === "kanji" && a.mode === "write") || ((a.kind === "grammar" || a.kind === "sentence") && a.mode === "read")) &&
     (a.mistake === undefined || MISTAKES.includes(a.mistake as string))
   );
 }
@@ -384,16 +457,19 @@ function isInk(value: unknown): value is Point[][] {
 const roundInk = (ink: Point[][]) => ink.map((s) => s.map(([x, y]) => [Math.round(x * 10) / 10, Math.round(y * 10) / 10]));
 
 export async function recordAnswers(userId: string, answers: IncomingAnswer[], clock: Clock) {
-  const idsOf = (kind: ReviewKind) => [...new Set(answers.filter((a) => a.kind === kind).map((a) => a.itemId))];
-  const [kana, words, kanji] = await Promise.all([
+  const idsOf = (kind: IncomingAnswer["kind"]) => [...new Set(answers.filter((a) => a.kind === kind).map((a) => a.itemId))];
+  const [kana, words, kanji, heard] = await Promise.all([
     prisma.kana.findMany({ where: { id: { in: idsOf("kana") } }, select: { id: true } }),
     findWords(idsOf("word")),
     prisma.kanji.findMany({ where: { character: { in: idsOf("kanji") } }, select: { character: true } }),
+    findSentences(idsOf("sentence")),
   ]);
-  const exists: Record<ReviewKind, Set<string>> = {
+  const exists: Record<IncomingAnswer["kind"], Set<string>> = {
     kana: new Set(kana.map((k) => k.id)),
     word: new Set(words.keys()),
     kanji: new Set(kanji.map((k) => k.character)),
+    grammar: new Set(Object.keys(GAPS)),
+    sentence: new Set(heard.keys()),
   };
   const known = answers.filter((a) => exists[a.kind].has(a.itemId));
   const unknown = answers.filter((a) => !exists[a.kind].has(a.itemId)).map((a) => a.itemId);
@@ -417,7 +493,7 @@ async function recordAnswer(userId: string, answer: IncomingAnswer, clock: Clock
       skipDuplicates: true,
     });
     if (count === 0) return false;
-    if (mode === "trace") return true;
+    if (mode === "trace" || kind === "grammar" || kind === "sentence") return true;
 
     const key = { userId_kind_itemId: { userId, kind, itemId } };
     const item = await tx.reviewItem.findUnique({ where: key });
@@ -538,6 +614,35 @@ export async function getWrittenRows(userId: string, rows: string[] = BASIC_ROWS
   );
 }
 
+/** The kana and kanji that have a review schedule, by the character. Only these can count from the town. */
+export async function getStartedLetters(userId: string): Promise<StartedLetter[]> {
+  const items = await prisma.reviewItem.findMany({ where: { userId, kind: { in: ["kana", "kanji"] } }, select: { kind: true, itemId: true } });
+  const ids = items.filter((i) => i.kind === "kana").map((i) => i.itemId);
+  const kana = ids.length ? await prisma.kana.findMany({ where: { id: { in: ids } }, select: { id: true, character: true } }) : [];
+  return [
+    ...kana.map((k) => ({ letter: k.character, kind: "kana" as const, itemId: k.id })),
+    ...items.filter((i) => i.kind === "kanji").map((i) => ({ letter: i.itemId, kind: "kanji" as const, itemId: i.itemId })),
+  ];
+}
+
+/** The learner's latest words that are short enough and written in kana. */
+export async function getTownWords(userId: string, most = 20): Promise<LessonWord[]> {
+  const items = await prisma.reviewItem.findMany({ where: { userId, kind: "word" }, orderBy: { updatedAt: "desc" }, take: most * 3, select: { itemId: true } });
+  const found = await findWords(items.map((i) => i.itemId));
+  return items
+    .flatMap(({ itemId }) => {
+      const word = found.get(itemId);
+      return word && fitsFish(word.reading) ? [{ word: word.reading, meaning: word.meaning }] : [];
+    })
+    .slice(0, most);
+}
+
+/** Every kanji written from memory, run together. A kanji's item id is the character itself. */
+export async function getKnownKanji(userId: string) {
+  const items = await prisma.reviewItem.findMany({ where: { userId, kind: "kanji", learnedAt: { not: null } }, select: { itemId: true } });
+  return items.map((item) => item.itemId).join("");
+}
+
 /** Which of these kanji have been written from memory, with their model strokes. */
 export async function getWrittenKanji(userId: string, characters: string[]) {
   const [learned, strokes] = await Promise.all([
@@ -557,17 +662,36 @@ export interface DailyWordState {
   answered: boolean | null;
 }
 
-export async function getDailyWord(userId: string, clock: Clock): Promise<DailyWordState> {
+/** The ids of story words in the Vocabulary table, by written form. */
+async function findLevelWordIds(words: LevelWord[]): Promise<Map<string, string>> {
+  const rows = await prisma.vocabulary.findMany({
+    where: { level: { in: [...new Set(words.map((w) => w.level))] }, OR: words.map((w) => ({ word: { startsWith: w.word } })) },
+    select: { id: true, word: true, reading: true },
+    orderBy: { id: "asc" },
+  });
+  const ids = new Map<string, string>();
+  for (const word of words) {
+    const row = rows.find((r) => r.word.split(/;\s*/).includes(word.word) && r.reading.split(/;\s*/).includes(word.reading));
+    if (row) ids.set(word.word, row.id);
+  }
+  return ids;
+}
+
+export async function getDailyWord(userId: string, clock: Clock, japaneseLevel = ""): Promise<DailyWordState> {
   const today = localDay(clock.now, clock.offset);
   const startOfDay = dayStart(today, clock.offset);
-  const ids = await findDailyWordIds();
+  // Past N5 the beginner words are behind them.
+  const harder = pastN5(japaneseLevel) ? levelWords(studyLevel(japaneseLevel)) : null;
+  const ids = harder ? await findLevelWordIds(harder) : await findDailyWordIds();
+  // A story word the list does not have could not be kept for review.
+  const words = harder ? harder.filter((w) => ids.has(w.word)) : DAILY_WORDS;
   const met = await prisma.reviewItem.findMany({
     where: { userId, kind: "word", itemId: { in: [...ids.values()] }, createdAt: { lt: startOfDay } },
     select: { itemId: true },
   });
   const metIds = new Set(met.map((m) => m.itemId));
   const metBefore = new Set([...ids].filter(([, id]) => metIds.has(id)).map(([word]) => word));
-  const word = pickDailyWord(today, metBefore);
+  const word = pickDailyWord(today, metBefore, words);
   const itemId = ids.get(word.word) ?? null;
   const answer = itemId && (await prisma.answer.findFirst({
     where: { userId, kind: "word", itemId, createdAt: { gte: startOfDay } },
@@ -603,10 +727,10 @@ async function findSlipping(userId: string) {
 }
 
 /** The first day after today with something due. */
-export async function getNextDue(userId: string, clock: Clock, studyWay?: string | null): Promise<Day | null> {
+export async function getNextDue(userId: string, clock: Clock): Promise<Day | null> {
   const tomorrow = addDays(localDay(clock.now, clock.offset), 1);
   const next = await prisma.reviewItem.findFirst({
-    where: { userId, kind: { in: readStudyWay(studyWay) ? ["kana", "word", "kanji"] : ["kana", "word"] }, dueAt: { gte: dayStart(tomorrow, clock.offset) } },
+    where: { userId, kind: { in: ["kana", "word", "kanji"] }, dueAt: { gte: dayStart(tomorrow, clock.offset) } },
     orderBy: { dueAt: "asc" },
     select: { dueAt: true },
   });
@@ -619,10 +743,10 @@ export async function getToday(user: Learner, clock: Clock) {
   const [lesson, rows, word, slipping, answers, nextDue] = await Promise.all([
     loadLesson(user, clock),
     getWrittenRows(user.id, BASIC_ROWS, user.japaneseLevel),
-    getDailyWord(user.id, clock),
+    getDailyWord(user.id, clock, user.japaneseLevel),
     findSlipping(user.id),
     prisma.answer.findMany({ where: { userId: user.id, createdAt: { gte: dayStart(days[0], clock.offset) } }, select: { createdAt: true } }),
-    getNextDue(user.id, clock, user.studyWay),
+    getNextDue(user.id, clock),
   ]);
   const studied = new Set(answers.map((a) => localDay(a.createdAt, clock.offset)));
   return {

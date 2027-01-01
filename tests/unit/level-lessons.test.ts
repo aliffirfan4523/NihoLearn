@@ -19,12 +19,16 @@ describe.skipIf(!local)("N4 to N1 in the daily lesson", () => {
     server = await import("@/lib/reviews/server");
     levels = await import("@/lib/level-lessons/server");
     ({ prisma } = await import("@/lib/db"));
+    // Said once here, or each test fails on a missing row without saying why.
+    if ((await prisma.vocabulary.count()) === 0 || (await prisma.kanji.count()) === 0) {
+      throw new Error("These tests need the word and kanji lists in the database. See \"Words and kanji\" in docs/development.md.");
+    }
   });
   afterAll(async () => {
     await prisma.user.deleteMany({ where: { id: { in: ids } } });
   });
 
-  /** A learner who finished the 24 stages and has met every N5 word and kanji, none of them due. */
+  /** A learner who finished the path's stages and has met every N5 word and kanji, none of them due. */
   async function finished(studyWay: string | null) {
     const { id } = await prisma.user.create({ data: { email: `${crypto.randomUUID()}@example.test`, knowsKana: true, studyWay } });
     ids.push(id);
@@ -36,7 +40,7 @@ describe.skipIf(!local)("N4 to N1 in the daily lesson", () => {
     await prisma.reviewItem.createMany({
       data: met.map(([kind, itemId]) => ({ userId: id, kind, itemId, stage: 3, dueAt: LATER, lastReviewedAt: new Date(0), createdAt: new Date(0) })),
     });
-    await prisma.grammarProgress.create({ data: { userId: id, grammarId: "path_24", level: "Path", status: "mastered" } });
+    await prisma.grammarProgress.create({ data: { userId: id, grammarId: "path_32", level: "Path", status: "mastered" } });
     return { id, knowsKana: true, japaneseLevel: "Complete Beginner", dailyVocabGoal: 10, studyWay };
   }
 

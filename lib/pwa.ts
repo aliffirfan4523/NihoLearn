@@ -62,6 +62,13 @@ export function useInstall() {
 /** Pages worth having when there is no connection. */
 const AHEAD = ["/", "/lesson"];
 
+/** Asks the service worker to keep these pages and files for when there is no connection. */
+export async function keepOffline(pages: string[], files: string[]) {
+  // Never ready in development, where no worker is started.
+  const registration = await navigator.serviceWorker?.ready;
+  registration?.active?.postMessage({ type: "keep", pages, files });
+}
+
 /**
  * Starts the service worker, and once a visit saves today's pages for offline use.
  * Not in development, where it would serve old files.
@@ -76,7 +83,7 @@ export function useServiceWorker(signedIn: boolean) {
       if (stopped || !signedIn || !navigator.onLine) return;
       if (!navigator.serviceWorker.controller) await new Promise((done) => setTimeout(done, 500));
       const files = performance.getEntriesByType("resource").map((entry) => entry.name).filter((name) => name.includes("/_next/static/"));
-      registration.active?.postMessage({ type: "keep", pages: AHEAD, files });
+      void keepOffline(AHEAD, files);
     }
     // After the page has what it needs.
     const timer = setTimeout(() => void start().catch(() => {}), 3000);

@@ -17,7 +17,7 @@ async function finishRound(page: Page, total: number) {
 
 for (const path of [
   "/practice/everyday", "/practice/everyday?group=daily", "/practice/particles", "/practice/particles?level=n5",
-  "/practice/conjugation", "/practice/conjugation?forms=basic", "/practice/kanji-quiz?level=n1", "/practice/kanji-quiz?level=n4&ask=reading", "/practice/vocabulary?level=n3&way=japanese",
+  "/practice/conjugation", "/practice/conjugation?forms=basic", "/practice/kanji-quiz?level=n1", "/practice/kanji-quiz?level=n4&ask=reading", "/practice/vocabulary?level=n3&way=japanese", "/practice/numbers?way=read", "/practice/numbers?kind=time&way=read",
 ]) {
   test(`${path} can be done from start to finish`, async ({ page }) => {
     await page.goto(path);
@@ -112,4 +112,47 @@ test("an everyday point can be marked", async ({ page }) => {
   await expect(point.getByRole("img", { name: "Known" })).toBeVisible();
   await point.getByRole("button").first().click();
   await expect(point.getByRole("button", { name: "Known", exact: true })).toHaveAttribute("aria-pressed", "true");
+});
+
+test("the missed questions can be tried again, without counting twice", async ({ page }) => {
+  await signUp(page.request);
+  await page.goto("/practice/particles");
+  const sent: string[] = [];
+  page.on("request", (request) => { if (/\/api\/(reviews|sessions)/.test(request.url()) && request.method() === "POST") sent.push(request.url()); });
+  const progress = page.getByRole("progressbar", { name: "Question" });
+  const playRound = async () => {
+    const total = Number(await progress.getAttribute("aria-valuemax"));
+    let missed = 0;
+    for (let question = 1; question <= total; question++) {
+      await expect(progress).toHaveAttribute("aria-valuenow", String(question));
+      await page.locator("button[data-key='1']").click();
+      const next = page.getByRole("button", { name: question === total ? "See how it went" : "Next", exact: true });
+      await expect(next).toBeVisible();
+      if (await page.getByRole("img", { name: "Your answer, not right" }).isVisible()) missed++;
+      await next.click();
+    }
+    return { total, missed };
+  };
+  const first = await playRound();
+  expect(first.missed).toBeGreaterThan(0);
+  await expect.poll(() => sent.length).toBeGreaterThan(0);
+  await page.waitForLoadState("networkidle");
+  sent.length = 0;
+
+  await page.screenshot({ path: `test-results/pictures/again-${test.info().project.name}.png`, fullPage: true });
+  await page.getByRole("button", { name: "Try these again now" }).click();
+  await expect(progress).toHaveAttribute("aria-valuemax", String(first.missed));
+  const second = await playRound();
+  await expect(page.getByRole("heading", { name: `${second.total - second.missed} of ${second.total} right` })).toBeVisible();
+  expect(await axeFailures(page)).toEqual([]);
+  expect(sent).toEqual([]);
+});
+
+test("on a small phone the score is on screen when a quiz ends", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.goto("/practice/vocabulary");
+  await finishRound(page, 10);
+  await expect(page.getByRole("heading", { name: /of 10 right$/ })).toBeInViewport({ ratio: 1 });
+  const score = (await page.getByRole("heading", { name: /of 10 right$/ }).boundingBox())!;
+  expect(score.y).toBeLessThan(320);
 });

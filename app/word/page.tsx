@@ -13,7 +13,7 @@ export const metadata = { title: "Word of the day | NihoLearn" };
 
 export default async function WordPage() {
   const [user, clock] = await Promise.all([requireUser(), learnerClock()]);
-  const { word, itemId, answered } = await getDailyWord(user.id, clock);
+  const { word, itemId, answered } = await getDailyWord(user.id, clock, user.japaneseLevel);
 
   return (
     <div className="flex flex-col gap-5">
@@ -32,12 +32,13 @@ export default async function WordPage() {
             <SoundButton text={word.reading} word={word.word} />
           </div>
           <section className="flex flex-col gap-1.5">
-            <h2 className="font-sign text-xl leading-tight">Remember it</h2>
+            <h2 className="font-sign text-xl leading-tight">{word.sentenceReading ? "The kanji in it" : "Remember it"}</h2>
             <p className="text-lg leading-relaxed"><Ja>{word.hint}</Ja></p>
           </section>
           <section className="flex flex-col gap-1">
             <h2 className="font-sign text-xl leading-tight">In a sentence</h2>
             <p lang="ja" className="font-kana text-[26px] leading-relaxed font-semibold">{word.sentence}</p>
+            {word.sentenceReading && <p lang="ja" className="font-kana text-[17px] leading-relaxed">{word.sentenceReading}</p>}
             <p className="text-[17px]">{word.translation}</p>
           </section>
           {itemId && <WordAnswer userId={user.id} itemId={itemId} answered={answered} />}

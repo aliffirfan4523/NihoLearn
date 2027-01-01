@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { Segmented } from "@/components/ui/Segmented";
 import type { Marked } from "@/lib/learn/status";
 import { cn } from "@/lib/utils";
+import { patience } from "@/lib/patience";
 
 const OPTIONS: { label: string; value: Marked }[] = [
   { label: "Not started", value: "unlearned" },
@@ -37,7 +38,7 @@ export function StatusPicker({ target, name, initial, compact = false, onChange 
     // Another choice came after this one.
     if (latest.current !== next) return;
     try {
-      const response = await fetch(`/api/${target.kind}`, {
+      const response = await fetch(`/api/${target.kind}`, { signal: patience(),
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ [ID_FIELD[target.kind]]: target.id, level: target.level, status: next }),
@@ -62,7 +63,7 @@ export function StatusPicker({ target, name, initial, compact = false, onChange 
           value={value}
           onChange={(event) => pick(event.target.value as Marked)}
           className={cn(
-            "min-h-11 px-field bg-sheet px-2.5 font-medium",
+            "min-h-11 px-field bg-sheet px-2.5 font-medium max-sm:w-[7.25rem] max-sm:px-1 max-sm:text-[14px]",
             value === "reviewing" && "bg-start-soft",
           )}
         >

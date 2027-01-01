@@ -1,4 +1,5 @@
-import type { ShopArtId } from "@/lib/street/pixels";
+import { SHOP_HEIGHT, SHOP_WIDTH, type ShopArtId } from "@/lib/street/pixels";
+import { roofOf } from "@/lib/street/roofs";
 import { streetOf, STREETS, type Shop, type StreetId } from "@/lib/street/shops";
 import type { Ground, Ledge } from "@/lib/street/walk";
 
@@ -25,13 +26,15 @@ function ground(houses: House[], width: number, /** Whatever stands after the la
   const steps: Ground["steps"] = [{ from: 0, y: BASE }];
   const ledges: StreetGround["ledges"] = [];
   const all = end ? [...houses, end] : houses;
-  all.forEach(({ x, y }, i) => {
+  all.forEach((house, i) => {
+    const { x, y } = house;
     const previous = steps[steps.length - 1].y;
     if (y !== previous) steps.push({ from: x - 26, y });
     if (i >= houses.length) return;
+    const roof = roofOf((house as House).id);
     // Crates stand before every other house; planks hang over the gaps between.
     if (i % 3 === 0) ledges.push({ kind: "crate", x: x - 24, width: 8, y: y - 8 });
-    ledges.push({ kind: "roof", x: x - 9, width: 18, y: y - 22 });
+    ledges.push({ kind: "roof", x: x - SHOP_WIDTH / 2 + roof.from, width: roof.width, y: y - (SHOP_HEIGHT - 1) + roof.row });
     if (i % 3 === 1) ledges.push({ kind: "plank", x: x + 18, width: 11, y: Math.min(y, all[i + 1]?.y ?? y) - 26 });
   });
   return { width, steps, ledges };

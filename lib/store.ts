@@ -16,6 +16,8 @@ interface Preferences {
   movement: Movement;
   /** How closely the shape of a stroke must match. Order and direction always count. */
   strokeChecking: Strictness;
+  /** Writing: strokes may come in any order and either way. */
+  anyOrder: boolean;
   /** Romaji beside kana, on elements marked with data-romaji. */
   showRomaji: boolean;
   /** Who reads letters, words and sentences. The people on the street keep their own voices. */
@@ -24,8 +26,13 @@ interface Preferences {
   listening: boolean;
   /** The theme song on the street. */
   music: boolean;
+  /** How loud a story is read, and how loud its song is, from 0 to 1. */
+  voiceVolume: number;
+  songVolume: number;
   /** Saying replies out loud. "ask" tells the learner where their voice goes before the microphone first turns on. */
   speaking: "ask" | "on" | "off";
+  /** What is written under each word of a story. Unset, it follows the romaji setting. */
+  storyGloss: "romaji" | "meaning" | "off" | null;
 }
 
 interface AppStore extends Preferences {
@@ -40,11 +47,15 @@ export const useStore = create<AppStore>()(
       appearance: "auto",
       movement: "auto",
       strokeChecking: "relaxed",
+      anyOrder: false,
       showRomaji: true,
       voice: "sora",
       listening: false,
       music: true,
+      voiceVolume: 1,
+      songVolume: 0.7,
       speaking: "ask",
+      storyGloss: null,
       setPreference: (change) => set(change),
     }),
     {
@@ -55,7 +66,7 @@ export const useStore = create<AppStore>()(
         const saved = old as { darkMode?: boolean };
         return version === 0 ? { appearance: saved.darkMode ? "night" : "auto" } : old;
       },
-      partialize: ({ appearance, movement, strokeChecking, showRomaji, voice, listening, music, speaking }) => ({ appearance, movement, strokeChecking, showRomaji, voice, listening, music, speaking }),
+      partialize: ({ appearance, movement, strokeChecking, anyOrder, showRomaji, voice, listening, music, voiceVolume, songVolume, speaking, storyGloss }) => ({ appearance, movement, strokeChecking, anyOrder, showRomaji, voice, listening, music, voiceVolume, songVolume, speaking, storyGloss }),
     },
   ),
 );

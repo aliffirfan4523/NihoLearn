@@ -16,10 +16,11 @@ const LOOKS: { ground: string; props: Picture[]; size: number[] }[] = [
   { ground: "var(--ground-1)", props: [tree("blossom"), postbox(), tree("wisteria"), tree("blossom"), tree("ginkgo")], size: [88, 40, 88, 104, 88] },
   { ground: "var(--ground-2)", props: [tree("maple"), vending(), tree("ginkgo"), lantern(), tree("maple")], size: [96, 56, 88, 44, 88] },
   { ground: "var(--ground-3)", props: [lantern(), torii(), tree("blossom"), lantern(), tree("wisteria")], size: [48, 128, 88, 48, 88] },
+  { ground: "var(--ground-1)", props: [vending(), tree("maple"), lantern(), postbox(), tree("ginkgo")], size: [56, 96, 44, 40, 88] },
 ];
 
-/** The stages, on one road that winds through three parts of town. It starts at stage `from`. */
-export function TownRoad({ path, from = 1 }: { path: StageProgress[]; from?: number }) {
+/** The stages, on one road that winds through the parts of town. It starts at stage `from`. A part past stage `at` is shut until asked for. */
+export function TownRoad({ path, from = 1, at: here }: { path: StageProgress[]; from?: number; at?: number }) {
   return PARTS.map((part, i) => {
     const stages = path.filter(({ stage }) => stage.number >= part.from && stage.number <= part.to);
     const done = stages.filter((s) => s.state === "done").length;
@@ -27,6 +28,33 @@ export function TownRoad({ path, from = 1 }: { path: StageProgress[]; from?: num
     if (part.to < from) return null;
     // Stages above are out of sight, so no road comes in from them.
     const start = part.from <= from;
+    const final = i === PARTS.length - 1;
+    const later = here !== undefined && part.from > here;
+    const stops = (
+      <ol start={Math.max(from, part.from)} className="relative mx-auto max-w-[640px]">
+        {stages.map((s, at) => s.stage.number >= from && <Stop key={s.stage.number} progress={s} left={at % 2 === 0} first={later ? at === 0 : s.stage.number === from} last={at === stages.length - 1} end={final && at === stages.length - 1} part={i} prop={look.props[at % 5]} size={look.size[at % 5]} />)}
+      </ol>
+    );
+    if (later)
+      return (
+        // The last part reaches under the room the page leaves at its foot, as the road does.
+        <details key={part.title} className={cn("group bleed relative overflow-hidden border-t-[3px] border-edge", final && "pb-32 lg:pb-14")} style={{ background: look.ground }}>
+          <summary className="relative block cursor-pointer list-none px-5 py-5 text-center [&::-webkit-details-marker]:hidden">
+            <GroundTexture id={`ground-${i}`} />
+            <span className="px-key relative inline-flex flex-col items-center bg-start px-7 pt-3 pb-4 text-on-start">
+              <h2 className="font-sign text-xl lg:text-2xl">{part.title}</h2>
+              <span className="font-bold">
+                {done} of {stages.length} stages done. <span className="underline underline-offset-4 group-open:hidden">Show</span>
+                <span className="underline underline-offset-4 not-group-open:hidden">Hide</span>
+              </span>
+            </span>
+          </summary>
+          <div className="relative pt-3">
+            <GroundTexture id={`ground-${i}-road`} />
+            {stops}
+          </div>
+        </details>
+      );
     return (
       <section key={part.title} className="bleed relative overflow-hidden border-t-[3px] border-edge" style={{ background: look.ground }}>
         <GroundTexture id={`ground-${i}`} />
@@ -42,9 +70,7 @@ export function TownRoad({ path, from = 1 }: { path: StageProgress[]; from?: num
             <p className="font-bold">{done === stages.length ? `All ${done} stages done` : `${done} of ${stages.length} stages done`}</p>
           </div>
         </div>
-        <ol start={Math.max(from, part.from)} className="relative mx-auto max-w-[640px]">
-          {stages.map((s, at) => s.stage.number >= from && <Stop key={s.stage.number} progress={s} left={at % 2 === 0} first={s.stage.number === from} last={at === stages.length - 1} end={i === PARTS.length - 1 && at === stages.length - 1} part={i} prop={look.props[at % 5]} size={look.size[at % 5]} />)}
-        </ol>
+        {stops}
       </section>
     );
   });

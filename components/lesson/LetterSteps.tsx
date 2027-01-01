@@ -1,5 +1,6 @@
 "use client";
 
+import { whichOne } from "@/lib/kana-twins";
 import "./lesson.css";
 import { useState } from "react";
 import { SoundButton } from "@/components/lesson/SoundButton";
@@ -47,7 +48,7 @@ export function MeetLetter({ letter, onNext }: { letter: Letter; onNext: () => v
               {paths.map((d, i) => <KanaSquare key={d} character={character} upTo={i + 1} weight={7} label="" />)}
             </div>
           )}
-          <Button variant="quiet" className="max-md:col-start-2 max-md:self-start max-md:px-1" onClick={() => setRound(round + 1)}>Watch again</Button>
+          <Button variant="quiet" className="max-md:col-start-2 max-md:self-start" onClick={() => setRound(round + 1)}>Watch again</Button>
         </div>
       }
     >
@@ -136,7 +137,7 @@ export function WriteLetter({ letter, today, isCheck, onResult, onNext }: {
           <h1 className="font-sign text-[40px] leading-tight md:row-start-2 md:text-[72px]">{letter.romaji}</h1>
           <SoundButton text={letter.character} />
           <div className="min-w-0 leading-snug md:contents">
-            <p className="text-base md:col-span-2 md:row-start-1 md:text-[17px]">Write from memory, in {letter.script}</p>
+            <p className="text-base md:col-span-2 md:row-start-1 md:text-[17px]">Write from memory{whichOne(letter.character)}, in {letter.script}</p>
             <p className={cn("text-[15px] text-muted md:col-span-2 md:row-start-3 md:text-base", !letter.lastDay && !isCheck && "max-md:hidden")}>
               {letter.lastDay ? `Last seen ${ago(letter.lastDay, today)}` : isCheck ? "Try it first. It is fine not to know." : "You traced this a moment ago."}
             </p>

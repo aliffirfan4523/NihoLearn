@@ -42,7 +42,7 @@ describe("the skip test", () => {
     expect(test.items.filter((i) => i.kind === "kana")).toHaveLength(11);
     expect(test.items.slice(0, 11).every((i) => i.kind === "kana")).toBe(true);
     expect(test.steps.filter((s) => s.type === "write")).toHaveLength(3);
-    expect(test.steps.every((s) => s.type === "order" || !s.save)).toBe(true);
+    expect(test.steps.every((s) => !("save" in s) || !s.save)).toBe(true);
   });
 
   it("passes with a few misses and keeps them for reviews", () => {

@@ -3,6 +3,7 @@
 import { useState, type SubmitEvent } from "react";
 import { Button } from "@/components/ui/Button";
 import { DELETE_WORD } from "@/lib/settings";
+import { patience } from "@/lib/patience";
 
 export function DeleteData({ userId }: { userId: string }) {
   const [typed, setTyped] = useState("");
@@ -13,7 +14,7 @@ export function DeleteData({ userId }: { userId: string }) {
     event.preventDefault();
     if (!confirmed) return;
     setState("working");
-    const response = await fetch("/api/user/data", {
+    const response = await fetch("/api/user/data", { signal: patience(),
       method: "DELETE",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ confirm: DELETE_WORD }),
