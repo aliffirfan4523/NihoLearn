@@ -63,7 +63,7 @@ export function StatusPicker({ target, name, initial, compact = false, onChange 
           value={value}
           onChange={(event) => pick(event.target.value as Marked)}
           className={cn(
-            "min-h-11 px-field bg-sheet px-2.5 font-medium",
+            "min-h-11 px-field bg-sheet px-2.5 font-medium max-sm:w-[7.25rem] max-sm:px-1 max-sm:text-[14px]",
             value === "reviewing" && "bg-start-soft",
           )}
         >

@@ -1,6 +1,7 @@
 import { expect, test, type APIRequestContext } from "@playwright/test";
 import { signUp } from "../support/account";
 import { axeFailures } from "../support/axe";
+import { openSettings } from "../support/settings";
 
 const owner = { email: "owner@example.test", password: "correct-horse" };
 
@@ -16,7 +17,7 @@ test("the owner sees learners, hard spots, suggestions and content", async ({ pa
   expect(sent.status()).toBe(201);
 
   await signInAsOwner(page.request);
-  await page.goto("/settings");
+  await openSettings(page, "Account and help");
   await page.getByRole("link", { name: "Open admin" }).click();
   await expect(page).toHaveURL("/admin");
   await expect(page.getByRole("heading", { level: 1, name: "Admin" })).toBeVisible();
@@ -39,6 +40,6 @@ test("anyone else finds no such page", async ({ page }) => {
   const answer = await page.goto("/admin");
   expect(answer?.status()).toBe(404);
   await expect(page.getByRole("heading", { name: "Hardest to get right" })).toHaveCount(0);
-  await page.goto("/settings");
+  await openSettings(page, "Account and help");
   await expect(page.getByRole("link", { name: "Open admin" })).toHaveCount(0);
 });

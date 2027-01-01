@@ -19,7 +19,7 @@ import { readLevel } from "@/lib/learn/levels";
 import { bestFirst, searchWhere } from "@/lib/learn/search";
 import type { Marked } from "@/lib/learn/status";
 
-const PAGE_SIZE = 40;
+const PAGE_SIZE = 20;
 const FILTERS = [
   { label: "All", value: "all" },
   { label: "Not started", value: "unlearned" },
@@ -90,7 +90,7 @@ export default async function WordsPage({ params, searchParams }: Props) {
     <div className="flex flex-col gap-6">
       <PageHeading place="corner" back={{ label: `Back to ${label}`, href: `/${slug}` }} intro={<>Mark the words you already know and they count towards {label}. <Link href="/words" className="font-bold text-main underline underline-offset-4">Your word lists</Link></>}>{label} words</PageHeading>
       <Form action={`/${slug}/vocabulary`} className="flex flex-wrap items-end gap-3">
-        <label className="flex min-w-0 flex-1 basis-64 flex-col gap-1.5 font-bold">
+        <label className="flex min-w-0 flex-1 basis-40 flex-col gap-1.5 font-bold">
           Search
           <input
             type="search"

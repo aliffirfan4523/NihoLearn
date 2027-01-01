@@ -21,6 +21,12 @@ export interface Change {
 /** Newest first, both the dates and the changes inside one date. */
 export const releases: Release[] = [
   {
+    date: "2027-01-02",
+    changes: [
+      { title: "Less scrolling on long pages", text: "Stories shows three of each level with the rest one tap away, later parts of your path are folded, Settings is five short groups, and word lists have tighter rows." },
+    ],
+  },
+  {
     date: "2026-12-31",
     changes: [
       { title: "Practice for kanji too", text: "Before you write a new kanji from memory, match it with its meaning, pick it from ones that look like it, and choose its reading. Reviewed kanji come round once more at the end." },

@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/Button";
+import { Fold as FoldBox } from "@/components/ui/Fold";
 import { PageHeading } from "@/components/ui/PageHeading";
 import { isSignedIn } from "@/lib/auth";
 import { calendarLeaf, releaseDate, releases, type Change, type Release } from "@/lib/whats-new";
@@ -9,12 +10,13 @@ export const metadata = {
   description: "New features and changes in NihoLearn.",
 };
 
-/** The newest days show some of their new things without a tap; the rest are folded. */
-const OPEN_DAYS = 2;
-const SHOWN_PER_DAY = 4;
+/** The newest day with something new shows some of it without a tap, and only the last few days are on the page. */
+const SHOWN_PER_DAY = 3;
+const DAYS = 3;
 
 export default async function WhatsNewPage() {
   const signedIn = await isSignedIn();
+  const open = releases.findIndex((release) => release.changes.some((change) => change.kind === "new"));
   const content = (
     <div className="flex flex-col gap-10">
       <PageHeading
@@ -24,9 +26,18 @@ export default async function WhatsNewPage() {
       >
         What&apos;s new
       </PageHeading>
-      {releases.map((release, index) => (
-        <Day key={release.date} release={release} signedIn={signedIn} open={index < OPEN_DAYS} />
+      {releases.slice(0, DAYS).map((release, index) => (
+        <Day key={release.date} release={release} signedIn={signedIn} open={index === open} />
       ))}
+      {releases.length > DAYS && (
+        <FoldBox title="Earlier days" about={`Back to ${releaseDate(releases.at(-1)!.date)}`}>
+          <div className="flex flex-col gap-10 border-t-[3px] border-tint bg-paper pt-6">
+            {releases.slice(DAYS).map((release) => (
+              <Day key={release.date} release={release} signedIn={signedIn} open={false} />
+            ))}
+          </div>
+        </FoldBox>
+      )}
     </div>
   );
   // The menu and the page's <main> are only there for a signed-in learner.

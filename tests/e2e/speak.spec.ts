@@ -5,6 +5,7 @@ import { talksOf } from "@/lib/street/talks/read";
 import { signUp } from "../support/account";
 import { axeFailures } from "../support/axe";
 import { pressMap } from "../support/map";
+import { openSettings } from "../support/settings";
 
 const note = (page: Page) => page.locator("[data-note]");
 const panel = (page: Page) => page.locator("[data-street-game]");
@@ -119,7 +120,7 @@ test("speaking can be turned off, and kanji are read", async ({ page }) => {
   const read = await page.request.post("/api/speech/reading", { data: { texts: ["今日はいい天気ですね"] } });
   expect(await read.json()).toEqual({ readings: ["キョウはいいテンキですね"] });
   await fakeEars(page);
-  await page.goto("/settings");
+  await openSettings(page, "Sound");
   await page.getByRole("switch", { name: "Speak your replies" }).click();
   await talkToGranny(page);
   await expect(replies(page)).toBeVisible();

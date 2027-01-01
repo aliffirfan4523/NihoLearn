@@ -2,12 +2,13 @@ import { expect, test } from "@playwright/test";
 import { referenceStrokes } from "@/lib/strokes/judge";
 import { signUp } from "../support/account";
 import { drawWithFinger, drawWithMouse } from "../support/handwriting";
+import { openSettings } from "../support/settings";
 
 const い = referenceStrokes("い");
 
 test("with any order chosen, a letter can be written last stroke first and backwards", async ({ page }) => {
   await signUp(page.request);
-  await page.goto("/settings");
+  await openSettings(page, "Writing");
   await page.getByRole("group", { name: "Stroke order" }).getByRole("button", { name: "Any order" }).click();
   await page.evaluate(() => localStorage.getItem("niholearn-storage"));
   await page.context().clearCookies();

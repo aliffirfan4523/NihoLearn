@@ -4,6 +4,7 @@ import { talksOf } from "@/lib/street/talks/read";
 import { signUp } from "../support/account";
 import { pressMap } from "../support/map";
 import { axeFailures } from "../support/axe";
+import { openSettings } from "../support/settings";
 
 const note = (page: Page) => page.locator("[data-note]");
 const panel = (page: Page) => page.locator("[data-street-game]");
@@ -38,7 +39,7 @@ for (const [how, size] of Object.entries(SIZES)) {
     test.skip(!isMobile && size !== null, "Phones only");
     test.slow();
     if (size) await page.setViewportSize(size);
-    await page.goto("/settings");
+    await openSettings(page, "Sound");
     await page.getByRole("switch", { name: "Listening mode" }).click();
     await page.goto("/street");
     await walkOnMap(page, 77);

@@ -4,6 +4,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { referenceStrokes } from "@/lib/strokes/judge";
 import { signUp } from "../support/account";
 import { drawWithFinger, drawWithMouse } from "../support/handwriting";
+import { openSettings } from "../support/settings";
 
 const prisma = new PrismaClient({
   datasourceUrl: process.env.TEST_DATABASE_URL ?? "postgresql://lab:lab@localhost:5432/niho",
@@ -102,7 +103,7 @@ test("a passed level can be given up in Settings", async ({ page }) => {
   const { email } = await signUp(page.request);
   await page.goto("/");
   await prisma.user.update({ where: { email }, data: { japaneseLevel: "Passed N4", knowsKana: true } });
-  await page.goto("/settings");
+  await openSettings(page, "Lessons");
   await expect(page.getByText("Passed N4.")).toBeVisible();
   await page.getByRole("link", { name: "Change" }).click();
   await page.getByText("Beginner", { exact: true }).click();
