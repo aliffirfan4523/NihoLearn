@@ -32,8 +32,8 @@ def load_strokes(path=Path(__file__).with_name("strokes.json")):
     return data["labels"], points, real
 
 
-def render(points, real, pen=PEN):
-    """Strokes to pictures [batch, 1, SIZE, SIZE], 1 where there is ink.
+def render(points, real, pen=PEN, size=SIZE):
+    """Strokes to pictures [batch, 1, size, size], 1 where there is ink.
 
     lib/recognise/render.ts and render-rs do the same sum. Change all three or none:
     the model only understands pictures drawn the way it was trained on.
@@ -42,12 +42,12 @@ def render(points, real, pen=PEN):
     far = ~real[:, :, None, None]
     low = points.masked_fill(far, math.inf).amin((1, 2))
     high = points.masked_fill(far, -math.inf).amax((1, 2))
-    scale = (SIZE - 2 * MARGIN) / (high - low).amax(1).clamp(min=1e-3)
-    points = (points - ((low + high) / 2)[:, None, None]) * scale[:, None, None, None] + SIZE / 2
+    scale = (size - 2 * MARGIN) / (high - low).amax(1).clamp(min=1e-3)
+    points = (points - ((low + high) / 2)[:, None, None]) * scale[:, None, None, None] + size / 2
 
     start = points[:, :, :-1].reshape(batch, -1, 1, 2)
     along = points[:, :, 1:].reshape(batch, -1, 1, 2) - start
-    centres = torch.arange(SIZE, device=points.device) + 0.5
+    centres = torch.arange(size, device=points.device) + 0.5
     pixels = torch.stack(torch.meshgrid(centres, centres, indexing="xy"), -1).reshape(1, 1, -1, 2)
     offset = pixels - start
     t = ((offset * along).sum(-1) / (along * along).sum(-1).clamp(min=1e-9)).clamp(0, 1)
@@ -55,7 +55,7 @@ def render(points, real, pen=PEN):
     hidden = (~real)[:, :, None].expand(-1, -1, points.shape[2] - 1).reshape(batch, -1, 1)
     nearest = gap.masked_fill(hidden, math.inf).amin(1).sqrt()
     pen = torch.as_tensor(pen, device=points.device, dtype=points.dtype).reshape(-1, 1)
-    return (pen + 0.5 - nearest).clamp(0, 1).reshape(batch, 1, SIZE, SIZE)
+    return (pen + 0.5 - nearest).clamp(0, 1).reshape(batch, 1, size, size)
 
 
 def humanise(points, real, strength=1):
@@ -215,7 +215,7 @@ class Photos:
 
 def distort(pictures):
     """Tilts, stretches, bends and thickens pictures, then fits the ink in the square again."""
-    batch, device = len(pictures), pictures.device
+    batch, size, device = len(pictures), pictures.shape[-1], pictures.device
 
     def rand(*shape):
         return torch.rand(*shape, device=device) * 2 - 1
@@ -227,13 +227,13 @@ def distort(pictures):
     pictures = pictures + much.clamp(min=0) * 0.8 * (wide - pictures) + (-much).clamp(min=0) * 0.3 * (thin - pictures)
 
     # Where each new pixel looks in the old picture, from -1 to 1.
-    line = (torch.arange(SIZE, device=device) + 0.5) * 2 / SIZE - 1
+    line = (torch.arange(size, device=device) + 0.5) * 2 / size - 1
     grid = torch.stack(torch.meshgrid(line, line, indexing="xy"), -1)[None].expand(batch, -1, -1, -1)
     turn, slant = rand(batch, 1, 1) * 0.14, rand(batch, 1, 1) * 0.2
     x = grid[..., 0] * (1 + rand(batch, 1, 1) * 0.15) + slant * grid[..., 1]
     y = grid[..., 1] * (1 + rand(batch, 1, 1) * 0.15)
     grid = torch.stack([x * turn.cos() - y * turn.sin(), x * turn.sin() + y * turn.cos()], -1) * 1.25
-    bend = F.interpolate(rand(batch, 2, 4, 4) * 0.13, size=SIZE, mode="bicubic", align_corners=True)
+    bend = F.interpolate(rand(batch, 2, 4, 4) * 0.13, size=size, mode="bicubic", align_corners=True)
     grid = grid + bend.permute(0, 2, 3, 1)
     moved = F.grid_sample(pictures, grid, align_corners=False)
 
@@ -242,11 +242,11 @@ def distort(pictures):
     ends = []
     for side in (ink.any(1), ink.any(2)):
         first = side.float().argmax(1)
-        last = SIZE - side.flip(1).float().argmax(1)
+        last = size - side.flip(1).float().argmax(1)
         ends.append((first, last))
-    low = torch.stack([first for first, _ in ends], -1) * 2 / SIZE - 1
-    high = torch.stack([last for _, last in ends], -1) * 2 / SIZE - 1
-    room = (SIZE - 2 * MARGIN + 2) / SIZE
+    low = torch.stack([first for first, _ in ends], -1) * 2 / size - 1
+    high = torch.stack([last for _, last in ends], -1) * 2 / size - 1
+    room = (size - 2 * MARGIN + 2) / size
     zoom = ((high - low).amax(1) / 2 / room).clamp(min=0.2)
     again = torch.stack(torch.meshgrid(line, line, indexing="xy"), -1)[None] * zoom[:, None, None, None]
     fitted = F.grid_sample(moved, again + ((low + high) / 2)[:, None, None], align_corners=False)
