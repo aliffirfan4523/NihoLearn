@@ -72,6 +72,7 @@ export default async function PracticePage({ searchParams }: { searchParams: Pro
       drills: [
         { name: "Word practice", detail: "N5 to N1, both ways", href: "/practice/vocabulary", art: "cards" },
         { name: "Look up a word", detail: "Type it in English, romaji or Japanese", href: `/${studyLevel(user.japaneseLevel).toLowerCase()}/vocabulary`, art: "quiz" },
+        { name: "Draw to look up", detail: "Write a letter or kanji you can't read", href: "/draw", art: "brush" },
         { name: "Fill in the word", detail: studyLevel(user.japaneseLevel), href: "/practice/vocab-cloze", art: "gap" },
         { name: "Numbers and time", detail: "Prices, clocks, dates and counting", href: "/practice/numbers", art: "till" },
         { name: "Read your own text", detail: "Paste Japanese, tap any word", href: "/read", art: "gap" },

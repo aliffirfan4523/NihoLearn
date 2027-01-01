@@ -49,6 +49,12 @@ python ml/kana/rust.py     # checks it against Python
 Out of GPU memory? Add `--batch 128`. This writes `public/models/kana.onnx` and
 `public/models/kana.json`, and checks that the ONNX file answers like PyTorch.
 
+Then make it four times smaller, with the same scores:
+
+```bash
+python ml/kana/shrink.py
+```
+
 ## Try it on a phone
 
 ```bash
@@ -75,11 +81,13 @@ you report. Tuning on the test half makes that number meaningless.
 ## Use it in the app
 
 ```ts
-const reader = await loadRecogniser();           // lib/recognise/kana.ts
+const reader = await loadRecogniser();           // lib/recognise/reader.ts
 const guesses = await reader.guess(strokes, "hiragana");
 ```
 
-Load it only on a page where people draw: the runtime is about 4 MB to download.
+`loadAnyRecogniser()` reads kana and kanji together, as on `/draw`. Load either only on a
+page where people draw: the runtime is about 4 MB to download. Raise `VERSION` in
+`reader.ts` when a file in `public/models` changes, or devices keep the old one.
 
 ## Files
 
@@ -90,6 +98,7 @@ Load it only on a page where people draw: the runtime is about 4 MB to download.
 | `photos.py` | real handwriting → `photos.npz` and `people.npz` |
 | `model.py`, `train.py` | the model, training, ONNX export |
 | `render-rs/`, `rust.py` | the Rust renderer, and Python's way in |
+| `shrink.py` | 32-bit weights → 8-bit, for kana and kanji |
 | `evaluate.py` | scores on real handwriting |
 | `write-fixture.py` | test data proving the browser draws like Python |
 | `try/` | the one-file test page |

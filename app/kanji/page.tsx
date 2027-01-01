@@ -91,6 +91,7 @@ export default async function KanjiSectionPage({ searchParams }: Props) {
       <Pages page={page} pages={pages} link={(to) => `/kanji?level=${slug}&page=${to}`} />
       <div className="mx-[3px] flex flex-wrap gap-4">
         <Button variant="quiet" small href={`/${slug}/kanji`}>Search all kanji</Button>
+        <Button variant="quiet" small href="/draw">Draw to look up</Button>
         <Button variant="quiet" small href={`/practice/kanji-quiz?level=${slug}`}>{label} kanji quiz</Button>
       </div>
       <SourcesLink />

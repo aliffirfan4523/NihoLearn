@@ -11,7 +11,8 @@ From the root of the project:
 pip install -r ml/kana/requirements.txt
 npx tsx ml/kanji/export-strokes.ts   # once: the app's own strokes
 python ml/kanji/fonts.py             # once: downloads nine fonts
-python ml/kanji/train.py
+python ml/kanji/train.py --steps 20000 --bend 1.4   # 17 minutes on an RTX 4060
+python ml/kana/shrink.py             # 7.3 MB to 1.9 MB
 ```
 
 Nobody has to write thousands of kanji, because training makes its own:
@@ -34,4 +35,6 @@ python ml/kanji/evaluate.py --tomoe path/to/handwriting-ja.xml
 
 Tomoe (LGPL) has one real pen drawing of nearly every kanji. It is never trained on.
 Choose between models with the "tune" half, which is the default, and use
-`--half test` only once, for the final number.
+`--half test` only once, for the final number. The model in the app got 99.8% of the
+1,180 in the test half right on the first guess. Tomoe's writing is fairly neat, so
+expect less from very messy writing.

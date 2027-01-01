@@ -1,5 +1,5 @@
 import * as ort from "onnxruntime-web/wasm";
-import { loadRecogniser, type Guess, type Script } from "@/lib/recognise/kana";
+import { loadRecogniser, type Guess, type Script } from "@/lib/recognise/reader";
 import type { Point } from "@/lib/strokes/geometry";
 import { inkToPath } from "@/lib/strokes/ink";
 
@@ -43,7 +43,7 @@ function draw() {
   button("undo").disabled = button("clear").disabled = ink.length === 0;
   button("next").disabled = guesses.length === 0;
   // During a test the guess would give the game away.
-  $("guesses").innerHTML = test ? "" : guesses.slice(0, 4).map((g) => `<div><b lang="ja">${g.kana}</b>${Math.round(g.chance * 100)}%</div>`).join("");
+  $("guesses").innerHTML = test ? "" : guesses.slice(0, 4).map((g) => `<div><b lang="ja">${g.character}</b>${Math.round(g.chance * 100)}%</div>`).join("");
 }
 
 async function read() {
@@ -120,7 +120,7 @@ button("test").onclick = () => {
 button("next").onclick = () => {
   if (!test || guesses.length === 0) return;
   const wanted = test.letters[test.at++];
-  if (plain(guesses[0].kana) !== plain(wanted)) test.wrong.push(`${wanted} read as ${guesses[0].kana}`);
+  if (plain(guesses[0].character) !== plain(wanted)) test.wrong.push(`${wanted} read as ${guesses[0].character}`);
   if (test.at === test.letters.length) {
     $("score").textContent = `${ROUND - test.wrong.length} of ${ROUND} read correctly.${test.wrong.length ? ` Misread: ${test.wrong.join(", ")}.` : ""}`;
     $("result").hidden = false;

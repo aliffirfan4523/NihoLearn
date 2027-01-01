@@ -64,6 +64,15 @@ export default function SourcesPage() {
         </p>
       </section>
       <section>
+        <h2>Reading your handwriting</h2>
+        <p>
+          Draw to look up uses two small models made for NihoLearn. They learned from the KanjiVG strokes above, from{" "}
+          <Out href="https://github.com/brendenlake/omniglot">Omniglot</Out> by Lake, Salakhutdinov and Tenenbaum (2015) and{" "}
+          <Out href="https://github.com/Orzelius/7500-unique-kana-images">7500 unique kana images</Out> by Orzelius, both under the MIT licence, and from open handwriting fonts on{" "}
+          <Out href="https://fonts.google.com">Google Fonts</Out>. They run with <Out href="https://onnxruntime.ai">ONNX Runtime</Out> by Microsoft, under the MIT licence.
+        </p>
+      </section>
+      <section>
         <h2>JLPT levels</h2>
         <p>
           The organisers of the JLPT publish no official word or kanji lists. The levels here are other people&apos;s best estimates. NihoLearn has no connection to the

@@ -6,9 +6,9 @@ export const SIZE = 48;
 const MARGIN = 5;
 const PEN = 1.25;
 
-/** Strokes, in any units, to a SIZE x SIZE picture with 1 where there is ink. */
-export function renderStrokes(strokes: Point[][]): Float32Array {
-  const picture = new Float32Array(SIZE * SIZE);
+/** Strokes, in any units, to a size x size picture with 1 where there is ink. */
+export function renderStrokes(strokes: Point[][], size = SIZE): Float32Array {
+  const picture = new Float32Array(size * size);
   const all = strokes.flat();
   if (all.length === 0) return picture;
 
@@ -19,10 +19,10 @@ export function renderStrokes(strokes: Point[][]): Float32Array {
     top = Math.min(top, y);
     bottom = Math.max(bottom, y);
   }
-  const scale = (SIZE - 2 * MARGIN) / Math.max(right - left, bottom - top, 1e-3);
+  const scale = (size - 2 * MARGIN) / Math.max(right - left, bottom - top, 1e-3);
   const place = ([x, y]: Point): Point => [
-    (x - (left + right) / 2) * scale + SIZE / 2,
-    (y - (top + bottom) / 2) * scale + SIZE / 2,
+    (x - (left + right) / 2) * scale + size / 2,
+    (y - (top + bottom) / 2) * scale + size / 2,
   ];
 
   const reach = PEN + 0.5;
@@ -33,14 +33,14 @@ export function renderStrokes(strokes: Point[][]): Float32Array {
       const [[x0, y0], [x1, y1]] = [points[i - 1], points[i]];
       const [dx, dy] = [x1 - x0, y1 - y0];
       const length = Math.max(dx * dx + dy * dy, 1e-9);
-      const lastColumn = Math.min(SIZE - 1, Math.ceil(Math.max(x0, x1) + reach));
-      const lastRow = Math.min(SIZE - 1, Math.ceil(Math.max(y0, y1) + reach));
+      const lastColumn = Math.min(size - 1, Math.ceil(Math.max(x0, x1) + reach));
+      const lastRow = Math.min(size - 1, Math.ceil(Math.max(y0, y1) + reach));
       for (let row = Math.max(0, Math.floor(Math.min(y0, y1) - reach - 1)); row <= lastRow; row++) {
         for (let column = Math.max(0, Math.floor(Math.min(x0, x1) - reach - 1)); column <= lastColumn; column++) {
           const [ox, oy] = [column + 0.5 - x0, row + 0.5 - y0];
           const t = Math.min(1, Math.max(0, (ox * dx + oy * dy) / length));
           const ink = Math.min(1, reach - Math.hypot(ox - t * dx, oy - t * dy));
-          const at = row * SIZE + column;
+          const at = row * size + column;
           if (ink > picture[at]) picture[at] = ink;
         }
       }
