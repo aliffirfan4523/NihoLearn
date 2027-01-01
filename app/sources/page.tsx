@@ -107,7 +107,7 @@ export default function SourcesPage() {
           <span lang="ja">{SPEAKERS.map((speaker) => `VOICEVOX:${speaker}`).join("、")}</span>.
         </p>
         <p>
-          The people on the street, and the narrator who reads the stories, speak with <Out href="https://github.com/Aratako/Irodori-TTS">Irodori-TTS</Out> by Aratako, under the MIT licence. These are computer voices
+          The people on the street, and the narrator who reads the stories without a song, speak with <Out href="https://github.com/Aratako/Irodori-TTS">Irodori-TTS</Out> by Aratako, under the MIT licence. These are computer voices
           too. Each was made up from a written description, not copied from a person.
         </p>
         <p>

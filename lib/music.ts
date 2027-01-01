@@ -167,8 +167,12 @@ const SILENT: SongState = { playing: false, at: 0, failed: false };
 /** Marks a button that works the song itself, so that tapping it is not also the first tap that starts the music. */
 export const SONG_KEY = "data-song-key";
 
-/** The song of a story, called `title` on a lock screen. Nothing is fetched until it is played. */
-export function storySong(file: string, title: string) {
+/**
+ * The song of a story, called `title` on a lock screen. Nothing is fetched until it is played. A story read in one
+ * take has its song at one `level` all the way, as the two were mixed. The others move it out of the reading's way.
+ */
+export function storySong(file: string, title: string, level?: number) {
+  const loudness = level === undefined ? STORY : { loud: level, underVoice: level };
   let state = SILENT;
   let player: ReturnType<typeof openPlayer> | null = null;
   /** Whether it should be playing, even if the browser has not let it yet or the page is out of sight. */
@@ -179,6 +183,7 @@ export function storySong(file: string, title: string) {
   let read = false;
   const listeners = new Set<() => void>();
   const pausedOutside = new Set<() => void>();
+  const playedOutside = new Set<() => void>();
 
   const say = (next: Partial<SongState>) => {
     const { playing, at, failed } = { ...state, ...next };
@@ -197,7 +202,10 @@ export function storySong(file: string, title: string) {
     if (!("mediaSession" in navigator)) return;
     const session = navigator.mediaSession;
     session.metadata = on ? new MediaMetadata({ title, artist: "NihoLearn", artwork: [{ src: `/music/covers/${file}.webp`, type: "image/webp" }] }) : null;
-    session.setActionHandler("play", on ? () => controls.play() : null);
+    session.setActionHandler("play", on ? () => {
+      controls.play();
+      playedOutside.forEach((tell) => tell());
+    } : null);
     session.setActionHandler("pause", on ? () => {
       controls.pause();
       pausedOutside.forEach((tell) => tell());
@@ -206,7 +214,7 @@ export function storySong(file: string, title: string) {
 
   function open() {
     // The setting says how loud the song is when nobody speaks, as a share of the file's own loudness.
-    const opened = openPlayer(STORY, { inBackground: true, scale: () => useStore.getState().songVolume / STORY.loud, beingRead: () => read });
+    const opened = openPlayer(loudness, { inBackground: true, scale: () => useStore.getState().songVolume / STORY.loud, beingRead: () => read });
     const { song, context } = opened;
     song.src = `/music/${file}.mp3`;
     song.loop = read;
@@ -297,6 +305,11 @@ export function storySong(file: string, title: string) {
     onPausedOutside(tell: () => void) {
       pausedOutside.add(tell);
       return () => void pausedOutside.delete(tell);
+    },
+    /** Hears of a play that did not come from the page. */
+    onPlayedOutside(tell: () => void) {
+      playedOutside.add(tell);
+      return () => void playedOutside.delete(tell);
     },
     close() {
       wanted = false;

@@ -21,6 +21,12 @@ export interface Change {
 /** Newest first, both the dates and the changes inside one date. */
 export const releases: Release[] = [
   {
+    date: "2027-01-01",
+    changes: [
+      { title: "A new narrator for the song stories", text: "One voice reads each song story along with its music, and the line on screen follows it. Tap a line to hear the story from there.", kind: "new", href: "/stories/songs" },
+    ],
+  },
+  {
     date: "2026-12-31",
     changes: [
       { title: "Practice for kanji too", text: "Before you write a new kanji from memory, match it with its meaning, pick it from ones that look like it, and choose its reading. Reviewed kanji come round once more at the end." },

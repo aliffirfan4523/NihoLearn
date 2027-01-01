@@ -80,7 +80,8 @@ export function StoryPlayer<Speed extends string>({
         <VolumeKey open={volume} onToggle={() => setVolume((open) => !open)} className="md:order-last" />
         <span aria-hidden className="basis-full md:hidden" />
         <div className={slim ? "hidden md:contents" : "contents"}>
-          <Segmented label="Voice speed" options={speeds} value={speed} onChange={onSpeed} />
+          {/* A story read in one take has the one speed it was read at. */}
+          {speeds.length > 0 && <Segmented label="Voice speed" options={speeds} value={speed} onChange={onSpeed} />}
           <Button variant="second" className="min-h-11 flex-1 gap-1.5 px-2 py-1.5 text-[15px] whitespace-nowrap md:flex-none" onClick={onRepeat}>
             <Repeat aria-hidden size={16} />
             {repeating ? "Stop repeating" : "Repeat after me"}

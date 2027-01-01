@@ -2,6 +2,7 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 import { signUp } from "../support/account";
 import { axeFailures } from "../support/axe";
 import { chaptersOf } from "../../lib/stories/model";
+import { performanceOf } from "../../lib/stories/performances";
 import { getStory, storiesWithSong } from "../../lib/stories/stories";
 
 // Three seconds of silence for a voice, so there is time to hear the song turn down.
@@ -25,7 +26,8 @@ const silence = (seconds: number) => {
 
 test.beforeEach(async ({ page }) => {
   await signUp(page.request);
-  await page.route(/\/api\/tts|\/voices\//, (route) => route.fulfill({ contentType: "audio/wav", body: silence(3) }));
+  // The song stories' own recordings are played for real: they are what is being tested.
+  await page.route(/\/api\/tts|\/voices\/(?!performance\/)/, (route) => route.fulfill({ contentType: "audio/wav", body: silence(3) }));
 });
 
 const songsAsked = (page: Page) => {
@@ -36,6 +38,7 @@ const songsAsked = (page: Page) => {
 
 const story = getStory("story_long_way_home")!;
 const chapters = chaptersOf(story);
+const performance = performanceOf(story.id)!;
 
 test("the Learn page leads to the stories with a song", async ({ page }) => {
   await page.goto("/path");
@@ -61,10 +64,8 @@ const tapLine = async (line: Locator) => {
 
 // Aliff: "if i start voice song didnt start".
 test("one key starts the voice and the song, and a tap on a line takes both there", async ({ page }) => {
-  await songPlayer(page);
+  await players(page);
   const asked = songsAsked(page);
-  const voices: string[] = [];
-  page.on("request", (request) => { if (/\/voices\/|\/api\/tts/.test(request.url())) voices.push(request.url()); });
   await page.goto("/stories/songs");
   await page.getByRole("link", { name: new RegExp(story.titleEnglish) }).click();
   await page.getByRole("heading", { level: 1 }).click();
@@ -72,55 +73,89 @@ test("one key starts the voice and the song, and a tap on a line takes both ther
   expect(asked).toEqual([]);
   await play(page).click();
   await expect(pause(page)).toBeVisible();
-  await expect.poll(() => voices.length).toBeGreaterThan(0);
-  await expect.poll(async () => (await theSong(page)).paused).toBe(false);
+  await expect.poll(async () => (await theVoice(page)).currentTime).toBeGreaterThan(0.2);
+  expect((await theSong(page)).paused).toBe(false);
+  expect((await theVoice(page)).src).toContain(performance.voice);
   expect(new Set(asked)).toEqual(new Set([`/music/${story.song!.file}.mp3`]));
 
-  const { title, at, index } = chapters[2];
+  const { title, first, index } = chapters[2];
+  const [start] = performance.lines[first];
   await tapLine(page.getByRole("region", { name: title }).locator("li").first());
   await expect(player(page)).toContainText(`Part ${index + 1} of ${chapters.length}`);
-  await expect.poll(async () => (await theSong(page)).currentTime).toBeGreaterThanOrEqual(at);
+  for (const sound of [theVoice, theSong]) await expect.poll(async () => (await sound(page)).currentTime).toBeGreaterThanOrEqual(start - 1);
+  expect((await theVoice(page)).currentTime).toBeLessThan(start + 5);
   expect(await axeFailures(page)).toEqual([]);
 
   await pause(page).click();
   await expect(play(page)).toBeVisible();
   expect((await theSong(page)).paused).toBe(true);
-  const stopped = voices.length;
-  await page.waitForTimeout(4000);
-  expect(voices.length).toBe(stopped);
+  expect((await theVoice(page)).paused).toBe(true);
 });
 
-/** Keeps hold of the player of the story's song. */
-const songPlayer = (page: Page) =>
+// Aliff: "i prefer the voice follow the song theme, so every moment match the song".
+test("the line on screen follows the voice", async ({ page }) => {
+  await players(page);
+  await page.goto(`/stories/${story.id}`);
+  await play(page).click();
+  await expect.poll(async () => (await theVoice(page)).currentTime).toBeGreaterThan(0.2);
+  const lines = page.locator("section[aria-labelledby] li");
+  await expect(lines.nth(0)).toHaveClass(/bg-pink/);
+  await page.evaluate((to) => ((window as unknown as { theVoice: HTMLAudioElement }).theVoice.currentTime = to), performance.lines[3][0]);
+  await expect(lines.nth(3)).toHaveClass(/bg-pink/);
+  await expect(lines.nth(0)).not.toHaveClass(/bg-pink/);
+  await expect(lines.nth(3)).toBeInViewport();
+});
+
+test("repeat after me stops the voice after one line while the song plays on", async ({ page }) => {
+  await players(page);
+  await page.goto(`/stories/${story.id}`);
+  await player(page).getByRole("button", { name: "Repeat after me" }).click();
+  await expect(page.getByText("Your turn. Say it out loud.")).toBeVisible({ timeout: 20_000 });
+  const voice = await theVoice(page);
+  expect(voice.paused).toBe(true);
+  expect(voice.currentTime).toBeLessThan(performance.lines[1][0]);
+  expect((await theSong(page)).paused).toBe(false);
+  await page.getByRole("button", { name: "Next line" }).click();
+  await expect.poll(async () => (await theVoice(page)).currentTime).toBeGreaterThanOrEqual(performance.lines[1][0] - 1);
+});
+
+test("a story read in one take has no voice speed to choose", async ({ page }) => {
+  await page.goto(`/stories/${story.id}`);
+  await expect(player(page).getByRole("button", { name: "Repeat after me" })).toBeVisible();
+  await expect(player(page).getByRole("group", { name: "Voice speed" })).toHaveCount(0);
+  await expect(player(page).getByRole("radio", { name: "Slow" })).toHaveCount(0);
+});
+
+/** Keeps hold of the players of the story's song and voice. */
+const players = (page: Page) =>
   page.addInitScript(() => {
     const play = HTMLMediaElement.prototype.play;
     HTMLMediaElement.prototype.play = function () {
       if (this.src.includes("/music/")) Object.assign(window, { theSong: this });
+      if (this.src.includes("/voices/performance/")) Object.assign(window, { theVoice: this });
       return play.call(this);
     };
   });
-/** How it is doing now. */
-const theSong = (page: Page) =>
-  page.evaluate(() => {
-    const { volume, currentTime, paused } = (window as unknown as { theSong: HTMLAudioElement }).theSong;
-    return { volume, currentTime, paused };
-  });
+/** How one of them is doing now. */
+const doing = (name: "theSong" | "theVoice") => (page: Page) =>
+  page.evaluate((name) => {
+    const { volume, currentTime, paused, src } = (window as unknown as Record<string, HTMLAudioElement>)[name];
+    return { volume, currentTime, paused, src };
+  }, name);
+const theSong = doing("theSong");
+const theVoice = doing("theVoice");
 
-test("the song keeps far back for as long as the story is read, and goes round if it must", async ({ page }) => {
-  await songPlayer(page);
+test("the song keeps under the voice, where it was mixed", async ({ page }) => {
+  await players(page);
   await page.goto(`/stories/${story.id}`);
   await play(page).click();
-  // From the start of the first line, through the breaths between lines.
-  for (let i = 0; i < 4; i++) {
-    await page.waitForTimeout(1500);
-    expect((await theSong(page)).volume).toBeLessThan(0.12);
-  }
-  expect(await page.evaluate(() => (window as unknown as { theSong: HTMLAudioElement }).theSong.loop)).toBe(true);
+  await expect.poll(async () => (await theSong(page)).volume).toBeCloseTo(performance.songLevel, 2);
+  expect((await theVoice(page)).volume).toBe(1);
 });
 
 // Aliff: "i want the song playable when minimize or change tab".
 test("the song plays on behind another tab, under its own name on the lock screen", async ({ page }) => {
-  await songPlayer(page);
+  await players(page);
   await page.goto(`/stories/${story.id}`);
   await play(page).click();
   await expect.poll(async () => (await theSong(page)).currentTime).toBeGreaterThan(0.2);
@@ -137,15 +172,16 @@ test("the song plays on behind another tab, under its own name on the lock scree
 });
 
 test("the song's own volume can be set from the player", async ({ page }) => {
-  await songPlayer(page);
+  await players(page);
   await page.goto(`/stories/${story.id}`);
   await play(page).click();
   const loudness = async () => (await theSong(page)).volume;
   await expect.poll(loudness).toBeGreaterThan(0.05);
   await player(page).getByRole("button", { name: "Volume" }).click();
   await player(page).getByRole("slider", { name: "Song volume" }).fill("20");
-  await expect.poll(loudness).toBeCloseTo(0.02, 2);
-  await expect(player(page).getByRole("slider", { name: "Voice volume" })).toBeVisible();
+  await expect.poll(loudness).toBeCloseTo((performance.songLevel * 0.2) / 0.7, 2);
+  await player(page).getByRole("slider", { name: "Voice volume" }).fill("40");
+  await expect.poll(async () => (await theVoice(page)).volume).toBeCloseTo(0.4, 2);
   expect(await axeFailures(page)).toEqual([]);
   await player(page).getByRole("button", { name: "Volume" }).click();
   await expect(player(page).getByRole("slider")).toHaveCount(0);
@@ -158,7 +194,7 @@ test("a song that does not load says so, and the story is still read", async ({ 
   await expect(page.getByText("The song did not load. You can still read the story.")).toBeVisible();
   await expect(pause(page)).toBeVisible();
   await page.unroute("**/music/*.mp3");
-  await songPlayer(page);
+  await players(page);
   await pause(page).click();
   await play(page).click();
   await expect(page.getByText("The song did not load. You can still read the story.")).toHaveCount(0);
