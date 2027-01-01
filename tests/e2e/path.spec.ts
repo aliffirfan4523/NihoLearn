@@ -57,6 +57,9 @@ test("a new learner sees all 32 stages and starts at the first", async ({ page }
   await page.getByRole("link", { name: "Stage 1: Your first letters" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Your first letters" })).toBeVisible();
   await page.getByRole("link", { name: "Your path" }).click();
+  // The part they are on is open; the three after it are shut until asked for.
+  await expect(page.getByRole("heading", { level: 3 })).toHaveCount(8);
+  for (const part of await page.locator("main details summary").all()) await part.click();
   await expect(page.getByRole("heading", { level: 3 })).toHaveCount(32);
   await expect(page.getByText("0 of 4 lessons done").or(page.getByText("0 of 3 lessons done"))).toBeVisible();
   await page.getByRole("link", { name: "Continue" }).click();

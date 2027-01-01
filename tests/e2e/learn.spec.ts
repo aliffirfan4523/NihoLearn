@@ -3,6 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { signUp } from "../support/account";
 import { axeFailures } from "../support/axe";
 import { everydayPoints } from "@/lib/everyday/points";
+import { PARTS } from "@/lib/path/stages";
 
 const prisma = new PrismaClient({
   datasourceUrl: process.env.TEST_DATABASE_URL ?? "postgresql://lab:lab@localhost:5432/niho",
@@ -26,6 +27,12 @@ for (const passed of [8, 11, 19]) {
     // Not under the menu at the bottom of a phone either.
     await go.click({ trial: true });
     expect(await page.evaluate(() => scrollY)).toBe(0);
+    // The part being studied is on the page; the parts after it are shut.
+    const inPart = PARTS.find((part) => passed < part.to)!.to - passed;
+    await expect(page.getByRole("heading", { level: 3 })).toHaveCount(inPart);
+    expect(await axeFailures(page)).toEqual([]);
+
+    for (const part of await page.locator("main details summary").all()) await part.click();
     await expect(page.getByRole("heading", { level: 3 })).toHaveCount(32 - passed);
     expect(await axeFailures(page)).toEqual([]);
 
@@ -33,7 +40,7 @@ for (const passed of [8, 11, 19]) {
     await expect(page.getByRole("heading", { level: 3 })).toHaveCount(32);
     expect(await axeFailures(page)).toEqual([]);
     await page.getByRole("link", { name: "Hide finished stages" }).click();
-    await expect(page.getByRole("heading", { level: 3 })).toHaveCount(32 - passed);
+    await expect(page.getByRole("link", { name: "Show finished stages" })).toBeVisible();
   });
 }
 

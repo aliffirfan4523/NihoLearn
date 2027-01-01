@@ -45,7 +45,7 @@ export default async function PathPage({ searchParams }: Props) {
           <span className="text-main underline underline-offset-4">{showAll ? "Hide" : "Show"}<span className="sr-only"> finished stages</span></span>
         </Link>
       )}
-      <div className="-mb-32 lg:-mb-14"><TownRoad path={path} from={showAll ? 1 : finished + 1} /></div>
+      <div className="-mb-32 lg:-mb-14"><TownRoad path={path} from={showAll ? 1 : finished + 1} at={current?.stage.number} /></div>
     </div>
   );
 }

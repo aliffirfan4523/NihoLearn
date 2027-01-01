@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { signUp } from "../support/account";
 import { axeFailures } from "../support/axe";
+import { openSettings } from "../support/settings";
 
 const authPort = process.env.TEST_AUTH_PORT ?? 9999;
 // Each test is a different visitor, so the hourly limit of one doesn't reach another.
@@ -30,7 +31,7 @@ test("a visitor with no account sends a suggestion", async ({ page, request }) =
 
 test("a learner reaches the box from Settings", async ({ page }) => {
   await signUp(page.request);
-  await page.goto("/settings");
+  await openSettings(page, "Account and help");
   await page.getByRole("link", { name: "Write" }).click();
   await expect(page).toHaveURL("/suggest");
   await expect(page.getByLabel("Your suggestion")).toBeVisible();

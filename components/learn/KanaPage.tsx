@@ -3,6 +3,7 @@ import { LevelTabs } from "@/components/learn/LevelTabs";
 import { StatusKey } from "@/components/learn/StatusKey";
 import { Ja } from "@/components/path/Ja";
 import { Button } from "@/components/ui/Button";
+import { Fold } from "@/components/ui/Fold";
 import { PageHeading } from "@/components/ui/PageHeading";
 import { SegmentedLinks } from "@/components/ui/Segmented";
 import { requireUser } from "@/lib/auth";
@@ -36,27 +37,25 @@ export async function KanaPage({ type }: { type: "hiragana" | "katakana" }) {
         <p className="text-lg">{describeCount(countStatuses(basic.map((letter) => letter.status)))}</p>
       </div>
       <div className="flex flex-col-reverse gap-6 lg:flex-row lg:gap-12">
-        <div className="flex min-w-0 flex-1 flex-col gap-10 lg:max-w-[560px]">
+        <div className="flex min-w-0 flex-1 flex-col gap-5 lg:max-w-[560px]">
           <KanaChart title={`Basic ${type}`} rows={BASIC_ROWS} letters={basic} />
-          <div className="flex flex-col gap-4">
-            <div>
-              <h2 className="font-sign text-[22px] leading-tight lg:text-[26px]">Marked sounds</h2>
+          <Fold title={<h2 className="font-sign text-[20px] leading-tight lg:text-[24px]">Marked sounds</h2>} about={type === "hiragana" ? <Ja>が, ざ, ぱ and the rest</Ja> : <Ja>ガ, ザ, パ and the rest</Ja>}>
+            <div className="flex flex-col gap-4 border-t-[3px] border-tint p-3 sm:p-4">
               <p className="text-muted">
                 Two small lines or a circle change the sound:{" "}
                 <Ja>{type === "hiragana" ? "か ka becomes が ga, は ha becomes ぱ pa." : "カ ka becomes ガ ga, ハ ha becomes パ pa."}</Ja>
               </p>
+              <KanaChart title={`Marked ${type}`} rows={DAKUTEN_ROWS} letters={letters} />
             </div>
-            <KanaChart title={`Marked ${type}`} rows={DAKUTEN_ROWS} letters={letters} />
-          </div>
-          <div className="flex flex-col gap-4">
-            <div>
-              <h2 className="font-sign text-[22px] leading-tight lg:text-[26px]">Combined sounds</h2>
+          </Fold>
+          <Fold title={<h2 className="font-sign text-[20px] leading-tight lg:text-[24px]">Combined sounds</h2>} about={type === "hiragana" ? <Ja>きゃ, しゅ, ちょ and the rest</Ja> : <Ja>キャ, シュ, チョ and the rest</Ja>}>
+            <div className="flex flex-col gap-4 border-t-[3px] border-tint p-3 sm:p-4">
               <p className="text-muted">
                 A small second letter joins the first: <Ja>{type === "hiragana" ? "き ki and small ゃ make きゃ kya." : "キ ki and small ャ make キャ kya."}</Ja>
               </p>
+              <KanaChart title={`Combined ${type}`} rows={COMBO_ROWS} letters={letters} glides />
             </div>
-            <KanaChart title={`Combined ${type}`} rows={COMBO_ROWS} letters={letters} glides />
-          </div>
+          </Fold>
         </div>
         <div className="flex flex-col gap-6 lg:w-[300px] lg:shrink-0 lg:pt-8">
           <Button variant="second" href={`/kana/ways?script=${type}${nextRow ? `&row=${nextRow}` : ""}`} full>Six ways to learn</Button>
