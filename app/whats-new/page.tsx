@@ -10,13 +10,13 @@ export const metadata = {
   description: "New features and changes in NihoLearn.",
 };
 
-/** The newest day shows some of its new things without a tap, and only the last few days are on the page. */
-const OPEN_DAYS = 1;
+/** The newest day with something new shows some of it without a tap, and only the last few days are on the page. */
 const SHOWN_PER_DAY = 3;
 const DAYS = 3;
 
 export default async function WhatsNewPage() {
   const signedIn = await isSignedIn();
+  const open = releases.findIndex((release) => release.changes.some((change) => change.kind === "new"));
   const content = (
     <div className="flex flex-col gap-10">
       <PageHeading
@@ -27,7 +27,7 @@ export default async function WhatsNewPage() {
         What&apos;s new
       </PageHeading>
       {releases.slice(0, DAYS).map((release, index) => (
-        <Day key={release.date} release={release} signedIn={signedIn} open={index < OPEN_DAYS} />
+        <Day key={release.date} release={release} signedIn={signedIn} open={index === open} />
       ))}
       {releases.length > DAYS && (
         <FoldBox title="Earlier days" about={`Back to ${releaseDate(releases.at(-1)!.date)}`}>
