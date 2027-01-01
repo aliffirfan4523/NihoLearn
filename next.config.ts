@@ -48,6 +48,8 @@ const nextConfig: NextConfig = {
       { source: "/meows/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=2592000" }] },
       { source: "/music/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=2592000" }] },
       { source: "/voices/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=2592000" }] },
+      // The handwriting readers. Their addresses carry a version, see lib/recognise/reader.ts.
+      { source: "/models/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] },
       // Always asked for again, so a fix to offline opening arrives at once.
       { source: "/sw.js", headers: [{ key: "Cache-Control", value: "no-cache" }] },
     ];
