@@ -6,6 +6,7 @@ import strokes from "@/lib/data/kanji-strokes/n5.json";
 import { signUp } from "../support/account";
 import { passDrills } from "../support/drills";
 import { drawWithFinger, drawWithMouse } from "../support/handwriting";
+import { openSettings } from "../support/settings";
 
 const VOWELS = [["a", "あ"], ["i", "い"], ["u", "う"], ["e", "え"], ["o", "お"]] as const;
 const DAY = 86_400_000;
@@ -317,7 +318,7 @@ test("a hardcore learner meets hiragana, katakana and a kanji on the first day",
 
   await page.goto("/");
   await expect(page.getByRole("link", { name: "Exam practice" })).toBeVisible();
-  await page.goto("/settings");
+  await openSettings(page, "Lessons");
   await expect(page.getByRole("button", { name: "Hardcore" })).toHaveAttribute("aria-pressed", "true");
   const saved = page.waitForResponse("**/api/user/settings");
   await page.getByRole("button", { name: "Medium" }).click();

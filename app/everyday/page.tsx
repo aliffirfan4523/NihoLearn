@@ -3,6 +3,7 @@ import { LevelTabs } from "@/components/learn/LevelTabs";
 import { PointList } from "@/components/learn/PointList";
 import { Ja } from "@/components/path/Ja";
 import { Button } from "@/components/ui/Button";
+import { Fold } from "@/components/ui/Fold";
 import { PageHeading } from "@/components/ui/PageHeading";
 import { requireUser } from "@/lib/auth";
 import { EVERYDAY_CHECKED_BY, EVERYDAY_GROUPS, everydayPoints, type EverydayGroup, type EverydayPoint } from "@/lib/everyday/points";
@@ -41,8 +42,8 @@ export default async function EverydayPage() {
           })),
         }))}
       />
-      <section className="flex max-w-[44em] flex-col px gap-3 bg-sheet p-5 lg:p-7">
-        <h2 className="font-sign text-[22px] leading-tight lg:text-[26px]">Why these ones?</h2>
+      <Fold className="max-w-[44em]" title={<h2 className="font-sign text-[20px] leading-tight lg:text-[24px]">Why these ones?</h2>} about="The studies behind this list">
+        <div className="flex flex-col gap-3 border-t-[3px] border-tint p-4 lg:p-6">
         <p>
           Studies of how people really talk guided this list, not a test syllabus. In a{" "}
           <Out href="https://www2.ninjal.ac.jp/conversation/report/report04.pdf">national collection of everyday talk</Out>, <Ja>the short form ～てる and the word って</Ja>
@@ -62,7 +63,8 @@ export default async function EverydayPage() {
           A <Out href="https://www.kknews.co.jp/news/20261007o01">2026 government survey</Out> found that <Ja>most people in their 50s and younger say forms such as 見れた and 出れる.</Ja>
         </p>
         <p className="text-muted">The studies back up the forms they name. The rest of the list, and every sentence here, was chosen and written for NihoLearn.</p>
-      </section>
+        </div>
+      </Fold>
     </div>
   );
 }

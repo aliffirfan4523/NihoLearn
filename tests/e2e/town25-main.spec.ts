@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { signUp } from "../support/account";
 import { axeFailures } from "../support/axe";
+import { openSettings } from "../support/settings";
 
 // What a player would miss if the town took the street's place: links to a house, and the way to the lessons.
 test.beforeEach(async ({ page }) => {
@@ -118,7 +119,7 @@ test("music and romaji are one setting for the town and the app", async ({ page 
   await town.getByRole("button", { name: "Settings" }).click();
   await town.locator("#vol-effects").fill("50");
 
-  await page.goto("/settings");
+  await openSettings(page, "Sound");
   await page.getByRole("switch", { name: "Music" }).click();
   await page.goto("/street");
   await town.getByRole("button", { name: "Settings" }).click();
@@ -126,7 +127,7 @@ test("music and romaji are one setting for the town and the app", async ({ page 
 
   // And the other way round.
   await town.locator("#vol-music").fill("40");
-  await page.goto("/settings");
+  await openSettings(page, "Sound");
   await expect(page.getByRole("switch", { name: "Music" })).toBeChecked();
 });
 

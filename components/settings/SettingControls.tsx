@@ -121,9 +121,9 @@ function VoiceSetting() {
   );
 }
 
-/** Kept on this device. */
-export function DeviceSettings() {
-  const { strokeChecking, anyOrder, showRomaji, listening, music, appearance, movement, speaking, setPreference } = useStore();
+/** Kept on this device, as are the sound and screen choices below. */
+export function WritingSettings() {
+  const { strokeChecking, anyOrder, showRomaji, setPreference } = useStore();
   return (
     <>
       <SettingRow title="Stroke checking" detail="Relaxed forgives shaky lines.">
@@ -152,6 +152,14 @@ export function DeviceSettings() {
       <SettingRow title="Show romaji" detail="Turn off once you can read kana.">
         <Switch label="Show romaji" checked={showRomaji} onChange={(value) => setPreference({ showRomaji: value })} />
       </SettingRow>
+    </>
+  );
+}
+
+export function SoundSettings() {
+  const { listening, music, speaking, setPreference } = useStore();
+  return (
+    <>
       <VoiceSetting />
       <SettingRow title="Listening mode" detail="People on the street are heard first. Their words show when you answer, or when you ask.">
         <Switch label="Listening mode" checked={listening} onChange={(value) => setPreference({ listening: value })} />
@@ -162,6 +170,14 @@ export function DeviceSettings() {
       <SettingRow title="Speak your replies" detail={WHERE_VOICE_GOES}>
         <Switch label="Speak your replies" checked={speaking !== "off"} onChange={(value) => setPreference({ speaking: value ? "ask" : "off" })} />
       </SettingRow>
+    </>
+  );
+}
+
+export function ScreenSettings() {
+  const { appearance, movement, setPreference } = useStore();
+  return (
+    <>
       <SettingRow title="Appearance" detail="Auto follows your device.">
         <Segmented
           label="Appearance"

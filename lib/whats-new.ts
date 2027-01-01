@@ -21,9 +21,10 @@ export interface Change {
 /** Newest first, both the dates and the changes inside one date. */
 export const releases: Release[] = [
   {
-    date: "2027-01-01",
+    date: "2027-01-02",
     changes: [
       { title: "A new narrator for the song stories", text: "One voice reads each song story along with its music, and the line on screen follows it. Tap a line to hear the story from there, and one button shows or hides all the English.", kind: "new", href: "/stories/songs" },
+      { title: "Less scrolling on long pages", text: "Stories shows three of each level with the rest one tap away, later parts of your path are folded, Settings is five short groups, and word lists have tighter rows." },
     ],
   },
   {

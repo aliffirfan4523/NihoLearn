@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { PrismaClient } from "@prisma/client";
 import { signUp } from "../support/account";
+import { openSettings } from "../support/settings";
 
 const prisma = new PrismaClient({ datasourceUrl: process.env.TEST_DATABASE_URL ?? "postgresql://lab:lab@localhost:5432/niho" });
 test.afterAll(() => prisma.$disconnect());
@@ -80,7 +81,7 @@ test("the timer can call without signing in, and learns nothing", async ({ reque
 
 test("settings shows the reminder and how to install", async ({ page }) => {
   await signUp(page.request);
-  await page.goto("/settings");
+  await openSettings(page, "Screen and app");
   await expect(page.getByRole("heading", { name: "Daily reminder" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Install the app" })).toBeVisible();
   await expect(page.getByRole("switch", { name: "Daily reminder" })).toHaveAttribute("aria-checked", "false");

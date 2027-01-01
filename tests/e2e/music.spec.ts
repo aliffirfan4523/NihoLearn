@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { signUp } from "../support/account";
 import { axeFailures } from "../support/axe";
+import { openSettings } from "../support/settings";
 
 test.beforeEach(async ({ page }) => {
   await signUp(page.request);
@@ -23,7 +24,7 @@ test("the theme plays on the street until it is turned off, and stays off", asyn
   asked.length = 0;
   await page.reload();
   await expect(music).toHaveAttribute("aria-pressed", "false");
-  await page.goto("/settings");
+  await openSettings(page, "Sound");
   await expect(page.getByRole("switch", { name: "Music" })).not.toBeChecked();
   expect(asked).toEqual([]);
 });

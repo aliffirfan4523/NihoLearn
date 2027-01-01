@@ -52,7 +52,13 @@ test("stories can be narrowed to one JLPT level, and the choice is there on the 
   await page.goto("/stories");
   const books = page.getByRole("main").getByRole("listitem");
   const levels = page.getByRole("group", { name: "JLPT level" });
-  await expect(books).toHaveCount(stories.length);
+  // With every level on the page, each shelf shows three until asked for the rest.
+  const shelves = new Set(stories.map((story) => story.level)).size;
+  await expect(books).toHaveCount(shelves * 3);
+  await page.getByRole("button", { name: /^Show all \d+ N5 stories$/ }).click();
+  await expect(books).toHaveCount((shelves - 1) * 3 + stories.filter((story) => story.level === "N5").length);
+  await page.getByRole("button", { name: "Show fewer N5 stories" }).click();
+  await expect(books).toHaveCount(shelves * 3);
   for (const level of ["N5", "N3", "N2", "N1", "N4"]) {
     await levels.getByRole("button", { name: level }).click();
     await expect(books).toHaveCount(stories.filter((story) => story.level === level).length);
@@ -62,7 +68,7 @@ test("stories can be narrowed to one JLPT level, and the choice is there on the 
   await page.getByRole("link", { name: "All stories" }).click();
   await expect(levels.getByRole("button", { name: "N4" })).toHaveAttribute("aria-pressed", "true");
   await levels.getByRole("button", { name: "All levels" }).click();
-  await expect(books).toHaveCount(stories.length);
+  await expect(books).toHaveCount(shelves * 3);
 });
 
 for (const { id, song } of stories) {
@@ -279,8 +285,9 @@ test("answers are checked against the story", async ({ page }) => {
   await expect(page.getByText(/Line 4 says/)).toBeVisible();
 
   await expect(page.getByRole("link", { name: "Next story: My House" })).toBeVisible();
-  // The list remembers it.
+  // The list remembers it. A finished story gives up its place on a shut shelf.
   await page.goto("/stories");
+  await page.getByRole("button", { name: /^Show all \d+ N5 stories$/ }).click();
   const book = page.getByRole("link", { name: /Tama and Me/ });
   await expect(book).toContainText("Finished, 1 of 2 right");
   await expect(page.getByText(/^1 of \d+ finished$/)).toBeVisible();
@@ -300,6 +307,7 @@ test("a score that does not save is said, and can be saved again", async ({ page
   expect((await saved).ok()).toBe(true);
   await expect(page.getByText("Your score did not save.")).toHaveCount(0);
   await page.goto("/stories");
+  await page.getByRole("button", { name: /^Show all \d+ N5 stories$/ }).click();
   await expect(page.getByRole("link", { name: /Tama and Me/ })).toContainText("Finished, 1 of 2 right");
 });
 
